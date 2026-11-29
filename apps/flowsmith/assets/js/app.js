@@ -2,8 +2,9 @@
 import * as E from "./engine.js";
 import { AGENTS, API_MODELS, runAgent, statusLight, buildRequest } from "./ai.js";
 import { openStore, newId, exportAll, importAll } from "./store.js";
+import { BeatPlayer, defaultBpm, bpmRange, beatsPerBar } from "./drums.js";
 
-const VERSION = "1.0.0";
+const VERSION = "1.1.0";
 const VIEWS = ["studio", "songs", "next", "library", "learn", "setup"];
 const IN_ARTIFACT = !!globalThis.claude;
 const DEFAULT_SETTINGS = { aiMode: "auto", tier: "default", apiModel: "claude-opus-5-5", apiEffort: "medium", dailyCap: 80, claudeCritic: false, autoLesson: true };
@@ -217,6 +218,7 @@ const isTyping = () => { const a = document.activeElement; return a && view().co
 function softRender() { if (isTyping()) { S.pendingRender = true; return; } render(); }
 function render() {
   const v = current();
+  if (!(v === "library" && S.lib.tab === "beats")) player.stop();
   const root = view();
   put(root, ({ studio: Studio, songs: Songs, next: Next, library: Library, learn: Learn, setup: Setup })[v]());
   updateChrome();
@@ -832,10 +834,11 @@ function libItems() {
   if (L.tab === "beats") {
     const list = (S.beats.patterns || []).filter((p) => matches(q, p.name, p.genre, p.desc, p.prompt));
     if (!list.length) return [h("div", { class: "empty" }, "No beats match.")];
-    return [h("div", { class: "cards" }, list.map((p) => h("article", { class: "lcard" },
+    return [h("p", { class: "small muted", text: "Press Play to hear a groove. Drag the slider to change the tempo; tap a drum's name to mute it." }),
+      h("div", { class: "cards" }, list.map((p) => h("article", { class: "lcard", "data-beat": p.id },
       h("h3", { text: p.name }), h("span", { class: "small muted", text: `${p.genre} · ${p.bpm[0]}–${p.bpm[1]} BPM · ${p.timeSig}${p.swing > 52 ? ` · swing ${p.swing}%` : ""}` }),
-      StepGrid(p), h("p", { class: "small", text: p.desc }), h("div", { class: "snip", text: p.prompt }),
-      h("div", { class: "row" }, h("button", { class: "btn sm soft", onclick: () => copy(p.prompt) }, "Copy"), h("button", { class: "btn sm soft", onclick: () => { S.st.bpm = Math.round((p.bpm[0] + p.bpm[1]) / 2); S.st.notes = [S.st.notes, p.prompt].filter(Boolean).join(". "); studioChanged(); toast(`${p.name} groove added to the Studio`); } }, "Use in Studio")))))];
+      BeatControls(p), StepGrid(p), h("p", { class: "small", text: p.desc }), h("div", { class: "snip", text: p.prompt }),
+      h("div", { class: "row" }, h("button", { class: "btn sm soft", onclick: () => copy(p.prompt) }, "Copy"), h("button", { class: "btn sm soft", onclick: () => { S.st.bpm = beatBpm.get(p.id) || defaultBpm(p); S.st.notes = [S.st.notes, p.prompt].filter(Boolean).join(". "); studioChanged(); toast(`${p.name} groove added to the Studio at ${S.st.bpm} BPM`); } }, "Use in Studio")))))];
   }
   if (L.tab === "recipes") {
     const list = (S.recipes.recipes || []).filter((r) => matches(q, r.title, r.genre, r.prompt, (r.tags || []).join(" "), r.why));
@@ -884,10 +887,49 @@ function loadRecipe(r) {
   S.edit = null; saveDraft(); location.hash = "#studio"; toast("Recipe loaded. Tap pads to shape it, then Update with Claude or edit by hand.");
 }
 
+// ---------- beat player ----------
+const player = new BeatPlayer();
+const beatBpm = new Map();   // pattern id -> tempo chosen on its slider
+const beatMute = new Map();  // pattern id -> Set of muted lane names
+const muteSet = (id) => beatMute.get(id) || beatMute.set(id, new Set()).get(id);
+document.addEventListener("visibilitychange", () => { if (document.hidden) player.stop(); });
+
+function showBeatStep(id, n) {
+  for (const el of document.querySelectorAll(".steps i.now")) el.classList.remove("now");
+  if (n >= 0) for (const el of document.querySelectorAll(`[data-beat="${CSS.escape(id)}"] .steps i[data-s="${n}"]`)) el.classList.add("now");
+}
+function syncPlayButtons() {
+  for (const b of document.querySelectorAll("[data-play]")) {
+    const on = player.playingId === b.dataset.play;
+    b.setAttribute("aria-pressed", String(on)); b.textContent = on ? "■ Stop" : "▶ Play";
+  }
+}
+function togglePlay(p) {
+  if (player.playingId === p.id) { player.stop(); return; }
+  try {
+    player.muted = muteSet(p.id);
+    player.play(p, beatBpm.get(p.id) || defaultBpm(p), { onStep: (n) => showBeatStep(p.id, n), onState: syncPlayButtons });
+  } catch (e) { toast(e.message || "Couldn't start the audio"); }
+}
+
+function BeatControls(p) {
+  const [lo, hi] = bpmRange(p);
+  const bpm = beatBpm.get(p.id) || defaultBpm(p);
+  const on = player.playingId === p.id;
+  const out = h("output", { class: "small nowrap", text: `${bpm} BPM` });
+  return h("div", { class: "beatbar" },
+    h("button", { class: "btn sm primary", type: "button", "data-play": p.id, "aria-pressed": String(on), "aria-label": `Play ${p.name}`, onclick: () => togglePlay(p) }, on ? "■ Stop" : "▶ Play"),
+    h("input", { type: "range", min: lo, max: hi, value: bpm, "aria-label": `${p.name} tempo`, oninput: (e) => { const v = +e.target.value; beatBpm.set(p.id, v); out.textContent = `${v} BPM`; if (player.playingId === p.id) player.setBpm(v); } }),
+    out);
+}
+
 function StepGrid(p) {
-  const beatEvery = p.steps === 12 ? 3 : p.steps === 32 ? 8 : 4;
-  return h("div", { class: "grid16", role: "img", "aria-label": `${p.name} step pattern` }, p.lanes.map((l) => h("div", { class: "lane" }, h("span", { text: l.inst }),
-    h("div", { class: "steps", style: `grid-template-columns:repeat(${p.steps},minmax(0,1fr))` }, [...l.hits].map((c, i) => h("i", { class: (c === "." ? "" : c) + (i % beatEvery === 0 ? " beat" : "") }))))));
+  const per = Math.max(1, Math.round(p.steps / beatsPerBar(p.timeSig)));
+  const muted = muteSet(p.id);
+  return h("div", { class: "grid16", role: "group", "aria-label": `${p.name} pattern. Tap a drum's name to mute it.` }, p.lanes.map((l) => h("div", { class: "lane" + (muted.has(l.inst) ? " muted" : "") },
+    h("button", { class: "lanebtn", type: "button", "aria-pressed": String(muted.has(l.inst)), title: `Mute or unmute ${l.inst}`,
+      onclick: (e) => { if (muted.has(l.inst)) muted.delete(l.inst); else muted.add(l.inst); const m = muted.has(l.inst); e.currentTarget.setAttribute("aria-pressed", String(m)); e.currentTarget.closest(".lane").classList.toggle("muted", m); } }, l.inst),
+    h("div", { class: "steps", "aria-hidden": "true", style: `grid-template-columns:repeat(${p.steps},minmax(0,1fr))` }, [...l.hits].map((c, i) => h("i", { "data-s": i, class: (c === "." ? "" : c) + (i % per === 0 ? " beat" : "") }))))));
 }
 
 // ======================================================================
@@ -1036,5 +1078,5 @@ function importDialog() {
 }
 
 // expose a tiny hook for tests
-globalThis.__flowsmith = { S, E, buildRequest };
+globalThis.__flowsmith = { S, E, buildRequest, player };
 boot();

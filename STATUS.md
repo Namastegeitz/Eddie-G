@@ -19,8 +19,14 @@
 - Tests: `npm test` (validator + 55 engine checks + 20 evals, avg score 95), `npm run smoke` (41 checks,
   standalone + mocked artifact, 360 px phones, 0 page errors). Not run: `tests/evals/run-claude-evals.mjs`
   (costs API money; needs your OK and a key).
+- 2026-11-29: beat grids play (v1.1.0). `assets/js/drums.js`: 14 synthesized drum voices (kick, 808,
+  snare, clap, closed/open hat, ride, crash, rim, cowbell, shaker, tambourine, log drum, perc), swing,
+  accents and ghost notes, look-ahead scheduler, soft limiter; Play/Stop, tempo slider, playhead, lane
+  mute; one beat at a time, stops off the Beats tab or when the app is hidden; iPhone silent switch
+  handled where Safari allows. Tests: 198 timing/voice checks; smoke test renders every lane of all 30
+  patterns at 44.1 kHz (all audible, nothing clips) and plays/stops live (51 checks, 0 page errors).
 - Not done / next: Supabase sync migration written but not applied (`supabase/migrations/`); not tested
-  inside the real Claude app on a phone yet; no MCP server; beat grids don't play sound yet.
+  inside the real Claude app on a phone yet (audio included); no MCP server.
 - Next: open the artifact link, allow Claude, write a first song, paste it into flowmusic.app.
 
 ## Off-Grid Survival Kit (`apps/off-grid-survival-kit`)

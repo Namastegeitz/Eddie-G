@@ -26,8 +26,10 @@ Not made by or affiliated with Google.
   compare two versions; rate what Flow made; history check (each version is fingerprinted).
 - **Next**: additive prompts per song: Compose / Extend / Cover / Replace moves for Flow, and the
   next songs in the series ("Start this song" makes a linked folder).
-- **Library**: snippets per instrument, drum machine, tuning, beat (step grids), genre recipes,
-  Flow edit moves, your own snippets.
+- **Library**: snippets per instrument, drum machine, tuning, beat, genre recipes, Flow edit moves,
+  your own snippets. The 30 beat grids **play**: Play/Stop, a tempo slider, a moving playhead, and tap
+  a drum's name to mute it. Drums are synthesized in the browser (no samples), so they work offline
+  and inside Claude.
 - **Learn**: theory, instruments, synths, drums, mixing, songwriting, genres, glossary, Flow guide.
 - **Setup**: Claude connection, daily limit, lessons to approve, usage + status light, backup.
 

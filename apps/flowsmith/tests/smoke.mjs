@@ -108,7 +108,48 @@ async function noSideScroll(page, label) {
   await page.click('.cat:has-text("Beats")');
   await page.waitForTimeout(150);
   ok(await page.locator(".steps").count() > 3 || (await page.textContent("#libbody")).includes("No beats"), "beat grids render");
+  // beat grids play: every lane of every pattern makes sound (offline render), then live play/stop
+  const audio = await page.evaluate(async () => {
+    const m = await import("./assets/js/drums.js");
+    const pats = window.__flowsmith.S.beats.patterns;
+    const rms = (buf) => { const d = buf.getChannelData(0); let s = 0, peak = 0, bad = false; for (const x of d) { s += x * x; const a = Math.abs(x); if (a > peak) peak = a; if (!Number.isFinite(x)) bad = true; } return { rms: Math.sqrt(s / d.length), peak, bad }; };
+    const out = { patterns: 0, lanes: 0, silent: [], loud: [], broken: [] };
+    for (const p of pats) {
+      out.patterns++;
+      const mix = rms(await m.renderPattern(p, undefined, { sampleRate: 44100 }));
+      if (mix.bad) out.broken.push(p.id);
+      if (mix.peak > 1.0) out.loud.push(`${p.id} peak ${mix.peak.toFixed(2)}`);
+      for (const l of p.lanes) { out.lanes++; const r = rms(await m.renderPattern(p, undefined, { only: l.inst, sampleRate: 44100 })); const top = Math.max(...[...l.hits].map(m.velocity)); if (r.rms < 0.003 * top || r.peak < 0.15 * top) out.silent.push(`${p.id}/${l.inst} rms ${r.rms.toFixed(4)} peak ${r.peak.toFixed(2)}`); }
+    }
+    return out;
+  });
+  ok(audio.patterns === 30 && audio.lanes > 90, `rendered ${audio.patterns} patterns, ${audio.lanes} lanes`);
+  ok(!audio.silent.length, "every drum lane makes sound: " + audio.silent.join(", "));
+  ok(!audio.loud.length && !audio.broken.length, "no clipping or broken samples: " + [...audio.loud, ...audio.broken].join(", "));
+  const firstPlay = page.locator("[data-play]").first();
+  await firstPlay.click();
+  await page.waitForTimeout(700);
+  ok((await firstPlay.getAttribute("aria-pressed")) === "true" && (await firstPlay.textContent()).includes("Stop"), "Play turns into Stop");
+  ok(await page.evaluate(() => window.__flowsmith.player.ctx.state === "running"), "audio clock running");
+  const s1 = await page.evaluate(() => document.querySelector(".steps i.now")?.dataset.s);
+  await page.waitForTimeout(450);
+  const s2 = await page.evaluate(() => document.querySelector(".steps i.now")?.dataset.s);
+  ok(s1 !== undefined && s2 !== undefined && s1 !== s2, `playhead moves (${s1} -> ${s2})`);
+  const firstLane = page.locator('[data-beat] .lanebtn').first();
+  await firstLane.click();
+  ok((await firstLane.getAttribute("aria-pressed")) === "true", "tapping a drum name mutes it");
+  await firstLane.click();
+  await page.locator("[data-play]").nth(1).click();
+  await page.waitForTimeout(300);
+  ok((await firstPlay.getAttribute("aria-pressed")) === "false" && (await page.locator('[data-play][aria-pressed="true"]').count()) === 1, "only one beat plays at a time");
   await page.screenshot({ path: join(OUT, "a-library-beats.png") });
+  await page.locator('[data-play][aria-pressed="true"]').click();
+  await page.waitForTimeout(150);
+  ok(await page.locator(".steps i.now").count() === 0 && await page.evaluate(() => window.__flowsmith.player.playingId === null), "Stop stops and clears the playhead");
+  await page.locator("[data-play]").first().click();
+  await page.click('.cat:has-text("Recipes")');
+  await page.waitForTimeout(150);
+  ok(await page.evaluate(() => window.__flowsmith.player.playingId === null), "leaving the Beats tab stops the sound");
   await page.goto(BASE + "#learn");
   await page.waitForSelector(".article h2");
   ok((await page.textContent(".article h2")).length > 3, "learn article renders");

@@ -176,6 +176,15 @@ input[type=range]{width:100%;accent-color:var(--red);min-height:32px}
 .lcard h3{display:flex;align-items:center;gap:8px}
 .lcard h3 .dot{width:10px;height:10px;border-radius:50%;flex:none}
 .grid16{display:grid;gap:3px;margin:6px 0}
+.beatbar{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center}
+.btn[data-play]{min-width:92px}
+.btn[data-play][aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg);box-shadow:none}
+.lanebtn{border:0;background:transparent;padding:2px 4px;min-height:28px;font-size:12px;color:var(--muted);text-align:left;border-radius:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lanebtn:hover{background:var(--line)}
+.lanebtn[aria-pressed=true]{text-decoration:line-through;opacity:.6}
+.lane.muted .steps{opacity:.3}
+.steps i.now{outline:2px solid var(--orange);outline-offset:-1px}
+.steps i.now.x,.steps i.now.X,.steps i.now.o{background:var(--orange);opacity:1}
 .grid16 .lane{display:grid;grid-template-columns:70px minmax(0,1fr);gap:6px;align-items:center;font-size:12px;color:var(--muted)}
 .steps{display:grid;gap:2px}
 .steps i{height:16px;border-radius:3px;background:var(--line)}

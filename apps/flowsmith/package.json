@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "vendor": "esbuild scripts/sdk-entry.mjs --bundle --format=esm --platform=browser --minify --outfile=vendor/anthropic-sdk.mjs",
-    "test": "node tests/validate-data.mjs && node tests/engine.test.mjs && node tests/evals/run-engine-evals.mjs",
+    "test": "node tests/validate-data.mjs && node tests/engine.test.mjs && node tests/drums.test.mjs && node tests/evals/run-engine-evals.mjs",
     "smoke": "node tests/smoke.mjs"
   },
   "devDependencies": {

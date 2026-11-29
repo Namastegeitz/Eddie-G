@@ -19,9 +19,12 @@ Stack: vanilla HTML/CSS/JS ES modules, no build step. Runs two ways from the sam
 - `assets/js/ai.js` the five agents, backends (claude / api / bridge / offline), daily cap, loop guard,
   traces, status light.
 - `assets/js/store.js` cloud (artifact db) and device (IndexedDB) storage, export/import.
+- `assets/js/drums.js` beat-grid player: 14 Web Audio drum voices (808-style recipes), per-voice
+  `LEVEL` table, soft limiter (ceiling 0.95), look-ahead scheduler, swing, accents/ghosts,
+  `renderPattern()` for offline tests. Audio starts only from a click; stops off the Beats tab.
 - `assets/js/app.js` UI: Studio, Songs, Next, Library, Learn, Setup (`#setup`, never `#settings`).
 - `data/*.json` all content, schema in `data/SCHEMA.md`; check with `node tests/validate-data.mjs`.
-- Tests: `npm test` (data + engine + evals), `npm run smoke` (Chromium, standalone + mocked artifact).
+- Tests: `npm test` (data + engine + drum timing + evals), `npm run smoke` (Chromium, standalone + mocked artifact, every drum lane rendered and measured).
 
 ## Rules for prompt content
 - Google's order: genre & style, mood, instruments, tempo & rhythm (BPM, key), vocals & language, lyrics.

@@ -59,7 +59,8 @@ Usable on my computer, iPhone and Android. Six tabs:
    (compose, extend, cover, replace section) and full prompts for the next songs in the series that
    keep the sonic DNA. "Start this song" creates a new folder linked to the parent.
 4. LIBRARY: copy-paste folder of prompts per instrument, per drum machine, per tuning, per beat
-   (drum patterns drawn as step grids), genre recipes (full ready prompts), Flow edit moves with
+   (drum patterns drawn as step grids that PLAY: Web Audio drum voices, Play/Stop, tempo
+   slider, moving playhead, tap a lane to mute; works offline and inside Claude), genre recipes (full ready prompts), Flow edit moves with
    {placeholders} filled from the open song, and my own saved snippets.
 5. LEARN: everything about music (theory, scales, modes, chords, progressions, rhythm, tempo by
    genre, instruments, synthesis, drum machines, beats, mixing, songwriting, genres, glossary) and
@@ -137,7 +138,6 @@ apps/flowsmith/README.md, the root README.md table and STATUS.md. Ask me before:
 
 ──────────────────────────── 8. NEXT UPGRADES (only if the app already exists) ────────────────────────────
 Pick up to three, tell me which and why first:
-- Beat grids that PLAY (Web Audio) so I can hear a pattern before prompting it.
 - "Image to prompt": attach a photo; Claude describes the vibe as a Flow prompt (sample images).
 - A FLOWSMITH MCP server so my other agents (Resonara, Mountain Lion) can read songs and lessons.
 - Supabase sync for the standalone app (apply the migration after I say yes).
