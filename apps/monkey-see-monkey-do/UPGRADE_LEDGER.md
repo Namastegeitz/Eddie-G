@@ -97,3 +97,12 @@ new value. Details and numbers: `UPGRADE_REPORT.md`.
   off the side (found by the device-size checks).
 - `tests/devices.js` closes each size's page even when a check fails (a page
   left running slowed every later size into a timeout).
+
+## 2026-11-29 · 1.1.0 published (Eddie: "yes, publish")
+
+- Beta link (`gh-pages` `monkey-see-monkey-do/` only; Off-Grid untouched):
+  build 1.1.0 · 2026-11-29; `tests/beta_site.js` 13/13 on the live site.
+- claude.ai pages republished: the game (single-file 1.1.0), the launch
+  checklist data (tester tip now asks for Your Move!), Bug Reports (Your Move!
+  and game controller added as places to report from).
+- Branch not merged yet; native store builds not submitted.

@@ -53,7 +53,7 @@
         { "id": "p1-share-link", "title": "Send testers the beta link", "owner": "you", "needs": ["p0-pages", "p0-verify-link"],
           "why": "One link works on every device, no install.",
           "how": ["Send https://namastegeitz.github.io/Eddie-G/monkey-see-monkey-do/ (or the QR code in release/01-web-beta/qr.png).", "Ask them to play for 15 minutes on two different days."],
-          "tip": "Give them three concrete asks: finish levels 1-5, play with a game controller or keyboard if they have one, open the Wardrobe.",
+          "tip": "Give them three concrete asks: finish levels 1-5, try the Your Move! mini game on the title screen, open the Wardrobe.",
           "done_when": "Everyone has the link." },
         { "id": "p1-feedback-page", "title": "Invite testers to the Bug & Feedback page", "owner": "you",
           "why": "Reports land in one place, with the device details filled in, and Claude can read them and fix bugs.",
