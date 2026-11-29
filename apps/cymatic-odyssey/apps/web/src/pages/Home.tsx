@@ -20,14 +20,17 @@ export function Home() {
             A shallow dish of water, a speaker and a lamp. Tones make standing waves on the water, and the rippling surface bends the light into geometric patterns on your wall.
           </p>
           <div className="cta">
-            <a className="btn primary" href={href("play")}>
-              <Icon name="play" size={18} /> Open the console
+            <a className="btn primary" href={href("studio")}>
+              <Icon name="play" size={18} /> Open the Tone Studio
+            </a>
+            <a className="btn" href={href("play")}>
+              Voyage console
             </a>
             <a className="btn" href={href("styles")}>
               Browse 30 styles
             </a>
           </div>
-          <p className="fine">The console plays real tones through your speaker. The pictures here are simulations of what the chamber projects.</p>
+          <p className="fine">The Tone Studio and the console play real tones through your speaker or amplifier. The pictures here are simulations of what the chamber projects.</p>
         </div>
         <div className="hero-art">
           <SimImg className="round" src={media("styles/S05-wall.jpg")} alt="Metatron style on a wall" loading="eager" />

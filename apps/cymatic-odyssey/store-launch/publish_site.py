@@ -1,7 +1,7 @@
 """Assembles the GitHub Pages folder for the app: the built web app (apps/web/dist) plus the big files the app
 links to (manual, zips, videos, Android APK, desktop-folder scripts). Output: site-out/cymatic-light-chamber/
 
-    pnpm build && python3 store-launch/publish_site.py [path/to/CymaticLightChamber-1.0.0.apk]
+    pnpm build && python3 store-launch/publish_site.py [path/to/CymaticLightChamber-1.1.0.apk]
 """
 import shutil
 import sys
@@ -27,7 +27,7 @@ for md in ("STEP-BY-STEP.md", "LISTING.md"):
     shutil.copy2(APP / "store-launch" / md, FILES / "store-launch" / md)
 for f in (APP / "store-launch/desktop-folder").iterdir():
     shutil.copy2(f, FILES / f.name)
-apk = Path(sys.argv[1]) if len(sys.argv) > 1 else APP / "apps/mobile/release/CymaticLightChamber-1.0.0.apk"
+apk = Path(sys.argv[1]) if len(sys.argv) > 1 else APP / "apps/mobile/release/CymaticLightChamber-1.1.0.apk"
 if apk.exists():
     (FILES / "android").mkdir()
     shutil.copy2(apk, FILES / "android" / apk.name)

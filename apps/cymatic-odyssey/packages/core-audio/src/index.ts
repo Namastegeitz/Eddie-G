@@ -1,5 +1,14 @@
 /**
- * @clc/core-audio - audio engine
- * Status: STUB (P0 scaffold). Nothing here is implemented yet; see docs/CHANGELOG.md.
+ * @clc/core-audio - the audio engine (spec 4), built in P1.
+ * Pure TypeScript DSP shared by the AudioWorklet and the tests; the browser engine is in ./engine.
  */
-export const STATUS = { phase: "P1", implemented: false } as const;
+export * from "./types";
+export * from "./stack";
+export * from "./dsp";
+export * from "./limiter";
+export * from "./noise";
+export * from "./analysis";
+export * from "./ratios";
+export * from "./presets";
+export * from "./headphoneCheck";
+export const STATUS = { phase: "P1", implemented: true } as const;

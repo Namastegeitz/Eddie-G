@@ -7,7 +7,7 @@ skip that part: the accounts, the Codemagic sign-in and the App Store Connect AP
 Claude has already prepared:
 
 - the **web app, live** at https://namastegeitz.github.io/Eddie-G/cymatic-light-chamber/ (works on any phone, tablet or computer, installs to the home screen, works offline);
-- the signed Android upload file `CymaticLightChamber-1.0.0-play.aab` and an installable `CymaticLightChamber-1.0.0.apk` (sent to you; the APK is also on the website);
+- the signed Android upload file `CymaticLightChamber-1.1.0-play.aab` and an installable `CymaticLightChamber-1.1.0.apk` (sent to you; the APK is also on the website);
 - the Android upload key `cymatic-light-chamber-upload.jks` and its passwords (sent to you; **keep them safe**, see G3);
 - the cloud iOS build (`codemagic.yaml` at the repository root) that signs and uploads to TestFlight;
 - the privacy policy and support pages (on the website), store text (`LISTING.md`), screenshots and graphics.
@@ -41,10 +41,10 @@ Skip if you have one from Alien Sudoku. Otherwise: https://play.google.com/conso
 3. Tick the declarations → **Create app**.
 
 ### G3. Upload the first build to internal testing
-You need `CymaticLightChamber-1.0.0-play.aab`.
+You need `CymaticLightChamber-1.1.0-play.aab`.
 1. **Test and release → Testing → Internal testing → Create new release**.
 2. App signing: choose **Use Google-generated key** (Play App Signing, the default).
-3. Upload the `.aab`. Release name `1.0.0`. Notes: `First internal test.`
+3. Upload the `.aab`. Release name `1.1.0`. Notes: `First internal test.`
 4. **Save → Review release → Start rollout to Internal testing**.
 5. **Testers** tab: an email list with your own Google account → copy the join link → open it on your Android phone → install from Play.
 
@@ -58,7 +58,7 @@ Use the answers in `LISTING.md` → *Google Play: Data safety* and *other App co
 
 ### G5. Main store listing (Grow users → Store presence → Main store listing)
 Paste name, short and full description from `LISTING.md`; upload the 512 icon, the 1024 × 500 feature graphic
-and the five `google-phone` screenshots. Category **Entertainment**, contact email (your support Gmail), website URL.
+and the six `google-phone` screenshots. Category **Entertainment**, contact email (your support Gmail), website URL.
 
 ### G6. Closed test: 12 testers for 14 days (required for new personal accounts)
 **Testing → Closed testing → Create track** → same `.aab` → add 12 or more testers (friends' Google accounts)
@@ -95,11 +95,11 @@ exactly **Alien Sudoku ASC key** (the name `codemagic.yaml` uses; one key serves
 
 ### A6. Test on your iPhone (TestFlight)
 Install **TestFlight** from the App Store → App Store Connect → TestFlight → Internal testing → add yourself → install.
-Check: Start audio plays (phone not on silent), a style and a show set up in the console, FADE ALL fades out.
+Check: the Studio plays (phone not on silent), the Headphone Check passes with headphones, a style and a show set up in the console, FADE ALL fades out.
 
 ### A7. The App Store page
 App Store Connect → your app → version 1.0:
-- screenshots: `apple-iphone-6.9in` (5) and `apple-ipad-13in` (5);
+- screenshots: `apple-iphone-6.9in` (6) and `apple-ipad-13in` (6);
 - subtitle, description, keywords, support and marketing URLs from `LISTING.md`;
 - **App Privacy** → Data Not Collected; privacy policy URL;
 - **Age rating** → all None → 4+;

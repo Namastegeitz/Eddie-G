@@ -28,7 +28,7 @@ workflows:
       xcode: latest
       vars:
         APP_ROOT: apps/cymatic-odyssey
-        MARKETING_VERSION: 1.0.0
+        MARKETING_VERSION: 1.1.0
     triggering:
       events: []   # start builds by hand from the Codemagic dashboard
     scripts:

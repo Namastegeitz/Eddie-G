@@ -7,11 +7,13 @@ import { Home } from "./pages/Home";
 import { ShowDetail, ShowsPage, StyleDetail, StylesPage } from "./pages/Library";
 import { ConsoleFrame } from "./pages/Play";
 import { BuildPage, DevicePage, SafetyPage } from "./pages/Info";
+import { Studio } from "./pages/Studio";
 
 const NOTICE_KEY = "clc-safety-notice-v1";
 const TABS = [
   { id: "", label: "Home", icon: "home" },
-  { id: "play", label: "Play", icon: "play" },
+  { id: "studio", label: "Studio", icon: "studio" },
+  { id: "play", label: "Console", icon: "play" },
   { id: "styles", label: "Styles", icon: "styles" },
   { id: "shows", label: "Shows", icon: "shows" },
   { id: "build", label: "Build", icon: "build" },
@@ -77,6 +79,7 @@ export function App() {
   else if (top === "styles") page = route.path[1] ? <StyleDetail id={route.path[1]} /> : <StylesPage />;
   else if (top === "shows") page = route.path[1] ? <ShowDetail id={route.path[1]} /> : <ShowsPage />;
   else if (top === "build") page = <BuildPage />;
+  else if (top === "studio") page = <Studio />;
   else if (top === "safety") page = <SafetyPage />;
   else if (top === "device") page = <DevicePage />;
   else if (!onPlay) page = <Home />;

@@ -12,10 +12,11 @@ const SETS = [
 ];
 const SHOTS = [
   ["01-home", ""],
-  ["02-styles", "styles"],
-  ["03-style-detail", "styles/S03"],
-  ["04-console", "play?style=S05"],
-  ["05-show", "shows/genesis"],
+  ["02-studio", "studio"],
+  ["03-styles", "styles"],
+  ["04-style-detail", "styles/S03"],
+  ["05-console", "play?style=S05"],
+  ["06-show", "shows/genesis"],
 ];
 (async () => {
   const b = await chromium.launch();

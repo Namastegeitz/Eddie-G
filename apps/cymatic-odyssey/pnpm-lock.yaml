@@ -23,9 +23,15 @@ importers:
       '@clc/content':
         specifier: workspace:*
         version: link:../../packages/content
+      '@clc/core-audio':
+        specifier: workspace:*
+        version: link:../../packages/core-audio
       '@clc/core-geometry':
         specifier: workspace:*
         version: link:../../packages/core-geometry
+      '@clc/core-physics':
+        specifier: workspace:*
+        version: link:../../packages/core-physics
       '@clc/core-safety':
         specifier: workspace:*
         version: link:../../packages/core-safety
@@ -54,7 +60,11 @@ importers:
 
   packages/content: {}
 
-  packages/core-audio: {}
+  packages/core-audio:
+    dependencies:
+      '@clc/core-safety':
+        specifier: workspace:*
+        version: link:../core-safety
 
   packages/core-cv: {}
 

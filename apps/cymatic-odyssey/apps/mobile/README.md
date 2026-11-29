@@ -13,7 +13,7 @@ cd android && ./gradlew assembleRelease bundleRelease
 # 4. iOS: built on a cloud Mac by Codemagic (codemagic.yaml at the repository root)
 ```
 
-- App ID: `com.eddieg.cymaticlightchamber`, name under the icon "Light Chamber", version 1.0.0 (versionCode 1).
+- App ID: `com.eddieg.cymaticlightchamber`, name under the icon "Light Chamber", version 1.1.0 (versionCode 2).
 - Release signing reads `android/keystore.properties` (storeFile, storePassword, keyAlias, keyPassword) or the
   `ANDROID_KEYSTORE_PATH`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` environment
   variables. The key and passwords are never committed (`.gitignore`).

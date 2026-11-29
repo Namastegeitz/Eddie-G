@@ -45,6 +45,7 @@ Claims not yet graded (e.g. `C-MIND-01`, mindfulness/relaxation, awaiting a curr
 - stricter limits for saturated red (1 transition per second);
 - **water-beat flicker:** two drive tones whose difference is 3-60 Hz make the reflected light flicker at that rate. The guard limits the weaker tone to 10 % amplitude, or shifts it out of the band, unless Lab mode is explicitly opted into. It also checks half the difference (the Faraday water response), which is stricter than the spec;
 - the chamber firmware will enforce the same rules independently (P3).
+- **audio (P1):** the Tone Studio's oscillator bank applies the drive-beat guard live to the frequencies playing right now (including during glides), slows isochronic pulses on the drive bus to 3 Hz, keeps binaural and bilateral layers off the drive bus, caps the drive level below 20 Hz, and keeps headphone-only modes muted until the Headphone Check passes. Lab mode (behind a warning, off by default, not saved) is the only way to let drive beats in the 3-60 Hz band through.
 
 **Known open question (not yet verified):** even a single tone makes a Faraday pattern that oscillates at half the drive frequency (5-100 Hz). The total light stays about constant (caustics move light around rather than switching it on and off), but local contrast oscillates in the 3-60 Hz band. We'll measure this with a photodiode/camera in P5 and apply the projection contrast and area caps from spec §9.1.
 
@@ -55,7 +56,7 @@ Claims not yet graded (e.g. `C-MIND-01`, mindfulness/relaxation, awaiting a curr
 - **Local-first.** Everything works offline with no account. Settings, atlases and journals live on your device (IndexedDB) when those features arrive.
 - **Heart-rate / HRV data stays on the device** unless you explicitly opt in. In the EU this is health data (GDPR special category): explicit consent, minimisation, one-tap export and delete.
 - **Studios** see anonymous aggregate counts only, with participant opt-in.
-- **Today:** the app stores two things on the device: that you accepted the safety notice, and the console's pattern atlas if you log patterns (`localStorage`). Nothing is sent anywhere; there are no accounts, ads or analytics. The public privacy policy is at `/privacy/` on the app's site (source `apps/web/public/privacy/index.html`); have it reviewed before store submission. Big files (manual, zips, videos, APK) are served by GitHub Pages, which may log IP addresses under GitHub's own privacy statement.
+- **Today:** the app stores on the device: that you accepted the safety notice, the console's pattern atlas if you log patterns, your Tone Studio settings (`localStorage`), and for the current session whether the Headphone Check passed (`sessionStorage`). Nothing is sent anywhere; there are no accounts, ads or analytics. The public privacy policy is at `/privacy/` on the app's site (source `apps/web/public/privacy/index.html`); have it reviewed before store submission. Big files (manual, zips, videos, APK) are served by GitHub Pages, which may log IP addresses under GitHub's own privacy statement.
 
 ## 6. Where AI is used
 

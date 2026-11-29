@@ -42,3 +42,8 @@ export function hardClip(block: Float32Array): number {
   }
   return clipped;
 }
+
+/** Low-frequency drive cap (spec 9.2): full level from 20 Hz up, proportionally less below (5 Hz -> 25 %). */
+export function driveLowFrequencyCap(hz: number): number {
+  return hz >= AUDIO.driveLowCapHz ? 1 : Math.max(0, hz / AUDIO.driveLowCapHz);
+}

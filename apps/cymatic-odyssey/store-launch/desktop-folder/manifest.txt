@@ -48,4 +48,4 @@ videos/12_fourthd.mp4	5 Show videos
 videos/13_golden.mp4	5 Show videos
 videos/14_silence.mp4	5 Show videos
 videos/15_supernova.mp4	5 Show videos
-android/CymaticLightChamber-1.0.0.apk	6 Android app
+android/CymaticLightChamber-1.1.0.apk	6 Android app

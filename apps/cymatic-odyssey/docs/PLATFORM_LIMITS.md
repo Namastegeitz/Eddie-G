@@ -20,6 +20,14 @@ What each platform can and can't do. The app doesn't rely on this table: `apps/w
 - **Phones with the OS "Mono Audio" accessibility setting on** collapse binaural beats into monaural. The Headphone Check (P1) catches this and keeps binaural modes off until it passes.
 - **LAN gear (WLED, ESP32 over Wi-Fi)** can't be reached from the hosted HTTPS web app; use the desktop or mobile build, BLE, or USB serial.
 
+## Audio engine (P1)
+
+- Needs Web Audio with **AudioWorklet** (all current browsers, iOS 14.5+). Without it the Studio says so and stays off; the Voyage console still works.
+- **Output device choice** shows only where the browser has both `AudioContext.setSinkId` and `navigator.mediaDevices.selectAudioOutput` (some desktop browsers). Elsewhere the system output is used.
+- **Rotating Field** uses an HRTF `PannerNode` when the Headphone Check has passed, otherwise equal-power stereo panning.
+- Phones with **Mono Audio** on fail the Headphone Check ("both the same"), so binaural and hemispheric modes stay off.
+- Not verified on real devices yet: iOS Safari's AudioWorklet timing with the screen locked, Android WebView in the Capacitor app.
+
 ## Runtime checks implemented (P0)
 
 Web Audio, AudioWorklet, `setSinkId`, Web Serial, Web Bluetooth, LAN access (https vs native shell), camera, vibration, Wake Lock, WebGL2, WebGPU, OffscreenCanvas, installed-PWA. Unit tests cover an iOS-like, a Chrome-desktop-like and a native-shell environment, and confirm that the user-agent string is never read.

@@ -6,7 +6,7 @@ import { shows as rawShows } from "../../../catalog/content.json";
 export const SITE_URL = "https://namastegeitz.github.io/Eddie-G/cymatic-light-chamber/";
 export const fileUrl = (name: string) => `${SITE_URL}files/${name}`;
 export const media = (p: string) => `./media/${p}`;
-export const APP_VERSION = "1.0.0";
+export const APP_VERSION = "1.1.0";
 
 export type Style = LegacyStyle & { files?: string[] };
 export const styles: Style[] = legacyStyles as Style[];
@@ -93,7 +93,7 @@ export const GOBO_FAMILIES = [
   "optics", "physics", "platonic", "polygons", "polytopes4d", "quasicrystal", "roses", "sacred", "spirals", "spirographs", "stars", "stellated",
   "superformula", "tilings",
 ];
-export const ANDROID_APK = "android/CymaticLightChamber-1.0.0.apk";
+export const ANDROID_APK = "android/CymaticLightChamber-1.1.0.apk";
 
 export function isNative(): boolean {
   const cap = (globalThis as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor;

@@ -4,6 +4,7 @@ import type { GuardStatus } from "./data";
 const PATHS: Record<string, string> = {
   home: "M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z",
   play: "M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z",
+  studio: "M4 18V8M9 18V4M14 18v-7M19 18V9M2 21h20",
   styles: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
   shows: "M4 6h16M4 12h16M4 18h10M18 16l3 2-3 2z",
   build: "M14.7 6.3a4 4 0 0 0-5.2 5.2L3 18l3 3 6.5-6.5a4 4 0 0 0 5.2-5.2l-2.6 2.6-2.8-.4-.4-2.8z",

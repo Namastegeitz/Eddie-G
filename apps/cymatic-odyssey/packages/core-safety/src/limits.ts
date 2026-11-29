@@ -30,6 +30,19 @@ export const AUDIO = {
   binauralBeatHz: [0.5, 30] as const,
   maxLayers: 8,
   slowLfoMaxHz: 0.5,
+  /** Below this, the drive level is scaled down in proportion to frequency (an exciter's excursion grows fast at low frequencies). */
+  driveLowCapHz: 20,
+  /** Isochronic gate rates on the LISTEN bus (audio only; on the DRIVE bus the modulation guard applies). */
+  isochronicRateHz: [0.5, 30] as const,
+  isochronicDuty: [0.4, 0.6] as const,
+  /** Attack/release of every gate, so nothing clicks. */
+  minGateEdgeS: 0.005,
+  bilateralRateHz: [0.5, 1.5] as const,
+  rotateHz: [0.05, 0.2] as const,
+  /** Every parameter change is ramped at least this long (no clicks). */
+  minParamRampS: 0.02,
+  /** Look-ahead peak limiter threshold before the -1 dBFS hard clip. */
+  limiterThresholdDbfs: -2,
 } as const;
 
 export const dbToGain = (db: number): number => Math.pow(10, db / 20);

@@ -2,6 +2,38 @@
 
 Every phase appends: what was built, what is stubbed, what is untested, and what couldn't be verified.
 
+## P1 - Audio (2026-11-29)
+
+**Built**
+- `packages/core-audio`: the audio engine (spec 4).
+  - **Oscillator bank** (`dsp.ts`): sample-accurate and phase-continuous (each oscillator integrates its own frequency), up to 8 layers, the same code in the AudioWorklet and in the Node tests. Per layer: bus (listen / drive / both), mode (pure, binaural, monaural, isochronic, bilateral), carrier, beat or rate, waveform (sine, triangle, soft square), level, pan, glide (linear, exponential, ease), slow swell (≤0.5 Hz), ratio lock, mute, solo.
+  - Binaural L = carrier − Δ/2, R = carrier + Δ/2 (carrier 100-1000 Hz, Δ 0.5-30 Hz); monaural beats summed in both channels; isochronic raised-cosine gates (duty 40-60 %, edges ≥5 ms).
+  - **Hemispheric Alternation suite**, labelled "experiential audio modes" (claim C-HEMI-01, grade D, no hemisphere-sync claim): a. Ear Swap (offset swaps L↔R every T s with an equal-power crossfade), b. Bilateral Pulse (soft tone or pink noise, one side at a time, 0.5-1.5 Hz), c. Rotating Field (0.05-0.2 Hz; HRTF panner on headphones, equal-power stereo otherwise), d. Hemisphere Split → Convergence (3:2 left, 5:4 right, gliding to unison).
+  - **Buses**: LISTEN (stereo), DRIVE (mono, to the transducer), SPATIAL (to the HRTF panner). Each ends in a stereo-linked look-ahead limiter (threshold −2 dBFS, provably no overshoot) and the −1 dBFS hard clip; the browser graph adds a final limiter after routing.
+  - **Safety Guardian in the audio path**: master starts at −18 dBFS (max −6), fades ≥2 s in / ≥3 s out, FADE ALL in 2 s, every parameter change ramped ≥20 ms, drive tones 5-200 Hz, a **live drive-beat guard** on the frequencies playing right now (glides included; second tone to 10 % when the drive or water beat is 3-60 Hz, unless Lab mode), isochronic rate on the drive bus clamped to 3 Hz, a low-frequency drive cap (below 20 Hz the level falls in proportion; new `driveLowFrequencyCap` in core-safety), binaural and bilateral never on the drive bus.
+  - **Headphone Check** (left-only and right-only cues in random order; pass, swapped, mono/speaker, missed). Binaural and hemispheric layers stay muted until it passes.
+  - **Ratio Composer** maths: just ratios, equal temperament from A4 (440, 432 or custom 400-480 Hz), harmonic series, chord names, note names with cents, beat rates between near-unison partials. Tradition bank 174-963 Hz (labelled Tradition, no benefit text) and a 7.83 Hz preset (claim C-SCH-01).
+  - Browser engine (`engine.ts`): AudioWorklet node, routing (listen / drive / both / split), HRTF rotation, output-device choice where the browser has `setSinkId` + `selectAudioOutput` (feature-detected), offline rendering for tests.
+- `packages/core-physics` (early, for the composer): dispersion solver (spec 5.2, σ(T)) and drive-pattern prediction for one or two drive tones, labelled Estimated with the spec's honesty note.
+- **Tone Studio** page (new Studio tab): Start/Stop, master level, output routing, Lab mode behind a warning, live flicker-guard note, session-length reminders at 30/60/90/120 min, headphone and "not while driving" notices, Headphone Check, presets (basics, Hemispheric Alternation, water drive, resonance, tradition), the layer editor, reference pitch, the Ratio Composer (Lissajous figure, beat rates, predicted water pattern; a drive chord moves down whole octaves into 5-200 Hz) and a Learn section with claim IDs. The old Play tab is now "Console".
+- App 1.1.0 (Android versionCode 2): rebuilt APK and Play bundle with the Studio, store listing and screenshots updated (6 per device).
+
+**Tests**
+- Vitest, 94 tests (35 new audio, 12 new physics): every channel within ±0.01 Hz (pure, binaural L/R with exact Δ, stacked binaural, monaural, drive), click-free glides and mid-stream changes (frequency, level, pan, mute, mode, waveform), isochronic edges, 8 hot layers and 400 random spiky sequences never above the limiter threshold, fade times, master ceiling, live drive-beat guard (static, Lab, during a glide), LF cap, gating, cue, all four hemispheric modes, composer maths, ratio locks, every preset; dispersion fixtures (all 9 spec rows within 1 % at 10 and 30 mm).
+- Browser (`pnpm audio:check`, headless Chromium): the **real AudioWorklet through the whole graph in an OfflineAudioContext** measured 197.00000 / 203.00000 Hz (±0.01 Hz), Δ 6.000000, drive 36.00000 Hz, 8 hot layers at −2.00 dBFS, click-free glide, HRTF rotation on both ears, gating; Tone Studio at 390 px: Headphone Check flow, preset, Start, FADE ALL, live guard note on 40 + 50 Hz, no horizontal scroll, no page errors.
+
+**Stubbed / not in P1**
+- Live Instrument Follow (mic pitch detection, spec 4.10) and Music-to-Water (spec 4.11) are not built yet; the spec's P1 list doesn't include them. Suggest P2/P6.
+- A separate output device per bus (listen on headphones and drive on a USB interface at the same time) needs two audio contexts; P1 has one device plus routing. The USB-audio drive path is P3 with the hardware.
+
+**Untested**
+- Real headphones, real phones and real exciters: nothing in P1 was listened to by a person; everything was measured. iOS Safari and the Capacitor apps weren't run.
+- `selectAudioOutput` exists only in some desktop browsers; the button is hidden elsewhere.
+
+**Couldn't verify**
+- Whether the Ear Swap crossfade (each ear briefly hears both tones, which beat at Δ) is pleasant; it is equal-power by measurement.
+- CI on GitHub still gets no runner (account Actions settings); all checks pass locally.
+
 ## Phone app, store builds and public link (2026-11-27, ahead of P8 at Eddie's request)
 
 Eddie asked to have the project on his phone, built for the iOS and Android app stores, with a public link that works on other phones and tablets, and a folder on his desktop. Audiorective (P1 add-on checkpoint): skipped, revisit only if needed later.
