@@ -287,5 +287,18 @@
   "note": "From Firebase's and Sentry's disclosure docs (27 Nov 2026).",
   "at": 0,
   "history": []
+ },
+ "gr-policy-crash": {
+  "status": "done",
+  "by": "claude",
+  "at": 1795926400000,
+  "note": "Claude: Republished 29 Nov on your go. The privacy policy page now has the 'Crash reports (only if you agree)' section. The page is still private to you: making it public (Share menu) is the separate 'privacy policy URL' step. The web game page was updated the same day with the new Settings (colour-blind filter, reduce motion, interface size, credits); phone-browser tap test passed.",
+  "history": [
+   {
+    "at": 1795926400000,
+    "by": "claude",
+    "status": "done"
+   }
+  ]
  }
 }

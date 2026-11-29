@@ -47,5 +47,9 @@ https://claude.ai/artifact/4MPCACGK7XTCzwTcBbqN1m (slug `1b23f7c9-f1e3-4e5d-96f6
   republishing, `db_list steps` so Eddie's ticks aren't lost. When Claude finishes a step, write
   `steps/<id>` with `status: "done", by: "claude"` and a short note. Read `bugs` at the start of a
   session and fix what you can.
-- Privacy policy page `12KFSui6FLptDfppK9aVCp` is linked from the game. Its new crash-report
-  section waits for Eddie's go before republishing.
+- Privacy policy page `12KFSui6FLptDfppK9aVCp` (slug `002efd7b-81aa-4a3a-9d43-eecbbbf384c5`) is
+  linked from the game; source `game/docs/privacy-policy.html`. Still private: Eddie makes it public.
+- Web game page `Wjris6Pjst5K54bF6z8MUY` (slug `f0d4e6d0-9049-4df7-b3a6-c3d23f491855`): package with
+  `python3 game/tools/web_artifact/package.py builds/web <out>`, publish only files whose sha256
+  changed (the page as `index.html`), then `game/tools/web_tap_test.sh <out>` → WEB TAP PASSED.
+  Republishing either page needs Eddie's go.

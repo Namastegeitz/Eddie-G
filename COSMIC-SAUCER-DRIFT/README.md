@@ -13,12 +13,12 @@ and the launch checklist. Store rules researched **2026-11-17**.
 | ✅ [`checklist/`](checklist/) | The checklist data and the page it builds |
 | 📝 [`prompts/`](prompts/) | The original game brief and the next-feature prompts |
 
-## Progress: 26 of 76 steps done
+## Progress: 27 of 76 steps done
 
-`███████░░░░░░░░░░░░░` 34%
+`███████░░░░░░░░░░░░░` 36%
 
 ✅ done · 🔄 doing · ⛔ blocked · ⬜ to do. Ticks you make on the live page are copied here when Claude syncs.
-Snapshot: 2026-11-28.
+Snapshot: 2026-11-29.
 
 ### Phase 1 · Workspace and builds (5/5)
 
@@ -56,7 +56,7 @@ _Open the accounts early: identity checks and Steam's 30-day clock take the long
 - ⬜ **You**: [Free Sentry account for crash reports](stores/CRASH_REPORTING.md) · Google Play, App Store, Steam, itch.io, GOG, Microsoft Store · Free · 10 min
 - ⬜ **You**: [Free Firebase project for Crashlytics](stores/CRASH_REPORTING.md) · Google Play, App Store · Free · 10 min
 
-### Phase 4 · Release-ready game (11/22)
+### Phase 4 · Release-ready game (12/22)
 
 _The fixes and signed builds each store checks for._
 
@@ -81,7 +81,7 @@ _The fixes and signed builds each store checks for._
 - ✅ **Claude**: [Store rating prompt after podium finishes](stores/IN_APP_REVIEW.md) · Google Play, App Store
 - ⬜ **Together**: GitHub Actions: tests and builds on every change · all stores · Free minutes
 - ⬜ **You**: [Confirm which Meshy plan made the HD craft and rocks](store-kit/credits.md) · all stores · 2 min
-- ⬜ **You**: [Say go to republish the privacy policy with the crash-report section](game/docs/privacy-policy.html) · Google Play, App Store
+- ✅ **You**: [Say go to republish the privacy policy with the crash-report section](game/docs/privacy-policy.html) · Google Play, App Store
 
 ### Phase 5 · Store pages and art (10/13)
 

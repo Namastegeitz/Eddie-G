@@ -39,6 +39,9 @@ Yes, Azure Artifact Signing No.
 | Build sizes | APK 61.6 · Win 42.3 · Linux 33.1 · macOS 64.6 · iOS 100.1 MB | same |
 
 **Waiting on Eddie:** free Sentry + Firebase accounts; GitHub Actions billing check; Meshy plan
-check; go to republish the privacy policy; store accounts, upload key, Team ID (from the launch checklist).
+check; making the privacy policy page public; store accounts, upload key, Team ID (from the launch checklist).
+
+**29 Nov:** on Eddie's go, republished the privacy policy page (crash-report section) and the
+web game page (new Settings); phone-browser tap test passed.
 
 **Next run should start with:** translation-ready strings, key remapping, real-phone performance pass.

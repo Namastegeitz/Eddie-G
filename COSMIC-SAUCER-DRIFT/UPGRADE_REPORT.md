@@ -252,7 +252,7 @@ race happens to be, and the pre-upgrade code alone gave 151, 257 and 272 in thre
 | Target API 36, 64-bit, edge-to-edge safe area | ✅ |
 | 16 KB pages (Godot 4.5+ templates; check in Play's bundle explorer) | ⚠️ unverified |
 | Privacy policy public URL | ❌ Eddie (page is private) |
-| Privacy policy covers crash reports | ✅ local text / ❌ live page waits for Eddie's go |
+| Privacy policy covers crash reports | ✅ (republished 29 Nov on Eddie's go) |
 | Data safety / App Privacy answers (both variants) | ✅ |
 | Age-rating answers incl. Apple's 2 new questions | ✅ |
 | Screenshots and previews for today's rules | ✅ |
