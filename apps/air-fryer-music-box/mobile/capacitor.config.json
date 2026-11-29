@@ -1,0 +1,39 @@
+{
+  "appId": "com.namastegeitz.airfryermusicbox",
+  "appName": "Music Box",
+  "webDir": "../dist/www",
+  "backgroundColor": "#0f1013",
+  "loggingBehavior": "debug",
+  "server": {
+    "androidScheme": "https",
+    "errorPath": "update-webview.html"
+  },
+  "android": {
+    "minWebViewVersion": 87,
+    "allowMixedContent": false,
+    "captureInput": false,
+    "webContentsDebuggingEnabled": false
+  },
+  "ios": {
+    "contentInset": "never",
+    "scrollEnabled": false,
+    "allowsLinkPreview": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 3000,
+      "launchAutoHide": true,
+      "launchFadeOutDuration": 200,
+      "backgroundColor": "#0f1013",
+      "showSpinner": false,
+      "androidScaleType": "CENTER_CROP",
+      "splashFullScreen": true,
+      "splashImmersive": false
+    },
+    "SystemBars": {
+      "insetsHandling": "css",
+      "style": "DARK",
+      "initialViewportFitValueHint": "cover"
+    }
+  }
+}

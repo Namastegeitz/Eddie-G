@@ -1,0 +1,19 @@
+{
+  "name": "Air Fryer Music Box",
+  "short_name": "Music Box",
+  "description": "Play an air-fryer control board like a music box: 8 touch keys, 5 sounds, 10 songs, a Learn mode and your own recordings.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0f1013",
+  "theme_color": "#0f1013",
+  "categories": ["music", "entertainment", "kids"],
+  "icons": [
+    { "src": "assets/icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

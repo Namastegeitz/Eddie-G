@@ -1,0 +1,133 @@
+# Air Fryer Music Box.
+#   test     on every push that changes the app (about 2 minutes): logic checks,
+#            both builds, and the browser play-through on the source and the build
+#   android  phone builds, only when started by hand (Actions tab > this workflow >
+#   ios      Run workflow) or when a tag like music-box-v1.0.0 is pushed
+#
+# Download from the run's Artifacts:
+#   music-box-web             dist/www to host anywhere (installable from the browser)
+#   music-box-android-debug   APK you can install on any Android 7+ phone
+#   music-box-android-release Google Play bundle (.aab), signed when the AFMB_* secrets are set
+#   music-box-ios-simulator   app for the iOS Simulator (Xcode)
+#   music-box-ios-unsigned    unsigned .ipa (sign with your Apple account to install on an iPhone)
+#
+# Optional secrets for a signed Play bundle: AFMB_KEYSTORE_BASE64 (base64 of upload.jks),
+# AFMB_KEYSTORE_PASSWORD, AFMB_KEY_ALIAS, AFMB_KEY_PASSWORD.
+name: Air Fryer Music Box
+
+on:
+  push:
+    branches: ['**']
+    tags: ['music-box-v*']
+    paths: ['apps/air-fryer-music-box/**', '.github/workflows/air-fryer-music-box.yml']
+  workflow_dispatch:
+
+defaults:
+  run:
+    working-directory: apps/air-fryer-music-box
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Logic checks
+        run: node tests/unit.mjs
+      - name: Install Playwright and Chromium
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.63.0
+          npx playwright install --with-deps chromium
+      - name: Builds (dist/www and the single file)
+        run: node scripts/build_web.mjs && node scripts/build_single.mjs
+      - name: Browser play-through (source, then the built app)
+        run: node tests/acceptance.mjs && node tests/acceptance.mjs dist/www
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: music-box-test-screens
+          path: apps/air-fryer-music-box/tests/output
+      - uses: actions/upload-artifact@v4
+        with:
+          name: music-box-web
+          path: apps/air-fryer-music-box/dist/www
+
+  android:
+    needs: test
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/music-box-v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Web bundle + Capacitor sync
+        run: |
+          node scripts/build_web.mjs
+          cd mobile && npm ci --no-audit --no-fund && npx cap sync android
+      - name: Debug APK
+        working-directory: apps/air-fryer-music-box/mobile/android
+        run: ./gradlew --no-daemon assembleDebug
+      - name: Release bundle
+        working-directory: apps/air-fryer-music-box/mobile/android
+        env:
+          AFMB_KEYSTORE_BASE64: ${{ secrets.AFMB_KEYSTORE_BASE64 }}
+          AFMB_KEYSTORE_PASSWORD: ${{ secrets.AFMB_KEYSTORE_PASSWORD }}
+          AFMB_KEY_ALIAS: ${{ secrets.AFMB_KEY_ALIAS }}
+          AFMB_KEY_PASSWORD: ${{ secrets.AFMB_KEY_PASSWORD }}
+        run: |
+          if [ -n "$AFMB_KEYSTORE_BASE64" ]; then
+            echo "$AFMB_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+            export AFMB_KEYSTORE="$RUNNER_TEMP/upload.jks"
+          fi
+          ./gradlew --no-daemon bundleRelease
+      - uses: actions/upload-artifact@v4
+        with:
+          name: music-box-android-debug
+          path: apps/air-fryer-music-box/mobile/android/app/build/outputs/apk/debug/app-debug.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: music-box-android-release
+          path: apps/air-fryer-music-box/mobile/android/app/build/outputs/bundle/release/*.aab
+
+  ios:
+    needs: test
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/music-box-v')
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Web bundle + Capacitor sync
+        run: |
+          node scripts/build_web.mjs
+          cd mobile && npm ci --no-audit --no-fund && npx cap sync ios
+      - name: Simulator build
+        working-directory: apps/air-fryer-music-box/mobile/ios/App
+        run: |
+          xcodebuild -project App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator \
+            -derivedDataPath build/sim CODE_SIGNING_ALLOWED=NO build
+          cd build/sim/Build/Products/Debug-iphonesimulator && zip -qry "$GITHUB_WORKSPACE/MusicBox-simulator.zip" App.app
+      - name: Unsigned device build (.ipa)
+        working-directory: apps/air-fryer-music-box/mobile/ios/App
+        run: |
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphoneos \
+            -archivePath build/App.xcarchive CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO archive
+          mkdir -p build/Payload && cp -R build/App.xcarchive/Products/Applications/App.app build/Payload/
+          cd build && zip -qry "$GITHUB_WORKSPACE/MusicBox-unsigned.ipa" Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: music-box-ios-simulator
+          path: MusicBox-simulator.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: music-box-ios-unsigned
+          path: MusicBox-unsigned.ipa

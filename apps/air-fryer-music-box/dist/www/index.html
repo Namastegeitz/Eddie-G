@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Air Fryer Music Box</title>
+<meta name="description" content="Play an air-fryer control board like a music box: 8 touch keys, 5 sounds, 10 songs, a Learn mode and your own recordings. Works offline.">
+<meta name="theme-color" content="#0f1013">
+<meta name="color-scheme" content="dark">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Music Box">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<!--APP-START-->
+<div id="app">
+  <header class="top">
+    <h1>Air Fryer Music Box</h1>
+    <button class="b small" id="install" hidden>Install app</button>
+  </header>
+
+  <section class="board" id="board" aria-label="Control board">
+    <div class="pcb">
+      <span class="silk s1" aria-hidden="true">ACL</span><span class="silk s2" aria-hidden="true">AC N</span><span class="silk s3" aria-hidden="true">TA</span>
+      <span class="relay" aria-hidden="true"></span><span class="cap" aria-hidden="true"></span>
+      <span class="led" id="recled" aria-hidden="true"></span>
+      <button class="oct" id="octdown" aria-label="Octave down">−</button>
+      <div class="lcd" role="img" id="lcdwrap" aria-label="Display"><svg id="lcd" viewBox="0 0 236 104" aria-hidden="true"></svg></div>
+      <button class="oct" id="octup" aria-label="Octave up">+</button>
+    </div>
+    <div class="keys" id="keys"></div>
+  </section>
+
+  <div class="bar">
+    <label class="sel"><span>Sound</span>
+      <select id="voice">
+        <option value="box">Music box</option>
+        <option value="buzz">Buzzer notes</option>
+        <option value="beep">Board beep</option>
+        <option value="bell">Kitchen bell</option>
+        <option value="chip">8-bit</option>
+      </select>
+    </label>
+    <label class="sel"><span>Scale</span><select id="scale"></select></label>
+    <button class="b rec" id="rec" aria-pressed="false"><span class="dot" aria-hidden="true"></span>Rec</button>
+  </div>
+
+  <nav class="tabs" role="tablist" aria-label="Sections">
+    <button role="tab" id="t-songs" data-tab="songs" aria-controls="p-songs">Songs</button>
+    <button role="tab" id="t-learn" data-tab="learn" aria-controls="p-learn">Learn</button>
+    <button role="tab" id="t-tunes" data-tab="tunes" aria-controls="p-tunes">My tunes</button>
+    <button role="tab" id="t-settings" data-tab="settings" aria-controls="p-settings">Settings</button>
+  </nav>
+
+  <div class="panels">
+    <section role="tabpanel" id="p-songs" aria-labelledby="t-songs" tabindex="0">
+      <ol class="songs" id="songs"></ol>
+      <div class="slider">
+        <label for="speed">Speed</label>
+        <input type="range" id="speed" min="50" max="150" step="5" value="100">
+        <output id="speedout" for="speed">100%</output>
+      </div>
+      <label class="check"><input type="checkbox" id="loop"> Play songs and tunes on repeat</label>
+      <p class="note">Songs follow the board's scale: try Twinkle in Minor.</p>
+    </section>
+
+    <section role="tabpanel" id="p-learn" aria-labelledby="t-learn" tabindex="0" hidden>
+      <p class="intro">The key to press next glows blue. Press it and the song moves on; a wrong key gets the board's error beep.</p>
+      <label class="sel wide"><span>Song</span><select id="learnsong"></select></label>
+      <div class="row">
+        <button class="b primary" id="learnstart">Start lesson</button>
+        <button class="b" id="learndemo" aria-pressed="false">Hear it first</button>
+        <button class="b" id="learnstop" hidden>End lesson</button>
+      </div>
+      <div class="lesson" id="lessonbox" hidden>
+        <div class="meter" aria-hidden="true"><i id="lessonbar"></i></div>
+        <p id="lessonmsg" role="status" aria-live="polite"></p>
+      </div>
+      <h2 class="sub">Your stars</h2>
+      <ul class="stars" id="starlist"></ul>
+    </section>
+
+    <section role="tabpanel" id="p-tunes" aria-labelledby="t-tunes" tabindex="0" hidden>
+      <p class="intro" id="recmsg">Tap Rec, play the keys, then tap Rec again. Your tune is saved on this device.</p>
+      <ul class="tunes" id="tunelist"></ul>
+      <details class="import" id="importbox">
+        <summary>Add a tune from a code</summary>
+        <label for="code" class="lbl">Paste a code that starts with AFMB1-</label>
+        <textarea id="code" rows="3" spellcheck="false" autocomplete="off"></textarea>
+        <div class="row"><button class="b" id="importbtn">Add tune</button></div>
+        <p class="msg" id="importmsg" role="status" aria-live="polite"></p>
+      </details>
+    </section>
+
+    <section role="tabpanel" id="p-settings" aria-labelledby="t-settings" tabindex="0" hidden>
+      <div class="slider">
+        <label for="volume">Volume</label>
+        <input type="range" id="volume" min="0" max="100" step="5" value="80">
+        <output id="volout" for="volume">80%</output>
+      </div>
+      <fieldset class="radios">
+        <legend>Key labels</legend>
+        <label><input type="radio" name="labels" value="fryer"> Fryer buttons</label>
+        <label><input type="radio" name="labels" value="notes"> Note names</label>
+        <label><input type="radio" name="labels" value="keys"> Keyboard keys</label>
+      </fieldset>
+      <label class="check" id="vibrow"><input type="checkbox" id="vibrate"> Vibrate on each tap</label>
+      <label class="check"><input type="checkbox" id="boottest"> Light every segment at start (8.8.8.)</label>
+      <div class="row"><button class="b danger" id="reset">Erase tunes and stars</button></div>
+      <p class="msg" id="resetmsg" role="status" aria-live="polite"></p>
+      <h2 class="sub">Keyboard</h2>
+      <p class="note">Keys <kbd>1</kbd>–<kbd>8</kbd> or <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> <kbd>F</kbd> <kbd>G</kbd> <kbd>H</kbd> <kbd>J</kbd> <kbd>K</kbd> play. <kbd>Z</kbd> / <kbd>X</kbd> change octave, <kbd>R</kbd> records, <kbd>Esc</kbd> stops.</p>
+      <p class="note" id="iosinstall" hidden>To keep it on your iPhone: tap Share, then Add to Home Screen. It works with no connection after that.</p>
+      <h2 class="sub">About</h2>
+      <p class="note">Based on a real air-fryer control board. Its buzzer has one tone, about 4,031 Hz for 0.15 s; "Board beep" plays exactly that. Every song here is in the public domain. No account, no ads, nothing leaves your device.</p>
+      <p class="note" id="version"></p>
+    </section>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden><span id="toastmsg"></span><button class="b small" id="toastbtn" hidden>Undo</button></div>
+
+<svg width="0" height="0" class="defs" aria-hidden="true" focusable="false">
+  <defs>
+    <radialGradient id="g-hole" cx="50%" cy="40%" r="60%"><stop offset="0" stop-color="#050506"/><stop offset=".85" stop-color="#0b0c0f"/><stop offset="1" stop-color="#2a2d34"/></radialGradient>
+    <radialGradient id="g-pad" cx="42%" cy="38%" r="70%"><stop offset="0" stop-color="#d98a4f"/><stop offset=".6" stop-color="#9c4a1c"/><stop offset="1" stop-color="#5e2a0d"/></radialGradient>
+    <radialGradient id="g-glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#cdd7ff"/><stop offset=".45" stop-color="#5f7dff" stop-opacity=".85"/><stop offset="1" stop-color="#2c46ff" stop-opacity="0"/></radialGradient>
+    <linearGradient id="g-steel" x1="0" x2="1"><stop offset="0" stop-color="#6d727c"/><stop offset=".35" stop-color="#f2f4f8"/><stop offset=".7" stop-color="#9aa0aa"/><stop offset="1" stop-color="#e4e7ec"/></linearGradient>
+  </defs>
+</svg>
+<!--APP-END-->
+<script src="app.js" defer></script>
+</body>
+</html>

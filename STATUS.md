@@ -412,6 +412,28 @@
   real music, GitHub Pages, Android/iOS builds, opt-in leaderboard, Spanish/Portuguese) and
   `prompts/codex/monkey-see-monkey-do-tasks.md` (10 small tasks).
 
+## Air Fryer Music Box (`apps/air-fryer-music-box`)
+- Started 2026-11-29 from a photo and 10 s clip of an opened air-fryer control board ("Music box"),
+  then "make it a full app in the repo". Brief + decisions: `prompts/claude/air-fryer-music-box.md`.
+- Measured from the clip: every tap is the same beep, ~4,031 Hz for 0.15 s (the chip has one tone).
+- Built (v1.0.0): board in SVG/CSS (8 spring keys, 3-digit 7-segment display, octave −/+, record LED,
+  8.8.8. start test), multi-touch + finger slides + keyboard; 5 sounds (music box, buzzer notes, the
+  board's real beep, kitchen bell, 8-bit) made with Web Audio; 5 scales; 10 public-domain songs with
+  speed and repeat; Learn mode (next key glows, board error beep on a miss, stars); My tunes (record,
+  play, rename, delete + Undo, AFMB1- share codes, import); settings; offline PWA; Barlow fonts bundled.
+- Tests: `node tests/unit.mjs` 195 pass; `node tests/acceptance.mjs` 76 pass (every feature, reload,
+  offline via the service worker, 360x640 to 1280x800 + sideways, single file from disk);
+  `node tests/acceptance.mjs dist/www` 72 pass on the built app.
+- Builds: `dist/www` (host it / phone apps), `dist/air-fryer-music-box.html` (one file),
+  `dist/artifact/index.html` -> https://claude.ai/artifact/HKQxGiwMgUp1drt5NEF6ht (private).
+- Phones: Capacitor 8.5.3 shells in `mobile/` (`com.namastegeitz.airfryermusicbox`, no Internet
+  permission, icons + splash drawn by `scripts/make_icons.mjs`). Not built here (no Android SDK, no Mac):
+  `.github/workflows/air-fryer-music-box.yml` builds APK/AAB/IPA when run by hand or on a
+  `music-box-v*` tag, and runs the tests on every push to the app, once Actions jobs start on this account.
+- Not checked on real hardware yet: sound and latency on a real iPhone/Android, the silent switch,
+  haptics, install from the browser.
+- Next: open the artifact on a phone, play it; pick from the "Possible next builds" in the brief.
+
 ## Behemoth's Mountain Lion (`apps/behemoths-mountain-lion`)
 - Built from `prompts/claude/behemoths-mountain-lion.md` (8-step build order).
 - Step 1 done: Desktop workspace (`OG Bars/A-Z + #`, `Remixed`, `Stems`, `Library.db`),
@@ -435,6 +457,7 @@
   real worlds, rewarded ads, real-money purchases, online multiplayer, accessibility).
 - `prompts/claude/monkey-see-monkey-do.md` - the brief + what was filled in; `monkey-see-monkey-do-next.md` -
   14 add-on/next-build prompts; `prompts/codex/monkey-see-monkey-do-tasks.md` - 10 small tasks.
+- `prompts/claude/air-fryer-music-box.md` - the request, what was measured from the clip, every decision, next builds.
 - `prompts/claude/bugs-eye-view.md` - v2 with the stealth/interactivity add-ons.
 - `prompts/claude/bugs-eye-view-next.md` - 10 prompts for the next features (Meshy run,
   Gem Shrine, Bathroom level, living humans, skins, debug overlay, playtest bot, sound, CI,
