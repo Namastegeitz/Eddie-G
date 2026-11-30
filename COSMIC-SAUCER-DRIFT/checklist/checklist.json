@@ -998,6 +998,33 @@
    "evidence": ""
   },
   {
+   "id": "gr-phone-brief",
+   "phase": "ready",
+   "title": "Simpler first briefing on phones and tablets",
+   "who": "claude",
+   "stores": [
+    "play",
+    "apple",
+    "android",
+    "itch",
+    "web"
+   ],
+   "how": [
+    "Phones and tablets open on six big cards (steer, go/brake, drift, power-ups, energy, stars) and a Let's race button.",
+    "The full guide, in big text with tap-to-open topics, is on the home screen (About the game) and in Settings.",
+    "Computers keep the original How to Play screen."
+   ],
+   "why": "The old briefing was one long screen of small text: hard to read on a phone.",
+   "tip": "",
+   "done": "",
+   "needs": [],
+   "cost": "",
+   "time": "",
+   "link": "https://github.com/namastegeitz/eddie-g/blob/claude/nifty-lamport-bfm2ub/COSMIC-SAUCER-DRIFT/game/content/guide.json",
+   "initial": "done",
+   "evidence": "Smoke-tested (cards, Let's race, topics open/close, PC unchanged); screenshots in upgrade-shots/after/phone-briefing."
+  },
+  {
    "id": "gr-upgrade-a11y",
    "phase": "ready",
    "title": "Accessibility settings: colour-blind filter, reduce motion, interface size",
@@ -1319,15 +1346,13 @@
    ],
    "why": "Steam's review refuses missing or wrong-size art.",
    "tip": "",
-   "done": "",
-   "needs": [
-    "acc-steam"
-   ],
+   "done": "Upload them in Steamworks > Store Presence > Graphical Assets once the Steam account exists.",
+   "needs": [],
    "cost": "",
    "time": "1 h",
-   "link": "",
-   "initial": "todo",
-   "evidence": ""
+   "link": "https://github.com/namastegeitz/eddie-g/blob/claude/nifty-lamport-bfm2ub/COSMIC-SAUCER-DRIFT/stores/steam/art/",
+   "initial": "done",
+   "evidence": "All 8 images in stores/steam/art, made from a 4K render of the game's own title scene with the game's title colours."
   },
   {
    "id": "as-apple-notes",
@@ -1391,15 +1416,13 @@
    ],
    "why": "",
    "tip": "",
-   "done": "",
-   "needs": [
-    "acc-itch"
-   ],
+   "done": "Paste PAGE.md into the itch.io project page and upload the cover.",
+   "needs": [],
    "cost": "",
    "time": "20 min",
-   "link": "",
-   "initial": "todo",
-   "evidence": ""
+   "link": "https://github.com/namastegeitz/eddie-g/blob/claude/nifty-lamport-bfm2ub/COSMIC-SAUCER-DRIFT/stores/itch-io/PAGE.md",
+   "initial": "done",
+   "evidence": "stores/itch-io/art/cover_630x500.png and PAGE.md (tagline, tags, embed settings, description, controls)."
   },
   {
    "id": "as-ratings",

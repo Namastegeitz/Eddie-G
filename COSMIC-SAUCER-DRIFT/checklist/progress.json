@@ -300,5 +300,44 @@
     "status": "done"
    }
   ]
+ },
+ "gr-phone-brief": {
+  "status": "done",
+  "by": "claude",
+  "note": "Claude: On phones and tablets the first launch now shows six big cards (steer, go & brake, drift = boost, power-ups, energy, stars) and a Let's race button, instead of the long text screen. The full Game Guide (big text, tap a topic to open it, every power-up with its icon) is on the home screen under 'About the game' and in Settings. Computers keep the original How to Play screen. Screenshots: upgrade-shots/after/phone-briefing.",
+  "at": 1796064500000,
+  "history": [
+   {
+    "at": 1796064500000,
+    "by": "claude",
+    "status": "done"
+   }
+  ]
+ },
+ "as-steam-art": {
+  "status": "done",
+  "by": "claude",
+  "note": "Claude: All Steam store and library art is in stores/steam/art: header 920\u00d7430, small 462\u00d7174, main 1232\u00d7706, vertical 748\u00d7896, library capsule 600\u00d7900, library hero 3840\u00d71240 (no text, as Steam requires), transparent library logo and a page background. Made from a 4K render of the game's own title scene. Upload in Steamworks once the account exists.",
+  "at": 1796064500000,
+  "history": [
+   {
+    "at": 1796064500000,
+    "by": "claude",
+    "status": "done"
+   }
+  ]
+ },
+ "as-itch-page": {
+  "status": "done",
+  "by": "claude",
+  "note": "Claude: stores/itch-io/PAGE.md has the tagline, genre, 10 tags, embed settings, upload list and the page description with controls; the 630\u00d7500 cover is in stores/itch-io/art. Ready to paste when you open the itch.io account.",
+  "at": 1796064500000,
+  "history": [
+   {
+    "at": 1796064500000,
+    "by": "claude",
+    "status": "done"
+   }
+  ]
  }
 }

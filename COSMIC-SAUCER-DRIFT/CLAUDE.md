@@ -29,6 +29,11 @@ Upgrade history: `UPGRADE_LEDGER.md`; latest run's evidence: `UPGRADE_REPORT.md`
 - Headless Godot has a 0×0 window and real-time audio: tests that depend on either need a stand-in
   (see `UiKit.debug_window` and the Lighthouse beat test).
 
+## Phones vs computers
+`Game.handheld()` (Android, iOS, phone/tablet browsers; tests set `Game.force_handheld`) picks the
+short card briefing (`quickstart`) and adds Home > About the game (`guide`). Computers keep `howto`
+unchanged. Briefing and guide text: `game/content/guide.json`.
+
 ## Builds
 - `builds/build_all.sh web windows linux macos ios apk`: normal builds, no third-party add-ons.
 - `builds/store_build.sh aab ios …`: store builds. Copies the game to `store-build/` (git-ignored),

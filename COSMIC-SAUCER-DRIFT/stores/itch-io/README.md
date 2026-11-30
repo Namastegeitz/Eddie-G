@@ -6,6 +6,7 @@ feedback while the Play test runs.
 ## Already done
 - Web build that fits itch's HTML5 rules (no-threads, so no SharedArrayBuffer) → [`../../builds/web/`](../../builds/web/)
 - Windows, Linux, macOS zips and the Android APK → [`../../builds/`](../../builds/)
+- **Cover 630×500** → [`art/cover_630x500.png`](art/cover_630x500.png) and the **page text, tags and embed settings** → [`PAGE.md`](PAGE.md) (30 Nov)
 
 ## Steps
 1. Make a free account → *Upload new project* → Kind: **HTML**.

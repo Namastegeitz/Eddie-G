@@ -9,6 +9,10 @@ everything else.
 - Full gamepad, keyboard and mouse support; runs at 1280×800 (Steam Deck size)
 - Store text to adapt → `game/docs/STORE_LISTING.md`
 - 7 screenshots at 1920×1080 → [`../screenshots/1920x1080/`](../screenshots/1920x1080/)
+- **Store and library art (30 Nov)** → [`art/`](art/): header 920×430, small 462×174, main 1232×706,
+  vertical 748×896, library capsule 600×900, library hero 3840×1240 (no text, as Steam requires),
+  library logo 1280 wide (transparent), page background 1438×810. Rebuild with
+  `python3 stores/key-art/make_store_art.py`.
 - Trailer, 1920×1080, 30 fps, with music → [`../trailer/`](../trailer/)
 
 ## Missing

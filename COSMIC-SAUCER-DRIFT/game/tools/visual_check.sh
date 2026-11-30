@@ -21,6 +21,9 @@ shoot() {  # resolution, extra args...
 shoot 1280x720 x
 shoot 720x1280 portrait size=720x1280
 shoot 2048x1536 x size=2048x1536 tag=tablet
+# Phones and tablets: the short first-run briefing and the Game Guide.
+SCREENS=quickstart,guide shoot 1280x720 x handheld fresh tag=phone
+SCREENS=quickstart,guide shoot 720x1280 portrait handheld fresh size=720x1280 tag=phone
 if [ "${1:-}" = "--approve" ]; then
   python3 tools/visual_diff.py --approve "$out" tests/visual_baseline
 else

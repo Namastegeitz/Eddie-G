@@ -13,12 +13,12 @@ and the launch checklist. Store rules researched **2026-11-17**.
 | ✅ [`checklist/`](checklist/) | The checklist data and the page it builds |
 | 📝 [`prompts/`](prompts/) | The original game brief and the next-feature prompts |
 
-## Progress: 27 of 76 steps done
+## Progress: 30 of 77 steps done
 
-`███████░░░░░░░░░░░░░` 36%
+`████████░░░░░░░░░░░░` 39%
 
 ✅ done · 🔄 doing · ⛔ blocked · ⬜ to do. Ticks you make on the live page are copied here when Claude syncs.
-Snapshot: 2026-11-29.
+Snapshot: 2026-11-30.
 
 ### Phase 1 · Workspace and builds (5/5)
 
@@ -56,7 +56,7 @@ _Open the accounts early: identity checks and Steam's 30-day clock take the long
 - ⬜ **You**: [Free Sentry account for crash reports](stores/CRASH_REPORTING.md) · Google Play, App Store, Steam, itch.io, GOG, Microsoft Store · Free · 10 min
 - ⬜ **You**: [Free Firebase project for Crashlytics](stores/CRASH_REPORTING.md) · Google Play, App Store · Free · 10 min
 
-### Phase 4 · Release-ready game (12/22)
+### Phase 4 · Release-ready game (13/23)
 
 _The fixes and signed builds each store checks for._
 
@@ -75,6 +75,7 @@ _The fixes and signed builds each store checks for._
 - ✅ **Claude**: Privacy policy button inside the game · App Store, Google Play · 20 min
 - ✅ **Claude**: Write the AI-content disclosure · Steam, itch.io · 15 min
 - ⬜ **Together**: Finish the other 9 HD craft (optional before launch) · all stores · ~540 Meshy credits
+- ✅ **Claude**: [Simpler first briefing on phones and tablets](game/content/guide.json) · Google Play, App Store, Galaxy / Amazon, itch.io, Web portals
 - ✅ **Claude**: [Accessibility settings: colour-blind filter, reduce motion, interface size](store-kit/accessibility.md) · all stores
 - ✅ **Claude**: [Credits & licences screen (Godot MIT, fonts, Meshy)](store-kit/credits.md) · all stores
 - ✅ **Claude**: [Crash reporting (Sentry + Firebase Crashlytics), opt-in, in store builds](stores/CRASH_REPORTING.md) · Google Play, App Store, Steam, itch.io, GOG, Microsoft Store
@@ -83,7 +84,7 @@ _The fixes and signed builds each store checks for._
 - ⬜ **You**: [Confirm which Meshy plan made the HD craft and rocks](store-kit/credits.md) · all stores · 2 min
 - ✅ **You**: [Say go to republish the privacy policy with the crash-report section](game/docs/privacy-policy.html) · Google Play, App Store
 
-### Phase 5 · Store pages and art (10/13)
+### Phase 5 · Store pages and art (12/13)
 
 _Text, screenshots, art and rating answers at each store's exact sizes._
 
@@ -92,10 +93,10 @@ _Text, screenshots, art and rating answers at each store's exact sizes._
 - ✅ **Claude**: 1920×1080 gameplay screenshots · Google Play, Steam, GOG, Epic, Microsoft Store, itch.io · 30 min
 - ✅ **Claude**: App Store screenshots (iPhone and iPad sizes) · App Store · 30 min
 - ✅ **Claude**: App Store text and keywords · App Store · 20 min
-- ⬜ **Claude**: Steam capsules and library art · Steam · 1 h
+- ✅ **Claude**: [Steam capsules and library art](stores/steam/art/) · Steam · 1 h
 - ✅ **Claude**: App Review notes · App Store · 10 min
 - ✅ **Claude**: Gameplay trailer (30–60 s) · Steam, Google Play, App Store, GOG, itch.io · 2 h
-- ⬜ **Claude**: itch.io cover (630×500) and page text · itch.io · 20 min
+- ✅ **Claude**: [itch.io cover (630×500) and page text](stores/itch-io/PAGE.md) · itch.io · 20 min
 - ✅ **Claude**: Age-rating answers for every store · Google Play, App Store, Steam, Epic, Microsoft Store · 20 min
 - ✅ **Claude**: "Data not collected" answers for Play and Apple · Google Play, App Store
 - ✅ **Claude**: [Privacy answers for store builds with crash reporting](stores/CRASH_REPORTING.md) · Google Play, App Store

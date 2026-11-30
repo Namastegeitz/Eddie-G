@@ -40,6 +40,11 @@ func _ready() -> void:
 			Save.data.settings.colorblind = a.substr(3)
 		elif a.begins_with("tag="):
 			tag = "_" + a.substr(4)
+		elif a == "handheld":   # phone/tablet menus (short briefing, Game Guide)
+			Game.force_handheld = 1
+			InputRouter.touch_seen = true
+		elif a == "fresh":      # first launch: briefing not finished yet
+			Save.data.tutorial_done = false
 	if win != DisplayServer.window_get_size():
 		DisplayServer.window_set_size(win)
 	await get_tree().process_frame
@@ -57,6 +62,16 @@ func _ready() -> void:
 				if a.begins_with("craft="):   # e.g. craft=aurora (an HD craft)
 					menu._sel["garage_saucer"] = a.substr(6)
 		menu.show_screen(s)
+		for a in args:
+			if a.begins_with("open="):   # e.g. open=controls,every_item: open Game Guide topics
+				for id in a.substr(5).split(","):
+					var b := menu.content.find_child("Topic_" + id, true, false) as Button
+					if b:
+						b.pressed.emit()
+		if "noui" in args:   # key art: only the 3D backdrop (store capsules)
+			for c in menu.get_children():
+				if c is CanvasItem and not (c is SubViewportContainer):
+					(c as CanvasItem).visible = false
 		for i in 20:
 			await get_tree().process_frame
 		await RenderingServer.frame_post_draw

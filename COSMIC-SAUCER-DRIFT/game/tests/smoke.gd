@@ -28,7 +28,7 @@ func _ready() -> void:
 	var groups := [["data", _data], ["save", _save_tests], ["logic", _game_logic], ["ads", _ads],
 		["achievements", _achievements], ["items", _items_tests], ["skyway", _skyway_tests],
 		["upgrades", _upgrades_tests], ["biome", _biome_tests], ["wonder", _wonder_tests], ["hd", _hd_tests],
-		["gfx", _gfx_tests], ["races", _races], ["menus", _menus], ["upgrade", _upgrade_run_tests]]
+		["gfx", _gfx_tests], ["races", _races], ["menus", _menus], ["upgrade", _upgrade_run_tests], ["briefing", _briefing_tests]]
 	for g: Array in groups:
 		if only.is_empty() or String(g[0]) in only:
 			await (g[1] as Callable).call()
@@ -2086,3 +2086,76 @@ func _upgrade_run_tests() -> void:
 	check("settings: 30.0 shows as 30 fps", "|".join(btns).contains("30 fps (battery)"))
 	Save.data = Save.defaults()
 	Save.data.tutorial_done = true
+
+
+# ---------------------------------------------------------------- phone briefing (30 Nov 2026)
+## Phones and tablets get the short card briefing and the Game Guide;
+## computers keep the original How to Play screen.
+func _briefing_tests() -> void:
+	var touch_was := InputRouter.touch_seen
+	Save.data = Save.defaults()
+	Game.go_menu()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var menu: Control = get_tree().current_scene
+	var tap := InputEventScreenTouch.new()
+	tap.position = Vector2(300, 400)
+	tap.pressed = true
+	# Computer: unchanged.
+	Game.force_handheld = 0
+	menu.show_screen("title")
+	menu._swallow_until = 0
+	menu._input(tap)
+	check("PC first launch: original How to Play", menu._screen == "howto", menu._screen)
+	menu.show_screen("home")
+	await get_tree().process_frame
+	check("PC home: no About button", not _button_texts(menu).contains("About the game|"))
+	# Phone/tablet: the short briefing.
+	Game.force_handheld = 1
+	InputRouter.touch_seen = true
+	Save.data.tutorial_done = false
+	menu.show_screen("title")
+	menu._swallow_until = 0
+	menu._input(tap)
+	check("phone first launch: quick start cards", menu._screen == "quickstart", menu._screen)
+	await get_tree().process_frame
+	var cards: Node = menu.content.find_child("QuickCards", true, false)
+	var n_quick: int = menu._guide_data().get("quick", []).size()
+	check("six quick cards", cards != null and cards.get_child_count() == n_quick and n_quick == 6)
+	var smallest := 99
+	for l in cards.find_children("*", "Label", true, false):
+		smallest = mini(smallest, (l as Label).get_theme_font_size("font_size"))
+	check("quick cards use big text (24+)", smallest >= 24, str(smallest))
+	(menu.content.find_child("LetsRace", true, false) as Button).pressed.emit()
+	check("Let's race finishes the briefing", Save.data.tutorial_done and menu._screen == "home", menu._screen)
+	await get_tree().process_frame
+	var bt := _button_texts(menu)
+	check("phone home: About the game button", bt.contains("About the game|"), bt)
+	menu.show_screen("guide")
+	await get_tree().process_frame
+	var n_topics: int = menu._guide_data().get("topics", []).size()
+	var topics: Array = menu.content.find_children("Topic_*", "Button", true, false)
+	check("guide lists every topic + power-ups", topics.size() == n_topics + 1, "%d vs %d" % [topics.size(), n_topics + 1])
+	var body := menu.content.find_child("Body_controls", true, false) as Control
+	check("guide topics start closed", body != null and not body.visible)
+	(menu.content.find_child("Topic_controls", true, false) as Button).pressed.emit()
+	check("tapping a topic opens it", body.visible)
+	check("phone guide explains touch steering", (body as Label).text.contains("thumb"))
+	(menu.content.find_child("Topic_controls", true, false) as Button).pressed.emit()
+	check("tapping again closes it", not body.visible)
+	var items: Node = menu.content.find_child("Body_every_item", true, false)
+	check("guide lists every power-up", items != null and items.find_children("*", "ItemIcon", true, false).size() == Catalog.ITEMS.size())
+	menu.show_screen("settings")
+	await get_tree().process_frame
+	check("Settings links the full guide", _button_texts(menu).contains("About the game & full guide"))
+	Game.force_handheld = -1
+	InputRouter.touch_seen = touch_was
+	Save.data = Save.defaults()
+	Save.data.tutorial_done = true
+
+
+func _button_texts(menu: Control) -> String:
+	var t := PackedStringArray()
+	for b in menu.content.find_children("*", "Button", true, false):
+		t.append((b as Button).text)
+	return "|".join(t) + "|"

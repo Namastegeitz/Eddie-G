@@ -88,6 +88,21 @@ func apply_frame_cap() -> void:
 	Engine.max_fps = cap
 
 
+## Phones and tablets, including phone and tablet browsers (iPads browse as
+## "macOS", so a touch screen on a web Mac counts too). They get the short
+## first-run briefing and the readable Game Guide; computers keep the
+## original How to Play screen. Tests and screenshots set force_handheld
+## (1 = phone/tablet, 0 = computer, -1 = detect).
+var force_handheld := -1
+
+func handheld() -> bool:
+	if force_handheld >= 0:
+		return force_handheld == 1
+	if OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios"):
+		return true
+	return OS.has_feature("web_macos") and DisplayServer.is_touchscreen_available()
+
+
 var colour_filter: ColourFilter = null
 
 ## Settings > Colour-blind filter and Interface size.

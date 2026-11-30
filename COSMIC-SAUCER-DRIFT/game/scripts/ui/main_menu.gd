@@ -120,7 +120,7 @@ func _input(e: InputEvent) -> void:
 	if tap and e.is_pressed():
 		get_viewport().set_input_as_handled()
 		_swallow_until = Time.get_ticks_msec() + 400
-		show_screen("howto" if not Save.data.tutorial_done else "home")
+		show_screen(_first_brief() if not Save.data.tutorial_done else "home")
 
 
 func _unhandled_input(e: InputEvent) -> void:
@@ -241,6 +241,12 @@ func show_screen(sname: String, push := true) -> void:
 		"credits":
 			title = "Credits & Licences"
 			root = _credits()
+		"quickstart":
+			title = "How to Play"
+			root = _quickstart()
+		"guide":
+			title = "Game Guide"
+			root = _guide()
 		"store":
 			title = "Store"
 			root = _store()
@@ -451,6 +457,10 @@ func _home() -> Control:
 	g.add_theme_constant_override("v_separation", 10)
 	v.add_child(g)
 	var entries: Array = [["Hangar", "garage"], ["Pilots", "pilots"], ["Super Upgrades ✦", "wonders"], ["Achievements", "achievements"], ["Stats", "stats"], ["Settings", "settings"], ["How to Play", "howto"]]
+	if Game.handheld():
+		# Phones and tablets: the short briefing, and the full guide one tap away.
+		entries[entries.size() - 1] = ["How to Play", "quickstart"]
+		entries.append(["About the game", "guide"])
 	if Store.enabled() and Store.config.show_store_button:
 		entries.insert(0, ["Store", "store"])
 	for pair in entries:
@@ -1511,6 +1521,7 @@ func _settings() -> Control:
 		v.add_child(_wrap("Privacy: Cosmic Saucer Drift collects no personal data. Progress is saved only on this device. No ads in this version.", 16))
 	privacy_btn = UiKit.button("Privacy policy ↗", func() -> void: OS.shell_open(UiKit.PRIVACY_URL), 20)
 	v.add_child(privacy_btn)
+	v.add_child(UiKit.button("About the game & full guide", func() -> void: show_screen("guide"), 20))
 	v.add_child(UiKit.button("Credits & licences", func() -> void: show_screen("credits"), 20))
 	var reset := UiKit.button("Reset all progress…", func() -> void: pass, 20)
 	reset.pressed.connect(func() -> void:
@@ -1535,6 +1546,129 @@ func _opt_index(opts: Array, v: Variant) -> int:
 		if (o is int or o is float) and (v is int or v is float) and absf(float(o) - float(v)) < 0.001:
 			return i
 	return -1
+
+
+# ---------------------------------------------------------------- phone briefing + guide
+## The first briefing: the short card version on phones and tablets, the
+## original How to Play screen on computers.
+func _first_brief() -> String:
+	return "quickstart" if Game.handheld() else "howto"
+
+
+var _guide_cache := {}
+
+func _guide_data() -> Dictionary:
+	if _guide_cache.is_empty() and FileAccess.file_exists("res://content/guide.json"):
+		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://content/guide.json"))
+		if d is Dictionary:
+			_guide_cache = d
+	return _guide_cache
+
+
+func _finish_briefing() -> void:
+	if not Save.data.tutorial_done:
+		Save.data.tutorial_done = true
+		Save.mark()
+		Events.log_event("tutorial_complete", {})
+	show_screen("home", false)
+
+
+## Phones and tablets: six big cards, one idea each, then race. Everything
+## else lives in the Game Guide.
+func _quickstart() -> Control:
+	var lp := _left_panel(1180)
+	var v: VBoxContainer = lp[1]
+	v.add_child(UiKit.label("The basics in 30 seconds", 28, UiKit.GOLD))
+	var g := GridContainer.new()
+	g.name = "QuickCards"
+	var w := _avail_w()
+	g.columns = 3 if w >= 1000.0 else (2 if w >= 900.0 else 1)
+	g.add_theme_constant_override("h_separation", 12)
+	g.add_theme_constant_override("v_separation", 12)
+	g.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_child(g)
+	for c in _guide_data().get("quick", []):
+		if not (c is Dictionary):
+			continue
+		var card := PanelContainer.new()
+		card.add_theme_stylebox_override("panel", UiKit.box(Color(0.1, 0.07, 0.22, 0.92), 16, Color(0.35, 0.8, 1.0, 0.55), 2))
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var cv := UiKit.vbox(6)
+		card.add_child(cv)
+		var top := UiKit.hbox(12)
+		cv.add_child(top)
+		top.add_child(UiKit.label(String(c.get("icon", "")), 34, UiKit.GOLD))
+		top.add_child(UiKit.label(String(c.get("title", "")), 30, UiKit.CYAN))
+		var t := _wrap(String(c.get("text", "")), 24, Color.WHITE)
+		t.custom_minimum_size.x = maxf(220.0, (w - 80.0) / float(g.columns) - 40.0)
+		cv.add_child(t)
+		g.add_child(card)
+	var go := UiKit.button("Let's race! ▶", _finish_briefing, 34)
+	go.name = "LetsRace"
+	go.custom_minimum_size.y = 84
+	go.add_theme_stylebox_override("normal", UiKit.box(Color(0.34, 0.12, 0.46), 18, UiKit.GOLD, 3))
+	v.add_child(go)
+	var more := UiKit.button("Full game guide ▸", func() -> void: show_screen("guide"), 26)
+	more.name = "FullGuide"
+	v.add_child(more)
+	v.add_child(_wrap("The guide is always on the home screen under About the game, and in Settings.", 20))
+	return lp[0]
+
+
+## The full guide in big, readable text: tap a topic to open it. Phones and
+## tablets reach it from the home screen; every platform from Settings.
+func _guide() -> Control:
+	var lp := _left_panel(980)
+	var v: VBoxContainer = lp[1]
+	var d := _guide_data()
+	var touch := InputRouter.touch_seen
+	v.add_child(_wrap("Cosmic Saucer Drift is an arcade racer: fly a saucer around real planets and moons, drift for boosts, grab power-ups and finish first. Tap a topic to open it.", 22, Color.WHITE))
+	for tp in d.get("topics", []):
+		if not (tp is Dictionary):
+			continue
+		var text := String(tp.get("text", ""))
+		if text == "":
+			text = String(tp.get("touch" if touch else "keys", tp.get("touch", "")))
+		var body := _wrap(text, 22, Color(0.9, 0.92, 1.0))
+		_guide_topic(v, String(tp.get("id", "")), String(tp.get("title", "")), body)
+	# Every power-up, with its icon, and who can get which.
+	var items := UiKit.vbox(10)
+	for id in Catalog.ITEMS:
+		var it: Dictionary = Catalog.ITEMS[id]
+		var row := UiKit.hbox(12)
+		var icon := ItemIcon.new()
+		icon.custom_minimum_size = Vector2(56, 56)
+		icon.item = id
+		row.add_child(icon)
+		row.add_child(_wrap("%s: %s" % [it.name, it.text], 21, Color.WHITE))
+		items.add_child(row)
+	items.add_child(UiKit.label("Who can get what (by place)", 22, UiKit.CYAN))
+	for lu in Catalog.LINEUPS:
+		var names: Array = []
+		for k in lu.odds:
+			names.append(Catalog.ITEMS[k].name)
+		items.add_child(_wrap("%s (%s): %s" % [lu.name, lu.places, ", ".join(names)], 20, Color(0.85, 0.88, 1.0)))
+	_guide_topic(v, "every_item", "Every power-up (%d)" % Catalog.ITEMS.size(), items)
+	if not Save.data.tutorial_done:
+		v.add_child(UiKit.button("Let's race! ▶", _finish_briefing, 30))
+	v.add_child(UiKit.button("Credits & licences", func() -> void: show_screen("credits"), 20))
+	v.add_child(UiKit.label("Cosmic Saucer Drift v%s" % ProjectSettings.get_setting("application/config/version"), 16, UiKit.DIM))
+	return lp[0]
+
+
+## A topic button that opens and closes the body under it.
+func _guide_topic(v: VBoxContainer, id: String, title: String, body: Control) -> void:
+	var b := UiKit.button("▸  " + title, func() -> void: pass, 26)
+	b.name = "Topic_" + id
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.custom_minimum_size.y = 64
+	v.add_child(b)
+	body.visible = false
+	body.name = "Body_" + id
+	v.add_child(body)
+	b.pressed.connect(func() -> void:
+		body.visible = not body.visible
+		b.text = ("▾  " if body.visible else "▸  ") + title)
 
 
 # ---------------------------------------------------------------- credits

@@ -30,6 +30,17 @@ behaviour, and old saves load unchanged.
   release/rollback/signing plan), `stores/CRASH_REPORTING.md`, `stores/IN_APP_REVIEW.md`, and the
   2027 store rules in the Apple and Google Play kits.
 
+### Added (30 Nov 2026)
+- **Phones and tablets: a simpler first briefing.** Six big cards (steer, go & brake, drift =
+  boost, power-ups, energy, stars) and a "Let's race!" button replace the long text screen on the
+  first launch. Computers keep the original How to Play screen.
+- **Game Guide:** the full explanation in big text, one tap-to-open topic at a time (controls,
+  drifting, power-ups with icons, energy, jumps and gliding, camera, stars and unlocks, credits and
+  pilots, Super Upgrades, modes, easier-to-see settings). On phones and tablets: Home > About the
+  game; everywhere: Settings > About the game & full guide. Text lives in `game/content/guide.json`.
+- Store art: all Steam capsules and library art (`stores/steam/art/`) and the itch.io cover and
+  page text (`stores/itch-io/`), made from a 4K render of the title scene.
+
 ### Fixed
 - The shipped DejaVu licence file was Debian's packaging copy; it's now the upstream text.
 - Two tests that could pass or fail by machine speed: the Lighthouse Wonder beat check (music

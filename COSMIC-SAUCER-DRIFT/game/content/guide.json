@@ -1,0 +1,37 @@
+{
+	"about": "Phone and tablet briefing. 'quick' is the short first-run screen (big text, one idea per card); 'topics' is the full Game Guide (tap a topic to open it), reached from Home > About the game and Settings. PC keeps the original How to Play screen. Topics with 'touch' and 'keys' texts pick by how the player plays.",
+	"quick": [
+		{"icon": "◀ ▶", "title": "Steer", "text": "Slide your thumb on the left side of the screen."},
+		{"icon": "▲ ▼", "title": "Go & brake", "text": "Your saucer flies by itself. Stick up = full power, down = brake."},
+		{"icon": "↻", "title": "Drift = boost", "text": "Hold DRIFT through a corner, then let go to shoot ahead."},
+		{"icon": "✦", "title": "Power-ups", "text": "Fly through glowing crates, then tap ITEM to use what you got."},
+		{"icon": "●", "title": "Energy", "text": "Grab glowing pods so your engine never runs empty."},
+		{"icon": "★", "title": "Win stars", "text": "Top 3 earns a star. Stars open new worlds."}
+	],
+	"topics": [
+		{"id": "controls", "title": "Steering, gas and brake",
+		 "touch": "Your saucer flies forward by itself. Put your thumb down anywhere on the lower left and slide to steer. Push the stick up (or hold GAS) for full power and pull it down (or hold BRAKE) to slow down. Brake into a tight corner to turn sharper; keep holding BRAKE when stopped to back up. Prefer buttons or tilting the phone? Change Steering in Settings.",
+		 "keys": "Keyboard: A/D or the arrow keys steer, W/Up is gas, S/Down brakes, Space drifts, E uses your item and Q looks back. Mouse: it works like a flight stick and throttle; slide left/right to steer, forward for power, back to brake. Left button drifts, right button fires your item. Gamepad: left stick, RT gas, LT brake."},
+		{"id": "drift", "title": "Drifting and boosts",
+		 "text": "Hold DRIFT while steering into a corner. The sparks under your saucer turn blue, then orange, then purple. Let go and you get a Plasma Boost: the longer the drift, the bigger the boost. Press GAS just as the countdown says GO for a rocket start; too early and the engine stalls."},
+		{"id": "items", "title": "Crates and power-ups",
+		 "text": "Fly through a glowing crate to get a random power-up, then tap ITEM to use it. Racers further back get stronger items, so you can always catch up. The full list of all power-ups is under 'Every power-up' below."},
+		{"id": "energy", "title": "Energy core",
+		 "text": "Your Dark Matter core slowly drains as you fly. Refill it by grabbing glowing Energy Pods, landing tricks, riding in another racer's slipstream and just missing hazards. If it runs empty you drop into a slow Emergency Hover until you grab a pod."},
+		{"id": "air", "title": "Jumps, tricks and gliding",
+		 "touch": "Off a ramp, geyser or bouncy moss, tap DRIFT in the air to spin. Land cleanly for a boost and energy; land mid-spin and you wobble. After a big jump your energy wings unfold by themselves: steer to aim back at the road and hold BRAKE to glide further.",
+		 "keys": "Off a ramp, geyser or bouncy moss, press DRIFT in the air to spin. Land cleanly for a boost and energy; land mid-spin and you wobble. Hold SHIFT (D-pad up) in the air to unfold energy wings and glide; hold BRAKE to glide further, let go of SHIFT to drop."},
+		{"id": "view", "title": "Camera and cockpit view",
+		 "text": "Tap the COCKPIT tab on the left edge during a race to fly first-person from your pilot's seat; tap it again for the chase camera. The game remembers your choice. Close or far chase camera: Settings > Camera."},
+		{"id": "stars", "title": "Stars, cups and unlocks",
+		 "text": "Each cup race has three stars: one for finishing in the top 3, one for winning, and one for that race's challenge (like 'Collect 10 Energy Pods'). Stars open the next cups and worlds. Win a track to unlock its Reverse and Mirror versions. Every track also hides a shortcut and 3 Star Shards to find."},
+		{"id": "money", "title": "Race Credits, craft and pilots",
+		 "text": "Every race pays Race Credits: more for a better place, plus a little for pods, tricks and item hits, and bonuses for new stars, trophies and medals. Spend them in the Hangar on new craft, paint and upgrades, and on new pilots. Beat a pilot in a Boss Race to add them to your crew."},
+		{"id": "wonders", "title": "Super Upgrades and Wonders",
+		 "text": "Long, clean drifts (no walls, no hits) earn Stardust ✦, and every finish adds a little. Spend it in Super Upgrades on each premium craft's Technical Wonder (a special move on the WONDER button) and on mods that any craft can fit. Three mods from one set give a set bonus."},
+		{"id": "modes", "title": "Game modes",
+		 "text": "RACE NOW repeats your last race in one tap. Galactic Cups: 4 races for points and stars. Quick Race: any unlocked track against 7 rivals. Time Trial: race your own ghost for medals. Boss Races: one-on-one against a pilot. Daily Challenge: a new twist every day. 2 Players: split screen with gamepads or a keyboard."},
+		{"id": "comfort", "title": "Make it easier to see and play",
+		 "text": "In Settings: Interface size makes all text and buttons bigger; Colour-blind filter helps with red-green or blue-yellow colour blindness; Reduce motion turns off camera shake, zoom and speed lines; Auto-drive keeps you moving so you only steer; Frame cap 30 saves battery."}
+	]
+}
