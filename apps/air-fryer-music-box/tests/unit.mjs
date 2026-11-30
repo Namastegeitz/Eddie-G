@@ -9,6 +9,12 @@ import { cleanEvents, cleanTune, cleanName, encodeTune, decodeTune, tuneTimeline
 import { createLesson, press, nextKey, starsFor } from '../js/lesson.js';
 import { defaults, cleanState, load, store, VOICES, STORE_KEY } from '../js/save.js';
 import { Cloud, merge, tuneDoc, tuneFromDoc, connectCloud } from '../js/cloud.js';
+import { wavBytes, mp3Bytes, zipBytes, crc32, FORMATS } from '../js/encode.js';
+import { boardAt, durationOf, LEAD, TAIL } from '../js/render.js';
+import { segmentPolygons } from '../js/segments.js';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { spawnSync } from 'node:child_process';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 let pass = 0, fail = 0;
@@ -90,11 +96,18 @@ check('share code inside a message', decodeTune('Try this: ' + encodeTune(tune) 
 check('not a code', /start with AFMB1/.test((throws(() => decodeTune('hello')) || {}).message || ''));
 check('damaged code', /damaged/.test((throws(() => decodeTune('AFMB1-@@@')) || {}).message || ''));
 check('code with no notes', /no notes/.test((throws(() => decodeTune('AFMB1-' + Buffer.from(JSON.stringify({ n: 'x', e: [] })).toString('base64url'))) || {}).message || ''));
-const big = cleanTune({ name: 'big', events: Array.from({ length: 3000 }, (_, i) => ({ k: i % 8, m: 72 + (i % 8), t: i * 100 })) });
-check('tunes cap at 2000 notes', big.events.length === MAX_EVENTS);
+const big = cleanTune({ name: 'big', events: Array.from({ length: 6000 }, (_, i) => ({ k: i % 8, m: 72 + (i % 8), t: i * 100, v: i % 5, d: 200 })) });
+check('recordings cap at 5000 notes', big.events.length === MAX_EVENTS && MAX_EVENTS === 5000);
 const bigBack = decodeTune(encodeTune(big));
-check('long code round trip', bigBack.events.length === MAX_EVENTS && bigBack.events[1999].t === 199900);
-check('long code is a sensible size', encodeTune(big).length < 40000, String(encodeTune(big).length));
+check('long code round trip', bigBack.events.length === MAX_EVENTS && bigBack.events[4999].t === 499900 && bigBack.events[7].v === 2 && bigBack.events[7].d === 200);
+check('long code is a sensible size', encodeTune(big).length < 150000, String(encodeTune(big).length));
+const vd = cleanEvents([{ k: 0, m: 72, t: 0, v: 3, d: 450 }, { k: 1, m: 74, t: 10, v: 9, d: 20 }, { k: 2, m: 76, t: 20 }]);
+check('each note keeps its sound and length', vd[0].v === 3 && vd[0].d === 450 && !('v' in vd[1]) && !('d' in vd[1]) && !('v' in vd[2]));
+const oldCode = 'AFMB1-' + Buffer.from(JSON.stringify({ n: 'Old', e: [[0, 72, 0], [4, 79, 250]] })).toString('base64url');
+check('codes from version 1.0 still open', decodeTune(oldCode).events.length === 2 && decodeTune(oldCode).events[1].v === undefined);
+const mixed = cleanTune({ name: 'm', events: [{ k: 0, m: 72, t: 0, v: 1, d: 300 }, { k: 1, m: 74, t: 100 }] });
+check('mixed code round trip', JSON.stringify(decodeTune(encodeTune(mixed)).events) === JSON.stringify(mixed.events));
+check('timeline uses each note’s own length and sound',tuneTimeline(mixed).events[0].d === 0.3 && tuneTimeline(mixed).events[0].v === 1);
 const tl2 = tuneTimeline(tune);
 check('tune timeline in seconds', tl2.events[1].t === 0.25 && tl2.events[0].d === 0.25 && tl2.events[1].d === 0.65 && tl2.events[2].d === 0.5);
 check('tune length', lengthMs(tune) === 900);
@@ -193,6 +206,45 @@ viewer.push(cleanState({ tunes: [tA] }));
 await viewer.flush();
 check('no write access: stop and say so', errs === 1 && viewer.dead);
 check('no Claude runtime: no account', (await connectCloud(() => {})) === null);
+
+// ---------------------------------------------------------------- files: WAV, MP3, ZIP, board frames
+{
+  const tmp = mkdtempSync(join(tmpdir(), 'afmb-'));
+  const sr = 48000;
+  const sine = (f, sec) => Float32Array.from({ length: sr * sec }, (_, i) => 0.5 * Math.sin(2 * Math.PI * f * i / sr));
+  const L = sine(523.25, 1.5), R = sine(659.25, 1.5);
+  const wav = wavBytes([L, R], sr);
+  const dv = new DataView(wav.buffer);
+  check('WAV header', String.fromCharCode(...wav.slice(0, 4)) === 'RIFF' && String.fromCharCode(...wav.slice(8, 12)) === 'WAVE' && dv.getUint16(22, true) === 2 && dv.getUint32(24, true) === sr && dv.getUint16(34, true) === 16);
+  check('WAV size', wav.length === 44 + L.length * 4 && dv.getUint32(40, true) === L.length * 4);
+  check('WAV samples', dv.getInt16(44 + 4 * 24, true) === Math.round(L[24] * 0x7fff) || Math.abs(dv.getInt16(44 + 4 * 24, true) - L[24] * 0x7fff) < 1);
+  const mp3 = await mp3Bytes([L, R], sr, 160);
+  check('MP3 starts with a frame header', mp3[0] === 0xff && (mp3[1] & 0xe0) === 0xe0, mp3.slice(0, 4).join(','));
+  writeFileSync(join(tmp, 'a.wav'), wav);
+  writeFileSync(join(tmp, 'a.mp3'), mp3);
+  const probe = (f) => { const r = spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration:stream=codec_name,sample_rate,channels', '-of', 'json', f], { encoding: 'utf8' }); return r.status === 0 ? JSON.parse(r.stdout) : null; };
+  const pw = probe(join(tmp, 'a.wav')), pm = probe(join(tmp, 'a.mp3'));
+  if (pw) {
+    check('ffprobe reads the WAV', pw.streams[0].codec_name === 'pcm_s16le' && Math.abs(+pw.format.duration - 1.5) < 0.01);
+    check('ffprobe reads the MP3', pm && pm.streams[0].codec_name === 'mp3' && +pm.streams[0].sample_rate === sr && pm.streams[0].channels === 2 && Math.abs(+pm.format.duration - 1.5) < 0.1, JSON.stringify(pm));
+  }
+  check('CRC-32', crc32(new TextEncoder().encode('123456789')) === 0xcbf43926);
+  const zip = zipBytes([{ name: 'Récord one.mp3', bytes: mp3 }, { name: 'two.wav', bytes: wav }]);
+  writeFileSync(join(tmp, 'a.zip'), zip);
+  const z = spawnSync('python3', ['-c', 'import zipfile,sys,json; z=zipfile.ZipFile(sys.argv[1]); print(json.dumps([z.testzip(), z.namelist(), [i.file_size for i in z.infolist()]]))', join(tmp, 'a.zip')], { encoding: 'utf8' });
+  const zr = z.status === 0 ? JSON.parse(z.stdout) : null;
+  check('ZIP opens and is intact', zr && zr[0] === null && zr[1].join('|') === 'Récord one.mp3|two.wav' && zr[2][0] === mp3.length && zr[2][1] === wav.length, z.stderr);
+  const rec = cleanTune({ name: 'r', events: [{ k: 2, m: 76, t: 0, d: 200 }, { k: 5, m: 81, t: 1000, d: 200 }] });
+  check('board: 8.8.8. before the first note', boardAt(rec, 0.1).text === '8.8.8.' && boardAt(rec, 0.1).lit.size === 0);
+  check('board: a note lights its key and shows its name', boardAt(rec, LEAD + 0.05).lit.has(2) && boardAt(rec, LEAD + 0.05).text === 'E5 ');
+  check('board: the key goes out, the note stays on the display a while', !boardAt(rec, LEAD + 0.5).lit.has(2) && boardAt(rec, LEAD + 0.5).text === 'E5 ');
+  check('board: next note', boardAt(rec, LEAD + 1.05).lit.has(5) && boardAt(rec, LEAD + 1.05).text === 'A5 ');
+  check('board: --- when quiet', boardAt(rec, LEAD + 3).text === '---');
+  check('file length = lead + notes + ring-out', Math.abs(durationOf(rec) - (LEAD + 1 + TAIL)) < 1e-9);
+  check('MP4 formats are listed', Object.keys(FORMATS).join() === 'mp4v,mp4a,mp3,wav');
+  check('saved format setting', cleanState({ format: 'wav' }).format === 'wav' && cleanState({ format: 'exe' }).format === 'mp3');
+  check('segment shapes for video', segmentPolygons().length === 24 && segmentPolygons().filter((s) => s.seg === 'p').length === 3);
+}
 
 // ---------------------------------------------------------------- offline list
 const sw = readFileSync(join(root, 'sw.js'), 'utf8');

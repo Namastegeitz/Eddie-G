@@ -8,17 +8,17 @@
 //   settings        settings + stars + ids of deleted tunes
 //   tune-<id>       one document per tune
 import { cleanState } from './save.js';
-import { cleanTune } from './tunes.js';
+import { cleanTune, eventRow, rowEvent } from './tunes.js';
 
 const SETTINGS = ['voice', 'scale', 'octave', 'speed', 'volume', 'labels', 'vibrate', 'bootTest', 'loop', 'learnSong', 'count'];
 const MAX_DELETED = 300;
 const PREFIX = 'tune-';
 
-export const tuneDoc = (t) => ({ name: t.name, made: t.made, e: t.events.map((x) => [x.k, x.m, x.t]) });
+export const tuneDoc = (t) => ({ name: t.name, made: t.made, e: t.events.map((x) => eventRow(x, x.t)) });
 
 export function tuneFromDoc(id, body) {
   if (!body || !Array.isArray(body.e)) return null;
-  return cleanTune({ id, name: body.name, made: body.made, events: body.e.map((r) => (Array.isArray(r) ? { k: r[0], m: r[1], t: r[2] } : null)) });
+  return cleanTune({ id, name: body.name, made: body.made, events: body.e.map((r) => rowEvent(r, Array.isArray(r) ? r[2] : NaN)) });
 }
 
 export function settingsDoc(S, deleted) {

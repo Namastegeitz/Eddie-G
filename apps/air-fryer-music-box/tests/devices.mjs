@@ -75,6 +75,13 @@ for (const name of PHONES) {
 // ---------------------------------------------------------------- inside a sandboxed frame (like claude.ai)
 {
   const ctx = await browser.newContext({ ...devices['iPhone 13'] });
+  const saves = [];
+  await ctx.exposeFunction('__save', (name, size) => { saves.push({ name, size }); return 'ok'; });
+  await ctx.addInitScript(`(() => {
+    if (!/artifact/.test(location.href) && location.origin !== 'null') return;
+    const downloads = { async save({ filename, data }) { await window.__save(filename, data.size ?? data.byteLength ?? data.length); return { status: 'saved' }; } };
+    window.claude = { use: async (n) => (n === 'downloads' ? downloads : null) };
+  })();`);
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -96,6 +103,20 @@ for (const name of PHONES) {
   await wait(300);
   const code = await f.locator('.codebox textarea').first().inputValue().catch(() => '');
   check('sandboxed frame: no clipboard, so the code is shown to copy', /^AFMB1-/.test(code), code.slice(0, 12));
+  // downloads go through Claude's download prompt (faked here); only MP4 one by one, MP3s in the ZIP
+  const opts = await f.locator('.tune >> nth=0 >> [data-fmt] option').evaluateAll((os) => os.map((o) => o.value));
+  check('artifact: offers MP4 video and MP4 sound', opts.join() === 'mp4v,mp4a', opts.join());
+  await f.locator('.tune >> nth=0 >> [data-act=download]').tap();
+  await f.locator('.tune >> nth=0 >> .filemsg', { hasText: 'Saved' }).waitFor({ timeout: 60000 });
+  await f.locator('.tune >> nth=0 >> [data-fmt]').selectOption('mp4a');
+  await f.locator('.tune >> nth=0 >> [data-act=download]').tap();
+  await f.locator('.tune >> nth=0 >> .filemsg', { hasText: 'Saved Recording 1.mp4' }).waitFor({ timeout: 60000 });
+  await f.locator('#downloadall').tap();
+  await f.locator('#allmsg', { hasText: 'Saved' }).waitFor({ timeout: 60000 });
+  check('artifact: MP4 video saved through Claude', saves[0] && saves[0].name === 'Recording 1.mp4' && saves[0].size > 20000, JSON.stringify(saves[0]));
+  check('artifact: MP4 sound saved as .mp4 (Claude allows mp4)', saves[1] && saves[1].name === 'Recording 1.mp4' && saves[1].size < saves[0].size, JSON.stringify(saves[1]));
+  check('artifact: Download all saves a ZIP', saves[2] && saves[2].name === 'Air Fryer Music Box - 1 recording.zip' && saves[2].size > 1000, JSON.stringify(saves[2]));
+  check('artifact: only allowed file types', saves.every((s) => /\.(mp4|webm|zip)$/.test(s.name)));
   await f.locator('[data-tab=settings]').tap();
   check('sandboxed frame: QR code shown', await f.locator('svg.qr').isVisible());
   check('sandboxed frame: says tunes stay on this device', /on this device/.test(await f.locator('#cloudmsg').textContent()));

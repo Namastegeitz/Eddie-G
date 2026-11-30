@@ -442,8 +442,23 @@
   storage/clipboard, two phones sharing one account) runs in CI too. Unit checks now 211.
   The artifact is still private: share it from its page (Share) for others' phones. No gallery/link
   preview picture since it uses the database (can be set from Share, or ask for one).
-- Next: open the artifact on a real iPhone and Android, check sound, silent switch, sync; pick from the
-  "Possible next builds" in the brief.
+- v1.2.0 (2026-11-30), recorder + downloadable files: Rec records everything heard (taps and any
+  song/recording playing, each note with its sound and length; button shows the time); "My tunes" is
+  now "Saved files". Each recording downloads as MP4 video (720x720 board animation: keys glow, display
+  shows notes, progress bar; H.264 + AAC, or Opus where no AAC encoder), MP4 sound only (.m4a), MP3
+  (lamejs 1.2.7, LGPL-3.0) or WAV; "Download all as MP3s (.zip)". Files are rendered from the notes with
+  OfflineAudioContext (`js/render.js`) and encoded with WebCodecs + mp4-muxer 5.2.2 (MIT) faster than real
+  time, else MediaRecorder in real time (`js/encode.js`). Delivery (`js/native.js` saveFile): Claude
+  artifact `downloads` capability (declared; Claude allows only mp4/webm/zip etc., so the artifact offers
+  MP4 video/sound one by one and MP3s in the ZIP), phone apps via @capacitor/filesystem 8.1.6 +
+  @capacitor/share 8.0.3 (share sheet), browsers via download + Web Share button on phones.
+  Tests: unit 232 (WAV/MP3/ZIP checked with ffprobe and Python zipfile), acceptance 90 (every format
+  downloaded and checked with ffprobe; video frame shows the played key lit), dist/www 86, devices 124
+  (artifact frame saves through a fake Claude download prompt). Artifact republished.
+  Not checked here: AAC encoding (this Linux Chromium has no AAC encoder; Opus path tested), real iPhone
+  Safari/Android Chrome download and share sheets, the phone apps' share sheet.
+- Next: open the artifact on a real iPhone and Android, check sound, silent switch, sync, and download an
+  MP4; pick from the "Possible next builds" in the brief.
 
 ## Behemoth's Mountain Lion (`apps/behemoths-mountain-lion`)
 - Built from `prompts/claude/behemoths-mountain-lion.md` (8-step build order).

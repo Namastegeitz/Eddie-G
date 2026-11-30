@@ -102,7 +102,7 @@ does the same, check Settings > Billing and plans > Actions.
 |---|---|
 | Name on the home screen | Music Box |
 | App ID / bundle ID | `com.namastegeitz.airfryermusicbox` (to change it before the first store upload: `capacitor.config.json`, `android/app/build.gradle`, the Java package folder and the iOS target's bundle identifier) |
-| Version | 1.1.0 (Android versionCode 2, iOS build 1) |
+| Version | 1.2.0 (Android versionCode 3, iOS build 1) |
 | Minimum OS | Android 7.0 (API 24), iOS 15 |
-| Engine | Capacitor 8.5.3 with Haptics and Splash Screen |
+| Engine | Capacitor 8.5.3 with Haptics, Splash Screen, Filesystem and Share (saving recordings: Download opens the share sheet: Save to Files, Photos, Messages) |
 | Icons and splash | drawn from the board by `node scripts/make_icons.mjs` |

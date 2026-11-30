@@ -121,6 +121,13 @@ input[type=range] { flex: 1; accent-color: var(--led); height: 44px; margin: 0; 
 .tune { background: var(--case); border: 1px solid var(--edge); border-radius: 14px; padding: 12px 14px; display: grid; gap: 10px; }
 .tmeta { display: grid; gap: 1px; }
 .tune .row .b { flex: 1 1 auto; padding: 8px 10px; }
+.tune .save { align-items: center; }
+.tune .save .lbl { margin: 0; flex: none; }
+.tune .save select { flex: 1 1 12em; min-width: 0; }
+.tune .save .b { flex: 0 1 auto; }
+.tune .filemsg { margin: 0; min-height: 0; }
+.tune .filemsg:empty { display: none; }
+.all { margin: 4px 0 10px; }
 .tmeta strong { font-weight: 600; overflow-wrap: anywhere; }
 .tname-edit { display: flex; gap: 8px; flex-wrap: wrap; }
 .tname-edit input { flex: 1 1 12em; min-height: 44px; padding: 6px 12px; border-radius: 10px; border: 1px solid #4a5060; background: #0f1013; font-size: 16px; }

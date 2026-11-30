@@ -21,14 +21,9 @@ export class AudioEngine {
       if (!C) return null;
       // iPhone: play even with the ring/silent switch on, like a music app.
       try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* older Safari */ }
-      try { this.ctx = new C({ latencyHint: 'interactive' }); } catch { return null; }
-      const comp = this.ctx.createDynamicsCompressor();
-      comp.threshold.value = -14;
-      comp.ratio.value = 4;
-      this.out = this.ctx.createGain();
-      this.out.gain.value = this.gainFor(this.level);
-      this.out.connect(comp);
-      comp.connect(this.ctx.destination);
+      let ctx;
+      try { ctx = new C({ latencyHint: 'interactive' }); } catch { return null; }
+      this.attach(ctx);
     }
     if (this.ctx.state !== 'running') {
       this.ctx.resume().catch(() => {});
@@ -42,6 +37,22 @@ export class AudioEngine {
       } catch { /* not needed here */ }
     }
     return this.ctx;
+  }
+
+  // Builds the output chain (volume -> gentle limiter -> speakers) on a
+  // context: the live one, or an OfflineAudioContext when making a file.
+  attach(ctx, level = this.level) {
+    this.ctx = ctx;
+    this.level = level;
+    this.pulse = null;
+    const comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -14;
+    comp.ratio.value = 4;
+    this.out = ctx.createGain();
+    this.out.gain.value = this.gainFor(level);
+    this.out.connect(comp);
+    comp.connect(ctx.destination);
+    return this;
   }
 
   get ready() { return !!this.ctx; }

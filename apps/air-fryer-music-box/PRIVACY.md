@@ -16,6 +16,10 @@ Air Fryer Music Box collects nothing for itself.
   aren't signed in or can only view the page.
 - Settings > Erase tunes and stars removes tunes and stars at any time, from
   the device and, in the artifact, from your account folder.
+- Recordings are made from the notes you play, never from a microphone.
+  Downloaded files (MP4, MP3, WAV, ZIP) are made on your device and go only
+  where you save or share them; in the Claude artifact, Claude's own download
+  prompt asks you first.
 - Share codes are made on your device. A code only leaves it if you copy it
   and send it yourself.
 - On Android the app can vibrate on each tap; you can turn that off in Settings.

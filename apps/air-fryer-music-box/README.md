@@ -9,7 +9,7 @@ It started from a 10-second clip of the real board: 10 taps, and every one was
 the same beep, about **4,031 Hz for 0.15 s** (measured from the clip's audio).
 The board's chip only knows that one tone. This app gives each key its own note.
 
-![Songs, Learn and My tunes on a phone](docs/screenshots/strip.png)
+![Songs, Learn and Saved files on a phone](docs/screenshots/strip.png)
 
 ## Play
 
@@ -45,14 +45,42 @@ and counts as a miss; the song never ends early. At the end you get stars:
 otherwise. **Hear it first** plays the song for you. Best stars are kept per
 song and shown on the song list.
 
-## My tunes
+## Recorder and Saved files
 
-Tap **Rec** (the red LED on the board blinks), play, and tap **Stop**. The tune
-is saved on the device with the exact notes and timing you played. Each tune
-can be played, renamed, deleted (with Undo) or shared as a **code**: **Copy code**
-puts a code starting with `AFMB1-` on the clipboard. Paste it into a message;
-on the other phone, open **Add a tune from a code** and paste it there. Up to
-50 tunes of up to 2,000 notes (10 minutes) each.
+Tap **Rec** (the red LED on the board blinks and the button counts the time),
+play, and tap **Stop**. Everything you hear is recorded: your taps, and any song
+or recording playing at the time, each note with the sound that played it. The
+recording goes into **Saved files**.
+
+Each saved recording can be played, renamed, deleted (with Undo), shared as a
+code, and **downloaded as a file**. Pick the format under **Save as**, then tap
+**Download**:
+
+| Format | What you get |
+|---|---|
+| **MP4 video (board + sound)** | 720 × 720 video of the board playing it: keys glow and squash, the display shows each note, a progress bar runs along the bottom. H.264 video; AAC sound (Opus where the browser has no AAC encoder). Ready for Photos, Messages, Instagram, TikTok. |
+| **MP4 sound only** | AAC (or Opus) in an MP4 file, saved as `.m4a` |
+| **MP3** | 160 kbps stereo |
+| **WAV** | 16-bit stereo, 48 kHz, lossless |
+
+**Download all as MP3s (.zip)** saves every recording in one ZIP.
+
+Files are made on the phone when you download them, faster than real time
+where the browser supports it (WebCodecs), from the recorded notes, so they
+sound exactly like the recording with no background noise. Browsers without
+WebCodecs record the MP4 in real time instead (it takes as long as the
+recording, and browsers with no MP4 recorder give WebM). On iPhone and Android browsers a **Share**
+button also appears once a file is made (Save Video, AirDrop, Messages); in the
+phone apps, Download opens the share sheet.
+
+**In the Claude artifact**, Claude's download prompt saves the file. Claude only
+allows some file types there, so recordings download one at a time as **MP4**
+(video, or sound only) and **Download all** gives the MP3s in a ZIP. MP3 and WAV
+one by one are in the web app and phone apps.
+
+Codes: **Copy code** puts a code starting with `AFMB1-` on the clipboard. Paste
+it into a message; on the other phone, open **Add a recording from a code**.
+Up to 50 recordings of up to 5,000 notes (10 minutes) each.
 
 ## Settings
 
@@ -97,13 +125,15 @@ Needs Node 22+. Playwright with Chromium is needed for the browser tests,
 icons and screenshots.
 
 ```
-node tests/unit.mjs                 # 211 logic checks (no browser), account sync included
+node tests/unit.mjs                 # 232 logic checks (no browser): account sync, WAV/MP3/ZIP files checked with ffprobe and Python
 node scripts/build_web.mjs          # dist/www (bundled with esbuild, offline list updated)
 node scripts/build_single.mjs       # dist/air-fryer-music-box.html + dist/artifact/index.html
-node tests/acceptance.mjs           # 76 checks in Chromium: every feature, saving, offline, 6 screen sizes, single file
+node tests/acceptance.mjs           # 90 checks in Chromium: every feature, recording + every file format
+                                    #   (checked with ffprobe/ffmpeg, incl. the key lighting up in the video),
+                                    #   saving, offline, 6 screen sizes, single file
 node tests/acceptance.mjs dist/www  # the same play-through on the built app
-node tests/devices.mjs              # 119 phone checks: 10 emulated iPhones/Androids/tablets by touch,
-                                    #   the artifact in a locked-down frame, two phones sharing one account
+node tests/devices.mjs              # 124 phone checks: 10 emulated iPhones/Androids/tablets by touch,
+                                    #   the artifact in a locked-down frame (downloads through Claude), two phones sharing one account
 node scripts/build_sw.mjs           # after adding or changing app files: refresh sw.js's offline list
 python3 scripts/make_qr.py          # the "Open on another phone" QR code (pip install qrcode)
 node scripts/make_icons.mjs         # app icons, Android/iOS icons and splash screens
@@ -120,23 +150,28 @@ still the final word on sound.
 
 ## How it's made
 
-Plain JavaScript modules, no framework, no libraries in the app. Sound is Web
-Audio, scheduled on the audio clock so songs stay in time. The board and icon
-are drawn in SVG and CSS.
+Plain JavaScript modules, no framework. Sound is Web Audio, scheduled on the
+audio clock so songs stay in time. The board and icon are drawn in SVG and CSS.
+Two libraries, both in `js/vendor/` and loaded only when a file is made:
+[lamejs](https://github.com/shijinyu/lamejs) 1.2.7 for MP3 (LGPL-3.0;
+replaceable, the app's own code doesn't change it) and
+[mp4-muxer](https://github.com/Vanilagy/mp4-muxer) 5.2.2 to package MP4s (MIT).
 
 | File | What it does |
 |---|---|
 | `js/music.js` | scales, octaves, note names, key labels, the board's beep |
 | `js/songs.js` | the songbook and its note format |
 | `js/segments.js` | the 7-segment display font and drawing |
-| `js/tunes.js` | recorded tunes: cleaning, share codes |
+| `js/tunes.js` | recordings: cleaning, share codes |
 | `js/lesson.js` | Learn mode rules and stars |
-| `js/save.js` | settings, tunes and stars on the device |
-| `js/audio.js` | the five sounds |
-| `js/player.js` | plays songs and tunes on time |
-| `js/native.js` | vibration, install button, offline worker, phone app extras |
+| `js/save.js` | settings, recordings and stars on the device |
+| `js/audio.js` | the five sounds (live, or into a file) |
+| `js/player.js` | plays songs and recordings on time |
+| `js/render.js` | a recording -> sound (offline, faster than real time) and video frames of the board |
+| `js/encode.js` | MP4 (WebCodecs, or MediaRecorder), MP3, WAV, ZIP |
+| `js/native.js` | vibration, install button, offline worker, saving files (Claude prompt, share sheet, browser download), phone app extras |
 | `js/cloud.js` | saving to your Claude account when opened as a Claude artifact |
-| `js/main.js` | the screen: board, tabs, recording, Learn |
+| `js/main.js` | the screen: board, tabs, recorder, Saved files, Learn |
 
 Fonts: Barlow and Barlow Semi Condensed (SIL Open Font License, `assets/fonts/OFL.txt`).
 

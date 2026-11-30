@@ -8,11 +8,12 @@ export const STORE_KEY = 'air-fryer-music-box';
 export const VOICES = ['box', 'buzz', 'beep', 'bell', 'chip'];
 export const LABELS = ['fryer', 'notes', 'keys'];
 export const TABS = ['songs', 'learn', 'tunes', 'settings'];
+export const FILE_FORMATS = ['mp4v', 'mp4a', 'mp3', 'wav'];
 
 export function defaults() {
   return {
     v: 1, voice: 'box', scale: 'major', octave: 5, speed: 100, volume: 80, labels: 'fryer',
-    vibrate: true, bootTest: true, loop: false, tab: 'songs', learnSong: 'twinkle',
+    vibrate: true, bootTest: true, loop: false, tab: 'songs', learnSong: 'twinkle', format: 'mp3',
     tunes: [], stars: {}, count: 0
   };
 }
@@ -44,6 +45,7 @@ export function cleanState(raw) {
     loop: typeof raw.loop === 'boolean' ? raw.loop : d.loop,
     tab: pick(raw.tab, TABS, d.tab),
     learnSong: pick(raw.learnSong, songIds, d.learnSong),
+    format: pick(raw.format, FILE_FORMATS, d.format),
     tunes, stars,
     count: num(raw.count, 0, 1e6, tunes.length)
   };

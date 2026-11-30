@@ -44,15 +44,28 @@ export function litSegments(str) {
   return on;
 }
 
+// Segment shapes in a 236 x 104 box: each digit is moved by (dx, dy) and
+// slanted 7 degrees, like the real display.
+const T = 9, G = 1.6, W = 44, H = 80;
+const hs = (x, y, L) => { const h = T / 2; return `${x},${y} ${x + h},${y - h} ${x + L - h},${y - h} ${x + L},${y} ${x + L - h},${y + h} ${x + h},${y + h}`; };
+const vs = (x, y, L) => { const h = T / 2; return `${x},${y} ${x + h},${y + h} ${x + h},${y + L - h} ${x},${y + L} ${x - h},${y + L - h} ${x - h},${y + h}`; };
+const seg = {
+  a: hs(G, 0, W - 2 * G), g: hs(G, H / 2, W - 2 * G), d: hs(G, H, W - 2 * G),
+  f: vs(0, G, H / 2 - 2 * G), b: vs(W, G, H / 2 - 2 * G), e: vs(0, H / 2 + G, H / 2 - 2 * G), c: vs(W, H / 2 + G, H / 2 - 2 * G)
+};
+
+// The same shapes as data, for drawing on a canvas (the video export).
+export function segmentPolygons() {
+  const out = [];
+  for (let n = 0; n < DIGITS; n++) {
+    for (const [k, p] of Object.entries(seg)) out.push({ digit: n, seg: k, points: p, dx: 22 + n * 72, dy: 12 });
+    out.push({ digit: n, seg: 'p', points: '', cx: W + 11, cy: H, dx: 22 + n * 72, dy: 12 });
+  }
+  return out;
+}
+
 // SVG markup for the display. Segments carry data-id so the app can light them.
 export function displaySVG() {
-  const T = 9, G = 1.6, W = 44, H = 80;
-  const hs = (x, y, L) => { const h = T / 2; return `${x},${y} ${x + h},${y - h} ${x + L - h},${y - h} ${x + L},${y} ${x + L - h},${y + h} ${x + h},${y + h}`; };
-  const vs = (x, y, L) => { const h = T / 2; return `${x},${y} ${x + h},${y + h} ${x + h},${y + L - h} ${x},${y + L} ${x - h},${y + L - h} ${x - h},${y + h}`; };
-  const seg = {
-    a: hs(G, 0, W - 2 * G), g: hs(G, H / 2, W - 2 * G), d: hs(G, H, W - 2 * G),
-    f: vs(0, G, H / 2 - 2 * G), b: vs(W, G, H / 2 - 2 * G), e: vs(0, H / 2 + G, H / 2 - 2 * G), c: vs(W, H / 2 + G, H / 2 - 2 * G)
-  };
   let out = '';
   for (let n = 0; n < DIGITS; n++) {
     out += `<g class="dg" transform="translate(${22 + n * 72},12) skewX(-7)">`;

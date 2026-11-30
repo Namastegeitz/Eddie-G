@@ -1,11 +1,13 @@
 // Your recorded tunes: cleaning them up, and share codes you can paste
 // into another phone. Pure: no DOM.
 //
-// A tune is { id, name, made, events: [{ k, m, t }] }:
-//   k = key 0-7 (which key lights), m = MIDI note heard, t = ms from the start.
+// A tune (a recording) is { id, name, made, events: [{ k, m, t, v, d }] }:
+//   k = key 0-7 (which key lights), m = MIDI note heard, t = ms from the start,
+//   v = which sound played it (index into VOICES in save.js; missing = the current sound),
+//   d = how long the note was meant to sound, in ms (missing = until the next note).
 
 export const MAX_TUNES = 50;
-export const MAX_EVENTS = 2000;
+export const MAX_EVENTS = 5000;
 export const MAX_MS = 10 * 60 * 1000;
 export const MAX_NAME = 40;
 const PREFIX = 'AFMB1-';
@@ -25,7 +27,11 @@ export function cleanEvents(list) {
     if (!Number.isInteger(k) || k < 0 || k > 7) continue;
     if (!Number.isInteger(m) || m < 24 || m > 108) continue;
     if (!Number.isFinite(t) || t < 0 || t > MAX_MS) continue;
-    ev.push({ k, m, t: Math.round(t) });
+    const x = { k, m, t: Math.round(t) };
+    const v = Number(e.v), d = Number(e.d);
+    if (e.v != null && Number.isInteger(v) && v >= 0 && v <= 4) x.v = v;
+    if (e.d != null && Number.isFinite(d) && d >= 40 && d <= 5000) x.d = Math.round(d);
+    ev.push(x);
   }
   ev.sort((a, b) => a.t - b.t);
   const t0 = ev.length ? ev[0].t : 0;
@@ -47,8 +53,8 @@ export const lengthMs = (tune) => (tune.events.length ? tune.events[tune.events.
 export function tuneTimeline(tune) {
   const ev = tune.events;
   const events = ev.map((e, i) => ({
-    k: e.k, m: e.m, t: e.t / 1000,
-    d: i + 1 < ev.length ? Math.max(0.08, Math.min(0.8, (ev[i + 1].t - e.t) / 1000)) : 0.5
+    k: e.k, m: e.m, t: e.t / 1000, v: e.v,
+    d: e.d ? e.d / 1000 : i + 1 < ev.length ? Math.max(0.08, Math.min(0.8, (ev[i + 1].t - e.t) / 1000)) : 0.5
   }));
   return { events, end: (lengthMs(tune) / 1000) + 0.6 };
 }
@@ -68,10 +74,14 @@ function fromB64Url(s) {
   return new TextDecoder().decode(bytes);
 }
 
-// Compact: times are stored as gaps from the note before.
+// Compact rows [key, note, gap from the note before, sound, length]; the last
+// two only when known (codes from version 1.0 have just the first three).
+export const eventRow = (x, t) => (x.v == null && x.d == null ? [x.k, x.m, t] : [x.k, x.m, t, x.v ?? -1, x.d ?? 0]);
+export const rowEvent = (r, t) => (Array.isArray(r) ? { k: r[0], m: r[1], t, v: r[3] === -1 ? undefined : r[3], d: r[4] || undefined } : null);
+
 export function encodeTune(tune) {
   let last = 0;
-  const e = tune.events.map((x) => { const r = [x.k, x.m, x.t - last]; last = x.t; return r; });
+  const e = tune.events.map((x) => { const r = eventRow(x, x.t - last); last = x.t; return r; });
   return PREFIX + toB64Url(JSON.stringify({ n: tune.name, e }));
 }
 
@@ -83,7 +93,7 @@ export function decodeTune(code) {
   try { data = JSON.parse(fromB64Url(m[1])); } catch { throw new Error('That code is damaged. Copy the whole code and try again.'); }
   if (!data || !Array.isArray(data.e)) throw new Error('That code has no notes in it.');
   let t = 0;
-  const events = cleanEvents(data.e.slice(0, MAX_EVENTS).map((r) => { t += Number(Array.isArray(r) ? r[2] : NaN); return Array.isArray(r) ? { k: r[0], m: r[1], t } : null; }));
+  const events = cleanEvents(data.e.slice(0, MAX_EVENTS).map((r) => { t += Number(Array.isArray(r) ? r[2] : NaN); return rowEvent(r, t); }));
   if (!events.length) throw new Error('That code has no notes in it.');
   return { name: cleanName(data.n, 'Shared tune'), events };
 }

@@ -53,7 +53,7 @@
   <nav class="tabs" role="tablist" aria-label="Sections">
     <button role="tab" id="t-songs" data-tab="songs" aria-controls="p-songs">Songs</button>
     <button role="tab" id="t-learn" data-tab="learn" aria-controls="p-learn">Learn</button>
-    <button role="tab" id="t-tunes" data-tab="tunes" aria-controls="p-tunes">My tunes</button>
+    <button role="tab" id="t-tunes" data-tab="tunes" aria-controls="p-tunes">Saved files</button>
     <button role="tab" id="t-settings" data-tab="settings" aria-controls="p-settings">Settings</button>
   </nav>
 
@@ -86,13 +86,17 @@
     </section>
 
     <section role="tabpanel" id="p-tunes" aria-labelledby="t-tunes" tabindex="0" hidden>
-      <p class="intro" id="recmsg">Tap Rec, play the keys, then tap Rec again. Your tune is saved on this device.</p>
+      <p class="intro" id="recmsg">Tap Rec and play: everything you hear is recorded, songs included. Each recording is saved here.</p>
       <ul class="tunes" id="tunelist"></ul>
+      <div class="all" id="allbox" hidden>
+        <div class="row"><button class="b" id="downloadall">Download all as MP3s (.zip)</button></div>
+        <p class="msg" id="allmsg" role="status" aria-live="polite"></p>
+      </div>
       <details class="import" id="importbox">
-        <summary>Add a tune from a code</summary>
+        <summary>Add a recording from a code</summary>
         <label for="code" class="lbl">Paste a code that starts with AFMB1-</label>
         <textarea id="code" rows="3" spellcheck="false" autocomplete="off"></textarea>
-        <div class="row"><button class="b" id="importbtn">Add tune</button></div>
+        <div class="row"><button class="b" id="importbtn">Add recording</button></div>
         <p class="msg" id="importmsg" role="status" aria-live="polite"></p>
       </details>
     </section>
@@ -121,7 +125,7 @@
         <p class="note">Point any phone’s camera at the code, or open <a class="qrlink" href="https://claude.ai/artifact/HKQxGiwMgUp1drt5NEF6ht">claude.ai/artifact/HKQxGiwMgUp1drt5NEF6ht</a>. It plays in the phone’s browser; nothing to install.</p>
       </div>
       <h2 class="sub">Keyboard</h2>
-      <p class="note">Keys <kbd>1</kbd>–<kbd>8</kbd> or <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> <kbd>F</kbd> <kbd>G</kbd> <kbd>H</kbd> <kbd>J</kbd> <kbd>K</kbd> play. <kbd>Z</kbd> / <kbd>X</kbd> change octave, <kbd>R</kbd> records, <kbd>Esc</kbd> stops.</p>
+      <p class="note">Keys <kbd>1</kbd>–<kbd>8</kbd> or <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> <kbd>F</kbd> <kbd>G</kbd> <kbd>H</kbd> <kbd>J</kbd> <kbd>K</kbd> play. <kbd>Z</kbd> / <kbd>X</kbd> change octave, <kbd>R</kbd> starts and stops recording, <kbd>Esc</kbd> stops a song.</p>
       <p class="note" id="iosinstall" hidden>To keep it on your iPhone: tap Share, then Add to Home Screen. It works with no connection after that.</p>
       <h2 class="sub">About</h2>
       <p class="note">Based on a real air-fryer control board. Its buzzer has one tone, about 4,031 Hz for 0.15 s; "Board beep" plays exactly that. Every song here is in the public domain. No account, no ads, nothing leaves your device.</p>

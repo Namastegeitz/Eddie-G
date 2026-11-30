@@ -4,13 +4,14 @@ import { SONGS, parseSong, timeline, keysOf, songById } from './songs.js';
 import { displaySVG, litSegments, WORDS } from './segments.js';
 import { cleanTune, cleanName, encodeTune, decodeTune, tuneTimeline, lengthMs, MAX_TUNES, MAX_EVENTS, MAX_MS } from './tunes.js';
 import { createLesson, press, nextKey, starsFor } from './lesson.js';
-import { load, store, cleanState } from './save.js';
+import { load, store, cleanState, VOICES } from './save.js';
 import { AudioEngine } from './audio.js';
 import { Player } from './player.js';
-import { setupPlatform, setupInstall, registerServiceWorker, isIOS, isStandalone } from './native.js';
+import { setupPlatform, setupInstall, registerServiceWorker, isIOS, isStandalone, saveFile, canShareFile, shareFile, inClaude, claudeDownloads } from './native.js';
+import { FORMATS, makeFile, availableFormats, mp4Support, zipBytes } from './encode.js';
 import { connectCloud, withTimeout } from './cloud.js';
 
-const VERSION = '1.1.0';
+const VERSION = '1.2.0';
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
@@ -129,10 +130,7 @@ function tap(k) {
   light(k);
   flash(displayNote(m), result ? 500 : 1400);
   if (S.vibrate) platform.vibrate();
-  if (rec) {
-    rec.ev.push({ k, m, t: performance.now() - rec.t0 });
-    if (rec.ev.length >= MAX_EVENTS || performance.now() - rec.t0 > MAX_MS) toggleRec();
-  }
+  if (rec) { if (!rec.a0) rec.a0 = audio.now; recNote(k, m, audio.now + 0.005, 0.2, S.voice); }
   if (result) updateLesson();
 }
 
@@ -163,7 +161,12 @@ for (const t of ['touchend', 'click', 'keydown']) document.addEventListener(t, (
 
 // ------------------------------------------------------------------ playback
 const player = new Player(audio, {
-  sound: (ev, when) => audio.note(S.voice, ev.m ?? midiOf(ev.k), when, ev.d),
+  sound: (ev, when) => {
+    const voice = (ev.v != null && VOICES[ev.v]) || S.voice;
+    const m = ev.m ?? midiOf(ev.k);
+    audio.note(voice, m, when, ev.d);
+    recNote(ev.k, m, when, ev.d, voice);
+  },
   light: (ev) => { light(ev.k, ev.d); flash(displayNote(ev.m ?? midiOf(ev.k)), Math.max(400, ev.d * 1000 + 250)); },
   ended: () => { syncPlaying(); show(idleText()); }
 });
@@ -172,7 +175,6 @@ const songTimeline = (id) => timeline(parsed[id], songById(id).bpm, S.speed / 10
 
 function play(id, build) {
   if (player.id === id) { player.stop(); return; }
-  if (rec) toggleRec();
   if (player.play(id, build, S.loop)) syncPlaying();
 }
 
@@ -285,48 +287,148 @@ $('learnsong').addEventListener('change', (e) => {
 });
 $('learndemo').addEventListener('click', () => { const id = $('learnsong').value; play('demo:' + id, () => songTimeline(id)); });
 
-// ------------------------------------------------------------------ recording + my tunes
+// ------------------------------------------------------------------ recorder + saved files
+// Rec records everything you hear: your taps and any song or recording
+// playing, each note with the sound that played it. Recordings are listed in
+// Saved files and become MP4 / MP3 / WAV files on demand (js/encode.js).
+function recNote(k, m, when, dur, voice) {
+  if (!rec || when < rec.a0) return;
+  rec.ev.push({ k, m, t: (when - rec.a0) * 1000, v: VOICES.indexOf(voice), d: Math.round(dur * 1000) });
+  if (rec.ev.length >= MAX_EVENTS || (when - rec.a0) * 1000 > MAX_MS) setTimeout(() => { if (rec) toggleRec(); }, 0);
+}
 function toggleRec() {
   audio.unlock();
   if (rec) {
     const ev = rec.ev;
+    clearInterval(rec.iv);
     rec = null;
     syncRec();
-    if (!ev.length) { toast('Nothing was recorded. Tap Rec, then play some keys.'); show(idleText()); return; }
-    if (S.tunes.length >= MAX_TUNES) { toast(`You already have ${MAX_TUNES} tunes. Delete one to save more.`); return; }
+    if (!ev.length) { toast('Nothing was recorded. Tap Rec, then play some keys or a song.'); show(idleText()); return; }
+    if (S.tunes.length >= MAX_TUNES) { toast(`You already have ${MAX_TUNES} recordings. Delete one to save more.`); return; }
     S.count++;
-    const tune = cleanTune({ id: 't' + Date.now().toString(36), name: `Tune ${S.count}`, made: Date.now(), events: ev });
+    const tune = cleanTune({ id: 't' + Date.now().toString(36), name: `Recording ${S.count}`, made: Date.now(), events: ev });
     S.tunes.unshift(tune);
     save();
     renderTunes();
     show(idleText());
-    toast(`Saved “${tune.name}”.`, S.tab === 'tunes' ? null : 'Show', () => setTab('tunes'));
+    toast(`Saved “${tune.name}” in Saved files.`, S.tab === 'tunes' ? null : 'Show', () => setTab('tunes'));
   } else {
-    player.stop();
-    rec = { t0: performance.now(), ev: [] };
+    rec = { a0: audio.ready ? audio.now : 0, ev: [], started: performance.now() };
+    rec.iv = setInterval(syncRec, 250);
     syncRec();
     flash(WORDS.rec, 900);
   }
 }
 function syncRec() {
-  $('rec').setAttribute('aria-pressed', String(!!rec));
-  $('rec').lastChild.textContent = rec ? 'Stop' : 'Rec';
-  $('rec').setAttribute('aria-label', rec ? 'Stop recording' : 'Record');
-  $('recled').classList.toggle('on', !!rec);
-  $('recmsg').textContent = rec ? 'Recording. Play the keys, then tap Stop.' : 'Tap Rec, play the keys, then tap Rec again. Your tune is saved on this device.';
+  const on = !!rec;
+  $('rec').setAttribute('aria-pressed', String(on));
+  $('rec').lastChild.textContent = on ? `Stop ${mmss((performance.now() - rec.started) / 1000)}` : 'Rec';
+  $('rec').setAttribute('aria-label', on ? 'Stop recording' : 'Record');
+  $('recled').classList.toggle('on', on);
+  $('recmsg').textContent = on
+    ? 'Recording everything you hear, songs included. Tap Stop to save it here.'
+    : `Tap Rec and play: everything you hear is recorded, songs included. Each recording is saved here; ${formats.length ? 'download it as ' + formatList() : 'download it as a file'}.`;
 }
 $('rec').addEventListener('click', toggleRec);
 
+// ---- files
+let formats = [];                 // what this browser can make (see availableFormats)
+const files = new Map();          // made files, kept for this visit: key -> { blob, ext }
+const VOICE_NAMES = { box: 'Music box', buzz: 'Buzzer notes', beep: 'Board beep', bell: 'Kitchen bell', chip: '8-bit' };
+const formatLabel = (f) => (f === 'mp4v' && webmOnly.video ? 'WebM video (board + sound)' : f === 'mp4a' && webmOnly.audio ? 'WebM sound only' : FORMATS[f].label);
+const formatList = () => formats.map((f) => formatLabel(f).replace(/ \(.*\)/, '')).join(', ').replace(/, ([^,]*)$/, ' or $1') + (inClaude() ? '. For MP3s, use Download all' : '');
+const webmOnly = { video: false, audio: false };
+const fileName = (name, ext) => (name.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '-').replace(/\s+/g, ' ').trim() || 'recording') + '.' + ext;
+const kb = (n) => (n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB');
+function soundsOf(t) {
+  const used = [...new Set(t.events.map((e) => (e.v != null ? VOICES[e.v] : S.voice)))];
+  return used.length === 1 ? VOICE_NAMES[used[0]] : 'mixed sounds';
+}
+async function loadFormats() {
+  formats = await availableFormats({ artifact: inClaude() });
+  const s = await mp4Support();
+  webmOnly.video = !s.fastVideo && !!s.mrVideo && s.mrVideo.includes('webm');
+  webmOnly.audio = !s.fastAudio && !!s.mrAudio && s.mrAudio.includes('webm');
+  if (!formats.includes(S.format)) S.format = formats.includes('mp3') ? 'mp3' : formats[0] || 'mp3';
+  renderTunes();
+  syncRec();
+}
+
 function renderTunes() {
+  const opts = formats.map((f) => `<option value="${f}">${esc(formatLabel(f))}</option>`).join('');
   $('tunelist').innerHTML = S.tunes.length
     ? S.tunes.map((t) => `<li class="tune" data-id="${esc(t.id)}">
-        <div class="tmeta"><strong>${esc(t.name)}</strong><small>${plural(t.events.length, 'note', 'notes')} · ${(lengthMs(t) / 1000).toFixed(1)} s${t.made ? ' · ' + esc(day(t.made)) : ''}</small></div>
+        <div class="tmeta"><strong>${esc(t.name)}</strong><small>${plural(t.events.length, 'note', 'notes')} · ${mmss(lengthMs(t) / 1000)} · ${esc(soundsOf(t))}${t.made ? ' · ' + esc(day(t.made)) : ''}</small></div>
         <div class="row"><button class="b" data-act="play" aria-pressed="false">Play</button><button class="b" data-act="rename">Rename</button><button class="b" data-act="share">Copy code</button><button class="b" data-act="delete" aria-label="Delete ${esc(t.name)}">Delete</button></div>
+        <div class="row save"><label class="lbl" for="fmt-${esc(t.id)}">Save as</label><select id="fmt-${esc(t.id)}" data-fmt ${formats.length ? '' : 'disabled'}>${opts}</select><button class="b primary" data-act="download" ${formats.length ? '' : 'disabled'}>Download</button><button class="b" data-act="sharefile" hidden>Share</button></div>
+        <p class="msg filemsg" role="status" aria-live="polite"></p>
         <div class="codebox" hidden><label class="lbl" for="code-${esc(t.id)}">Select and copy this code</label><textarea id="code-${esc(t.id)}" readonly rows="3"></textarea></div>
       </li>`).join('')
-    : '<li class="empty">No tunes yet.</li>';
+    : '<li class="empty">No recordings yet.</li>';
+  for (const sel of $('tunelist').querySelectorAll('[data-fmt]')) sel.value = S.format;
+  $('allbox').hidden = !S.tunes.length;
   syncPlaying();
 }
+
+async function makeFor(t, fmt, onProgress) {
+  const key = `${t.id}:${fmt}:${S.voice}:${t.events.length}`;
+  if (files.has(key)) return files.get(key);
+  const f = await makeFile(fmt, t, { voice: S.voice, volume: 0.85, subtitle: `${t.name} · ${soundsOf(t)}`, artifact: inClaude(), onProgress });
+  files.set(key, f);
+  while (files.size > 8) files.delete(files.keys().next().value);
+  return f;
+}
+function saveError(e) {
+  const code = e && e.code;
+  if (code === 'declined') return 'Download cancelled.';
+  if (code === 'host_unavailable') return 'This Claude app can’t save files. Open the music box in a web browser to download it.';
+  if (code === 'rejected_extension' || code === 'extension_not_enabled') return 'Claude doesn’t allow that kind of file here. Try MP4.';
+  if (code === 'rate_limited') return 'Another download is waiting for an answer. Try again in a moment.';
+  if (code === 'unavailable' || code === 'not_granted' || code === 'capability_disabled' || code === 'capability_removed') return 'Downloads aren’t available here.';
+  return (e && e.message) || 'Couldn’t save that file.';
+}
+async function downloadTune(li, t) {
+  const fmt = li.querySelector('[data-fmt]').value;
+  const btn = li.querySelector('[data-act=download]');
+  const msg = li.querySelector('.filemsg');
+  const label = formatLabel(fmt).replace(/ \(.*\)/, '');
+  msg.className = 'msg filemsg';
+  let f;
+  btn.disabled = true;
+  try {
+    f = await makeFor(t, fmt, (p) => { msg.textContent = `Making ${label}… ${Math.round(p * 100)}%`; });
+  } catch (e) {
+    msg.className = 'msg filemsg bad';
+    msg.textContent = (e && e.message) || 'Couldn’t make that file.';
+    return;
+  } finally { btn.disabled = false; }
+  const name = fileName(t.name, f.ext);
+  msg.textContent = `${name} is ready (${kb(f.blob.size)}).`;
+  const share = li.querySelector('[data-act=sharefile]');
+  share.hidden = !canShareFile(f.blob, name);
+  try {
+    const r = await saveFile(f.blob, name);
+    msg.textContent = r === 'cancelled' ? `${name} is ready (${kb(f.blob.size)}).` : `Saved ${name} (${kb(f.blob.size)}).`;
+  } catch (e) {
+    msg.className = 'msg filemsg bad';
+    msg.textContent = saveError(e);
+  }
+}
+async function shareTuneFile(li, t) {
+  const fmt = li.querySelector('[data-fmt]').value;
+  const key = `${t.id}:${fmt}:${S.voice}:${t.events.length}`;
+  const f = files.get(key);
+  if (!f) return downloadTune(li, t);
+  try { await shareFile(f.blob, fileName(t.name, f.ext)); } catch (e) { if (e && e.name !== 'AbortError') li.querySelector('.filemsg').textContent = 'Couldn’t open the share sheet. Use Download instead.'; }
+}
+$('tunelist').addEventListener('change', (e) => {
+  if (!e.target.matches('[data-fmt]')) return;
+  S.format = e.target.value;
+  save();
+  const li = e.target.closest('.tune');
+  li.querySelector('[data-act=sharefile]').hidden = true;
+  li.querySelector('.filemsg').textContent = '';
+});
 $('tunelist').addEventListener('click', async (e) => {
   const b = e.target.closest('[data-act]');
   const li = e.target.closest('.tune');
@@ -338,11 +440,13 @@ $('tunelist').addEventListener('click', async (e) => {
   else if (act === 'rename') rename(li, t);
   else if (act === 'cancel') renderTunes();
   else if (act === 'delete') removeTune(t.id);
+  else if (act === 'download') downloadTune(li, t);
+  else if (act === 'sharefile') shareTuneFile(li, t);
   else if (act === 'share') {
     const code = encodeTune(t);
     try {
       await navigator.clipboard.writeText(code);
-      toast('Code copied. On another phone: My tunes > Add a tune from a code.');
+      toast('Code copied. On another phone: Saved files > Add a recording from a code.');
     } catch {
       const box = li.querySelector('.codebox');
       box.hidden = false;
@@ -352,6 +456,34 @@ $('tunelist').addEventListener('click', async (e) => {
       ta.select();
     }
   }
+});
+$('downloadall').addEventListener('click', async () => {
+  const btn = $('downloadall');
+  const msg = $('allmsg');
+  msg.className = 'msg';
+  btn.disabled = true;
+  try {
+    const list = S.tunes.slice();
+    const used = new Map();
+    const parts = [];
+    for (let i = 0; i < list.length; i++) {
+      const t = list[i];
+      const f = await makeFor(t, 'mp3', (p) => { msg.textContent = `Making MP3 ${i + 1} of ${list.length}… ${Math.round(p * 100)}%`; });
+      let name = fileName(t.name, 'mp3');
+      const n = (used.get(name) || 0) + 1;
+      used.set(name, n);
+      if (n > 1) name = name.replace(/\.mp3$/, ` (${n}).mp3`);
+      parts.push({ name, bytes: new Uint8Array(await f.blob.arrayBuffer()) });
+    }
+    const zip = new Blob([zipBytes(parts)], { type: 'application/zip' });
+    const name = `Air Fryer Music Box - ${plural(list.length, 'recording', 'recordings')}.zip`;
+    msg.textContent = `${name} is ready (${kb(zip.size)}).`;
+    const r = await saveFile(zip, name);
+    if (r !== 'cancelled') msg.textContent = `Saved ${name} (${kb(zip.size)}).`;
+  } catch (e) {
+    msg.className = 'msg bad';
+    msg.textContent = e && e.code ? saveError(e) : (e && e.message) || 'Couldn’t make the ZIP.';
+  } finally { btn.disabled = false; }
 });
 function rename(li, t) {
   const meta = li.querySelector('.tmeta');
@@ -386,7 +518,7 @@ $('importbtn').addEventListener('click', () => {
   const msg = $('importmsg');
   try {
     const got = decodeTune($('code').value);
-    if (S.tunes.length >= MAX_TUNES) throw new Error(`You already have ${MAX_TUNES} tunes. Delete one first.`);
+    if (S.tunes.length >= MAX_TUNES) throw new Error(`You already have ${MAX_TUNES} recordings. Delete one first.`);
     const tune = cleanTune({ id: 't' + Date.now().toString(36), name: got.name, made: Date.now(), events: got.events });
     S.tunes.unshift(tune);
     save();
@@ -514,6 +646,8 @@ function boot(data) {
   applyState();
   if (S.bootTest) flash(WORDS.test, 1200); else show(idleText());
   startCloud();
+  claudeDownloads();
+  loadFormats();
 }
 
 // Puts S on screen: every control, list and label.
@@ -541,7 +675,7 @@ function applyState() {
 }
 
 // A handle for the automated tests (tests/acceptance.mjs); harmless otherwise.
-window.__afmb = { audio, player, get state() { return S; }, get lesson() { return lesson; }, get cloud() { return cloud; } };
+window.__afmb = { audio, player, files, get state() { return S; }, get lesson() { return lesson; }, get cloud() { return cloud; }, get formats() { return formats; } };
 
 setupInstall($('install'));
 if (!window.AFMB_SINGLE_FILE) registerServiceWorker();

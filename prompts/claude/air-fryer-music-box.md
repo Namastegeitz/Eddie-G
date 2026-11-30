@@ -51,11 +51,34 @@ was decided along the way, so a rebuild matches.
 - **Safety note** in the README: the board is probably non-isolated; don't
   touch the springs or connect anything to it while it's plugged in.
 
+## Version 1.1: on any phone
+
+"make this available with any phone as well. turn it into an artifact": the
+artifact saves tunes, stars and settings to the viewer's Claude account (db +
+user capabilities, private per-person folder), older-iPhone fixes, an "Open on
+another phone" QR code, and emulated-phone tests.
+
+## Version 1.2: recorder and downloadable files
+
+"Add a recorder inside the app and artifact itself. Allow for downloading these
+files once recorded and create a saved list of them all in saved files. Save
+them and download them as mp4, mp3 etc"
+
+- Rec records everything heard (taps + songs/recordings playing), each note
+  with its sound and length; "My tunes" became "Saved files".
+- Formats: MP4 video of the board playing (720x720, H.264 + AAC/Opus), MP4
+  sound only (.m4a), MP3 (160 kbps), WAV (16-bit 48 kHz); Download all = ZIP of MP3s.
+- Files are rendered from the notes (OfflineAudioContext), not recorded from a
+  microphone, so they're clean and quick to make.
+- In the Claude artifact, Claude's download prompt only allows some file types
+  (mp4, webm, zip, ...), so it offers MP4 video/sound one at a time and the MP3s
+  inside the ZIP.
+
 ## Possible next builds
 
 - Real-board mode: an Arduino/ESP32 sketch that plays the app's songs and
   share codes through the board's own buzzer (board unplugged from the wall).
 - More songs with sharps/flats (a 13-key chromatic layout).
 - A metronome and a record-over-a-song (duet) mode.
-- Share a tune as a link (needs hosting) or as an audio file.
+- Share a recording as a link (needs hosting).
 - Two-player "copy my tune" game using Learn mode with recorded tunes.

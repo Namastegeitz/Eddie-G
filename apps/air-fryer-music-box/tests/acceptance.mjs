@@ -8,6 +8,8 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { serve } from './serve.mjs';
 import { litSegments } from '../js/segments.js';
+import { spawnSync } from 'node:child_process';
+import { durationOf } from '../js/render.js';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -105,7 +107,7 @@ check('recording', (await page.getAttribute('#rec', 'aria-pressed')) === 'true' 
 for (const k of [0, 4, 7]) { await press(k); await wait(150); }
 await page.click('#rec');
 check('recording saved', (await S()).tunes.length === 1 && (await S()).tunes[0].events.length === 3);
-check('saved toast', /Saved “Tune 1”/.test(await page.textContent('#toastmsg')));
+check('saved toast', /Saved “Recording 1” in Saved files/.test(await page.textContent('#toastmsg')));
 await page.click('#toastbtn'); // "Show"
 check('toast Show opens My tunes', !(await page.isHidden('#p-tunes')));
 check('tune listed', /3 notes/.test(await page.textContent('.tune')));
@@ -134,6 +136,63 @@ check('undo delete', (await S()).tunes.length === 2);
 await page.click('#rec');
 await page.click('#rec');
 check('empty recording not saved', (await S()).tunes.length === 2 && /Nothing was recorded/.test(await page.textContent('#toastmsg')));
+
+// ---------------------------------------------------------------- recorder: taps + a song, then files
+await page.selectOption('#voice', 'bell');
+await page.click('#rec');
+await wait(300);
+check('Rec shows the time', /Stop 0:0\d/.test(await page.textContent('#rec')));
+await press(0);
+await wait(200);
+await press(4);
+await page.selectOption('#voice', 'box');
+await page.click('[data-tab=songs]');
+await page.click('[data-song=buns]');
+await wait(1800);
+await page.click('[data-song=buns]');
+await page.click('#rec');
+const recd = (await S()).tunes[0];
+check('recording has the taps and the song', recd.name === 'Recording 2' && recd.events.length >= 5, String(recd.events.length));
+check('each recorded note keeps its sound', recd.events[0].v === 3 && recd.events[recd.events.length - 1].v === 0, JSON.stringify(recd.events.slice(0, 3)));
+check('song notes keep their length', recd.events.some((e) => e.d && e.d !== 200));
+await page.click('[data-tab=tunes]');
+const opts = await page.$$eval('.tune >> nth=0 >> [data-fmt] option', (os) => os.map((o) => o.value));
+check('formats offered: MP4 video, MP4 sound, MP3, WAV', opts.join() === 'mp4v,mp4a,mp3,wav', opts.join());
+const fdir = join(out, 'files');
+mkdirSync(fdir, { recursive: true });
+const got = {};
+for (const fmt of opts) {
+  await page.selectOption('.tune >> nth=0 >> [data-fmt]', fmt);
+  const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 60000 }), page.click('.tune >> nth=0 >> [data-act=download]')]);
+  const name = dl.suggestedFilename();
+  const path = join(fdir, fmt + '-' + name);
+  await dl.saveAs(path);
+  got[fmt] = { name, path };
+}
+check('file names', got.mp4v?.name === 'Recording 2.mp4' && got.mp4a?.name === 'Recording 2.m4a' && got.mp3?.name === 'Recording 2.mp3' && got.wav?.name === 'Recording 2.wav', JSON.stringify(Object.values(got).map((g) => g.name)));
+check('saved message', /Saved Recording 2\.wav/.test(await page.textContent('.tune >> nth=0 >> .filemsg')));
+const probe = (f) => { const r = spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration,format_name:stream=codec_type,codec_name,width,height,channels', '-of', 'json', f], { encoding: 'utf8' }); return r.status === 0 ? JSON.parse(r.stdout) : null; };
+const expect = durationOf((await S()).tunes[0]);
+const near = (p) => Math.abs(+p.format.duration - expect) < 0.35;
+const pv = probe(got.mp4v.path), pa = probe(got.mp4a.path), p3 = probe(got.mp3.path), pw = probe(got.wav.path);
+const v = pv?.streams.find((s) => s.codec_type === 'video'), a = pv?.streams.find((s) => s.codec_type === 'audio');
+check('MP4 video: H.264 720x720 with sound', v?.codec_name === 'h264' && v.width === 720 && v.height === 720 && ['aac', 'opus'].includes(a?.codec_name) && near(pv), JSON.stringify(pv));
+check('MP4 sound only: no picture', pa && /mp4|m4a/.test(pa.format.format_name) && pa.streams.length === 1 && ['aac', 'opus'].includes(pa.streams[0].codec_name) && near(pa), JSON.stringify(pa));
+check('MP3', p3?.streams[0].codec_name === 'mp3' && p3.streams[0].channels === 2 && near(p3), JSON.stringify(p3));
+check('WAV', pw?.streams[0].codec_name === 'pcm_s16le' && near(pw), JSON.stringify(pw));
+// the video shows the board: key 1 (Power) glows blue when it's played, copper when not
+const px = (t, x, y) => { const r = spawnSync('ffmpeg', ['-v', 'error', '-ss', String(t), '-i', got.mp4v.path, '-frames:v', '1', '-vf', `crop=2:2:${x}:${y},scale=1:1`, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], { maxBuffer: 1 << 20 }); return r.status === 0 ? [...r.stdout] : null; };
+const before = px(0.2, 120, 372), during = px(0.4 + 0.05, 120, 372);
+check('video: key lights up when played', before && during && during[2] > during[0] && before[0] > before[2], JSON.stringify({ before, during }));
+const silentWav = spawnSync('ffmpeg', ['-hide_banner', '-i', got.wav.path, '-af', 'volumedetect', '-f', 'null', '-'], { encoding: 'utf8' });
+const maxDb = Number((/max_volume: (-?[\d.]+) dB/.exec(silentWav.stderr) || [])[1]);
+check('the file has sound in it', maxDb > -20 && maxDb <= 0, String(maxDb));
+const [zipDl] = await Promise.all([page.waitForEvent('download', { timeout: 60000 }), page.click('#downloadall')]);
+const zipPath = join(fdir, zipDl.suggestedFilename());
+await zipDl.saveAs(zipPath);
+const zr = spawnSync('python3', ['-c', 'import zipfile,sys,json; z=zipfile.ZipFile(sys.argv[1]); print(json.dumps([z.testzip(), z.namelist()]))', zipPath], { encoding: 'utf8' });
+const zl = zr.status === 0 ? JSON.parse(zr.stdout) : null;
+check('Download all: a ZIP of every recording as MP3', zipDl.suggestedFilename() === 'Air Fryer Music Box - 3 recordings.zip' && zl && zl[0] === null && zl[1].length === 3 && zl[1].every((n) => n.endsWith('.mp3')), JSON.stringify(zl));
 
 // ---------------------------------------------------------------- learn
 await page.click('[data-tab=learn]');
@@ -169,7 +228,7 @@ await page.reload();
 await page.waitForSelector('.k');
 const s2 = await S();
 check('settings survive a reload', s2.labels === 'keys' && s2.volume === 40 && s2.scale === 'blues' && !s2.bootTest && s2.tab === 'settings');
-check('tunes and stars survive a reload', s2.tunes.length === 2 && s2.stars.buns === 2);
+check('recordings and stars survive a reload', s2.tunes.length === 3 && s2.stars.buns === 2 && s2.tunes[0].events[0].v === 3);
 check('no 8.8.8. when turned off', (await lit()) === '0g,1g,2g');
 // tabs by keyboard
 await page.focus('#t-settings');
@@ -178,7 +237,7 @@ check('arrow keys move between tabs', (await page.getAttribute('#t-songs', 'aria
 // reset needs two taps
 await page.click('[data-tab=settings]');
 await page.click('#reset');
-check('reset asks first', (await S()).tunes.length === 2 && /Tap again/.test(await page.textContent('#reset')));
+check('reset asks first', (await S()).tunes.length === 3 && /Tap again/.test(await page.textContent('#reset')));
 await page.click('#reset');
 check('reset erases tunes and stars', (await S()).tunes.length === 0 && Object.keys((await S()).stars).length === 0 && (await S()).labels === 'keys');
 
