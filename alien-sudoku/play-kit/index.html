@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#05010f">
+<title>Alien Sudoku Play Kit</title>
+<link rel="icon" href="../img/icon-192.png">
+<style>
+/* VOICE everyday tool for one person on a phone, calm and exact
+   IDEA a mission checklist from the game: numbered stations, green when done
+   PICTURE the progress ring and the step list are the page
+   COLOUR the game's deep space ground, neon green for done and copy, pink for limits
+   TYPE system sans for speed; monospace only inside copy boxes
+   LAYOUT one column, sticky progress bar, big tap targets; same on desktop, narrower */
+:root{color-scheme:dark;--bg:#07021a;--panel:#140a2e;--line:rgba(180,107,255,.3);--ink:#efeaff;--dim:#b9b3d4;--green:#39ff9c;--pink:#ff4fd8;--cyan:#3de8ff}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:84px}
+body{margin:0;background:radial-gradient(ellipse at 50% -10%,#2a0d55 0%,var(--bg) 55%) fixed,var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+main{max-width:760px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-left)) 60px}
+header.top{position:sticky;top:0;z-index:5;background:rgba(7,2,26,.94);border-bottom:1px solid var(--line);padding:10px max(16px,env(safe-area-inset-left));padding-top:max(10px,env(safe-area-inset-top))}
+.top-in{max-width:760px;margin:0 auto;display:flex;align-items:center;gap:12px}
+.top-in img{width:36px;height:36px;border-radius:9px}
+.top-in h1{flex:1;margin:0;font-size:18px;line-height:1.15}
+.top-in h1 small{display:block;color:var(--dim);font-weight:400;font-size:13px}
+.bar{height:6px;border-radius:3px;background:rgba(255,255,255,.1);margin:8px auto 0;max-width:760px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--green);transition:width .3s}
+.intro{margin:18px 0 6px;color:var(--dim)}
+.email{display:grid;gap:6px;margin:14px 0 18px;padding:14px;border-radius:16px;background:var(--panel);border:1px solid var(--line)}
+.email label{font-weight:600}
+.email input{font:16px system-ui,sans-serif;padding:12px;border-radius:10px;border:1px solid var(--line);background:#0b0420;color:var(--ink);width:100%}
+.email small{color:var(--dim)}
+.step{margin:12px 0;border-radius:18px;background:var(--panel);border:1px solid var(--line)}
+.step[open]{border-color:color-mix(in srgb,var(--green) 55%,var(--line))}
+summary{list-style:none;display:flex;align-items:center;gap:12px;padding:14px;cursor:pointer;min-height:64px}
+summary::-webkit-details-marker{display:none}
+.num{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;border:2px solid var(--line);font-weight:700}
+.st{flex:1;display:grid}
+.st small{color:var(--dim);font-size:13px}
+.tick{flex:none;width:26px;height:26px;border-radius:50%;border:2px solid var(--line)}
+.step.is-done .num{background:var(--green);border-color:var(--green);color:#05010f}
+.step.is-done .tick{background:var(--green);border-color:var(--green);box-shadow:inset 0 0 0 5px var(--panel)}
+.body{padding:0 14px 14px}
+.do{margin:10px 0}
+h4{margin:16px 0 6px;font-size:15px;color:var(--cyan)}
+.copy{margin:12px 0;padding:12px;border-radius:14px;background:#0b0420;border:1px solid var(--line)}
+.copy-head{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.copy-label{font-weight:600}
+.count{font-size:13px;color:var(--dim);white-space:nowrap}
+.count.over{color:var(--pink);font-weight:700}
+.copy-text{margin:8px 0 10px;white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.45 ui-monospace,Menlo,Consolas,monospace;color:var(--ink);max-height:7.5em;overflow:auto}
+.copy.long .copy-text{max-height:14em}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:999px;border:0;background:var(--green);color:#05010f;font:600 16px system-ui,sans-serif;text-decoration:none;cursor:pointer}
+.btn.copied{background:var(--cyan)}
+.btn.small{min-height:36px;padding:0 14px;font-size:14px;background:rgba(57,255,156,.15);color:var(--green);border:1px solid var(--green)}
+.btn.wide{display:flex;margin:10px 0;width:100%}
+.btn:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+.answers{margin:6px 0;display:grid;gap:6px}
+.answers div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:10px;padding:10px;border-radius:12px;background:#0b0420}
+.answers dt{color:var(--dim)}
+.answers dd{margin:0;font-weight:600}
+@media(max-width:480px){.answers div{grid-template-columns:minmax(0,1fr)}}
+.file{display:flex;align-items:center;gap:12px;margin:8px 0;padding:8px;border-radius:14px;background:#0b0420;border:1px solid var(--line);color:var(--ink);text-decoration:none}
+.file img{width:52px;height:52px;object-fit:cover;border-radius:8px;flex:none;background:#000}
+.file span:nth-child(2){flex:1;display:grid}
+.file b{font-size:14px;overflow-wrap:anywhere}
+.file small{color:var(--dim);font-size:13px}
+.done-row{display:flex;align-items:center;gap:10px;margin-top:14px;padding:12px;border-radius:12px;background:rgba(57,255,156,.08);font-weight:600;min-height:48px}
+.done-row input{width:22px;height:22px;accent-color:var(--green)}
+footer{color:var(--dim);font-size:13px;text-align:center;margin-top:30px}
+footer a{color:var(--dim)}
+.toast{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--green);color:#05010f;font-weight:700;padding:10px 18px;border-radius:999px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){.bar i,.toast{transition:none}}
+</style>
+</head>
+<body>
+<header class="top"><div class="top-in"><img src="../img/icon-192.png" alt=""><h1>Alien Sudoku on Google Play<small>Version 1.3.0 · <span id="progress-text">0 of 12 steps done</span></small></h1></div><div class="bar"><i id="bar"></i></div></header>
+<main>
+<p class="intro">Open this page in Chrome on your Android phone, next to Play Console. Tap <b>Copy</b>, switch tabs, paste. Tick each step when it's done; your ticks stay on this phone.</p>
+<div class="email"><label for="support-email">Your support email (from step 2)</label><input id="support-email" type="email" inputmode="email" autocomplete="email" placeholder="aliensudoku.help@gmail.com"><small>Fills every Copy box that needs it. Saved on this phone only.</small></div>
+<details class="step" id="step-ready" data-step="ready" open>
+<summary><span class="num">1</span><span class="st"><b>Get ready on your phone</b><small>This page, in Chrome on your Android phone</small></span><span class="tick" aria-hidden="true"></span></summary>
+<div class="body"><p class="do">You need: your Android phone, a photo ID, a payment card in your name, and $25 (paid once).</p>
+<p class="do">Open this page in Chrome and keep it in its own tab. Open Play Console in a second tab. Copy here, switch tabs, paste there.</p>
+<p class="do">If a Play Console page looks cramped: Chrome menu ⋮ → tick &quot;Desktop site&quot;. Untick it again for this page.</p>
+<p class="do">Save the app file to your phone: in your Claude chat, open AlienSudoku-1.3.0-play.aab and save it to Downloads. (Ask Claude to send it again any time.)</p>
+<a class="btn wide" href="files/alien-sudoku-google-play-images.zip" download>Download all store images in one zip (7.5 MB)</a>
+<p class="do">Or download each image in steps 5 and 6. Downloads land in your phone's Downloads folder, which is where Play Console's upload buttons look. A zip must be opened in the Files app first (&quot;Extract&quot;).</p>
+<label class="done-row"><input type="checkbox" class="done" data-step="ready"> Done with this step</label></div></details>
+<details class="step" id="step-gmail" data-step="gmail">
+<summary><span class="num">2</span><span class="st"><b>Make the support Gmail</b><small>gmail.com or the Gmail app</small></span><span class="tick" aria-hidden="true"></span></summary>
+<div class="body"><p class="do">Create a new Google account just for the game, for example aliensudoku.help@gmail.com. It is shown publicly on Google Play.</p>
+<p class="do">Turn on 2-Step Verification: myaccount.google.com → Security → 2-Step Verification.</p>
+<p class="do">Type the new address in the box at the top of this page. Every Copy button below then includes it. (It stays on this phone only.)</p>
+<p class="do">Send the address to Claude too, so the game's privacy and support pages show it.</p>
+<label class="done-row"><input type="checkbox" class="done" data-step="gmail"> Done with this step</label></div></details>
+<details class="step" id="step-account" data-step="account">
+<summary><span class="num">3</span><span class="st"><b>Create your Play Console account</b><small>play.google.com/console/signup · sign in with your MAIN Google account</small></span><span class="tick" aria-hidden="true"></span></summary>
+<div class="body"><p class="do">Account type: choose &quot;Yourself&quot; (personal).</p>
+<div class="copy"><div class="copy-head"><span class="copy-label">Developer name (public)</span><span class="count" data-for="c1" data-limit="50"></span></div>
+<pre class="copy-text" id="c1" data-raw="Eddie G">Eddie G</pre><button class="btn copy-btn" type="button" data-copy="c1">Copy</button></div>
+<div class="copy"><div class="copy-head"><span class="copy-label">Developer email (public)</span></div>
+<pre class="copy-text" id="c2" data-raw="{{EMAIL}}">{{EMAIL}}</pre><button class="btn copy-btn" type="button" data-copy="c2">Copy</button></div>
+<div class="copy"><div class="copy-head"><span class="copy-label">Website</span></div>
+<pre class="copy-text" id="c3" data-raw="https://namastegeitz.github.io/Eddie-G/alien-sudoku/">https://namastegeitz.github.io/Eddie-G/alien-sudoku/</pre><button class="btn copy-btn" type="button" data-copy="c3">Copy</button></div>
+<p class="do">Contact email and contact phone: your own (private, Google uses them to reach you). Verify each with the code they send.</p>
+<p class="do">Pay the $25 fee. Then verify your identity: take a photo of your ID with your phone when asked. Approval usually takes a few days.</p>
+<p class="do">Verify your Android phone: install the &quot;Google Play Console&quot; app from the Play Store, sign in with the same account, tap Verify.</p>
+<p class="do">Questions about your experience and plans have no wrong answers. Example: &quot;First published app; a free puzzle game for teens and adults, funded by ads.&quot;</p>
+<label class="done-row"><input type="checkbox" class="done" data-step="account"> Done with this step</label></div></details>
+<details class="step" id="step-create" data-step="create">
+<summary><span class="num">4</span><span class="st"><b>Create the app</b><small>Play Console → Home → Create app</small></span><span class="tick" aria-hidden="true"></span></summary>
+<div class="body"><div class="copy"><div class="copy-head"><span class="copy-label">App name</span><span class="count" data-for="c4" data-limit="30"></span></div>
+<pre class="copy-text" id="c4" data-raw="Alien Sudoku">Alien Sudoku</pre><button class="btn copy-btn" type="button" data-copy="c4">Copy</button></div>
+<dl class="answers"><div><dt>Default language</dt><dd>English (United States) – en-US</dd></div><div><dt>App or game</dt><dd>Game</dd></div><div><dt>Free or paid</dt><dd>Free</dd></div><div><dt>Declarations</dt><dd>Tick both: Developer Program Policies and US export laws</dd></div></dl>
+<p class="do">Tap &quot;Create app&quot;. This also reserves the package name com.eddieg.aliensudoku for your account.</p>
+<label class="done-row"><input type="checkbox" class="done" data-step="create"> Done with this step</label></div></details>
+<details class="step" id="step-settings" data-step="settings">
+<summary><span class="num">5</span><span class="st"><b>Store settings</b><small>Grow users → Store presence → Store settings</small></span><span class="tick" aria-hidden="true"></span></summary>
+<div class="body"><dl class="answers"><div><dt>App category</dt><dd>Game → Puzzle</dd></div><div><dt>Tags</dt><dd>Up to 5 that are offered and fit: Puzzle, Logic, Brain games, Casual, Board</dd></div></dl>
+<div class="copy"><div class="copy-head"><span class="copy-label">Contact email</span></div>
+<pre class="copy-text" id="c5" data-raw="{{EMAIL}}">{{EMAIL}}</pre><button class="btn copy-btn" type="button" data-copy="c5">Copy</button></div>
+<div class="copy"><div class="copy-head"><span class="copy-label">Website</span></div>
+<pre class="copy-text" id="c6" data-raw="https://namastegeitz.github.io/Eddie-G/alien-sudoku/">https://namastegeitz.github.io/Eddie-G/alien-sudoku/</pre><button class="btn copy-btn" type="button" data-copy="c6">Copy</button></div>
+<p class="do">Phone number: leave empty. External marketing: leave on. Save.</p>
+<label class="done-row"><input type="checkbox" class="done" data-step="settings"> Done with this step</label></div></details>
+<details class="step" id="step-listing" data-step="listing">
+<summary><span class="num">6</span><span class="st"><b>Main store listing</b><small>Grow users → Store presence → Main store listing</small></span><span class="tick" aria-hidden="true"></span></summary>
+<div class="body"><div class="copy"><div class="copy-head"><span class="copy-label">App name</span><span class="count" data-for="c7" data-limit="30"></span></div>
+<pre class="copy-text" id="c7" data-raw="Alien Sudoku">Alien Sudoku</pre><button class="btn copy-btn" type="button" data-copy="c7">Copy</button></div>
+<div class="copy"><div class="copy-head"><span class="copy-label">Short description</span><span class="count" data-for="c8" data-limit="80"></span></div>
+<pre class="copy-text" id="c8" data-raw="Sudoku with alien glyphs: 54-level campaign, daily puzzles and rival duels.">Sudoku with alien glyphs: 54-level campaign, daily puzzles and rival duels.</pre><button class="btn copy-btn" type="button" data-copy="c8">Copy</button></div>
+<div class="copy long"><div class="copy-head"><span class="copy-label">Full description</span><span class="count" data-for="c9" data-limit="4000"></span></div>
+<pre class="copy-text" id="c9" data-raw="Decode the hieroglyphs of the lost UFO archive.
+
+Alien Sudoku is classic sudoku with a cosmic twist. Instead of digits you place nine alien glyphs, and each one must appear exactly once in every row, every column and every 3×3 box. The rules you know, with a whole new look.
+
+FEATURES
+• 54-level campaign across 6 sectors, from the Lunar Outpost to the Cluster Core, with stars to earn and new glyph lineups to unlock
+• Daily Transmission: a new puzzle every day, with a streak calendar
+• Alien Duel: race a computer rival on the same puzzle. Choose from four rivals, from a sleepy rookie to the relentless Maw, then rename it and tune its speed, accuracy and play style
+• Quick Play, plus a relaxing Zen mode with no lives, no clock and unlimited hints
+• 1,000 puzzles in four difficulties, each with exactly one solution
+• Every difficulty brings its own aliens: playful Alien Creatures on Easy, the retro Star Cadets on Medium, Hostile Visitors on Hard and the fearsome Gnarly Horde on Alien
+• A theme song for every difficulty, from cozy lo-fi to legendary war drums
+• Smart hints that explain why a glyph goes where it does
+• Notes, auto-notes, undo, combos and score bonuses
+• 33 achievements and detailed stats
+• Run out of tries and the visitors arrive. Their ship rises from the horizon and asks who you are...
+• Smooth on every device: automatic graphics quality, plus adjustable text size
+• Plays offline. No account needed.
+
+Easy to learn, hard to master, and out of this world.
+
+Free to play with ads. Watching a short video for an extra hint or a second chance is always optional.">Decode the hieroglyphs of the lost UFO archive.
+
+Alien Sudoku is classic sudoku with a cosmic twist. Instead of digits you place nine alien glyphs, and each one must appear exactly once in every row, every column and every 3×3 box. The rules you know, with a whole new look.
+
+FEATURES
+• 54-level campaign across 6 sectors, from the Lunar Outpost to the Cluster Core, with stars to earn and new glyph lineups to unlock
+• Daily Transmission: a new puzzle every day, with a streak calendar
+• Alien Duel: race a computer rival on the same puzzle. Choose from four rivals, from a sleepy rookie to the relentless Maw, then rename it and tune its speed, accuracy and play style
+• Quick Play, plus a relaxing Zen mode with no lives, no clock and unlimited hints
+• 1,000 puzzles in four difficulties, each with exactly one solution
+• Every difficulty brings its own aliens: playful Alien Creatures on Easy, the retro Star Cadets on Medium, Hostile Visitors on Hard and the fearsome Gnarly Horde on Alien
+• A theme song for every difficulty, from cozy lo-fi to legendary war drums
+• Smart hints that explain why a glyph goes where it does
+• Notes, auto-notes, undo, combos and score bonuses
+• 33 achievements and detailed stats
+• Run out of tries and the visitors arrive. Their ship rises from the horizon and asks who you are...
+• Smooth on every device: automatic graphics quality, plus adjustable text size
+• Plays offline. No account needed.
+
+Easy to learn, hard to master, and out of this world.
+
+Free to play with ads. Watching a short video for an extra hint or a second chance is always optional.</pre><button class="btn copy-btn" type="button" data-copy="c9">Copy</button></div>
+<p class="do">App icon: upload app-icon-512.png. Feature graphic: upload feature-graphic-1024x500.jpg. Video: leave empty.</p>
+<a class="file" href="files/app-icon-512.png" download><img src="files/app-icon-512.png" alt="" loading="lazy"><span><b>app-icon-512.png</b><small>512 × 512 PNG · 124 KB</small></span><span class="btn small">Download</span></a>
+<a class="file" href="files/feature-graphic-1024x500.jpg" download><img src="files/feature-graphic-1024x500.jpg" alt="" loading="lazy"><span><b>feature-graphic-1024x500.jpg</b><small>1024 × 500 JPG · 100 KB</small></span><span class="btn small">Download</span></a>
+<p class="do">Phone screenshots: upload all 7 in this order (1 to 7).</p>
+<a class="file" href="files/phone-01-menu.jpg" download><img src="files/phone-01-menu.jpg" alt="" loading="lazy"><span><b>phone-01-menu.jpg</b><small>1080 × 1920 · 258 KB</small></span><span class="btn small">Download</span></a>
+<a class="file" href="files/phone-02-play-easy.jpg" download><img src="files/phone-02-play-easy.jpg" alt="" loading="lazy"><span><b>phone-02-play-easy.jpg</b><small>1080 × 1920 · 513 KB</small></span><span class="btn small">Download</span></a>
+<a class="file" href="files/phone-03-play-cadets.jpg" download><img src="files/phone-03-play-cadets.jpg" alt="" loading="lazy"><span><b>phone-03-play-cadets.jpg</b><small>1080 × 1920 · 498 KB</small></span><span class="btn small">Download</span></a>
+<a class="file" href="files/phone-04-duel.jpg" download><img src="files/phone-04-duel.jpg" alt="" loading="lazy"><span><b>phone-04-duel.jpg</b><small>1080 × 1920 · 456 KB</small></span><span class="btn small">Download</span></a>
+<a class="file" href="files/phone-05-play-alien.jpg" download><img src="files/phone-05-play-alien.jpg" alt="" loading="lazy"><span><b>phone-05-play-alien.jpg</b><small>1080 × 1920 · 453 KB</small></span><span class="btn small">Download</span></a>
+<a class="file" href="files/phone-06-campaign.jpg" download><img src="files/phone-06-campaign.jpg" alt="" loading="lazy"><span><b>phone-06-campaign.jpg</b><small>1080 × 1920 · 428 KB</small></span><span class="btn small">Download</span></a>
+<a class="file" href="files/phone-07-win.jpg" download><img src="files/phone-07-win.jpg" alt="" loading="lazy"><span><b>phone-07-win.jpg</b><small>1080 × 1920 · 229 KB</small></span><span class="btn small">Download</span></a>
+<p class="do">7-inch tablet screenshots AND 10-inch tablet screenshots: upload these same 7 tablet images to both. Chromebook: leave empty. Save.</p>
+<a class="file" href="files/tablet-01-menu.jpg" download><img src="files/tablet-01-menu.jpg" alt="" loading="lazy"><span><b>tablet-01-menu.jpg</b><small>1600 × 2560 · 358 KB</small></span><span class="btn small">Download</span></a>
+<a class="file" href="files/tablet-02-play-easy.jpg" download><img src="files/tablet-02-play-easy.jpg" alt="" loading="lazy"><span><b>tablet-02-play-easy.jpg</b><small>1600 × 2560 · 872 KB</small></span><span class="btn small">Download</span></a>
+<a class="file" href="files/tablet-03-play-cadets.jpg" download><img src="files/tablet-03-play-cadets.jpg" alt="" loading="lazy"><span><b>tablet-03-play-cadets.jpg</b><small>1600 × 2560 · 910 KB</small></span><span class="btn small">Download</span></a>
+<a class="file" href="files/tablet-04-duel.jpg" download><img src="files/tablet-04-duel.jpg" alt="" loading="lazy"><span><b>tablet-04-duel.jpg</b><small>1600 × 2560 · 720 KB</small></span><span class="btn small">Download</span></a>
+<a class="file" href="files/tablet-05-play-alien.jpg" download><img src="files/tablet-05-play-alien.jpg" alt="" loading="lazy"><span><b>tablet-05-play-alien.jpg</b><small>1600 × 2560 · 762 KB</small></span><span class="btn small">Download</span></a>
+<a class="file" href="files/tablet-06-campaign.jpg" download><img src="files/tablet-06-campaign.jpg" alt="" loading="lazy"><span><b>tablet-06-campaign.jpg</b><small>1600 × 2560 · 525 KB</small></span><span class="btn small">Download</span></a>
+<a class="file" href="files/tablet-07-win.jpg" download><img src="files/tablet-07-win.jpg" alt="" loading="lazy"><span><b>tablet-07-win.jpg</b><small>1600 × 2560 · 520 KB</small></span><span class="btn small">Download</span></a>
+<label class="done-row"><input type="checkbox" class="done" data-step="listing"> Done with this step</label></div></details>
+<details class="step" id="step-content" data-step="content">
+<summary><span class="num">7</span><span class="st"><b>App content (the policy forms)</b><small>Policy and programs → App content (or Dashboard → &quot;Set up your app&quot;)</small></span><span class="tick" aria-hidden="true"></span></summary>
+<div class="body"><div class="copy"><div class="copy-head"><span class="copy-label">Privacy policy URL</span></div>
+<pre class="copy-text" id="c10" data-raw="https://namastegeitz.github.io/Eddie-G/alien-sudoku/privacy.html">https://namastegeitz.github.io/Eddie-G/alien-sudoku/privacy.html</pre><button class="btn copy-btn" type="button" data-copy="c10">Copy</button></div>
+<h4>Short forms</h4><dl class="answers"><div><dt>App access</dt><dd>All functionality in my app is available without any access restrictions</dd></div><div><dt>Ads</dt><dd>Yes, my app contains ads</dd></div><div><dt>Government apps</dt><dd>No</dd></div><div><dt>Financial features</dt><dd>My app doesn't provide any financial features</dd></div><div><dt>Health</dt><dd>My app does not have any health features</dd></div><div><dt>News apps</dt><dd>No</dd></div><div><dt>Advertising ID</dt><dd>Yes. Purposes: Advertising or marketing · Analytics · Fraud prevention, security, and compliance</dd></div></dl>
+<div class="copy"><div class="copy-head"><span class="copy-label">Content rating: email for the certificate</span></div>
+<pre class="copy-text" id="c11" data-raw="{{EMAIL}}">{{EMAIL}}</pre><button class="btn copy-btn" type="button" data-copy="c11">Copy</button></div>
+<h4>Content rating questionnaire (category: Game)</h4><dl class="answers"><div><dt>Violence</dt><dd>No</dd></div><div><dt>Scary or frightening content</dt><dd>Yes, the mildest option: non-realistic cartoon monsters (the Gnarly Horde, the visitors' ship)</dd></div><div><dt>Sexual content or nudity</dt><dd>No</dd></div><div><dt>Bad language, crude humor</dt><dd>No</dd></div><div><dt>Drugs, alcohol, tobacco</dt><dd>No</dd></div><div><dt>Gambling or simulated gambling</dt><dd>No</dd></div><div><dt>Users interact or share content</dt><dd>No (the name you type stays on the phone)</dd></div><div><dt>Shares location with other users</dt><dd>No</dd></div><div><dt>Digital purchases</dt><dd>No</dd></div><div><dt>Unrestricted web access or search</dt><dd>No</dd></div><div><dt>Expected rating</dt><dd>Everyone / PEGI 3 or 7 / IARC 3+ or 7+</dd></div></dl>
+<h4>Target audience and content</h4><dl class="answers"><div><dt>Target age groups</dt><dd>Tick 13–15, 16–17 and 18 and over ONLY (no under-13 groups)</dd></div><div><dt>Could the store listing unintentionally appeal to children?</dt><dd>Yes (cute cartoon art). Accept a &quot;Not designed for children&quot; label if offered</dd></div></dl>
+<h4>Data safety: first screen</h4><dl class="answers"><div><dt>Does your app collect or share any of the required user data types?</dt><dd>Yes</dd></div><div><dt>Is all of the user data collected by your app encrypted in transit?</dt><dd>Yes</dd></div><div><dt>Account creation</dt><dd>My app does not allow users to create an account</dd></div><div><dt>A way to request data deletion</dt><dd>No (no accounts; players can reset their advertising ID in Android settings)</dd></div></dl>
+<h4>Data safety: data types to tick</h4><dl class="answers"><div><dt>Location</dt><dd>Approximate location</dd></div><div><dt>App activity</dt><dd>App interactions</dd></div><div><dt>App info and performance</dt><dd>Crash logs · Diagnostics</dd></div><div><dt>Device or other IDs</dt><dd>Device or other IDs</dd></div><div><dt>Everything else</dt><dd>Leave unticked</dd></div></dl>
+<h4>Data safety: for EACH ticked type</h4><dl class="answers"><div><dt>Collected / Shared</dt><dd>Tick both</dd></div><div><dt>Processed ephemerally?</dt><dd>No</dd></div><div><dt>Required or optional?</dt><dd>Collection is required</dd></div><div><dt>Purposes: location, app interactions, device IDs</dt><dd>Advertising or marketing · Analytics · Fraud prevention, security, and compliance</dd></div><div><dt>Purposes: crash logs, diagnostics</dt><dd>App functionality · Analytics · Fraud prevention, security, and compliance</dd></div></dl>
+<p class="do">Data safety ends on a preview: check it, then Save. Each form shows a green tick on the App content page when done.</p>
+<label class="done-row"><input type="checkbox" class="done" data-step="content"> Done with this step</label></div></details>
+<details class="step" id="step-internal" data-step="internal">
+<summary><span class="num">8</span><span class="st"><b>Internal test: install it from Google Play</b><small>Test and release → Testing → Internal testing</small></span><span class="tick" aria-hidden="true"></span></summary>
+<div class="body"><p class="do">Tap &quot;Create new release&quot;. If asked about app signing: &quot;Use Google-generated key&quot; (Play App Signing), Continue.</p>
+<p class="do">Upload: tap Upload and pick AlienSudoku-1.3.0-play.aab from Downloads.</p>
+<div class="copy"><div class="copy-head"><span class="copy-label">Release name</span><span class="count" data-for="c12" data-limit="50"></span></div>
+<pre class="copy-text" id="c12" data-raw="1.3.0 (4)">1.3.0 (4)</pre><button class="btn copy-btn" type="button" data-copy="c12">Copy</button></div>
+<div class="copy"><div class="copy-head"><span class="copy-label">Release notes</span><span class="count" data-for="c13" data-limit="500"></span></div>
+<pre class="copy-text" id="c13" data-raw="&lt;en-US&gt;
+First test build: the full game. Ads are test ads for now.
+&lt;/en-US&gt;">&lt;en-US&gt;
+First test build: the full game. Ads are test ads for now.
+&lt;/en-US&gt;</pre><button class="btn copy-btn" type="button" data-copy="c13">Copy</button></div>
+<p class="do">Next → Save → &quot;Start rollout to Internal testing&quot;. Then the Testers tab: Create email list &quot;Me&quot;, add your own Gmail, Save.</p>
+<p class="do">Copy the &quot;join on Android&quot; link from the Testers tab, open it on this phone, tap Accept, then install Alien Sudoku from Google Play. (Delete any copy you installed from a file first.)</p>
+<label class="done-row"><input type="checkbox" class="done" data-step="internal"> Done with this step</label></div></details>
+<details class="step" id="step-closed" data-step="closed">
+<summary><span class="num">9</span><span class="st"><b>Closed test: 12 testers for 14 days</b><small>Test and release → Testing → Closed testing</small></span><span class="tick" aria-hidden="true"></span></summary>
+<div class="body"><p class="do">New personal accounts must run this before going public: at least 12 testers stay opted in for 14 days in a row. Invite 15–20 in case some drop out.</p>
+<p class="do">Use the &quot;Alpha&quot; track (or Create track). Countries / regions: Add countries → select all.</p>
+<p class="do">Testers: Create email list &quot;Alien Sudoku testers&quot; and paste their Gmail addresses, separated by commas.</p>
+<div class="copy"><div class="copy-head"><span class="copy-label">Feedback email for testers</span></div>
+<pre class="copy-text" id="c14" data-raw="{{EMAIL}}">{{EMAIL}}</pre><button class="btn copy-btn" type="button" data-copy="c14">Copy</button></div>
+<p class="do">Create new release → &quot;Add from library&quot; → pick the same build → release notes below → Start rollout. Google reviews closed tests first (usually a day or two).</p>
+<div class="copy"><div class="copy-head"><span class="copy-label">Release notes</span><span class="count" data-for="c15" data-limit="500"></span></div>
+<pre class="copy-text" id="c15" data-raw="&lt;en-US&gt;
+Thanks for testing! Please play a few puzzles every couple of days for two weeks. Try the campaign, the daily puzzle and Alien Duel. Report anything odd in Settings &gt; Send feedback.
+&lt;/en-US&gt;">&lt;en-US&gt;
+Thanks for testing! Please play a few puzzles every couple of days for two weeks. Try the campaign, the daily puzzle and Alien Duel. Report anything odd in Settings &gt; Send feedback.
+&lt;/en-US&gt;</pre><button class="btn copy-btn" type="button" data-copy="c15">Copy</button></div>
+<div class="copy long"><div class="copy-head"><span class="copy-label">Message to send your testers</span></div>
+<pre class="copy-text" id="c16" data-raw="Hi! I made a game called Alien Sudoku (Sudoku with alien glyphs) and need testers on Android before it goes public. It takes 2 minutes:
+1. Open this link on your Android phone: PASTE THE JOIN LINK HERE
+2. Tap &quot;Become a tester&quot;, then &quot;download it on Google Play&quot;.
+3. Please keep it installed for 14 days and play a few puzzles now and then. Google counts testers who stay.
+Feedback is welcome: Settings &gt; Send feedback in the game. Thank you!">Hi! I made a game called Alien Sudoku (Sudoku with alien glyphs) and need testers on Android before it goes public. It takes 2 minutes:
+1. Open this link on your Android phone: PASTE THE JOIN LINK HERE
+2. Tap &quot;Become a tester&quot;, then &quot;download it on Google Play&quot;.
+3. Please keep it installed for 14 days and play a few puzzles now and then. Google counts testers who stay.
+Feedback is welcome: Settings &gt; Send feedback in the game. Thank you!</pre><button class="btn copy-btn" type="button" data-copy="c16">Copy</button></div>
+<label class="done-row"><input type="checkbox" class="done" data-step="closed"> Done with this step</label></div></details>
+<details class="step" id="step-admob" data-step="admob">
+<summary><span class="num">10</span><span class="st"><b>Real ads with AdMob (before going public)</b><small>admob.google.com (Chrome, &quot;Desktop site&quot; on)</small></span><span class="tick" aria-hidden="true"></span></summary>
+<div class="body"><p class="do">Sign up with your MAIN Google account as an Individual (can't be changed later). Add payment details so the account can be verified.</p>
+<p class="do">Apps → Add app → Android → &quot;Is the app listed on a supported app store?&quot; No →</p>
+<div class="copy"><div class="copy-head"><span class="copy-label">App name in AdMob</span></div>
+<pre class="copy-text" id="c17" data-raw="Alien Sudoku">Alien Sudoku</pre><button class="btn copy-btn" type="button" data-copy="c17">Copy</button></div>
+<p class="do">In the new app, create three ad units with these names (defaults are fine; rewarded: reward amount 1, item &quot;hint&quot;):</p>
+<div class="copy"><div class="copy-head"><span class="copy-label">Ad unit 1 (Banner)</span></div>
+<pre class="copy-text" id="c18" data-raw="Alien Sudoku banner">Alien Sudoku banner</pre><button class="btn copy-btn" type="button" data-copy="c18">Copy</button></div>
+<div class="copy"><div class="copy-head"><span class="copy-label">Ad unit 2 (Interstitial)</span></div>
+<pre class="copy-text" id="c19" data-raw="Alien Sudoku interstitial">Alien Sudoku interstitial</pre><button class="btn copy-btn" type="button" data-copy="c19">Copy</button></div>
+<div class="copy"><div class="copy-head"><span class="copy-label">Ad unit 3 (Rewarded)</span></div>
+<pre class="copy-text" id="c20" data-raw="Alien Sudoku rewarded">Alien Sudoku rewarded</pre><button class="btn copy-btn" type="button" data-copy="c20">Copy</button></div>
+<p class="do">Privacy &amp; messaging → GDPR → Create message (pick the app, defaults, Publish). Then US states regulations → Create message with &quot;All current and future supported US states&quot; → Publish.</p>
+<p class="do">Blocking controls → Content → Maximum ad content rating: PG (or G).</p>
+<p class="do">Send Claude the App ID (ca-app-pub-…~…) and the three ad unit IDs (ca-app-pub-…/…). Claude sends back a new .aab with real ads. Upload it to the closed test (&quot;Create new release&quot;). Never tap your own live ads.</p>
+<label class="done-row"><input type="checkbox" class="done" data-step="admob"> Done with this step</label></div></details>
+<details class="step" id="step-apply" data-step="apply">
+<summary><span class="num">11</span><span class="st"><b>Apply for production (after day 14)</b><small>Dashboard → Apply for production</small></span><span class="tick" aria-hidden="true"></span></summary>
+<div class="body"><p class="do">Edit the bracketed parts with your real numbers before pasting.</p>
+<div class="copy long"><div class="copy-head"><span class="copy-label">How did you recruit testers? Describe the engagement</span></div>
+<pre class="copy-text" id="c21" data-raw="I invited [number] friends, family members and puzzle fans by email and messaging, and [number] stayed opted in for the full 14 days. Testers played the campaign, daily puzzles, Quick Play and Alien Duel on a range of Android phones, several of them every few days.">I invited [number] friends, family members and puzzle fans by email and messaging, and [number] stayed opted in for the full 14 days. Testers played the campaign, daily puzzles, Quick Play and Alien Duel on a range of Android phones, several of them every few days.</pre><button class="btn copy-btn" type="button" data-copy="c21">Copy</button></div>
+<div class="copy long"><div class="copy-head"><span class="copy-label">Summarize the feedback you received</span></div>
+<pre class="copy-text" id="c22" data-raw="Testers liked the alien glyph look, the campaign map and the daily puzzle. They reported [main points, e.g. small text on small phones, an ad placement, a bug]. Feedback came through the in-game Send feedback button and messages.">Testers liked the alien glyph look, the campaign map and the daily puzzle. They reported [main points, e.g. small text on small phones, an ad placement, a bug]. Feedback came through the in-game Send feedback button and messages.</pre><button class="btn copy-btn" type="button" data-copy="c22">Copy</button></div>
+<div class="copy long"><div class="copy-head"><span class="copy-label">Who is the app for, and what value does it give?</span></div>
+<pre class="copy-text" id="c23" data-raw="Alien Sudoku is a free Sudoku puzzle game for teens and adults. It replaces numbers with alien glyphs and adds a 54-level campaign, a new puzzle every day, a race against a computer rival, hints that explain the solving technique, and a relaxing Zen mode. It plays offline and needs no account.">Alien Sudoku is a free Sudoku puzzle game for teens and adults. It replaces numbers with alien glyphs and adds a 54-level campaign, a new puzzle every day, a race against a computer rival, hints that explain the solving technique, and a relaxing Zen mode. It plays offline and needs no account.</pre><button class="btn copy-btn" type="button" data-copy="c23">Copy</button></div>
+<div class="copy long"><div class="copy-head"><span class="copy-label">What changed after the test, and why is it ready?</span></div>
+<pre class="copy-text" id="c24" data-raw="Based on tester feedback I [changes, e.g. adjusted text size and fixed reported bugs], switched to real ads with a PG content limit and Google's consent message, and checked Android vitals: [crash and ANR rates, e.g. no crashes reported]. Every release also passes 130 unit tests and 48 automated play-through tests.">Based on tester feedback I [changes, e.g. adjusted text size and fixed reported bugs], switched to real ads with a PG content limit and Google's consent message, and checked Android vitals: [crash and ANR rates, e.g. no crashes reported]. Every release also passes 130 unit tests and 48 automated play-through tests.</pre><button class="btn copy-btn" type="button" data-copy="c24">Copy</button></div>
+<p class="do">Google usually answers within 7 days. If it asks for more, Claude can help redraft.</p>
+<label class="done-row"><input type="checkbox" class="done" data-step="apply"> Done with this step</label></div></details>
+<details class="step" id="step-production" data-step="production">
+<summary><span class="num">12</span><span class="st"><b>Go live</b><small>Test and release → Production</small></span><span class="tick" aria-hidden="true"></span></summary>
+<div class="body"><p class="do">Countries / regions → Add countries → select all. Then Create new release → &quot;Add from library&quot; → pick the build with real ads.</p>
+<div class="copy"><div class="copy-head"><span class="copy-label">Release notes</span><span class="count" data-for="c25" data-limit="500"></span></div>
+<pre class="copy-text" id="c25" data-raw="&lt;en-US&gt;
+Version 1.3: smoother on every phone. A new Graphics setting (Auto, Low to Ultra) keeps the game fluid, and Auto adjusts itself on older phones. Text size now follows your phone, or pick up to 150%. Send feedback right from Settings, and optional crash reports help us fix problems fast. Also: space in high definition, a star-chart campaign map, and the Star Cadets.
+&lt;/en-US&gt;">&lt;en-US&gt;
+Version 1.3: smoother on every phone. A new Graphics setting (Auto, Low to Ultra) keeps the game fluid, and Auto adjusts itself on older phones. Text size now follows your phone, or pick up to 150%. Send feedback right from Settings, and optional crash reports help us fix problems fast. Also: space in high definition, a star-chart campaign map, and the Star Cadets.
+&lt;/en-US&gt;</pre><button class="btn copy-btn" type="button" data-copy="c25">Copy</button></div>
+<p class="do">Next → Save → &quot;Send for review&quot;. Review usually takes a few days.</p>
+<p class="do">When Play Console asks for trader status (due Feb 1, 2027): an app with ads counts as trading. Traders show an address and phone on the listing, so use a PO box or a second number if you want privacy.</p>
+<p class="do">After it is live: AdMob → your app → App settings → &quot;Link to app store&quot; → pick the Play listing. Tell Claude, who then sets up app-ads.txt.</p>
+<label class="done-row"><input type="checkbox" class="done" data-step="production"> Done with this step</label></div></details>
+<footer>Alien Sudoku · <a href="../privacy.html">Privacy policy</a> · <a href="../support.html">Support</a></footer>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite">Copied</div>
+<script>
+{
+  const KEY = 'alien-sudoku:play-kit';
+  const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { return {}; } };
+  const save = (s) => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} };
+  const state = load();
+  state.done = state.done || {};
+  const emailBox = document.getElementById('support-email');
+  emailBox.value = state.email || '';
+  const fill = (raw) => raw.split('{{EMAIL}}').join(state.email || '[your support Gmail]');
+  const render = () => {
+    for (const pre of document.querySelectorAll('.copy-text')) pre.textContent = fill(pre.dataset.raw);
+    for (const c of document.querySelectorAll('.count')) {
+      const n = document.getElementById(c.dataset.for).textContent.length;
+      const lim = Number(c.dataset.limit);
+      c.textContent = n + ' / ' + lim;
+      c.classList.toggle('over', n > lim);
+    }
+    const steps = [...document.querySelectorAll('.step')];
+    let done = 0;
+    for (const s of steps) {
+      const on = !!state.done[s.dataset.step];
+      s.classList.toggle('is-done', on);
+      s.querySelector('.done').checked = on;
+      if (on) done++;
+    }
+    document.getElementById('progress-text').textContent = done + ' of ' + steps.length + ' steps done';
+    document.getElementById('bar').style.width = (done / steps.length * 100) + '%';
+  };
+  emailBox.addEventListener('input', () => { state.email = emailBox.value.trim(); save(state); render(); });
+  const toast = document.getElementById('toast');
+  let timer = 0;
+  const flash = (text) => { toast.textContent = text; toast.classList.add('on'); clearTimeout(timer); timer = setTimeout(() => toast.classList.remove('on'), 1400); };
+  const fallbackCopy = (text) => {
+    const t = document.createElement('textarea');
+    t.value = text; t.setAttribute('readonly', ''); t.style.position = 'fixed'; t.style.opacity = '0';
+    document.body.appendChild(t); t.select(); t.setSelectionRange(0, text.length);
+    let ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+    t.remove(); return ok;
+  };
+  document.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-copy]');
+    if (!b) return;
+    const text = document.getElementById(b.dataset.copy).textContent;
+    let ok = false;
+    try { await navigator.clipboard.writeText(text); ok = true; } catch (err) { ok = fallbackCopy(text); }
+    if (ok) { b.textContent = 'Copied'; b.classList.add('copied'); setTimeout(() => { b.textContent = 'Copy'; b.classList.remove('copied'); }, 1500); flash('Copied'); }
+    else { const r = document.createRange(); r.selectNodeContents(document.getElementById(b.dataset.copy)); const s = getSelection(); s.removeAllRanges(); s.addRange(r); flash('Selected: tap Copy in the menu'); }
+  });
+  document.addEventListener('change', (e) => {
+    const c = e.target.closest('.done');
+    if (!c) return;
+    state.done[c.dataset.step] = c.checked; save(state); render();
+    if (c.checked) {
+      const step = c.closest('.step'); step.open = false;
+      const next = step.nextElementSibling;
+      if (next && next.classList.contains('step')) { next.open = true; next.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
+    }
+  });
+  render();
+}
+</script>
+</body>
+</html>
