@@ -88,19 +88,27 @@ func apply_frame_cap() -> void:
 	Engine.max_fps = cap
 
 
-## Phones and tablets, including phone and tablet browsers (iPads browse as
-## "macOS", so a touch screen on a web Mac counts too). They get the short
-## first-run briefing and the readable Game Guide; computers keep the
-## original How to Play screen. Tests and screenshots set force_handheld
-## (1 = phone/tablet, 0 = computer, -1 = detect).
+## Phones and tablets, including phone and tablet browsers. They get the
+## short first-run briefing and the readable Game Guide; computers keep the
+## original How to Play screen. In a browser the main input decides: a
+## finger ("pointer: coarse") means phone or tablet, even when the browser
+## asks for the desktop site or an iPad says it's a Mac; a touchscreen
+## laptop's main input is still its mouse or touchpad. Tests and screenshots
+## set force_handheld (1 = phone/tablet, 0 = computer, -1 = detect).
 var force_handheld := -1
+var _handheld := -1
 
 func handheld() -> bool:
 	if force_handheld >= 0:
 		return force_handheld == 1
-	if OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios"):
-		return true
-	return OS.has_feature("web_macos") and DisplayServer.is_touchscreen_available()
+	if _handheld < 0:
+		var yes := OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios")
+		if not yes and OS.has_feature("web"):
+			# The browser answers 1 or 0 (JavaScript booleans arrive as numbers).
+			var coarse: Variant = JavaScriptBridge.eval("(window.matchMedia && window.matchMedia('(pointer: coarse)').matches) ? 1 : 0", true)
+			yes = typeof(coarse) in [TYPE_INT, TYPE_FLOAT, TYPE_BOOL] and int(coarse) == 1
+		_handheld = 1 if yes else 0
+	return _handheld == 1
 
 
 var colour_filter: ColourFilter = null

@@ -38,6 +38,11 @@ behaviour, and old saves load unchanged.
   drifting, power-ups with icons, energy, jumps and gliding, camera, stars and unlocks, credits and
   pilots, Super Upgrades, modes, easier-to-see settings). On phones and tablets: Home > About the
   game; everywhere: Settings > About the game & full guide. Text lives in `game/content/guide.json`.
+- **How phones and tablets are recognised:** the app builds (Android, iOS) and phone/tablet
+  browsers. In a browser, a finger as the main input counts too, so iPads and phones set to
+  "desktop site" also get the cards; touchscreen laptops stay on the computer screen. (The first
+  version of this browser check misread the browser's answer and was fixed before release; checked
+  in four browser set-ups.)
 - Store art: all Steam capsules and library art (`stores/steam/art/`) and the itch.io cover and
   page text (`stores/itch-io/`), made from a 4K render of the title scene.
 
