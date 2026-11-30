@@ -10,7 +10,7 @@
 import { cleanState } from './save.js';
 import { cleanTune, eventRow, rowEvent } from './tunes.js';
 
-const SETTINGS = ['voice', 'scale', 'octave', 'speed', 'volume', 'labels', 'vibrate', 'bootTest', 'loop', 'learnSong', 'count'];
+const SETTINGS = ['keys', 'voice', 'scale', 'octave', 'speed', 'volume', 'labels', 'vibrate', 'bootTest', 'loop', 'learnSong', 'count'];
 const MAX_DELETED = 300;
 const PREFIX = 'tune-';
 

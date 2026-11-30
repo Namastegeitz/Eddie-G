@@ -1,5 +1,5 @@
 // Air Fryer Music Box: wires the board, the tabs and the sound together.
-import { SCALES, OCTAVES, FRYER, KEYBOARD, KEY_OF, midiFor, displayNote, keyNames } from './music.js';
+import { SCALES, FRYER, KEYBOARD, KEY_OF, midiFor, displayNote, keyNames, keyColumns, octaveRange, fitOctave, clampKeys } from './music.js';
 import { SONGS, parseSong, timeline, keysOf, songById } from './songs.js';
 import { displaySVG, litSegments, WORDS } from './segments.js';
 import { cleanTune, cleanName, encodeTune, decodeTune, tuneTimeline, lengthMs, MAX_TUNES, MAX_EVENTS, MAX_MS } from './tunes.js';
@@ -11,7 +11,7 @@ import { setupPlatform, setupInstall, registerServiceWorker, isIOS, isStandalone
 import { FORMATS, makeFile, availableFormats, mp4Support, zipBytes } from './encode.js';
 import { connectCloud, withTimeout } from './cloud.js';
 
-const VERSION = '1.2.0';
+const VERSION = '1.3.0';
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
@@ -74,29 +74,67 @@ function flash(str, ms = 1400) {
 }
 
 // ------------------------------------------------------------------ keys
+// The board has S.keys keys (4-24, the Buttons slider). They are rebuilt when
+// the count changes and laid out in a grid that keeps every key easy to tap.
 const spring = Array.from({ length: 6 }, (_, i) => `<ellipse cx="50" cy="${38 + i * 6.2}" rx="${25 - i * 0.4}" ry="8.5" fill="none" stroke="url(#g-steel)" stroke-width="2.6"/>`).join('');
-$('keys').innerHTML = FRYER.map((_, i) => `<button class="k" data-k="${i}"><svg viewBox="0 0 100 100" aria-hidden="true">
+const keyHTML = (i) => `<button class="k" data-k="${i}"><svg viewBox="0 0 100 100" aria-hidden="true">
   <circle cx="50" cy="50" r="47" fill="url(#g-hole)"/><circle cx="50" cy="56" r="33" fill="url(#g-pad)"/>
   <circle class="glow" cx="50" cy="54" r="40" fill="url(#g-glow)"/><g class="spring">${spring}</g><circle class="ring" cx="50" cy="50" r="46"/></svg>
-  <span class="fn"></span><span class="nt"></span></button>`).join('');
-const keyEls = [...$('keys').querySelectorAll('.k')];
+  <span class="fn"></span><span class="nt"></span></button>`;
+let keyEls = [];
 const offT = [];
 const midiOf = (k) => midiFor(S.scale, k, S.octave);
 
+function renderKeys() {
+  if (keyEls.length !== S.keys) {
+    $('keys').innerHTML = Array.from({ length: S.keys }, (_, i) => keyHTML(i)).join('');
+    keyEls = [...$('keys').querySelectorAll('.k')];
+    if (lesson && !lesson.done) updateLesson();
+  }
+  layoutKeys();
+  labelKeys();
+}
+function layoutKeys() {
+  const wide = innerHeight < 560 && innerWidth > innerHeight && S.keys > 8;
+  const cols = keyColumns(S.keys, $('keys').clientWidth || 340, wide);
+  $('keys').style.setProperty('--cols', cols);
+  $('keys').style.setProperty('--rows', Math.ceil(S.keys / cols));
+  $('keys').dataset.size = S.keys > 16 ? 'xs' : S.keys > 8 ? 's' : '';
+}
+const keysRO = new ResizeObserver(() => { if (S) layoutKeys(); });
+keysRO.observe($('keys'));
+
 function labelKeys() {
-  const names = keyNames(S.scale, S.octave);
+  const names = keyNames(S.scale, S.octave, S.keys);
   keyEls.forEach((el, i) => {
-    const [a, b] = S.labels === 'notes' ? [names[i], KEYBOARD[i]] : S.labels === 'keys' ? [String(i + 1), KEYBOARD[i]] : [FRYER[i], names[i]];
+    const [a, b] = S.labels === 'notes' ? [names[i], KEYBOARD[i]] : S.labels === 'keys' ? [KEYBOARD[i], names[i]] : [FRYER[i], names[i]];
     el.querySelector('.fn').textContent = a;
     el.querySelector('.nt').textContent = b;
     el.setAttribute('aria-label', `${FRYER[i]} key, ${names[i]}`);
   });
-  $('octdown').disabled = S.octave <= OCTAVES[0];
-  $('octup').disabled = S.octave >= OCTAVES[OCTAVES.length - 1];
+  const range = octaveRange(S.scale, S.keys);
+  $('octdown').disabled = S.octave <= range[0];
+  $('octup').disabled = S.octave >= range[range.length - 1];
+  $('keycount').value = S.keys;
+  $('keycountout').textContent = String(S.keys);
 }
+
+// Buttons slider: how many keys are on the board.
+function setKeys(n, quiet = false) {
+  n = clampKeys(n);
+  if (n === S.keys) return;
+  S.keys = n;
+  S.octave = fitOctave(S.scale, S.keys, S.octave);
+  if (lesson && !lesson.done && Math.max(...lesson.keys) >= n) { endLesson(); toast('Lesson ended: that song needs more buttons.'); }
+  renderKeys();
+  if (!quiet) flash(String(n).padStart(3, ' '), 900);
+  save();
+}
+$('keycount').addEventListener('input', (e) => setKeys(+e.target.value));
 
 function light(k, dur = 0.2) {
   const el = keyEls[k];
+  if (!el) return;
   el.classList.remove('on');
   void el.offsetWidth; // restart the press even when the same key repeats
   el.classList.add('on');
@@ -106,12 +144,14 @@ function light(k, dur = 0.2) {
 
 function markBad(k) {
   const el = keyEls[k];
+  if (!el) return;
   el.classList.add('bad');
   setTimeout(() => el.classList.remove('bad'), 450);
 }
 
 // A key pressed by you (finger, mouse or keyboard).
 function tap(k) {
+  if (!(k >= 0 && k < S.keys)) return;
   audio.unlock();
   let result = null;
   if (lesson && !lesson.done && !player.playing) {
@@ -240,6 +280,8 @@ function startLesson() {
   player.stop();
   lessonSong = $('learnsong').value;
   S.learnSong = lessonSong;
+  const needed = Math.max(...keysOf(parsed[lessonSong])) + 1;
+  if (S.keys < needed) { setKeys(needed, true); toast(`Buttons set to ${needed} for this song.`); }
   save();
   audio.unlock();
   lesson = createLesson(keysOf(parsed[lessonSong]));
@@ -271,7 +313,7 @@ function updateLesson() {
     setTimeout(() => { if (lesson && lesson.done) flash(WORDS.end, 1800); }, 350);
     return;
   }
-  keyEls[nextKey(lesson)].classList.add('next');
+  keyEls[nextKey(lesson)]?.classList.add('next');
   $('lessonmsg').textContent = `Note ${lesson.pos + 1} of ${total} · ${plural(lesson.misses, 'miss', 'misses')}`;
   $('learnstart').textContent = 'Start over';
   $('learnstop').hidden = false;
@@ -534,18 +576,19 @@ $('importbtn').addEventListener('click', () => {
 
 // ------------------------------------------------------------------ sound bar
 $('scale').innerHTML = Object.entries(SCALES).map(([id, s]) => `<option value="${id}">${s.name}</option>`).join('');
-$('scale').addEventListener('change', (e) => { S.scale = e.target.value; labelKeys(); show(idleText()); save(); });
+$('scale').addEventListener('change', (e) => { S.scale = e.target.value; S.octave = fitOctave(S.scale, S.keys, S.octave); labelKeys(); show(idleText()); save(); });
 $('voice').addEventListener('change', (e) => {
   S.voice = e.target.value;
   save();
   if (audio.unlock()) { audio.note(S.voice, midiOf(0), audio.now + 0.02, 0.25); light(0, 0.25); }
 });
 function octave(step) {
-  const i = OCTAVES.indexOf(S.octave) + step;
-  if (i < 0 || i >= OCTAVES.length) return;
-  S.octave = OCTAVES[i];
+  const range = octaveRange(S.scale, S.keys);
+  const o = S.octave + step;
+  if (!range.includes(o)) return;
+  S.octave = o;
   labelKeys();
-  flash(WORDS['oct' + S.octave], 900);
+  flash('o ' + S.octave, 900);
   save();
 }
 $('octdown').addEventListener('click', () => octave(-1));
@@ -666,7 +709,7 @@ function applyState() {
   $('boottest').checked = S.bootTest;
   $('iosinstall').hidden = !(isIOS() && !isStandalone() && !platform.native && !window.AFMB_SINGLE_FILE);
   $('version').textContent = `Version ${VERSION}${platform.native ? ` · ${platform.platform === 'ios' ? 'iPhone' : 'Android'} app` : ''}`;
-  labelKeys();
+  renderKeys();
   renderSongs();
   renderLearn();
   renderTunes();

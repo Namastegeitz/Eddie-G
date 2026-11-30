@@ -14,9 +14,21 @@ The board's chip only knows that one tone. This app gives each key its own note.
 ## Play
 
 - **Keys.** Tap a key, or slide a finger across several. Several fingers at
-  once play a chord. On a keyboard: `1`–`8` or `A S D F G H J K`.
+  once play a chord.
+- **Buttons slider.** Under the keys: choose how many buttons the board has,
+  from 4 to 24 (8 to start, like the real board). Extra buttons carry on up
+  the scale and get air-fryer preset names (Fries, Wings, Steak, Fish, Shrimp,
+  Bake, Veg, Bacon, Pizza, Toast, Reheat, Warm, Dry, Roast, Light, Timer). The
+  board lays them out to fit the screen, every button at least 44 px to tap:
+  4 across up to 8 buttons, then up to 8 across on a computer and 5-6 on a
+  phone. The display shows the count while you slide. Learn mode adds buttons
+  if a song needs more than you have.
+- **Computer keyboard.** The number row `1`–`0` `-` `=` plays buttons 1–12
+  (`A S D F G H J K L ; '` also work for 1–11), and `Q W E T Y U I O P [ ] \`
+  plays 13–24 (`R` stays Record).
 - **Octave.** The `−` and `+` buttons beside the display (or `Z` / `X`) move
-  the keys between octaves 4, 5 and 6. The display shows `o 4`, `o 5`, `o 6`.
+  the keys between octaves 2 and 6. The display shows `o 2` … `o 6`. With many
+  buttons the top octaves aren't offered, so every note stays between C2 and C8.
 - **Sound.** Five sounds, all made live (no sound files):
   - *Music box*: a comb tine with the metallic overtone real tines have
   - *Buzzer notes*: the board's piezo buzzer playing real notes
@@ -125,14 +137,14 @@ Needs Node 22+. Playwright with Chromium is needed for the browser tests,
 icons and screenshots.
 
 ```
-node tests/unit.mjs                 # 232 logic checks (no browser): account sync, WAV/MP3/ZIP files checked with ffprobe and Python
+node tests/unit.mjs                 # 261 logic checks (no browser): scales for 4-24 buttons, account sync, WAV/MP3/ZIP checked with ffprobe and Python
 node scripts/build_web.mjs          # dist/www (bundled with esbuild, offline list updated)
 node scripts/build_single.mjs       # dist/air-fryer-music-box.html + dist/artifact/index.html
-node tests/acceptance.mjs           # 90 checks in Chromium: every feature, recording + every file format
+node tests/acceptance.mjs           # 105 checks in Chromium: every feature incl. the Buttons slider, recording + every file format
                                     #   (checked with ffprobe/ffmpeg, incl. the key lighting up in the video),
                                     #   saving, offline, 6 screen sizes, single file
 node tests/acceptance.mjs dist/www  # the same play-through on the built app
-node tests/devices.mjs              # 124 phone checks: 10 emulated iPhones/Androids/tablets by touch,
+node tests/devices.mjs              # 194 phone checks: 10 emulated iPhones/Androids/tablets by touch, 16 and 24 buttons on 5 of them,
                                     #   the artifact in a locked-down frame (downloads through Claude), two phones sharing one account
 node scripts/build_sw.mjs           # after adding or changing app files: refresh sw.js's offline list
 python3 scripts/make_qr.py          # the "Open on another phone" QR code (pip install qrcode)

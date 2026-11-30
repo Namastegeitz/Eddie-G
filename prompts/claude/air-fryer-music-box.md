@@ -74,6 +74,17 @@ them and download them as mp4, mp3 etc"
   (mp4, webm, zip, ...), so it offers MP4 video/sound one at a time and the MP3s
   inside the ZIP.
 
+## Version 1.3: more buttons
+
+"Add more buttons to press on the main page, give a slide bar to choose how many
+buttons available to press and use."
+
+- Buttons slider under the keys: 4 to 24 buttons, 8 to start.
+- Extra buttons continue up the scale (scales stored as one octave of degrees),
+  named after air-fryer presets; the grid adapts to the screen, keys >= 44 px.
+- Octaves 2-6, limited so every note stays between C2 and C8; keyboard number
+  row + Q row cover all 24; Learn raises the count when a song needs it.
+
 ## Possible next builds
 
 - Real-board mode: an Arduino/ESP32 sketch that plays the app's songs and

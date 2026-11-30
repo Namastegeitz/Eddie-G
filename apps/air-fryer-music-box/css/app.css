@@ -41,7 +41,15 @@ h1 { font: 700 clamp(26px, 4.6vw, 44px)/1.05 'Barlow Semi Condensed', Barlow, sa
 .oct { flex: none; width: 44px; height: 44px; border-radius: 50%; border: 0; background: radial-gradient(circle at 40% 35%, #3b3e45, #15171b 70%); box-shadow: 0 0 0 3px #0e0f12, inset 0 1px 0 #ffffff22; color: #dfe4ee; font: 700 22px/1 Barlow, sans-serif; cursor: pointer; touch-action: manipulation; z-index: 1; }
 .oct:active { background: radial-gradient(circle at 40% 35%, #4f6fff, #1d2a77 70%); }
 .oct:disabled { opacity: .35; cursor: default; }
-.keys { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px clamp(4px, 2vw, 18px); }
+.keys { display: grid; grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); gap: 4px clamp(4px, 2vw, 18px); }
+.keys[data-size=s] { gap: 2px clamp(3px, 1.2vw, 12px); }
+.keys[data-size=xs] { gap: 2px clamp(2px, 0.8vw, 8px); }
+.keys[data-size=s] .fn, .keys[data-size=xs] .fn { font-size: 13px; }
+.keys[data-size=xs] .nt { font-size: 13px; line-height: 1.1; }
+.keycount { display: flex; align-items: center; gap: 12px; margin: 10px 4px 0; padding: 0 4px; }
+.keycount label { font: 700 15px/1 'Barlow Semi Condensed', Barlow, sans-serif; color: #d7dce6; white-space: nowrap; }
+.keycount output { min-width: 2ch; text-align: right; font: 700 18px/1 'Barlow Semi Condensed', Barlow, sans-serif; color: var(--led2); font-variant-numeric: tabular-nums; }
+.keycount input { height: 40px; }
 .k { appearance: none; border: 0; background: none; padding: 2px 0; cursor: pointer; display: grid; justify-items: center; font: inherit; touch-action: none; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; border-radius: 18px; }
 .k svg { width: min(100%, 120px, 12vh); width: min(100%, 120px, 12svh); aspect-ratio: 1; display: block; overflow: visible; }
 .k:focus-visible { outline: 2px solid var(--led2); outline-offset: 2px; }
@@ -153,9 +161,13 @@ input[type=range] { flex: 1; accent-color: var(--led); height: 44px; margin: 0; 
   select { min-width: 0; width: 100%; }
   .rec { margin-left: 0; }
 }
-/* Phones on their side: everything smaller so the whole board fits the height. */
+/* Phones on their side: everything smaller so the whole board fits the height
+   (with lots of buttons it may not; then the page scrolls). */
 @media (orientation: landscape) and (max-height: 560px) {
-  #app { padding-top: max(6px, env(safe-area-inset-top)); column-gap: 20px; }
+  body { overflow: auto; }
+  #app { height: auto; min-height: 100%; padding-top: max(6px, env(safe-area-inset-top)); column-gap: 20px; }
+  .panels { overflow: visible; }
+  .keycount { margin-top: 6px; }
   h1 { font-size: 24px; }
   .top { padding-bottom: 6px; }
   .board { padding: 10px 14px 14px; border-radius: 22px 22px 36px 36px; }

@@ -56,10 +56,36 @@ check('keyboard A plays key 1', await page.locator('.k').nth(0).evaluate((e) => 
 await page.keyboard.press('x');
 check('X goes up an octave', (await S()).octave === 6 && (await page.locator('.k .nt').first().textContent()) === 'C6');
 check('octave + disabled at top', await page.locator('#octup').isDisabled());
-await page.click('#octdown');
-await page.click('#octdown');
-check('octave down to 4', (await S()).octave === 4 && await page.locator('#octdown').isDisabled());
+for (let i = 0; i < 4; i++) await page.click('#octdown');
+check('octave down to 2', (await S()).octave === 2 && await page.locator('#octdown').isDisabled() && (await page.locator('.k .nt').first().textContent()) === 'C2');
+for (let i = 0; i < 3; i++) await page.keyboard.press('x');
+check('back to octave 5', (await S()).octave === 5);
+// Buttons slider
+const setButtons = async (n) => { await page.fill('#keycount', String(n)); await page.dispatchEvent('#keycount', 'input'); };
+check('slider starts at 8 buttons', (await page.inputValue('#keycount')) === '8' && (await page.textContent('#keycountout')) === '8');
+await setButtons(16);
+check('slider: 16 buttons on the board', (await page.$$('.k')).length === 16 && (await S()).keys === 16 && (await page.textContent('#keycountout')) === '16');
+check('slider: extra buttons get air-fryer names', (await page.locator('.k .fn').nth(8).textContent()) === 'Fries' && (await page.locator('.k .fn').nth(15).textContent()) === 'Bacon');
+check('slider: extra buttons carry on up the scale', (await page.locator('.k .nt').nth(8).textContent()) === 'D6' && (await page.locator('.k .nt').nth(15).textContent()) === 'D7');
+check('display shows the button count', (await lit()) === litOf(' 16'));
+const cols = await page.evaluate(() => getComputedStyle(document.getElementById('keys')).gridTemplateColumns.split(' ').length);
+check('16 buttons in 6 columns on a phone', cols === 6, String(cols));
+await press(15);
+check('button 16 plays D7', await page.locator('.k').nth(15).evaluate((e) => e.classList.contains('on')) && (await lit()) === litOf('d7 '));
+await page.keyboard.press('q');
+check('keyboard Q plays button 13', await page.locator('.k').nth(12).evaluate((e) => e.classList.contains('on')));
+await setButtons(24);
+check('24 buttons: octave moves down so every note fits', (await S()).octave === 4 && await page.locator('#octup').isDisabled() && (await page.$$('.k')).length === 24);
+await page.keyboard.press('Backslash');
+check('keyboard backslash plays button 24', await page.locator('.k').nth(23).evaluate((e) => e.classList.contains('on')));
+await setButtons(4);
+check('4 buttons', (await page.$$('.k')).length === 4);
+await wait(400);
+await page.keyboard.press('7');
+check('keys past the last button do nothing', (await page.$$('.k.on')).length === 0);
+await setButtons(8);
 await page.keyboard.press('x');
+check('back to 8 buttons, octave 5', (await S()).keys === 8 && (await S()).octave === 5 && (await page.$$('.k')).length === 8);
 // slide a finger across two keys
 await keyDown(4);
 await page.locator('.k').nth(5).dispatchEvent('pointerover', { pointerId: 1 });
@@ -196,6 +222,11 @@ check('Download all: a ZIP of every recording as MP3', zipDl.suggestedFilename()
 
 // ---------------------------------------------------------------- learn
 await page.click('[data-tab=learn]');
+await setButtons(5);
+await page.selectOption('#learnsong', 'lullaby');
+await page.click('#learnstart');
+check('Learn adds buttons a song needs', (await S()).keys === 8 && (await page.$$('.k')).length === 8 && /Buttons set to 8/.test(await page.textContent('#toastmsg')));
+await page.click('#learnstop');
 await page.selectOption('#learnsong', 'buns');
 await page.click('#learnstart');
 const keys = await page.evaluate(() => window.__afmb.lesson.keys);
@@ -218,7 +249,7 @@ await page.click('#learndemo');
 // ---------------------------------------------------------------- settings + saving
 await page.click('[data-tab=settings]');
 await page.check('input[name=labels][value=keys]');
-check('number labels', (await page.locator('.k .fn').first().textContent()) === '1' && (await page.locator('.k .nt').first().textContent()) === 'A');
+check('keyboard labels', (await page.locator('.k .fn').first().textContent()) === '1' && (await page.locator('.k .nt').first().textContent()) === 'C5' && (await page.locator('.k .fn').nth(7).textContent()) === '8');
 await page.fill('#volume', '40');
 await page.dispatchEvent('#volume', 'input');
 await page.selectOption('#scale', 'blues');

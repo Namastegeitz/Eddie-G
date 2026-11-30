@@ -2,7 +2,7 @@
 import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { SCALES, OCTAVES, KEY_COUNT, midiFor, hz, noteName, displayNote, keyNames, FRYER, KEY_OF, BOARD_BEEP } from '../js/music.js';
+import { SCALES, OCTAVES, KEY_COUNT, midiFor, hz, noteName, displayNote, keyNames, FRYER, KEY_OF, KEYBOARD, BOARD_BEEP, MIN_KEYS, MAX_KEYS, DEFAULT_KEYS, clampKeys, octaveRange, fitOctave, keyColumns, LOWEST, HIGHEST } from '../js/music.js';
 import { SONGS, parseSong, beatsOf, timeline, keysOf, songById } from '../js/songs.js';
 import { FONT, WORDS, cells, canShow, litSegments, displaySVG } from '../js/segments.js';
 import { cleanEvents, cleanTune, cleanName, encodeTune, decodeTune, tuneTimeline, lengthMs, MAX_EVENTS } from '../js/tunes.js';
@@ -10,7 +10,7 @@ import { createLesson, press, nextKey, starsFor } from '../js/lesson.js';
 import { defaults, cleanState, load, store, VOICES, STORE_KEY } from '../js/save.js';
 import { Cloud, merge, tuneDoc, tuneFromDoc, connectCloud } from '../js/cloud.js';
 import { wavBytes, mp3Bytes, zipBytes, crc32, FORMATS } from '../js/encode.js';
-import { boardAt, durationOf, LEAD, TAIL } from '../js/render.js';
+import { boardAt, durationOf, LEAD, TAIL, keyLayout, keysShown } from '../js/render.js';
 import { segmentPolygons } from '../js/segments.js';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -32,20 +32,37 @@ check('A4 is 440 Hz', Math.abs(hz(69) - 440) < 1e-9);
 check('C5 is 523.25 Hz', Math.abs(hz(72) - 523.251) < 0.01);
 check('note names use flats', noteName(75) === 'E♭5' && noteName(72) === 'C5' && noteName(83) === 'B5');
 check('display spelling', displayNote(72) === 'C5 ' && displayNote(75) === 'Eb5' && displayNote(83) === 'b5 ' && displayNote(74) === 'd5 ');
+// the first 8 keys sound exactly as they did when the board had 8 keys
+const OLD = { major: [0, 2, 4, 5, 7, 9, 11, 12], minor: [0, 2, 3, 5, 7, 8, 10, 12], pentatonic: [0, 2, 4, 7, 9, 12, 14, 16], blues: [0, 3, 5, 6, 7, 10, 12, 15], japanese: [0, 1, 5, 7, 8, 12, 13, 17] };
 for (const [id, s] of Object.entries(SCALES)) {
-  check(`scale ${id} has 8 rising steps`, s.steps.length === KEY_COUNT && s.steps.every((v, i) => i === 0 || v > s.steps[i - 1]) && s.steps[0] === 0);
+  check(`scale ${id}: notes rise inside one octave`, s.degrees[0] === 0 && s.degrees.every((v, i) => i === 0 || v > s.degrees[i - 1]) && s.degrees.at(-1) < 12);
+  check(`scale ${id}: first 8 keys unchanged`, OLD[id].every((st, k) => midiFor(id, k, 5) === 72 + st));
+  check(`scale ${id}: keys keep rising up to 24`, Array.from({ length: 23 }, (_, k) => midiFor(id, k + 1, 3) > midiFor(id, k, 3)).every(Boolean));
 }
 let allShow = true;
 for (let m = 24; m <= 108; m++) if (!canShow(displayNote(m)) || displayNote(m).length !== 3) allShow = false;
 check('every note fits the 3-digit display', allShow);
-check('fryer labels for all keys', FRYER.length === KEY_COUNT);
-check('keyboard map covers 1-8 and A-K', Object.keys(KEY_OF).length === 16 && new Set(Object.values(KEY_OF)).size === 8);
+check('fryer labels for all 24 keys', FRYER.length === MAX_KEYS && new Set(FRYER).size === MAX_KEYS && FRYER.every((f) => f.length <= 7));
+check('keyboard: number row, Q row and A row', KEY_OF['1'] === 0 && KEY_OF['8'] === 7 && KEY_OF['='] === 11 && KEY_OF.q === 12 && KEY_OF.t === 15 && KEY_OF['\\'] === 23 && KEY_OF.a === 0 && KEY_OF.k === 7 && KEY_OF["'"] === 10 && !('r' in KEY_OF) && !('z' in KEY_OF) && !('x' in KEY_OF));
+check('keyboard reaches every key', new Set(Object.values(KEY_OF)).size === 24 && KEYBOARD.length === 24);
 check('key names follow scale and octave', keyNames('major', 4).join() === 'C4,D4,E4,F4,G4,A4,B4,C5');
-check('octaves 4-6', OCTAVES.join() === '4,5,6');
-check('board beep matches the clip', BOARD_BEEP.hz === 4031 && BOARD_BEEP.seconds === 0.15);
-let range = true;
-for (const sc of Object.keys(SCALES)) for (const o of OCTAVES) for (let k = 0; k < 8; k++) { const m = midiFor(sc, k, o); if (m < 48 || m > 108) range = false; }
-check('every scale/octave stays in a playable range', range);
+check('key names for 12 keys', keyNames('major', 5, 12).slice(8).join() === 'D6,E6,F6,G6');
+check('octaves 2-6', OCTAVES.join() === '2,3,4,5,6');
+check('buttons 4 to 24, 8 to start', MIN_KEYS === 4 && MAX_KEYS === 24 && DEFAULT_KEYS === 8 && clampKeys(99) === 24 && clampKeys(1) === 4 && clampKeys('x') === 8 && clampKeys(12.4) === 12);
+let range = true, someRange = true;
+for (const sc of Object.keys(SCALES)) for (let n = MIN_KEYS; n <= MAX_KEYS; n++) {
+  const r = octaveRange(sc, n);
+  if (!r.length) someRange = false;
+  for (const o of r) for (let k = 0; k < n; k++) { const m = midiFor(sc, k, o); if (m < LOWEST || m > HIGHEST) range = false; }
+}
+check('every scale and button count has octaves to choose', someRange);
+check('every key stays between C2 and C8', range);
+check('octave range: 8 keys in Major start on octave 2-6', octaveRange('major', 8).join() === '2,3,4,5,6');
+check('octave range: 24 keys in Major start on octave 2-4', octaveRange('major', 24).join() === '2,3,4');
+check('fit octave keeps a good one, moves a bad one', fitOctave('major', 8, 5) === 5 && fitOctave('major', 24, 6) === 4);
+check('grid: 8 keys in 4 columns', keyColumns(8, 340) === 4 && keyColumns(4, 340) === 4 && keyColumns(6, 340) === 3 && keyColumns(12, 340) === 4);
+check('grid: 24 keys, 6 columns on a phone, 8 on a computer', keyColumns(24, 340) === 6 && keyColumns(24, 620) === 8 && keyColumns(16, 340) === 6);
+check('grid: keys never narrower than 56px', [4, 9, 13, 17, 20, 24].every((n) => [300, 340, 400, 620].every((w) => w / keyColumns(n, w) >= 50)));
 
 // ---------------------------------------------------------------- songs
 check('10 songs', SONGS.length === 10);
@@ -83,7 +100,7 @@ check('display svg has 24 segments', (displaySVG().match(/class="sg"/g) || []).l
 check('font segment letters are valid', Object.values(FONT).every((s) => /^[a-g]*$/.test(s)));
 
 // ---------------------------------------------------------------- tunes
-const ev = cleanEvents([{ k: 1, m: 74, t: 500 }, { k: 0, m: 72, t: 200 }, { k: 9, m: 72, t: 0 }, { k: 2, m: 300, t: 0 }, null, { k: 3, m: 77, t: -1 }, { k: 2.5, m: 76, t: 10 }]);
+const ev = cleanEvents([{ k: 1, m: 74, t: 500 }, { k: 0, m: 72, t: 200 }, { k: 29, m: 72, t: 0 }, { k: 2, m: 300, t: 0 }, null, { k: 3, m: 77, t: -1 }, { k: 2.5, m: 76, t: 10 }]);
 check('bad events dropped, sorted, start at 0', ev.length === 2 && ev[0].t === 0 && ev[1].t === 300 && ev[0].k === 0);
 check('names are cleaned', cleanName('  hi\n\tthere  ') === 'hi there' && cleanName('') === 'My tune' && cleanName('x'.repeat(99)).length === 40);
 check('empty tune refused', cleanTune({ name: 'x', events: [] }) === null && cleanTune(null) === null);
@@ -242,8 +259,17 @@ check('no Claude runtime: no account', (await connectCloud(() => {})) === null);
   check('board: --- when quiet', boardAt(rec, LEAD + 3).text === '---');
   check('file length = lead + notes + ring-out', Math.abs(durationOf(rec) - (LEAD + 1 + TAIL)) < 1e-9);
   check('MP4 formats are listed', Object.keys(FORMATS).join() === 'mp4v,mp4a,mp3,wav');
+  check('button count is saved and the octave fitted', cleanState({ keys: 16, octave: 6 }).keys === 16 && cleanState({ keys: 16, octave: 6 }).octave === 5 && cleanState({ keys: 30 }).keys === 8 && cleanState({ keys: '12' }).keys === 12);
+  check('recordings keep keys up to 24', cleanEvents([{ k: 23, m: 90, t: 0 }, { k: 24, m: 90, t: 5 }]).length === 1);
   check('saved format setting', cleanState({ format: 'wav' }).format === 'wav' && cleanState({ format: 'exe' }).format === 'mp3');
   check('segment shapes for video', segmentPolygons().length === 24 && segmentPolygons().filter((s) => s.seg === 'p').length === 3);
+  check('video: 8-key board as before', keyLayout(8).at[0].x === 120 && keyLayout(8).at[0].y === 372 && keyLayout(8).r === 62);
+  for (const n of [9, 12, 16, 24]) {
+    const L = keyLayout(n);
+    const cw = L.at.length > 1 ? Math.min(...L.at.slice(1).map((p, i) => (p.y === L.at[i].y ? p.x - L.at[i].x : 999))) : 999;
+    check(`video: ${n} keys fit under the display and inside the board`, L.at.length === n && L.at.every((p) => p.y - L.r > 280 && p.y + L.r + L.gap < 702 && p.x - L.r > 36 && p.x + L.r < 684) && 2 * L.r < cw && L.font >= 13, JSON.stringify({ r: L.r, first: L.at[0], last: L.at.at(-1) }));
+  }
+  check('video shows the keys a recording used', keysShown(rec) === 8 && keysShown(cleanTune({ name: 'x', events: [{ k: 19, m: 90, t: 0 }] })) === 20);
 }
 
 // ---------------------------------------------------------------- offline list

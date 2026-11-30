@@ -2,7 +2,7 @@
 // into another phone. Pure: no DOM.
 //
 // A tune (a recording) is { id, name, made, events: [{ k, m, t, v, d }] }:
-//   k = key 0-7 (which key lights), m = MIDI note heard, t = ms from the start,
+//   k = key 0-23 (which key lights), m = MIDI note heard, t = ms from the start,
 //   v = which sound played it (index into VOICES in save.js; missing = the current sound),
 //   d = how long the note was meant to sound, in ms (missing = until the next note).
 
@@ -24,7 +24,7 @@ export function cleanEvents(list) {
   for (const e of list.slice(0, MAX_EVENTS)) {
     if (!e || typeof e !== 'object') continue;
     const k = Number(e.k), m = Number(e.m), t = Number(e.t);
-    if (!Number.isInteger(k) || k < 0 || k > 7) continue;
+    if (!Number.isInteger(k) || k < 0 || k > 23) continue;
     if (!Number.isInteger(m) || m < 24 || m > 108) continue;
     if (!Number.isFinite(t) || t < 0 || t > MAX_MS) continue;
     const x = { k, m, t: Math.round(t) };

@@ -457,8 +457,17 @@
   (artifact frame saves through a fake Claude download prompt). Artifact republished.
   Not checked here: AAC encoding (this Linux Chromium has no AAC encoder; Opus path tested), real iPhone
   Safari/Android Chrome download and share sheets, the phone apps' share sheet.
-- Next: open the artifact on a real iPhone and Android, check sound, silent switch, sync, and download an
-  MP4; pick from the "Possible next builds" in the brief.
+- v1.3.0 (2026-11-30), Buttons slider: under the keys, 4-24 buttons (8 default, saved and synced). Scales
+  are now written as one octave of degrees and keys keep climbing (first 8 keys sound exactly as before);
+  extra buttons get air-fryer preset names (Fries ... Timer). Grid: 4 across up to 8, then up to 8 across
+  (computer) / 5-6 (phone), more columns on phones held sideways, every button >= 44 px; sideways phones
+  now scroll when the board is taller than the screen. Octaves 2-6, limited so every note stays C2-C8.
+  Keyboard: number row = buttons 1-12, Q row (no R) = 13-24, A row = 1-11. Learn raises the count if a song
+  needs it; recordings and the MP4 video handle up to 24 buttons (video grid shrinks to fit).
+  Tests: unit 261, acceptance 105 (dist/www 101), devices 194 (16 and 24 buttons on 5 phones/tablets:
+  tap size, overlap, sideways scroll, last button by touch). Artifact republished.
+- Next: open the artifact on a real iPhone and Android, check sound, silent switch, sync, the Buttons slider,
+  and download an MP4; pick from the "Possible next builds" in the brief.
 
 ## Behemoth's Mountain Lion (`apps/behemoths-mountain-lion`)
 - Built from `prompts/claude/behemoths-mountain-lion.md` (8-step build order).

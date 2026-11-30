@@ -17,7 +17,7 @@ export const DIGITS = 3;
 // Everything the app writes on the display besides notes and numbers.
 export const WORDS = {
   test: '8.8.8.', idle: '---', rec: 'rEC', play: 'PLy', stop: 'StP', err: 'Err', end: 'End',
-  clear: 'CLr', learn: 'Lrn', add: 'Add', loop: 'LP.', oct4: 'o 4', oct5: 'o 5', oct6: 'o 6'
+  clear: 'CLr', learn: 'Lrn', add: 'Add', loop: 'LP.', oct2: 'o 2', oct3: 'o 3', oct4: 'o 4', oct5: 'o 5', oct6: 'o 6'
 };
 
 // "8.8.8." -> [{ch:'8',dp:true} x3]. A dot lights the decimal point of the

@@ -42,8 +42,26 @@ export function boardAt(tune, t) {
 
 // ---------------------------------------------------------------- the board, drawn for video
 const W = 720;
-const KEY = { r: 62, xs: [120, 280, 440, 600], ys: [372, 560] };
-const keyAt = (k) => ({ x: KEY.xs[k % 4], y: KEY.ys[Math.floor(k / 4)] });
+
+// Where each key sits in the video. Up to 8 keys: the classic 4 x 2 board.
+// More: up to 8 columns and as many rows as needed, keys shrinking to fit the
+// area under the display (y 290-700) with room for their labels.
+export function keyLayout(n) {
+  if (n <= 8) {
+    const xs = [120, 280, 440, 600], ys = [372, 560];
+    return { r: 62, font: 21, gap: 26, at: Array.from({ length: 8 }, (_, k) => ({ x: xs[k % 4], y: ys[Math.floor(k / 4)] })) };
+  }
+  const cols = Math.min(8, Math.max(4, Math.ceil(n / 3))), rows = Math.ceil(n / cols);
+  const cw = 648 / cols, ch = 410 / rows;
+  const font = Math.max(13, Math.min(21, Math.round(cw / 5.2)));
+  const r = Math.floor(Math.min(62, cw * 0.4, (ch - font - 14) / 2));
+  return {
+    r, font, gap: font + 5,
+    at: Array.from({ length: n }, (_, k) => ({ x: 36 + cw * (k % cols + 0.5), y: 290 + ch * Math.floor(k / cols) + (ch - font - 6) / 2 }))
+  };
+}
+// How many keys a recording's video shows: the 8 of the real board, or more if it used more.
+export const keysShown = (tune) => Math.max(8, 1 + Math.max(0, ...tune.events.map((e) => e.k)));
 
 const springs = (squash) => Array.from({ length: 6 }, (_, i) => `<ellipse cx="50" cy="${74 - (74 - (38 + i * 6.2)) * squash}" rx="${25 - i * 0.4}" ry="${8.5 * (0.75 + 0.25 * squash)}" fill="none" stroke="url(#st)" stroke-width="2.6"/>`).join('');
 const DEFS = `<defs>
@@ -55,10 +73,10 @@ const DEFS = `<defs>
   <radialGradient id="bl" cx="50%" cy="30%" r="60%"><stop offset="0" stop-color="#2a3a8a" stop-opacity=".33"/><stop offset="1" stop-color="#2a3a8a" stop-opacity="0"/></radialGradient>
   <linearGradient id="cu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b8622a"/><stop offset="1" stop-color="#8b4219"/></linearGradient>
 </defs>`;
-const keySVG = (lit) => `<g transform="scale(${KEY.r * 2 / 100})"><circle cx="50" cy="50" r="47" fill="url(#ho)"/><circle cx="50" cy="56" r="33" fill="url(#pa)"/>${lit ? '<circle cx="50" cy="54" r="40" fill="url(#gl)"/>' : ''}${springs(lit ? 0.68 : 1)}</g>`;
+const keySVG = (lit, r) => `<g transform="scale(${r * 2 / 100})"><circle cx="50" cy="50" r="47" fill="url(#ho)"/><circle cx="50" cy="56" r="33" fill="url(#pa)"/>${lit ? '<circle cx="50" cy="54" r="40" fill="url(#gl)"/>' : ''}${springs(lit ? 0.68 : 1)}</g>`;
 
-function boardSVG() {
-  const keys = FRYER.map((_, k) => { const { x, y } = keyAt(k); return `<g transform="translate(${x - KEY.r} ${y - KEY.r})">${keySVG(false)}</g>`; }).join('');
+function boardSVG(L) {
+  const keys = L.at.map(({ x, y }) => `<g transform="translate(${x - L.r} ${y - L.r})">${keySVG(false, L.r)}</g>`).join('');
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${W}" viewBox="0 0 ${W} ${W}">${DEFS}
     <rect width="${W}" height="${W}" fill="#0f1013"/>
     <rect x="36" y="112" width="648" height="590" rx="40" fill="url(#bd)" stroke="#2e323b"/>
@@ -69,7 +87,7 @@ function boardSVG() {
     <rect x="604" y="206" width="32" height="44" rx="6" fill="#1d6e54"/>
     ${keys}</svg>`;
 }
-const spriteSVG = () => `<svg xmlns="http://www.w3.org/2000/svg" width="${KEY.r * 2}" height="${KEY.r * 2}" viewBox="0 0 ${KEY.r * 2} ${KEY.r * 2}">${DEFS}${keySVG(true)}</svg>`;
+const spriteSVG = (r) => `<svg xmlns="http://www.w3.org/2000/svg" width="${r * 2}" height="${r * 2}" viewBox="0 0 ${r * 2} ${r * 2}">${DEFS}${keySVG(true, r)}</svg>`;
 
 function loadSVG(svg) {
   return new Promise((ok, no) => {
@@ -89,7 +107,8 @@ export class BoardPainter {
     p.canvas.width = W;
     p.canvas.height = W;
     p.g = p.canvas.getContext('2d');
-    [p.bg, p.sprite] = await Promise.all([loadSVG(boardSVG()), loadSVG(spriteSVG())]);
+    p.L = keyLayout(keysShown(tune));
+    [p.bg, p.sprite] = await Promise.all([loadSVG(boardSVG(p.L)), loadSVG(spriteSVG(p.L.r))]);
     try { await document.fonts?.ready; } catch { /* system font is fine */ }
     p.segs = segmentPolygons().map((d) => ({ ...d, path: d.points ? new Path2D('M' + d.points.replace(/ /g, 'L') + 'Z') : null }));
     p.total = durationOf(tune);
@@ -129,13 +148,13 @@ export class BoardPainter {
     g.restore();
     // keys
     g.textAlign = 'center';
-    for (let k = 0; k < 8; k++) {
-      const { x, y } = keyAt(k);
-      if (lit.has(k)) g.drawImage(this.sprite, x - KEY.r, y - KEY.r);
+    const L = this.L;
+    g.font = `700 ${L.font}px "Barlow Semi Condensed", Barlow, system-ui, sans-serif`;
+    L.at.forEach(({ x, y }, k) => {
+      if (lit.has(k)) g.drawImage(this.sprite, x - L.r, y - L.r);
       g.fillStyle = lit.has(k) ? '#b3c2ff' : '#d7dce6';
-      g.font = '700 21px "Barlow Semi Condensed", Barlow, system-ui, sans-serif';
-      g.fillText(FRYER[k], x, y + KEY.r + 26);
-    }
+      g.fillText(FRYER[k], x, y + L.r + L.gap);
+    });
     // progress
     const f = Math.max(0, Math.min(1, t / this.total));
     g.fillStyle = '#262a33';

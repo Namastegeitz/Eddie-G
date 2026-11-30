@@ -72,6 +72,43 @@ for (const name of PHONES) {
   await ctx.close();
 }
 
+// ---------------------------------------------------------------- lots of buttons on small screens
+for (const name of ['iPhone SE', 'Galaxy S8', 'Pixel 7', 'iPad Mini', 'iPhone 13 landscape']) {
+  for (const n of [16, 24]) {
+    const ctx = await browser.newContext({ ...devices[name] });
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto(srv.url + 'dist/artifact/index.html');
+    await page.waitForSelector('.k');
+    await page.evaluate((v) => { const s = document.getElementById('keycount'); s.value = String(v); s.dispatchEvent(new Event('input', { bubbles: true })); }, n);
+    await wait(150);
+    const m = await page.evaluate(() => {
+      const ks = [...document.querySelectorAll('.k')].map((e) => e.getBoundingClientRect());
+      const sv = [...document.querySelectorAll('.k svg')].map((e) => e.getBoundingClientRect());
+      return {
+        count: ks.length, sw: document.documentElement.scrollWidth, iw: innerWidth,
+        minW: Math.min(...ks.map((r) => r.width)), minH: Math.min(...ks.map((r) => r.height)), minSvg: Math.min(...sv.map((r) => r.width)),
+        overlap: ks.some((a, i) => ks.some((b, j) => i < j && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1)),
+        slider: document.getElementById('keycount').getBoundingClientRect().height
+      };
+    });
+    const tag = `${name}, ${n} buttons`;
+    check(`${tag}: all on the board`, m.count === n);
+    check(`${tag}: no sideways scroll`, m.sw <= m.iw, `${m.sw} > ${m.iw}`);
+    check(`${tag}: every button big enough to tap`, m.minW >= 44 && m.minH >= 44, JSON.stringify(m));
+    check(`${tag}: buttons don't overlap`, !m.overlap);
+    check(`${tag}: slider easy to grab`, m.slider >= 36, String(m.slider));
+    const last = page.locator('.k').nth(n - 1);
+    await last.scrollIntoViewIfNeeded();
+    await last.tap();
+    check(`${tag}: last button plays by touch`, await last.evaluate((e) => e.classList.contains('on')));
+    check(`${tag}: no errors`, errors.length === 0, errors.join(' | '));
+    if (n === 24) await page.screenshot({ path: join(out, 'device-24-' + name.replace(/\W+/g, '-').toLowerCase() + '.png') });
+    await ctx.close();
+  }
+}
+
 // ---------------------------------------------------------------- inside a sandboxed frame (like claude.ai)
 {
   const ctx = await browser.newContext({ ...devices['iPhone 13'] });
