@@ -65,12 +65,13 @@ FEATURES
 • Notes, auto-notes, undo, combos and score bonuses
 • 33 achievements and detailed stats
 • Run out of tries and the visitors arrive. Their ship rises from the horizon and asks who you are...
+• Smooth on every device: automatic graphics quality, plus adjustable text size
 • Plays offline. No account needed.
 
 Easy to learn, hard to master, and out of this world.
 ```
 
-✅ apple 1410/4000 · ✅ google 1410/4000 · ✅ steam 1410/8000 · ✅ microsoft 1410/10000 · ✅ itch 1410/10000
+✅ apple 1490/4000 · ✅ google 1490/4000 · ✅ steam 1490/8000 · ✅ microsoft 1490/10000 · ✅ itch 1490/10000
 
 _Wording is kept neutral (no 'cuddly', 'baby'): Google Play's Families policy looks at whether a listing appeals to children, and this game is rated 13+ with ads._
 

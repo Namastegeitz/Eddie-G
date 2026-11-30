@@ -75,6 +75,10 @@ not passwords, but Claude keeps them out of the public repository anyway.
 
 # Google Play
 
+> **Doing it on your phone?** Open https://namastegeitz.github.io/Eddie-G/alien-sudoku/play-kit/
+> in Chrome on your Android phone: the same steps with a Copy button for every field and a
+> download link for every image. The same text as one file: `store-launch/google-play/COPY-PASTE.md`.
+
 ### G1. Create your Play Console developer account
 
 You need: your Android phone, a government ID, a card in your name, $25.

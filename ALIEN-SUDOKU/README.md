@@ -7,6 +7,7 @@
 | | |
 |---|---|
 | 🪜 **Step by step to Google Play and the App Store** | [`store-launch/STEP-BY-STEP.md`](store-launch/STEP-BY-STEP.md) |
+| 📱 **Google Play kit for your phone** (Copy buttons, image downloads) | https://namastegeitz.github.io/Eddie-G/alien-sudoku/play-kit/ · file: [`store-launch/google-play/COPY-PASTE.md`](store-launch/google-play/COPY-PASTE.md) |
 | 🛰️ **Launch Control** (live checklist: tick a task and it turns green) | https://claude.ai/artifact/LzbsCTPkTUsxyLLCUWCgRM |
 | 🌍 **Game website** (public: home, privacy policy, support) | https://namastegeitz.github.io/Eddie-G/alien-sudoku/ |
 | 🎮 **Play now** (public, installs on phones, always the latest version) | https://namastegeitz.github.io/Eddie-G/alien-sudoku/play/ |

@@ -259,7 +259,8 @@ if (!only || only.includes('graphics')) {
       const icon = join(root, 'assets', 'icon-only.png');
       await page.setViewportSize({ width: g.w, height: g.h });
       await page.setContent(`<html><body style="margin:0"><img src="data:image/png;base64,${readFileSync(icon).toString('base64')}" style="width:${g.w}px;height:${g.h}px;display:block"></body></html>`);
-      await page.screenshot({ path: save(file) });
+      // Google Play wants a 32-bit PNG (with an alpha channel) for the 512px icon.
+      await page.screenshot({ path: save(file), omitBackground: true });
       continue;
     }
     writeFileSync(tmp, artHtml({ w: g.w, h: g.h, kind: g.kind || 'capsule' }));

@@ -111,7 +111,7 @@ All on their current major; maintained (releases in the last 2 months). `npm aud
 - **CSS:** only `transform` and `opacity` animate on the compositor; animate a pre-drawn glow's opacity instead of `box-shadow`; keep blurs static; drop `backdrop-filter` on weak devices. (web.dev / developer.chrome.com, search)
 - **Auto quality:** `deviceMemory` exists only on Android/Chrome; `hardwareConcurrency` is clamped on iOS, so measure frame times and step down at runtime. (MDN compat data, opened)
 - **Text size:** the Android WebView follows the system font size by default, but iOS WKWebView ignores Dynamic Type; the official `@capacitor/text-zoom` plugin reads both. (Chromium AwSettings source, opened)
-- **What top Sudoku apps have that we don't:** auto-fill all notes (Brainium, Good Sudoku), an optional "check mistakes" toggle (Sudoku.com, Brainium), hints that explain the technique (Good Sudoku), a left-handed layout (Brainium). (store listings via search)
+- **What top Sudoku apps have that we don't:** an optional "check mistakes" toggle (Sudoku.com, Brainium) and a left-handed layout (Brainium). (Auto-fill notes and hints that explain the technique, also on that list, are already in the game: pause menu → Fill in all notes; hints name the technique.) (store listings via search)
 
 ### e. Live feedback
 Not live yet: no store reviews to mine.
@@ -133,7 +133,7 @@ Not live yet: no store reviews to mine.
 | U9 | Visual regression screenshots at 3 sizes + benchmark gate (fail if >5% worse) | Step 9 | M | None | itself |
 | U10 | Fix the flaky Alien Duel test | Weakness 8 | S | None | repeat-each 10 |
 | U11 | Store kit, CHANGELOG, credits, release plan, CLAUDE.md | Step 10–11 | S | None | review |
-| Later | Auto-fill notes, mistake-check toggle, explained hints, left-handed layout, translations, gamepad for Steam Deck, Next-Gen Android ads SDK before Jun 2027 | Research (d), (b) | M–L | | |
+| Later | Mistake-check toggle, left-handed layout, translations, gamepad for Steam Deck, Next-Gen Android ads SDK before Jun 2027 | Research (d), (b) | M–L | | |
 
 ### ADD-ONS (installed or connected)
 
@@ -222,7 +222,7 @@ Before/after screenshots of the same scenes (Pixel 7): `ALIEN-SUDOKU/upgrade-sho
 
 ## What was deferred, and why
 - **Translations** (all text is in the code): large job (L); worth it once the game is live and we know which countries play.
-- **Auto-fill notes, a mistake-check toggle, hints that explain the technique, left-handed layout** (what top Sudoku apps have): gameplay additions, not upgrades; next run.
+- **A mistake-check toggle and a left-handed layout** (what top Sudoku apps have; the game already has auto-fill notes and hints that explain the technique): gameplay additions, not upgrades; next run.
 - **Gamepad support** (Steam Deck): needed before the Steam release.
 - **Google's third-party SKAdNetwork IDs**: Google's list page is blocked from this workspace; paste the list or open the network for developers.google.com.
 - **Next-Gen Google Mobile Ads SDK** (legacy v25 deprecated Jun 30, 2027): wait until the Capacitor AdMob plugin supports it.
@@ -257,6 +257,6 @@ Before/after screenshots of the same scenes (Pixel 7): `ALIEN-SUDOKU/upgrade-sho
 | Closed test (12 testers, 14 days) | ❌ after G1–G3 | n/a |
 
 ## The next 3 upgrades worth doing
-1. **Gameplay parity with the top Sudoku apps**: auto-fill notes, a mistake-check toggle and hints that explain the technique (what players of Sudoku.com, Good Sudoku and Brainium expect).
+1. **Gameplay parity with the top Sudoku apps**: an optional mistake-check toggle and a left-handed layout (the game already has auto-fill notes and hints that explain the technique).
 2. **Translations**: move the text into string files and add Spanish, Portuguese, German, French and Japanese, the big Sudoku markets.
 3. **Gamepad and Steam Deck support** plus the Next-Gen Google ads SDK before its June 2027 deadline.

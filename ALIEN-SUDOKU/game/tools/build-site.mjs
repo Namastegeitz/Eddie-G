@@ -15,6 +15,7 @@ import { readFileSync, writeFileSync, mkdirSync, cpSync, rmSync, existsSync } fr
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PUBLISHER } from '../src/data/publisher.js';
+import { buildPlayKit } from './play-kit.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const out = resolve(process.argv[2] || join(root, '..', 'builds', 'site'));
@@ -170,4 +171,5 @@ ${email ? `<p>Questions, bugs or ideas? Email <a href="mailto:${email}">${email}
 </article>`);
 
 writeFileSync(join(out, '.nojekyll'), '');
-console.log(`site written to ${out} (support email: ${email || 'not set yet'})`);
+const kit = buildPlayKit(out); // play-kit/: the Google Play step-by-step page for phones
+console.log(`site written to ${out} (support email: ${email || 'not set yet'}; Play kit: ${kit.steps} steps, ${kit.files} images)`);
