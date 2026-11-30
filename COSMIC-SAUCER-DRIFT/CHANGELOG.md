@@ -46,6 +46,17 @@ behaviour, and old saves load unchanged.
 - Store art: all Steam capsules and library art (`stores/steam/art/`) and the itch.io cover and
   page text (`stores/itch-io/`), made from a 4K render of the title scene.
 
+### Added (30 Nov 2026, later)
+- **Realistic glide wings:** a sailplane wing made with Meshy (30 credits: a 20-credit model and a
+  10-credit texture pass) and cut out and prepared in Blender
+  (`tools/blender/prep_wing.py`), mirrored for the left side. The wings swing out from tucked-back
+  and extend; red (left) and green (right) navigation lights and a white strobe, like a real
+  aircraft. The old energy wings remain as the fallback.
+- **Realistic Mars dust devils:** three twisting, see-through dust funnels and a dust skirt built in
+  Blender (`tools/blender/make_dust_devil.py`), a dust shader that spirals and rises
+  (`shaders/dust_devil.gdshader`) and dust puffs swirling up from the base (Medium and up). Low
+  graphics draws the core and skirt only. Same size and hit area as before.
+
 ### Fixed
 - The shipped DejaVu licence file was Debian's packaging copy; it's now the upstream text.
 - Two tests that could pass or fail by machine speed: the Lighthouse Wonder beat check (music

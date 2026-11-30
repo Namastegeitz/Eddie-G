@@ -25,6 +25,8 @@ var rim_r := 1.9                     # hull radius (for strap-on parts)
 var wings: Node3D = null             # energy wings (glide), unfold from the hull sides
 var _wing_mats: Array[StandardMaterial3D] = []
 var _wing_edges: Array[Node3D] = []
+var _hd_wings: Array[MeshInstance3D] = []   # realistic sailplane wings (Meshy + Blender), when present
+var _strobes: Array[Node3D] = []
 var _glide_k := 0.0
 var top_y := 0.4                     # height of the hull top
 var eye := Vector3(0, 1.0, 0)        # pilot's eye in pivot space (cockpit camera)
@@ -41,6 +43,13 @@ var _chassis := {}
 ## from the eye is the same, but walls and other craft close by can't poke
 ## through it.
 const COCKPIT_SHRINK := 0.45
+## Realistic glide wing: one sailplane wing made with Meshy and cut out in
+## Blender (tools/blender/prep_wing.py); span 1, root at the origin, leading
+## edge forward. Mirrored for the left side.
+const WING_SCENE := "res://assets/parts/wing/glide_wing.glb"
+const WING_SPAN := 3.0
+static var _wing_mesh: Mesh = null
+static var _wing_mesh_tried := false
 
 # Set by the racer every frame.
 var mood := 0
@@ -1084,8 +1093,23 @@ func _react_tick(dt: float) -> void:
 
 
 ## Per-frame visual state from the racer.
-## Translucent energy wings either side of the hull, folded away (scale 0)
-## until the craft glides. Built after `build` so they use the hull radius.
+static func _hd_wing_mesh() -> Mesh:
+	if not _wing_mesh_tried:
+		_wing_mesh_tried = true
+		if ResourceLoader.exists(WING_SCENE):
+			var sc: PackedScene = load(WING_SCENE)
+			var n := sc.instantiate()
+			var mis := n.find_children("*", "MeshInstance3D", true, false)
+			if not mis.is_empty():
+				_wing_mesh = (mis[0] as MeshInstance3D).mesh
+			n.free()
+	return _wing_mesh
+
+
+## Glide wings either side of the hull, folded away until the craft glides.
+## Realistic sailplane wings with navigation lights when the model is in the
+## game (assets/parts/wing); otherwise the translucent energy wings.
+## Built after `build` so they use the hull radius.
 func build_wings() -> void:
 	wings = Node3D.new()
 	wings.name = "Wings"
@@ -1093,8 +1117,41 @@ func build_wings() -> void:
 	pivot.add_child(wings)
 	_wing_mats.clear()
 	_wing_edges.clear()
+	_hd_wings.clear()
+	_strobes.clear()
 	var c := trail_color
+	var hd := _hd_wing_mesh()
 	for sx: float in [-1.0, 1.0]:
+		if hd:
+			var hw := MeshInstance3D.new()
+			hw.name = "WingL" if sx < 0.0 else "WingR"
+			hw.mesh = hd
+			hw.position = Vector3(sx * rim_r * 0.72, 0.06, 0.2)
+			hw.rotation_degrees = Vector3(0.0, sx * -28.0, sx * 8.0)
+			hw.scale = Vector3(sx, 1.0, 1.0) * WING_SPAN
+			wings.add_child(hw)
+			_hd_wings.append(hw)
+			# Navigation lights like a real aircraft: red on the left (port)
+			# wingtip, green on the right (starboard), and a white strobe.
+			var nav := MeshInstance3D.new()
+			var sm := SphereMesh.new()
+			sm.radius = 0.016
+			sm.height = 0.032
+			sm.radial_segments = 8
+			sm.rings = 4
+			nav.mesh = sm
+			nav.material_override = _glow(Color(1.0, 0.12, 0.1) if sx < 0.0 else Color(0.15, 1.0, 0.3), 4.0)
+			nav.position = Vector3(0.99, 0.0, -0.05)
+			nav.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			hw.add_child(nav)
+			var strobe := MeshInstance3D.new()
+			strobe.mesh = sm
+			strobe.material_override = _glow(Color(1.0, 1.0, 1.0), 6.0)
+			strobe.position = Vector3(0.98, 0.0, 0.08)
+			strobe.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			hw.add_child(strobe)
+			_strobes.append(strobe)
+			continue
 		var w := MeshInstance3D.new()
 		var qm := QuadMesh.new()
 		qm.size = Vector2(3.2, 1.4)
@@ -1136,6 +1193,18 @@ func set_glide(on: bool, dt: float) -> void:
 	if not wings.visible:
 		return
 	var k := _glide_k
+	if not _hd_wings.is_empty():
+		# Swing out from tucked back along the hull and extend to full span.
+		var kk := 1.0 - pow(1.0 - k, 3.0)
+		for idx in _hd_wings.size():
+			var sx := -1.0 if idx == 0 else 1.0
+			var w := _hd_wings[idx]
+			w.rotation_degrees.y = sx * lerpf(-85.0, -28.0, kk)
+			w.scale = Vector3(sx, 1.0, 1.0) * WING_SPAN * lerpf(0.45, 1.0, kk)
+		var flash := fmod(_t, 1.1) < 0.06
+		for st in _strobes:
+			st.visible = flash
+		return
 	wings.scale = Vector3(k, 1.0, 0.3 + 0.7 * k)
 	var shimmer := 0.55 + 0.2 * sin(_t * 9.0)
 	for m in _wing_mats:

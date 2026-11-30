@@ -10,6 +10,8 @@ engine's own list from Godot). Checked 27 Nov 2026.
 | App icons | `game/assets/icons/` | `tools/make_icons.py` and `tools/make_space_icon.gd` | Own work | Yes | |
 | HD Aurora Interceptor + cockpit | `game/assets/craft/aurora/` | Generated with Meshy (meshy.ai), reworked | Free plan: **CC BY 4.0**; paid plans: you own it | Yes, with credit | **Unclear: which Meshy plan was active when generated.** Credit is shown in-game either way ("Model created with Meshy – CC BY 4.0 License") |
 | Eerie and Divine volcanic rock formations (8) | `game/assets/biomes/` | Generated with Meshy, remeshed | Same as above | Yes, with credit | Same flag as above |
+| **Glide wings** (every craft, 30 Nov 2026) | `game/assets/parts/wing/` | Generated with Meshy (sailplane, 30 credits), one wing cut out and prepared in Blender (`tools/blender/prep_wing.py`) | Paid Meshy plan: you own it (the account showed a 1,000-credit monthly allowance that day); free plan: CC BY 4.0 | Yes | Credit shown in-game either way. Confirm the plan with the step below |
+| **Mars dust devils** (30 Nov 2026) | `game/assets/hazards/` | Modelled by script in Blender (`tools/blender/make_dust_devil.py`), dust shader and noise (`tools/make_dust_noise.py`) written for the game | Own work (Blender's GPL covers the program, not what you make with it) | Yes | |
 | DejaVu Sans Bold 2.37 (symbols ★ ▶ ◀ …) | `game/assets/fonts/` | Bitstream / DejaVu / Arev | Bitstream Vera licence + public domain changes | Yes (can't sell the font alone) | Upstream licence text shipped (`DejaVu-LICENSE.txt`, fixed this run) and shown in-game |
 | Open Sans SemiBold (main UI font) | built into Godot | The Open Sans Project Authors | SIL OFL 1.1 | Yes | Listed in-game in Godot's third-party list |
 | Godot Engine 4.7.2 | the engine | Godot Engine contributors | MIT | Yes | Licence text shown in-game (required) |
@@ -20,6 +22,7 @@ engine's own list from Godot). Checked 27 Nov 2026.
 | Build tools (not shipped): Python 3, Pillow, ffmpeg, xvfb | this computer | various | various open source | n/a | Not part of the game |
 
 ## To do before release
-- [ ] **Meshy plan:** check meshy.ai > Account > Billing for the plan active on 11 Nov 2026 (craft) and the
-  biome dates. On a paid plan you own the models; then the CC BY line may stay (harmless) or go.
+- [ ] **Meshy plan:** check meshy.ai > Account > Billing for the plan active on 11 Nov 2026 (craft), the
+  biome dates and 30 Nov 2026 (glide wings). On a paid plan you own the models; then the CC BY line may
+  stay (harmless) or go. On 30 Nov the account had a 1,000-credit monthly allowance, which points to a paid plan.
 - [ ] Store pages: no Meshy or Godot logos are used, so no trademark permission is needed.

@@ -34,6 +34,16 @@ Upgrade history: `UPGRADE_LEDGER.md`; latest run's evidence: `UPGRADE_REPORT.md`
 short card briefing (`quickstart`) and adds Home > About the game (`guide`). Computers keep `howto`
 unchanged. Briefing and guide text: `game/content/guide.json`.
 
+## Art made with Meshy and Blender
+- Blender 4.0 is not preinstalled in cloud sessions: `apt-get install -y blender python3-numpy`.
+- Glide wing: `tools/meshy/generate_part.py preview|refine` (paid steps, plan first without
+  `--yes`; reserve 900 credits) → raw sailplane in `assets/parts/wing/meshy/` (ignored by Godot and
+  git) → `blender -b --factory-startup --python tools/blender/prep_wing.py -- <raw> assets/parts/wing/glide_wing.glb`.
+- Dust devil: `blender -b --factory-startup --python tools/blender/make_dust_devil.py` and
+  `python3 tools/make_dust_noise.py`. Check art with `tests/dust_devil_view.tscn`,
+  `tests/craft_shots.tscn -- --mode=wings` and `tests/hazard_shot.tscn`.
+- Any GLB a script reads must not need its second UV set: Godot's import scrambles it (see the dust shader).
+
 ## Builds
 - `builds/build_all.sh web windows linux macos ios apk`: normal builds, no third-party add-ons.
 - `builds/store_build.sh aab ios …`: store builds. Copies the game to `store-build/` (git-ignored),

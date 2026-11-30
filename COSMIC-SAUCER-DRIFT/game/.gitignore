@@ -14,3 +14,5 @@ addons/godotx_firebase/
 addons/InappReview*/
 android/
 ios/
+# Raw Meshy part GLBs stay out of git like the craft: the game uses the baked meshes.
+assets/parts/*/meshy/*.glb

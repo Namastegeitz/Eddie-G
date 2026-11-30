@@ -1,0 +1,14 @@
+{
+  "wing": {
+    "slot": "assets/parts/wing/meshy/wing.glb",
+    "prompt": "one single detached aircraft wing on its own, no fuselage, no aircraft body: a swept-back glider wing for a small racing spacecraft, flat root end where it bolts to the hull, slim rounded leading edge, sharp trailing edge with two flap panels, small upturned winglet at the tip, brushed aluminium skin with riveted panel lines and worn paint, photorealistic hard-surface, single object",
+    "target_polycount": 3000,
+    "ai_model": "latest",
+    "preview_task": "01a22de4-749b-74a1-8da4-10c796d7eb93",
+    "generated": "2026-11-30T19:18:34Z",
+    "final_task": "01a22de6-77d6-7774-a500-ac458d68b0f2",
+    "textured": true,
+    "refined": "2026-11-30T19:20:46Z",
+    "note": "Raw Meshy sailplane (kept out of the game by meshy/.gdignore). The game uses assets/parts/wing/glide_wing.glb, cut out by tools/blender/prep_wing.py."
+  }
+}

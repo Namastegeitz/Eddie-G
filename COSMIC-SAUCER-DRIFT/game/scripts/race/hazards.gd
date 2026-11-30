@@ -60,7 +60,14 @@ func _build(h: Dictionary, i: int) -> void:
 	var hw := td.width * 0.5
 	match h.t:
 		"roller":
-			if h.get("style", "") == "devil":
+			if h.get("style", "") == "devil" and DustDevil.available():
+				# Swirling see-through dust column (Blender mesh + dust shader).
+				var dd := DustDevil.new(Game.quality() == "low")
+				add_child(dd)
+				dd.scale = Vector3.ONE * float(h.get("size", 4.0))
+				h["node"] = dd
+				h["ground"] = true
+			elif h.get("style", "") == "devil":
 				var cone := CylinderMesh.new()
 				cone.top_radius = 1.0
 				cone.bottom_radius = 0.15
@@ -201,7 +208,9 @@ func tick(dt: float) -> void:
 				var lat := sin((_t + float(h.phase)) * TAU / period) * (hw + size + 3.0)
 				var pos := path.pts[i] + path.rgt[i] * lat + path.upv[i] * size * 0.8
 				if h.get("style", "") == "devil":
-					h.node.global_position = path.pts[i] + path.rgt[i] * lat + path.upv[i] * size * 1.8
+					# the new dust devil stands on the road; the old cone is centred
+					var up_k := 0.05 if h.get("ground", false) else size * 1.8
+					h.node.global_position = path.pts[i] + path.rgt[i] * lat + path.upv[i] * up_k
 					h.node.global_basis = TrackBuilder.sb(_frame(i), Vector3.ONE * size).rotated(path.upv[i].normalized(), _t * 6.0)
 				else:
 					h.node.global_position = pos

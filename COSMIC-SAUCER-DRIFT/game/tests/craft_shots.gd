@@ -29,6 +29,18 @@ func _ready() -> void:
 			stage.cam.look_at(Vector3(0, 0.0, 0))
 			await _settle(stage)
 			await _save("%s/craft_%s.png" % [out, s.id])
+	if mode == "wings":
+		# glide wings open: front three-quarter and from behind, above
+		stage.show_look({"saucer": String(args.get("craft", "classic")), "pilot": "zib", "paint": "stock", "decal": "none", "dome": "clear", "trail": "cyan"})
+		stage.model.build_wings()
+		for view in [["front", -35.0, Vector3(0, 2.4, 8.0)], ["back", 160.0, Vector3(0, 4.2, 7.5)]]:
+			stage.turntable.rotation.y = deg_to_rad(float(view[1]))
+			stage.cam.position = view[2]
+			stage.cam.look_at(Vector3(0, 0.0, 0))
+			for i in 40:
+				stage.model.set_glide(true, 1.0 / 30.0)
+				await get_tree().process_frame
+			await _save("%s/wings_%s.png" % [out, view[0]])
 	if mode == "pilots" or mode == "all":
 		for p in Catalog.PILOTS:
 			if not only.is_empty() and not (p.id in only):

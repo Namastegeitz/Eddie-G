@@ -28,7 +28,7 @@ func _ready() -> void:
 	var groups := [["data", _data], ["save", _save_tests], ["logic", _game_logic], ["ads", _ads],
 		["achievements", _achievements], ["items", _items_tests], ["skyway", _skyway_tests],
 		["upgrades", _upgrades_tests], ["biome", _biome_tests], ["wonder", _wonder_tests], ["hd", _hd_tests],
-		["gfx", _gfx_tests], ["races", _races], ["menus", _menus], ["upgrade", _upgrade_run_tests], ["briefing", _briefing_tests]]
+		["gfx", _gfx_tests], ["races", _races], ["menus", _menus], ["upgrade", _upgrade_run_tests], ["briefing", _briefing_tests], ["art", _art_tests]]
 	for g: Array in groups:
 		if only.is_empty() or String(g[0]) in only:
 			await (g[1] as Callable).call()
@@ -2159,3 +2159,52 @@ func _button_texts(menu: Control) -> String:
 	for b in menu.content.find_children("*", "Button", true, false):
 		t.append((b as Button).text)
 	return "|".join(t) + "|"
+
+
+# ---------------------------------------------------------------- realistic wings + dust devil (30 Nov 2026)
+func _art_tests() -> void:
+	# Glide wings: the Meshy sailplane wing cut out in Blender, mirrored left.
+	var m := SaucerModel.new()
+	add_child(m)
+	m.build({"saucer": "classic", "pilot": "zib", "paint": "stock", "decal": "none", "dome": "clear", "trail": "cyan"})
+	m.build_wings()
+	check("realistic wings built (2)", m._hd_wings.size() == 2)
+	if m._hd_wings.size() == 2:
+		var tris := 0
+		var mesh: Mesh = m._hd_wings[0].mesh
+		for si in mesh.get_surface_count():
+			tris += (mesh.surface_get_arrays(si)[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
+		check("wing stays light (under 2,000 triangles)", tris > 200 and tris < 2000, str(tris))
+		check("left wing is the mirror image", m._hd_wings[0].scale.x < 0.0 and m._hd_wings[1].scale.x > 0.0)
+		check("wing has its textures", mesh.surface_get_material(0) is BaseMaterial3D and (mesh.surface_get_material(0) as BaseMaterial3D).albedo_texture != null)
+		for f in 40:
+			m.set_glide(true, 1.0 / 30.0)
+		check("wings unfold to a 28° sweep", m.wings.visible and absf(absf(m._hd_wings[1].rotation_degrees.y) - 28.0) < 0.5, str(m._hd_wings[1].rotation_degrees.y))
+		var red := (m._hd_wings[0].get_child(0) as MeshInstance3D).material_override as StandardMaterial3D
+		var green := (m._hd_wings[1].get_child(0) as MeshInstance3D).material_override as StandardMaterial3D
+		check("navigation lights: red left, green right", red.albedo_color.r > red.albedo_color.g and green.albedo_color.g > green.albedo_color.r)
+		var flashed := false
+		for f in 80:
+			m._t += 1.0 / 60.0
+			m.set_glide(true, 1.0 / 60.0)
+			flashed = flashed or m._strobes[0].visible
+		check("white strobe flashes", flashed)
+		for f in 40:
+			m.set_glide(false, 1.0 / 30.0)
+		check("wings fold away", not m.wings.visible)
+	m.queue_free()
+	# Dust devil: Blender shells + dust shader, puffs on Medium and up.
+	check("dust devil assets present", DustDevil.available())
+	if DustDevil.available():
+		var dd := DustDevil.new(false)
+		add_child(dd)
+		check("dust devil: 3 funnels + skirt", dd._shells.size() == 4)
+		check("dust devil: dust puffs", dd.get_node_or_null("Puffs") is CPUParticles3D)
+		var sm := (dd._shells[0] as MeshInstance3D).material_override as ShaderMaterial
+		check("dust devil: see-through dust shader", sm != null and sm.shader.code.contains("blend_mix") and sm.get_shader_parameter("noise_tex") != null)
+		dd.queue_free()
+		var low := DustDevil.new(true)
+		add_child(low)
+		check("dust devil on Low: core + skirt, no puffs", low._shells.size() == 2 and low.get_node_or_null("Puffs") == null)
+		low.queue_free()
+	await get_tree().process_frame

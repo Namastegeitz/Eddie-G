@@ -5,7 +5,8 @@
   {
    "title": "3D models",
    "lines": [
-    "The HD Aurora Interceptor, its cockpit and the Eerie and Divine volcanic rock formations were generated with Meshy (meshy.ai) and reworked for this game. Where Meshy's free-plan licence applies: Model created with Meshy – CC BY 4.0 License (https://creativecommons.org/licenses/by/4.0/)."
+    "The HD Aurora Interceptor, its cockpit, the glide wings and the Eerie and Divine volcanic rock formations were generated with Meshy (meshy.ai) and reworked for this game (the wings cut out and prepared in Blender). Where Meshy's free-plan licence applies: Model created with Meshy – CC BY 4.0 License (https://creativecommons.org/licenses/by/4.0/).",
+    "The Mars dust devils are this game's own: modelled in Blender (blender.org, GPL; the models made with it belong to their makers) with a hand-written dust shader."
    ]
   },
   {
