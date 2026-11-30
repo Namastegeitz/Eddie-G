@@ -29,7 +29,9 @@ Replace **[your support Gmail]** with the support address you made in step 2.
 
 *Where:* play.google.com/console/signup · sign in with your MAIN Google account
 
-- Account type: choose "Yourself" (personal).
+- Before you start: you must be 18 or older; your main Google account needs 2-Step Verification on; have your photo ID and a debit or credit card in your legal name (prepaid cards are refused); make the support Gmail first (step 2), because Google texts a code to it.
+- Open play.google.com/console/signup in Chrome and sign in with your main Google account (it owns the apps and the money; the support Gmail is only for players).
+- Account type: choose "Yourself" (personal use). Read and accept the Google Play Developer Distribution Agreement.
 
 **Developer name (public)** (7/50)
 
@@ -37,8 +39,9 @@ Replace **[your support Gmail]** with the support address you made in step 2.
 Eddie G
 ```
 
+- Payments profile: create one (or pick yours). Use your real legal name and home address exactly as on your ID. Google takes your legal name and address from it; players see your name and country, not your street address.
 
-**Developer email (public)**
+**Developer email (public, gets a code)**
 
 ```text
 [your support Gmail]
@@ -51,10 +54,13 @@ Eddie G
 https://namastegeitz.github.io/Eddie-G/alien-sudoku/
 ```
 
-- Contact email and contact phone: your own (private, Google uses them to reach you). Verify each with the code they send.
-- Pay the $25 fee. Then verify your identity: take a photo of your ID with your phone when asked. Approval usually takes a few days.
-- Verify your Android phone: install the "Google Play Console" app from the Play Store, sign in with the same account, tap Verify.
-- Questions about your experience and plans have no wrong answers. Example: "First published app; a free puzzle game for teens and adults, funded by ads."
+- Contact email and contact phone: your own, private (Google uses them to reach you). Verify each, and the developer email, with the one-time code Google sends.
+- Questions about you and your plans have no wrong answers. Example: "First published app: a free puzzle game for teens and adults, funded by ads."
+- Trader status, if asked now: an app with ads counts as trading. Traders show an address and phone to users (in the EU and UK at least), so a PO box or a second phone number keeps your home private. You can also set it later in Play Console (deadline Feb 1, 2027).
+- Pay the $25 fee (Visa, Mastercard, American Express, or Discover in the US). It is paid once.
+- Verify your identity: when Play Console asks, take photos of your government ID with your phone. Review usually takes a few days; you get an email.
+- Verify your Android phone: install the "Google Play Console" app from the Play Store, sign in with the same main account, and tap Verify when it asks. Personal accounts must do this before publishing.
+- Done when Play Console's home page shows no red "Verify" banners. You can create the app (next step) while the ID check is still pending.
 
 ## 4. Create the app
 
