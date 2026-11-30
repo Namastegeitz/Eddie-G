@@ -8,8 +8,9 @@ import { load, store, cleanState } from './save.js';
 import { AudioEngine } from './audio.js';
 import { Player } from './player.js';
 import { setupPlatform, setupInstall, registerServiceWorker, isIOS, isStandalone } from './native.js';
+import { connectCloud, withTimeout } from './cloud.js';
 
-const VERSION = '1.0.0';
+const VERSION = '1.1.0';
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
@@ -27,9 +28,31 @@ const audio = new AudioEngine();
 const platform = setupPlatform();
 
 // ------------------------------------------------------------------ saving
+// On this device always; also to the viewer's Claude account when the page runs
+// as a Claude artifact (js/cloud.js), so tunes follow them to any phone.
 let saveT = 0;
-const save = () => { clearTimeout(saveT); saveT = setTimeout(() => store(storage || memory, S), 250); };
-window.addEventListener('pagehide', () => { clearTimeout(saveT); if (S) store(storage || memory, S); });
+let cloud = null;
+const saveNow = () => { clearTimeout(saveT); store(storage || memory, S); if (cloud) cloud.push(S); };
+const save = () => { clearTimeout(saveT); saveT = setTimeout(saveNow, 250); };
+window.addEventListener('pagehide', () => { if (S) saveNow(); });
+
+const CLOUD_ON = 'Your tunes, stars and settings are saved to your Claude account, so they’re there on any phone or computer where you open this music box.';
+const CLOUD_OFF = 'Your tunes, stars and settings are saved on this device.';
+function cloudError(e) {
+  if (e && e.code === 'quota_exceeded') toast('There’s no room for more tunes in your account. Delete a few old ones.');
+  if (cloud && cloud.dead) cloud = null;
+  $('cloudmsg').textContent = cloud ? 'Couldn’t reach your Claude account just now. Tunes are kept on this device and will be saved there next time.' : CLOUD_OFF;
+}
+async function startCloud() {
+  const c = await connectCloud(cloudError);
+  if (!c) return;
+  try { await withTimeout(c.fetch(), 10000); } catch (e) { $('cloudmsg').textContent = 'Couldn’t reach your Claude account. Tunes are saved on this device for now.'; return; }
+  S = c.adopt(S);
+  cloud = c;
+  applyState();
+  saveNow();
+  $('cloudmsg').textContent = CLOUD_ON;
+}
 
 // ------------------------------------------------------------------ display
 $('lcd').innerHTML = displaySVG();
@@ -133,6 +156,10 @@ $('keys').addEventListener('pointerover', (e) => {
 for (const t of ['pointerup', 'pointercancel']) window.addEventListener(t, (e) => fingers.delete(e.pointerId));
 $('keys').addEventListener('click', (e) => { const el = e.target.closest('.k'); if (el && e.detail === 0) tap(+el.dataset.k); });
 $('keys').addEventListener('contextmenu', (e) => e.preventDefault());
+// Some phones (older iPhones) only allow sound to start when a tap ends, not
+// when it begins: wake the sound up on those too, and again after the phone
+// suspends it (another app took the audio, the screen locked).
+for (const t of ['touchend', 'click', 'keydown']) document.addEventListener(t, () => { if (!audio.ready || audio.ctx.state !== 'running') audio.unlock(); }, { capture: true, passive: true });
 
 // ------------------------------------------------------------------ playback
 const player = new Player(audio, {
@@ -483,6 +510,14 @@ document.addEventListener('keydown', (e) => {
 // ------------------------------------------------------------------ start
 function boot(data) {
   S = data && typeof data === 'object' && data.v === 1 ? cleanState(data) : load(storage || memory);
+  $('cloudmsg').textContent = CLOUD_OFF;
+  applyState();
+  if (S.bootTest) flash(WORDS.test, 1200); else show(idleText());
+  startCloud();
+}
+
+// Puts S on screen: every control, list and label.
+function applyState() {
   audio.setVolume(S.volume / 100);
   $('voice').value = S.voice;
   $('scale').value = S.scale;
@@ -495,7 +530,7 @@ function boot(data) {
   $('vibrate').checked = S.vibrate;
   $('vibrow').hidden = !platform.canVibrate;
   $('boottest').checked = S.bootTest;
-  $('iosinstall').hidden = !(isIOS() && !isStandalone() && !platform.native);
+  $('iosinstall').hidden = !(isIOS() && !isStandalone() && !platform.native && !window.AFMB_SINGLE_FILE);
   $('version').textContent = `Version ${VERSION}${platform.native ? ` · ${platform.platform === 'ios' ? 'iPhone' : 'Android'} app` : ''}`;
   labelKeys();
   renderSongs();
@@ -503,11 +538,10 @@ function boot(data) {
   renderTunes();
   syncRec();
   setTab(S.tab);
-  if (S.bootTest) flash(WORDS.test, 1200); else show(idleText());
 }
 
 // A handle for the automated tests (tests/acceptance.mjs); harmless otherwise.
-window.__afmb = { audio, player, get state() { return S; }, get lesson() { return lesson; } };
+window.__afmb = { audio, player, get state() { return S; }, get lesson() { return lesson; }, get cloud() { return cloud; } };
 
 setupInstall($('install'));
 if (!window.AFMB_SINGLE_FILE) registerServiceWorker();

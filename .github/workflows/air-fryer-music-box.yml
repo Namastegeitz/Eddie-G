@@ -45,6 +45,8 @@ jobs:
         run: node scripts/build_web.mjs && node scripts/build_single.mjs
       - name: Browser play-through (source, then the built app)
         run: node tests/acceptance.mjs && node tests/acceptance.mjs dist/www
+      - name: Phone checks (emulated iPhones/Androids, artifact frame, account sync)
+        run: node tests/devices.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

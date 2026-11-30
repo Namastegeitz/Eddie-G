@@ -58,19 +58,38 @@ on the other phone, open **Add a tune from a code** and paste it there. Up to
 
 Volume; key labels (fryer button names, note names or keyboard keys); vibrate
 on each tap (Android, and the phone apps); the `8.8.8.` segment test at start,
-like the real board; erase tunes and stars (asks twice; settings are kept).
+like the real board; erase tunes and stars (asks twice; settings are kept);
+where your tunes are saved; and **Open on another phone**, a QR code any
+phone's camera can scan to open the music box.
+
+## On any phone
+
+The quickest way onto any phone is the Claude artifact:
+**https://claude.ai/artifact/HKQxGiwMgUp1drt5NEF6ht**. It plays in the phone's
+own browser (iPhone, Android, tablets), with nothing to install.
+
+- **Your tunes follow you.** Opened there while signed in to Claude, your
+  tunes, stars and settings are saved to your Claude account (a private
+  folder nobody else can read, the artifact's owner included), so they're on
+  every phone and computer you open it on. A tune deleted on one phone stays
+  deleted on the others. People who can only view the page, or who aren't
+  signed in, still play; their tunes stay on their own phone.
+- **Letting other people open it.** The artifact starts private. Its owner
+  shares it from the artifact page's **Share** menu (people, your
+  organization, or anyone with the link). Give someone Contributor access if
+  their tunes should save to their own account too.
+- **Offline and home-screen icon:** use the hosted web app or the phone apps
+  below; a Claude artifact needs a connection.
 
 ## Run it
 
 | Way | How |
 |---|---|
+| Claude artifact | The link above, on any phone or computer. Built from `dist/artifact/index.html`. |
 | Single file | Open `dist/air-fryer-music-box.html` in any browser. Everything is inside it. |
 | From this folder | `node tests/serve.mjs . 8080`, then open http://127.0.0.1:8080/ |
 | Host it | Upload `dist/www` to any HTTPS static host. On a phone, open it once, then **Add to Home Screen** (iPhone) or **Install app** (Android). |
 | Phone apps | iOS and Android shells in `mobile/` ([phones guide](mobile/README.md)); built on GitHub by `.github/workflows/air-fryer-music-box.yml`. |
-
-There's also a private [Claude artifact](https://claude.ai/artifact/HKQxGiwMgUp1drt5NEF6ht)
-of the app that plays in any browser.
 
 ## Build and test
 
@@ -78,19 +97,26 @@ Needs Node 22+. Playwright with Chromium is needed for the browser tests,
 icons and screenshots.
 
 ```
-node tests/unit.mjs                 # 195 logic checks (no browser)
+node tests/unit.mjs                 # 211 logic checks (no browser), account sync included
 node scripts/build_web.mjs          # dist/www (bundled with esbuild, offline list updated)
 node scripts/build_single.mjs       # dist/air-fryer-music-box.html + dist/artifact/index.html
 node tests/acceptance.mjs           # 76 checks in Chromium: every feature, saving, offline, 6 screen sizes, single file
 node tests/acceptance.mjs dist/www  # the same play-through on the built app
+node tests/devices.mjs              # 119 phone checks: 10 emulated iPhones/Androids/tablets by touch,
+                                    #   the artifact in a locked-down frame, two phones sharing one account
 node scripts/build_sw.mjs           # after adding or changing app files: refresh sw.js's offline list
+python3 scripts/make_qr.py          # the "Open on another phone" QR code (pip install qrcode)
 node scripts/make_icons.mjs         # app icons, Android/iOS icons and splash screens
 node scripts/make_screenshots.mjs   # docs/screenshots
 ```
 
 On GitHub, every push that touches this folder runs the logic checks, both
-builds and the browser play-through. Phone builds run when started by hand or
-on a `music-box-v*` tag.
+builds, the browser play-through and the phone checks. Phone builds run when
+started by hand or on a `music-box-v*` tag.
+
+The phone checks use Chromium's phone emulation (screen sizes, touch, phone
+browsers' user agents). They don't run Safari's engine, so a real iPhone is
+still the final word on sound.
 
 ## How it's made
 
@@ -109,14 +135,16 @@ are drawn in SVG and CSS.
 | `js/audio.js` | the five sounds |
 | `js/player.js` | plays songs and tunes on time |
 | `js/native.js` | vibration, install button, offline worker, phone app extras |
+| `js/cloud.js` | saving to your Claude account when opened as a Claude artifact |
 | `js/main.js` | the screen: board, tabs, recording, Learn |
 
 Fonts: Barlow and Barlow Semi Condensed (SIL Open Font License, `assets/fonts/OFL.txt`).
 
 ## Privacy
 
-No account, no ads, no tracking, no network use. Settings, tunes and stars stay
-in the device's browser storage. See [PRIVACY.md](PRIVACY.md).
+No ads, no tracking. The web app and phone apps use no network and keep
+settings, tunes and stars on the device. The Claude artifact also saves them to
+the viewer's own Claude account folder. See [PRIVACY.md](PRIVACY.md).
 
 ## The real board
 

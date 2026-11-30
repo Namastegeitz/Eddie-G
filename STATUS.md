@@ -432,7 +432,18 @@
   `music-box-v*` tag, and runs the tests on every push to the app, once Actions jobs start on this account.
 - Not checked on real hardware yet: sound and latency on a real iPhone/Android, the silent switch,
   haptics, install from the browser.
-- Next: open the artifact on a phone, play it; pick from the "Possible next builds" in the brief.
+- v1.1.0 (2026-11-30), "available on any phone": the artifact (same link) now saves tunes, stars and
+  settings to the viewer's Claude account (`js/cloud.js`, artifact `db` + `user`, private
+  `data/users/<id>/` folder; shared root write = admin), so they follow you between phones; viewers
+  who can't write keep tunes on their phone. Older-iPhone fixes (sound starts on tap end too, silent
+  unlock blip, `vh` fallbacks for `svh`); record light moved off the display on narrow phones;
+  Settings > Open on another phone (QR code, `scripts/make_qr.py`). New `tests/devices.mjs` (119 checks:
+  10 emulated phones/tablets by touch incl. two-finger chords, the artifact in a sandboxed frame with no
+  storage/clipboard, two phones sharing one account) runs in CI too. Unit checks now 211.
+  The artifact is still private: share it from its page (Share) for others' phones. No gallery/link
+  preview picture since it uses the database (can be set from Share, or ask for one).
+- Next: open the artifact on a real iPhone and Android, check sound, silent switch, sync; pick from the
+  "Possible next builds" in the brief.
 
 ## Behemoth's Mountain Lion (`apps/behemoths-mountain-lion`)
 - Built from `prompts/claude/behemoths-mountain-lion.md` (8-step build order).

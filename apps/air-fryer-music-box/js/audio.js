@@ -30,7 +30,17 @@ export class AudioEngine {
       this.out.connect(comp);
       comp.connect(this.ctx.destination);
     }
-    if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {});
+    if (this.ctx.state !== 'running') {
+      this.ctx.resume().catch(() => {});
+      // Older iPhones only start sound after something actually plays inside a
+      // tap: a silent one-sample blip does it.
+      try {
+        const b = this.ctx.createBufferSource();
+        b.buffer = this.ctx.createBuffer(1, 1, 22050);
+        b.connect(this.ctx.destination);
+        b.start(0);
+      } catch { /* not needed here */ }
+    }
     return this.ctx;
   }
 

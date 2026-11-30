@@ -8,6 +8,7 @@ import { FONT, WORDS, cells, canShow, litSegments, displaySVG } from '../js/segm
 import { cleanEvents, cleanTune, cleanName, encodeTune, decodeTune, tuneTimeline, lengthMs, MAX_EVENTS } from '../js/tunes.js';
 import { createLesson, press, nextKey, starsFor } from '../js/lesson.js';
 import { defaults, cleanState, load, store, VOICES, STORE_KEY } from '../js/save.js';
+import { Cloud, merge, tuneDoc, tuneFromDoc, connectCloud } from '../js/cloud.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 let pass = 0, fail = 0;
@@ -124,6 +125,74 @@ check('store + load', store(mem, st) && load(mem).voice === 'chip' && STORE_KEY 
 const broken = { getItem() { throw new Error('no'); }, setItem() { throw new Error('full'); } };
 check('broken storage is survived', load(broken).voice === 'box' && store(broken, st) === false);
 check('corrupt storage is survived', load({ getItem: () => '{oops' }).voice === 'box');
+
+// ---------------------------------------------------------------- account sync (artifact)
+function fakeFolder(store = new Map(), failWith = null) {
+  const writes = [];
+  let fails = failWith ? 1 : 0;
+  return {
+    store, writes,
+    async get() { return { docs: [...store].map(([id, body]) => ({ id, exists: true, data: () => body })) }; },
+    doc(id) {
+      return {
+        async set(b) { if (fails) { fails--; throw { code: failWith }; } writes.push('set ' + id); store.set(id, JSON.parse(JSON.stringify(b))); },
+        async delete() { writes.push('del ' + id); store.delete(id); }
+      };
+    }
+  };
+}
+const tA = cleanTune({ id: 'ta', name: 'Phone A tune', made: 2000, events: [{ k: 0, m: 72, t: 0 }, { k: 4, m: 79, t: 300 }] });
+const tB = cleanTune({ id: 'tb', name: 'Older tune', made: 1000, events: [{ k: 2, m: 76, t: 0 }] });
+const folder = fakeFolder();
+// phone A: has a tune, 3 stars on buns, bell sound
+const phoneA = cleanState({ voice: 'bell', stars: { buns: 3 }, tunes: [tA, tB], tab: 'tunes', count: 2 });
+const cA = new Cloud(folder, () => {});
+await cA.fetch();
+let sA = cA.adopt(phoneA);
+check('first sync keeps the phone’s tunes', sA.tunes.length === 2 && sA.voice === 'bell');
+cA.push(sA);
+await cA.flush();
+check('first sync uploads settings and each tune', folder.store.has('settings') && folder.store.has('tune-ta') && folder.store.has('tune-tb') && folder.writes.length === 3);
+cA.push(sA);
+await cA.flush();
+check('nothing changed, nothing written', folder.writes.length === 3);
+check('tune docs round trip', JSON.stringify(tuneFromDoc('ta', tuneDoc(tA))) === JSON.stringify(tA));
+// phone B: fresh, opens the same account
+const cB = new Cloud(folder, () => {});
+await cB.fetch();
+const sB = cB.adopt(cleanState({ tab: 'learn', stars: { ode: 2 } }));
+check('another phone gets the tunes', sB.tunes.map((t) => t.id).join() === 'ta,tb');
+check('another phone gets the settings', sB.voice === 'bell' && sB.count === 2);
+check('stars combine (best of both)', sB.stars.buns === 3 && sB.stars.ode === 2);
+check('each phone keeps its own open tab', sB.tab === 'learn');
+// phone A deletes a tune; phone B still has an old copy on the device
+sA = { ...sA, tunes: sA.tunes.filter((t) => t.id !== 'tb') };
+cA.push(sA);
+await cA.flush();
+check('delete removes the document', !folder.store.has('tune-tb') && folder.store.get('settings').deleted.includes('tb'));
+const cB2 = new Cloud(folder, () => {});
+await cB2.fetch();
+check('a tune deleted on one phone stays deleted on another', cB2.adopt(sB).tunes.map((t) => t.id).join() === 'ta');
+// undo the delete on phone A
+sA = { ...sA, tunes: [...sA.tunes, tB] };
+cA.push(sA);
+await cA.flush();
+check('undo brings it back everywhere', folder.store.has('tune-tb') && !folder.store.get('settings').deleted.includes('tb'));
+check('merge with an empty account changes nothing', JSON.stringify(merge(phoneA, new Map()).state) === JSON.stringify(cleanState(phoneA)));
+check('junk in the account is ignored', merge(phoneA, new Map([['tune-x', { e: 'nope' }], ['settings', { voice: 'kazoo', stars: { buns: 'x' } }]])).state.voice === 'bell');
+// errors
+let errs = 0;
+const flaky = new Cloud(fakeFolder(new Map(), 'unavailable'), () => errs++);
+await flaky.fetch();
+flaky.push(cleanState({ tunes: [tA] }));
+await flaky.flush();
+check('a brief outage is retried', errs === 0 && !flaky.dead);
+const viewer = new Cloud(fakeFolder(new Map(), 'invalid_argument'), () => errs++);
+await viewer.fetch();
+viewer.push(cleanState({ tunes: [tA] }));
+await viewer.flush();
+check('no write access: stop and say so', errs === 1 && viewer.dead);
+check('no Claude runtime: no account', (await connectCloud(() => {})) === null);
 
 // ---------------------------------------------------------------- offline list
 const sw = readFileSync(join(root, 'sw.js'), 'utf8');
