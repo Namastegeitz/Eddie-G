@@ -3,6 +3,8 @@ extends RefCounted
 ## Look of each world: sky, sun(s) drawn in the sky, light, neon colour, fog,
 ## backdrop planets and which scenery set to build. Suns are given as the
 ## direction you look to see them; the first one also lights the scene.
+## "lightning": worlds whose sky has a big planet close by (about 9° wide or
+## more) get a lightning strike a minute (scripts/race/lightning.gd).
 
 const DATA := {
 	"mars": {
@@ -17,6 +19,7 @@ const DATA := {
 			{"pos": Vector3(1200, 500, -1900), "r": 30.0, "a": Color(0.6, 0.55, 0.5), "b": Color(0.45, 0.4, 0.38), "rim": Color(0.9, 0.7, 0.5)}],
 	},
 	"ceres": {
+		"lightning": true,   # a big planet close in the sky: a strike a minute (Lightning)
 		"sky_top": Color(0.03, 0.02, 0.09), "sky_bottom": Color(0.10, 0.04, 0.16),
 		"neb_a": Color(0.55, 0.18, 0.75), "neb_b": Color(0.15, 0.35, 0.9), "neb": 0.6, "stars": 0.985,
 		"neon": Color(0.3, 0.9, 1.0), "barrier": Color(0.16, 0.17, 0.25),
@@ -27,6 +30,7 @@ const DATA := {
 				"moons": [{"r": 60.0, "dist": 1.9, "speed": 0.05, "tilt": 0.2}]}],
 	},
 	"io": {
+		"lightning": true,   # a big planet close in the sky: a strike a minute (Lightning)
 		"sky_top": Color(0.03, 0.02, 0.05), "sky_bottom": Color(0.2, 0.12, 0.05),
 		"neb_a": Color(1.0, 0.6, 0.2), "neb_b": Color(0.6, 0.3, 0.1), "neb": 0.2, "stars": 0.99,
 		"neon": Color(1.0, 0.75, 0.15), "barrier": Color(0.22, 0.17, 0.08),
@@ -38,6 +42,7 @@ const DATA := {
 					{"r": 45.0, "dist": 1.75, "speed": 0.035, "tilt": -0.1, "a": Color(0.7, 0.6, 0.45), "b": Color(0.45, 0.35, 0.25)}]}],
 	},
 	"saturn": {
+		"lightning": true,   # a big planet close in the sky: a strike a minute (Lightning)
 		"sky_top": Color(0.02, 0.02, 0.07), "sky_bottom": Color(0.09, 0.04, 0.13),
 		"neb_a": Color(0.85, 0.45, 0.2), "neb_b": Color(0.5, 0.2, 0.6), "neb": 0.45, "stars": 0.985,
 		"neon": Color(1.0, 0.3, 0.9), "barrier": Color(0.14, 0.12, 0.22),
@@ -58,6 +63,7 @@ const DATA := {
 			{"pos": Vector3(-1700, 700, 900), "r": 70.0, "a": Color(0.7, 0.55, 0.5), "b": Color(0.45, 0.35, 0.3), "rim": Color(1, 0.5, 0.3)}],
 	},
 	"trappist_ocean": {
+		"lightning": true,   # a big planet close in the sky: a strike a minute (Lightning)
 		"sky_top": Color(0.05, 0.06, 0.14), "sky_bottom": Color(0.35, 0.18, 0.2),
 		"neb_a": Color(0.9, 0.4, 0.3), "neb_b": Color(0.3, 0.4, 0.7), "neb": 0.3, "stars": 0.99,
 		"neon": Color(0.55, 1.0, 0.4), "barrier": Color(0.12, 0.2, 0.14),
@@ -91,6 +97,7 @@ const DATA := {
 			"moons": [{"r": 26.0, "dist": 2.0, "speed": 0.07, "tilt": 0.3}]}],
 	},
 	"station": {
+		"lightning": true,   # a big planet close in the sky: a strike a minute (Lightning)
 		"sky_top": Color(0.01, 0.01, 0.03), "sky_bottom": Color(0.06, 0.03, 0.06),
 		"neb_a": Color(0.6, 0.2, 0.3), "neb_b": Color(0.2, 0.3, 0.7), "neb": 0.3, "stars": 0.985,
 		"neon": Color(1.0, 0.6, 0.15), "barrier": Color(0.22, 0.22, 0.26),
@@ -101,6 +108,7 @@ const DATA := {
 				"moons": [{"r": 60.0, "dist": 1.5, "speed": 0.04, "tilt": 0.15}]}],
 	},
 	"alphacen": {
+		"lightning": true,   # a big planet close in the sky: a strike a minute (Lightning)
 		"sky_top": Color(0.03, 0.03, 0.1), "sky_bottom": Color(0.16, 0.1, 0.2),
 		"neb_a": Color(0.95, 0.7, 0.3), "neb_b": Color(0.4, 0.3, 0.8), "neb": 0.4, "stars": 0.985,
 		"neon": Color(1.0, 0.85, 0.35), "barrier": Color(0.2, 0.18, 0.22),
@@ -112,6 +120,7 @@ const DATA := {
 			"moons": [{"r": 30.0, "dist": 1.9, "speed": 0.06, "tilt": 0.2}]}],
 	},
 	"hd189733": {
+		"lightning": true,   # a big planet close in the sky: a strike a minute (Lightning)
 		"sky_top": Color(0.01, 0.03, 0.12), "sky_bottom": Color(0.05, 0.16, 0.42),
 		"neb_a": Color(0.2, 0.4, 1.0), "neb_b": Color(0.5, 0.7, 1.0), "neb": 0.5, "stars": 0.995,
 		"neon": Color(0.4, 0.8, 1.0), "barrier": Color(0.12, 0.16, 0.3),

@@ -46,6 +46,15 @@ behaviour, and old saves load unchanged.
 - Store art: all Steam capsules and library art (`stores/steam/art/`) and the itch.io cover and
   page text (`stores/itch-io/`), made from a 4K render of the title scene.
 
+### Added (1 Dec 2026)
+- **Lightning on worlds with a big planet nearby** (Io, Saturn's Rings, Ceres, Proxima Station,
+  HD 189733 b, TRAPPIST-1e, Alpha Centauri): one strike a minute of race time, the first about 20 s
+  after GO, beside the road ahead. A jagged, forking bolt, a flash over the track that flickers like
+  real lightning, a camera jolt when it lands close, and thunder that arrives later and quieter the
+  further away it is (new `thunder` sound). Looks and sound only: it never hits a racer. Reduce motion
+  keeps the flash gentle.
+- **Every game update now also goes live on the phone (web) version** (standing rule in `CLAUDE.md`).
+
 ### Added (30 Nov 2026, later)
 - **Realistic glide wings:** a sailplane wing made with Meshy (30 credits: a 20-credit model and a
   10-credit texture pass) and cut out and prepared in Blender

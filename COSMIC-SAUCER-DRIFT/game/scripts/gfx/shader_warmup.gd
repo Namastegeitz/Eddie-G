@@ -21,6 +21,8 @@ static func materials() -> Array[Material]:
 	out.append(TrackBuilder.ghost(neon, 0.3))
 	out.append(TrackDecor.rock_mat(Color(0.4, 0.3, 0.3), 0.5))
 	out.append(ItemModels.ice_material())
+	out.append(Lightning.core_material())
+	out.append(Lightning.halo_material())
 	out.append(Gfx.hull(Color(0.8, 0.2, 0.2), Color(0.3, 0.3, 0.3), Color(1, 1, 0)))
 	out.append(Gfx.glass(Color(0.5, 0.8, 1.0)))
 	out.append(Gfx.flame(Color(1.0, 0.5, 0.2), false))

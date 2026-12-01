@@ -303,6 +303,18 @@ def main():
                                             (659, 18, 2), (587, 20, 1), (659, 21, 1), (698, 22, 2), (880, 24, 2),
                                             (784, 26, 2), (659, 28, 4)], "music_race", 1)
 
+    # Thunder (lightning strikes): a sharp crack, then a long low rumble that
+    # rolls (comes and goes) as it dies away. Kept last so the seeded noise of
+    # every sound above stays the same. (The shipped music_*.wav files come from
+    # an earlier version of song(): restore them from git after a re-run.)
+    n = int(3.6 * SR)
+    t = t_axis(3.6)
+    crack = lowpass(noise(n), 6000.0) * decay(n, 22)
+    rumble = lowpass(lowpass(noise(n), 160.0), 120.0)
+    roll = 0.55 + 0.45 * np.sin(2 * np.pi * (1.3 * t + 0.4 * np.sin(2 * np.pi * 0.7 * t)))
+    rumble = rumble * roll * env(n, 0.06, 0.6, 0.55, 2.2) * 6.0
+    write("thunder", mix(crack * 0.7, rumble), gain=0.95)
+
 
 if __name__ == "__main__":
     main()

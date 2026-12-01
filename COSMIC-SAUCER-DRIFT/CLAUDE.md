@@ -4,6 +4,19 @@ Godot 4.7.2 arcade UFO kart racer. Game in `game/`, builds in `builds/` (one fol
 store kits in `stores/`, release package in `store-kit/`, live checklist in `checklist/`.
 Upgrade history: `UPGRADE_LEDGER.md`; latest run's evidence: `UPGRADE_REPORT.md`.
 
+## Every game update goes live on the phone version (Eddie, 1 Dec 2026)
+Eddie plays on his phone through the web game page:
+https://claude.ai/artifact/Wjris6Pjst5K54bF6z8MUY (slug `f0d4e6d0-9049-4df7-b3a6-c3d23f491855`), private.
+After any change to the game is tested, committed and pushed, without asking again:
+1. `bash builds/build_all.sh web` (plus the other builds as usual).
+2. `python3 game/tools/web_artifact/package.py builds/web <out>`, then
+   `game/tools/web_tap_test.sh <out>` must print `WEB TAP PASSED`.
+3. Republish to that same artifact (never a new one): read its live version (get_artifact),
+   publish only the files whose sha256 changed (the page as `index.html`, usually also
+   `index-gamedata.wasm`; the engine parts only after an engine change).
+4. Tell Eddie it's live, and that closing and reopening the page loads the new version.
+This covers the game page only; making any page public still needs his go.
+
 ## Rules from Eddie (standing)
 - **Additive only.** Never delete, rename or change the behaviour of an existing feature, screen,
   save field, setting or bundle ID. New behaviour goes behind a setting whose default keeps the old one.

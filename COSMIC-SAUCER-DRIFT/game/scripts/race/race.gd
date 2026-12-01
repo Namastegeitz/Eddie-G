@@ -14,6 +14,7 @@ var humans: Array[Racer] = []
 var pickups: Pickups
 var items: Items
 var hazards: Hazards
+var lightning: Lightning = null   # worlds with a big planet nearby
 var racing := false
 var done := false
 var countdown_left := 4.0
@@ -139,6 +140,10 @@ func _build() -> void:
 	add_child(hazards)
 	hazards.setup(self)
 	hazards.reset_physics_interpolation()
+	if Lightning.wanted(Themes.get_theme(td.theme)) and not req.get("no_lightning", false):
+		lightning = Lightning.new()
+		add_child(lightning)
+		lightning.setup(self)
 	_stage("systems")
 	await _yield(0.9, "Lighting the track")
 	_setup_views()

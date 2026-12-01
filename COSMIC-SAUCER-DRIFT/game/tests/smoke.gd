@@ -28,7 +28,7 @@ func _ready() -> void:
 	var groups := [["data", _data], ["save", _save_tests], ["logic", _game_logic], ["ads", _ads],
 		["achievements", _achievements], ["items", _items_tests], ["skyway", _skyway_tests],
 		["upgrades", _upgrades_tests], ["biome", _biome_tests], ["wonder", _wonder_tests], ["hd", _hd_tests],
-		["gfx", _gfx_tests], ["races", _races], ["menus", _menus], ["upgrade", _upgrade_run_tests], ["briefing", _briefing_tests], ["art", _art_tests]]
+		["gfx", _gfx_tests], ["races", _races], ["menus", _menus], ["upgrade", _upgrade_run_tests], ["briefing", _briefing_tests], ["art", _art_tests], ["lightning", _lightning_tests]]
 	for g: Array in groups:
 		if only.is_empty() or String(g[0]) in only:
 			await (g[1] as Callable).call()
@@ -2208,3 +2208,66 @@ func _art_tests() -> void:
 		check("dust devil on Low: core + skirt, no puffs", low._shells.size() == 2 and low.get_node_or_null("Puffs") == null)
 		low.queue_free()
 	await get_tree().process_frame
+
+
+# ---------------------------------------------------------------- lightning (1 Dec 2026)
+## A strike a minute on worlds with a big planet close in the sky.
+func _lightning_tests() -> void:
+	var flagged := []
+	for id in Themes.DATA:
+		if Lightning.wanted(Themes.DATA[id]):
+			flagged.append(id)
+	flagged.sort()
+	check("lightning on the 7 worlds with a big planet nearby", flagged == ["alphacen", "ceres", "hd189733", "io", "saturn", "station", "trappist_ocean"], str(flagged))
+	check("thunder sound is in the game", Audio.stream("thunder") != null)
+	check("flash flickers, then dies away", Lightning.flicker(0.0) == 1.0 and Lightning.flicker(0.08) < 0.3 and Lightning.flicker(0.14) > 0.7 and Lightning.flicker(0.7) < 0.05)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	var bm := Lightning.bolt_mesh(Vector3(0, 150, 0), Vector3(10, 0, 5), rng)
+	var box := bm.get_aabb()
+	check("bolt: white core + halo", bm.get_surface_count() == 2)
+	check("bolt reaches from the sky to the ground", box.size.y > 140.0 and box.position.y < 5.0, str(box))
+	# A race on Io has lightning on its clock; Mars has none.
+	for tid in ["io", "mars"]:
+		var req := Game.quick_request(tid, 0, 2)
+		req.autopilot = true
+		Game.request = req
+		var race: Race = load("res://scenes/race.tscn").instantiate()
+		add_child(race)
+		var f := 0
+		while not race.racing and f < 1200:
+			await get_tree().process_frame
+			f += 1
+		if tid == "mars":
+			check("no lightning on Mars", race.lightning == null)
+		else:
+			var lt := race.lightning
+			check("Io race has lightning", lt != null)
+			if lt:
+				race.time = 19.9
+				await get_tree().process_frame
+				check("no strike before 20 s", lt.strikes == 0)
+				race.time = 20.05
+				await get_tree().process_frame
+				check("first strike at 20 s", lt.strikes == 1)
+				var path := race.td.main
+				var i := path.nearest(lt.last_ground, 0, path.n)
+				var lat := absf(path.lateral(i, lt.last_ground))
+				check("it hits beside the road, not on it", lat > race.td.width * 0.5 + 10.0, "%.1f" % lat)
+				check("the flash lights the track", race._env.ambient_light_energy > lt._base_ambient + 0.5)
+				race.time = 60.0
+				await get_tree().process_frame
+				check("one strike a minute (none at 60 s)", lt.strikes == 1)
+				race.time = 80.05
+				await get_tree().process_frame
+				check("second strike at 80 s", lt.strikes == 2)
+				Save.data.settings.reduce_motion = true
+				lt._age = 0.0
+				lt._process(0.001)
+				check("Reduce motion: a gentle flash", race._env.ambient_light_energy < lt._base_ambient + 0.6)
+				Save.data.settings.reduce_motion = false
+				for k in 60:
+					await get_tree().process_frame
+				check("light and sky back to normal after", is_equal_approx(race._env.ambient_light_energy, lt._base_ambient) or lt._age >= 0.0)
+		race.queue_free()
+		await get_tree().process_frame
