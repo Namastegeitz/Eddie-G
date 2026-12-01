@@ -111,7 +111,7 @@ https://namastegeitz.github.io/Eddie-G/alien-sudoku/
 
 ## 6. Main store listing
 
-*Where:* Grow users → Store presence → Main store listing
+*Where:* Grow users → Store presence → Store listings → your default listing
 
 
 **App name** (12/30)
@@ -177,7 +177,7 @@ Free to play with ads. Watching a short video for an extra hint or a second chan
 
 ## 7. App content (the policy forms)
 
-*Where:* Policy and programs → App content (or Dashboard → "Set up your app")
+*Where:* Monitor and improve → Policy and programs → App content (or Dashboard → "Set up your app")
 
 
 **Privacy policy URL**
@@ -287,8 +287,8 @@ First test build: the full game. Ads are test ads for now.
 </en-US>
 ```
 
-- Next → Save → "Start rollout to Internal testing". Then the Testers tab: Create email list "Me", add your own Gmail, Save.
-- Copy the "join on Android" link from the Testers tab, open it on this phone, tap Accept, then install Alien Sudoku from Google Play. (Delete any copy you installed from a file first.)
+- Next → Save → "Start rollout to Internal testing". Then the Testers tab: Create email list, name it "Me", add your own Gmail, Save, and tick the list.
+- On the Testers tab, under "How testers join your test", tap Copy link. Open that link on this phone, accept the invite, then install Alien Sudoku from Google Play. The link can take a few hours to start working the first time. (Delete any copy you installed from a file first.)
 
 ## 9. Closed test: 12 testers for 14 days
 

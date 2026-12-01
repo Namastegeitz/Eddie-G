@@ -105,7 +105,7 @@ const STEPS = [
     ],
   },
   {
-    id: 'listing', title: 'Main store listing', where: 'Grow users → Store presence → Main store listing',
+    id: 'listing', title: 'Main store listing', where: 'Grow users → Store presence → Store listings → your default listing',
     items: [
       { type: 'copy', label: 'App name', value: val('appName'), limit: 30 },
       { type: 'copy', label: 'Short description', value: val('googleShortDescription'), limit: 80 },
@@ -119,7 +119,7 @@ const STEPS = [
     ],
   },
   {
-    id: 'content', title: 'App content (the policy forms)', where: 'Policy and programs → App content (or Dashboard → "Set up your app")',
+    id: 'content', title: 'App content (the policy forms)', where: 'Monitor and improve → Policy and programs → App content (or Dashboard → "Set up your app")',
     items: [
       { type: 'copy', label: 'Privacy policy URL', value: val('privacyPolicyUrl') },
       { type: 'answers', title: 'Short forms', rows: [
@@ -179,8 +179,8 @@ const STEPS = [
       { type: 'do', text: `Upload: tap Upload and pick AlienSudoku-${VERSION}-play.aab from Downloads.` },
       { type: 'copy', label: 'Release name', value: `${VERSION} (${CODE})`, limit: 50 },
       { type: 'copy', label: 'Release notes', value: notes('First test build: the full game. Ads are test ads for now.'), limit: 500 },
-      { type: 'do', text: 'Next → Save → "Start rollout to Internal testing". Then the Testers tab: Create email list "Me", add your own Gmail, Save.' },
-      { type: 'do', text: 'Copy the "join on Android" link from the Testers tab, open it on this phone, tap Accept, then install Alien Sudoku from Google Play. (Delete any copy you installed from a file first.)' },
+      { type: 'do', text: 'Next → Save → "Start rollout to Internal testing". Then the Testers tab: Create email list, name it "Me", add your own Gmail, Save, and tick the list.' },
+      { type: 'do', text: 'On the Testers tab, under "How testers join your test", tap Copy link. Open that link on this phone, accept the invite, then install Alien Sudoku from Google Play. The link can take a few hours to start working the first time. (Delete any copy you installed from a file first.)' },
     ],
   },
   {
