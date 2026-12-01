@@ -9,6 +9,7 @@ import { cleanEvents, cleanTune, cleanName, encodeTune, decodeTune, tuneTimeline
 import { createLesson, press, nextKey, starsFor } from '../js/lesson.js';
 import { defaults, cleanState, load, store, VOICES, STORE_KEY } from '../js/save.js';
 import { Cloud, merge, tuneDoc, tuneFromDoc, connectCloud } from '../js/cloud.js';
+import { partials, SOUNDS, PARTIAL_TOP, MAX_NOTES } from '../js/audio.js';
 import { wavBytes, mp3Bytes, zipBytes, crc32, FORMATS } from '../js/encode.js';
 import { boardAt, durationOf, LEAD, TAIL, keyLayout, keysShown } from '../js/render.js';
 import { segmentPolygons } from '../js/segments.js';
@@ -270,6 +271,18 @@ check('no Claude runtime: no account', (await connectCloud(() => {})) === null);
     check(`video: ${n} keys fit under the display and inside the board`, L.at.length === n && L.at.every((p) => p.y - L.r > 280 && p.y + L.r + L.gap < 702 && p.x - L.r > 36 && p.x + L.r < 684) && 2 * L.r < cw && L.font >= 13, JSON.stringify({ r: L.r, first: L.at[0], last: L.at.at(-1) }));
   }
   check('video shows the keys a recording used', keysShown(rec) === 8 && keysShown(cleanTune({ name: 'x', events: [{ k: 19, m: 90, t: 0 }] })) === 20);
+}
+
+// ---------------------------------------------------------------- sound recipes
+{
+  let ok = true, worst = 0;
+  for (const rate of [44100, 48000]) for (let m = 36; m <= 108; m++) for (const v of ['box', 'bell']) {
+    for (const p of partials(v, hz(m), rate)) { if (p.r !== 1 && p.f > Math.min(PARTIAL_TOP, rate * 0.45)) ok = false; if (p.r !== 1) worst = Math.max(worst, p.f); }
+  }
+  check('no overtone above 12 kHz on any key (no fizz, no fold-back)', ok && worst <= PARTIAL_TOP, String(worst));
+  check('the fundamental always plays, even at C8', partials('bell', hz(108), 44100).some((p) => p.r === 1));
+  check('high notes keep fewer overtones than low ones', partials('bell', hz(108), 48000).length < partials('bell', hz(60), 48000).length);
+  check('every sound has a loudness trim', ['box', 'buzz', 'beep', 'bell', 'chip'].every((v) => SOUNDS[v].trim > 0) && MAX_NOTES === 16);
 }
 
 // ---------------------------------------------------------------- offline list

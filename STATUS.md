@@ -466,8 +466,19 @@
   needs it; recordings and the MP4 video handle up to 24 buttons (video grid shrinks to fit).
   Tests: unit 261, acceptance 105 (dist/www 101), devices 194 (16 and 24 buttons on 5 phones/tablets:
   tap size, overlap, sideways scroll, last button by touch). Artifact republished.
-- Next: open the artifact on a real iPhone and Android, check sound, silent switch, sync, the Buttons slider,
-  and download an MP4; pick from the "Possible next builds" in the brief.
+- v1.3.1 (2026-12-01), sound fixed (measured with new `tests/sound.mjs`, 95 checks, ffmpeg ebur128):
+  before, an 8-note chord peaked at 1.04 and a 24-button slide at 1.2 (40+ clipped samples = crackle), the
+  buzzer/board beep/8-bit were 10-13 LU quieter than the music box (board beep at -31 LUFS: near silent on a
+  phone), repeating a note stacked up to +11 LU, and bell/music-box overtones reached 13-37 kHz on high keys
+  (fizz, fold-back). Now: per-sound trims (all five within 0.6 LU at about -14 LUFS momentary), overtones
+  capped at 12 kHz, re-played notes damped and max 16 ringing, limiter (-9 dB, 12:1) + soft ceiling (peaks
+  <= 0.86, true peak <= -1.3 dBFS). Phones: iPhone app sets AVAudioSession .playback (it had none, so the
+  silent switch muted it), iPhone browsers play a looping second of silence while visible (silent-switch
+  workaround), a stuck context (after calls/screen lock) is rebuilt on the next tap. Same engine makes the
+  downloaded files. Tests: unit 265, acceptance 105 / dist 101, devices 202, sound 95; CI installs ffmpeg
+  and runs the sound checks. Artifact republished.
+- Next: open the artifact on a real iPhone and Android, check sound (silent switch on), sync, the Buttons
+  slider, and download an MP4; pick from the "Possible next builds" in the brief.
 
 ## Behemoth's Mountain Lion (`apps/behemoths-mountain-lion`)
 - Built from `prompts/claude/behemoths-mountain-lion.md` (8-step build order).

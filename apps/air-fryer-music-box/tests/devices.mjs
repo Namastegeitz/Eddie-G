@@ -72,6 +72,45 @@ for (const name of PHONES) {
   await ctx.close();
 }
 
+// ---------------------------------------------------------------- sound on phones
+{
+  // iPhone: the silent-switch workaround (a looping second of silence) starts on the first tap
+  const ctx = await browser.newContext({ ...devices['iPhone 13'] });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto(srv.url + 'dist/artifact/index.html');
+  await page.waitForSelector('.k');
+  await page.locator('.k').nth(0).tap();
+  await wait(300);
+  check('iPhone: silent-switch workaround playing after the first tap', await page.evaluate(() => { const t = window.__afmb.audio.tag; return !!t && !t.paused && t.loop; }));
+  await page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); });
+  check('iPhone: it stops while the page is hidden', await page.evaluate(() => window.__afmb.audio.tag.paused));
+  await page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => false }); document.dispatchEvent(new Event('visibilitychange')); });
+  await wait(200);
+  check('iPhone: and starts again when it comes back', await page.evaluate(() => !window.__afmb.audio.tag.paused));
+  // a stuck sound engine (as after a phone call) is rebuilt on the next tap
+  const before = await page.evaluate(async () => { const a = window.__afmb.audio; const c = a.ctx; await c.suspend(); c.resume = () => Promise.resolve(); window.__oldCtx = c; return c.state; });
+  await page.locator('.k').nth(2).tap();
+  await wait(900);
+  check('stuck sound is restarted after a tap', before === 'suspended' && await page.evaluate(() => window.__afmb.audio.ctx !== window.__oldCtx && window.__afmb.audio.ctx.state === 'running'));
+  await page.locator('.k').nth(3).tap();
+  check('and keys play again', await page.locator('.k').nth(3).evaluate((e) => e.classList.contains('on')));
+  // lots of fast taps never leave more than 16 notes ringing
+  for (let i = 0; i < 40; i++) await page.locator('.k').nth(i % 8).dispatchEvent('pointerdown', { pointerId: 1 });
+  check('at most 16 notes ring at once', await page.evaluate(() => { const a = window.__afmb.audio; return a.notes.filter((n) => n.end > a.now + 0.1).length <= 16; }));
+  check('iPhone sound: no errors', errors.length === 0, errors.join(' | '));
+  await ctx.close();
+  // Android: no workaround needed (it would put a media notification up)
+  const ctx2 = await browser.newContext({ ...devices['Pixel 7'] });
+  const p2 = await ctx2.newPage();
+  await p2.goto(srv.url + 'dist/artifact/index.html');
+  await p2.waitForSelector('.k');
+  await p2.locator('.k').nth(0).tap();
+  check('Android: no silent-audio workaround', await p2.evaluate(() => !window.__afmb.audio.tag));
+  await ctx2.close();
+}
+
 // ---------------------------------------------------------------- lots of buttons on small screens
 for (const name of ['iPhone SE', 'Galaxy S8', 'Pixel 7', 'iPad Mini', 'iPhone 13 landscape']) {
   for (const n of [16, 24]) {

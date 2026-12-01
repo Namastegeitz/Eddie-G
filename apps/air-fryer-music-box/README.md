@@ -35,6 +35,13 @@ The board's chip only knows that one tone. This app gives each key its own note.
   - *Board beep*: exactly what the real board does, 4,031 Hz for 0.15 s on every key
   - *Kitchen bell*: a timer bell
   - *8-bit*: an old game-console pulse wave
+
+  All five play at the same loudness (within 1 LU, measured), a note that's
+  still ringing is damped when you play it again (like re-plucking a tine), no
+  more than 16 notes ring at once, overtones stop at 12 kHz, and a limiter with
+  a soft ceiling keeps chords and fast slides from crackling. On iPhones the
+  sound plays even with the silent switch on, and if a call or the screen lock
+  leaves it stuck, the next tap starts it again.
 - **Scale.** Major, Minor, Pentatonic, Blues or Japanese. Songs follow the
   scale too, so Twinkle in Minor works.
 
@@ -137,15 +144,19 @@ Needs Node 22+. Playwright with Chromium is needed for the browser tests,
 icons and screenshots.
 
 ```
-node tests/unit.mjs                 # 261 logic checks (no browser): scales for 4-24 buttons, account sync, WAV/MP3/ZIP checked with ffprobe and Python
+node tests/unit.mjs                 # 265 logic checks (no browser): scales for 4-24 buttons, account sync, WAV/MP3/ZIP checked with ffprobe and Python
 node scripts/build_web.mjs          # dist/www (bundled with esbuild, offline list updated)
 node scripts/build_single.mjs       # dist/air-fryer-music-box.html + dist/artifact/index.html
 node tests/acceptance.mjs           # 105 checks in Chromium: every feature incl. the Buttons slider, recording + every file format
                                     #   (checked with ffprobe/ffmpeg, incl. the key lighting up in the video),
                                     #   saving, offline, 6 screen sizes, single file
 node tests/acceptance.mjs dist/www  # the same play-through on the built app
-node tests/devices.mjs              # 194 phone checks: 10 emulated iPhones/Androids/tablets by touch, 16 and 24 buttons on 5 of them,
+node tests/devices.mjs              # 202 phone checks: 10 emulated iPhones/Androids/tablets by touch, 16 and 24 buttons on 5 of them,
+                                    #   iPhone silent-switch workaround, stuck sound restarted, 16-note ceiling,
                                     #   the artifact in a locked-down frame (downloads through Claude), two phones sharing one account
+node tests/sound.mjs                # 95 sound checks: every sound and hard cases (8-note chords, 24-button slides,
+                                    #   fast repeats) rendered at 44.1 and 48 kHz and measured with ffmpeg:
+                                    #   no clipping, true peak under -0.5 dBFS, no fizz above 16 kHz, equal loudness
 node scripts/build_sw.mjs           # after adding or changing app files: refresh sw.js's offline list
 python3 scripts/make_qr.py          # the "Open on another phone" QR code (pip install qrcode)
 node scripts/make_icons.mjs         # app icons, Android/iOS icons and splash screens

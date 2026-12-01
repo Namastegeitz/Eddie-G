@@ -11,7 +11,7 @@ import { setupPlatform, setupInstall, registerServiceWorker, isIOS, isStandalone
 import { FORMATS, makeFile, availableFormats, mp4Support, zipBytes } from './encode.js';
 import { connectCloud, withTimeout } from './cloud.js';
 
-const VERSION = '1.3.0';
+const VERSION = '1.3.1';
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
@@ -210,6 +210,10 @@ const player = new Player(audio, {
   light: (ev) => { light(ev.k, ev.d); flash(displayNote(ev.m ?? midiOf(ev.k)), Math.max(400, ev.d * 1000 + 250)); },
   ended: () => { syncPlaying(); show(idleText()); }
 });
+
+// If the phone left the sound stuck and it had to start afresh, a song that was
+// playing is on the old clock: stop it (tap it again to restart).
+audio.onreset = () => player.stop();
 
 const songTimeline = (id) => timeline(parsed[id], songById(id).bpm, S.speed / 100);
 

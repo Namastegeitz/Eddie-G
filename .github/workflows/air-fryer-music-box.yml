@@ -37,16 +37,19 @@ jobs:
           node-version: 22
       - name: Logic checks
         run: node tests/unit.mjs
-      - name: Install Playwright and Chromium
+      - name: Install Playwright, Chromium and ffmpeg
         run: |
           npm install --no-save --no-audit --no-fund playwright@1.63.0
           npx playwright install --with-deps chromium
+          sudo apt-get install -y -qq ffmpeg > /dev/null
       - name: Builds (dist/www and the single file)
         run: node scripts/build_web.mjs && node scripts/build_single.mjs
       - name: Browser play-through (source, then the built app)
         run: node tests/acceptance.mjs && node tests/acceptance.mjs dist/www
       - name: Phone checks (emulated iPhones/Androids, artifact frame, account sync)
         run: node tests/devices.mjs
+      - name: Sound checks (levels, clipping, fizz, measured with ffmpeg)
+        run: node tests/sound.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

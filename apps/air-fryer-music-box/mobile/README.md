@@ -83,9 +83,12 @@ does the same, check Settings > Billing and plans > Actions.
 
 ## How the phone apps behave
 
-- **Sound** starts on the first tap (phones require it). On iOS 17 and later
-  (the app and Safari) it plays even with the ring/silent switch on silent;
-  on older iPhones the switch mutes it.
+- **Sound** starts on the first tap (phones require it) and plays even with
+  the ring/silent switch on silent: the iPhone app sets its audio session to
+  "playback" at launch (`AppDelegate.swift`, and your own music keeps playing);
+  in iPhone browsers the page plays a looping second of silence while it's
+  open, which does the same and stops when the page is hidden. If a call,
+  Siri or the screen lock leaves the sound stuck, the next tap restarts it.
 - **Haptics:** a light tap on each key, a buzz on a wrong key in Learn mode
   (Settings > Vibrate on each tap).
 - **Any orientation.** Upright: the board on top, everything else below.
@@ -102,7 +105,7 @@ does the same, check Settings > Billing and plans > Actions.
 |---|---|
 | Name on the home screen | Music Box |
 | App ID / bundle ID | `com.namastegeitz.airfryermusicbox` (to change it before the first store upload: `capacitor.config.json`, `android/app/build.gradle`, the Java package folder and the iOS target's bundle identifier) |
-| Version | 1.3.0 (Android versionCode 4, iOS build 1) |
+| Version | 1.3.1 (Android versionCode 5, iOS build 1) |
 | Minimum OS | Android 7.0 (API 24), iOS 15 |
 | Engine | Capacitor 8.5.3 with Haptics, Splash Screen, Filesystem and Share (saving recordings: Download opens the share sheet: Save to Files, Photos, Messages) |
 | Icons and splash | drawn from the board by `node scripts/make_icons.mjs` |
