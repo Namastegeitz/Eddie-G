@@ -1,0 +1,11 @@
+WEBSITE ADDRESS (optional on Google Play, but it helps)
+
+https://namastegeitz.github.io/Eddie-G/alien-sudoku/
+
+That page is live: it has the game, the privacy policy and support.
+Privacy policy: https://namastegeitz.github.io/Eddie-G/alien-sudoku/privacy.html
+
+Want your own domain instead? Put https://aethertek.org here once that site is live,
+and make sure it links to Alien Sudoku.
+
+FEATURED APP (optional): Alien Sudoku (com.eddieg.aliensudoku)

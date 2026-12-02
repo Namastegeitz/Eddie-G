@@ -76,7 +76,10 @@ function compose(o) {
   const top = U.y + 16 * U.s;
   let body = o.bg === 'flat' ? `<rect width="512" height="512" fill="${o.flatBg ?? '#1b0b3a'}"/>` : '<rect width="512" height="512" fill="url(#bg)"/>';
   if (o.stars !== 0) body += stars(o.stars ?? 60, { color: o.starColor ?? '#fff', s: o.seed ?? 11 });
-  if (o.horizon) body += `<path d="M-20 452 Q256 384 532 452 V532 H-20 Z" fill="#2fbf71"/><path d="M-20 452 Q256 384 532 452" stroke="#8dffc0" stroke-width="5" fill="none"/>`;
+  if (o.horizon) {
+    const H = { fill: '#2fbf71', rim: '#8dffc0', ...(o.horizon === true ? {} : o.horizon) };
+    body += `<path d="M-20 452 Q256 384 532 452 V532 H-20 Z" fill="${H.fill}"/>${H.shade ? `<path d="M-20 474 Q256 412 532 474 V532 H-20 Z" fill="${H.shade}"/>` : ''}<path d="M-20 452 Q256 384 532 452" stroke="${H.rim}" stroke-width="5" fill="none"/>`;
+  }
   body += `<path d="M${U.x - B.top * U.s} ${top} L${U.x + B.top * U.s} ${top} L${U.x + B.bottom} ${B.to} L${U.x - B.bottom} ${B.to} Z" fill="${o.flat ? B.color : 'url(#beam)'}"${o.flat ? ` opacity="${B.opacity}"` : ''}/>`;
   if (o.sparkles) body += stars(34, { color: B.color === '#8ff7ff' ? '#e8fdff' : '#fff', min: 1.2, max: 3.4, area: [U.x - 70, top + 30, U.x + 70, B.to - 40], s: 23 });
   body += grid({ ...o.grid, glowOn: !!o.gridGlow });
@@ -106,9 +109,28 @@ const ROUND2 = [
   { name: 'Hot pink', o: { beam: { color: '#ff4fd8', opacity: 0.55 }, ufo: { light: '#3de8ff', dome: '#ffc6f2' }, grid: { frame: '#ff8ae6', cell: '#2a0638', cellStroke: '#ff4fd8' } } },
 ].map((v) => ({ name: v.name, svg: () => compose(v.o) }));
 
-export { ROUND2, compose, grid, ufo };
+/** The owner's choice: round 2 #8 (Planet horizon) in #6's Gold & velvet colours. */
+const FINAL = {
+  name: 'Final: gold & velvet planet horizon',
+  svg: () => compose({
+    bg: 'plum', starColor: '#ffe9a8', horizon: { fill: '#4a1638', shade: '#2e0b22', rim: '#e2b34a' },
+    beam: { color: '#ffd98a', opacity: 0.5, to: 440 },
+    ufo: { y: 140, hull: '#f3e3b0', dark: '#5a3a12', dome: '#ffe9a8', light: '#e2b34a' },
+    grid: { y: 316, size: 140, rot: -8, frame: '#e2b34a', cell: '#2a1020', cellStroke: '#8a5a12', center: '#e2b34a', face: '#2a1020', eye: '#e2b34a' },
+  }),
+};
+
+export { ROUND2, FINAL, GLYPHS, compose, grid, ufo };
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  if (process.argv[2] === 'final') {
+    const out = resolve(join(root, '..', 'store-launch', 'developer-profile', 'final'));
+    const [f] = await render([FINAL], out);
+    const { renameSync } = await import('node:fs');
+    renameSync(f.file, join(out, 'developer-icon-512.png'));
+    console.log(`final -> ${join(out, 'developer-icon-512.png')}`);
+    process.exit(0);
+  }
   const out = resolve(process.argv[2] ?? join(root, '..', 'store-launch', 'developer-profile', 'icons-round2'));
   const files = await render(ROUND2, out);
   writeFileSync(join(out, 'names.json'), JSON.stringify(files.map((f, i) => ({ n: i + 1, name: f.name })), null, 1));

@@ -308,6 +308,19 @@ App Review notes (copy-paste):
 
 ---
 
+## After launch: your Google Play developer page (optional)
+
+Google opens this only once you have at least one app published on Google Play.
+Everything is ready in `store-launch/developer-profile/` (and in the zip
+`Eddie-G-Play-Developer-Kit.zip`, made by `game/tools/dev-kit-pack.py`).
+
+1. Play Console → **Manage account → Account details → Play developer profile**.
+2. Developer icon: `final/developer-icon-512.png` (512 × 512, 32-bit PNG).
+3. Header image: `final/developer-header-4096x2304.jpg` (4096 × 2304, no alpha).
+4. Promotional text (140 max): first line of `promotional-text.txt` (136 characters).
+5. Website: https://namastegeitz.github.io/Eddie-G/alien-sudoku/ · Featured app: Alien Sudoku.
+6. Save. Up to 1 hour to preview, up to 24 hours to show to players.
+
 ## What only you can do, and what Claude does
 
 | You | Claude |
