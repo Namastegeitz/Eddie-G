@@ -1,15 +1,18 @@
 # Windows: ✅ Built (unsigned)
 
 ## What's here
-- **Version 1.3.0 for Windows could not be built here (Nov 28, 2026):** the installer step runs Wine, and Wine now crashes in this cloud machine, even when only setting up (`wineboot` aborts). The files below are still **1.2.0**. To build 1.3.0, run `npm run dist:win` on a Windows PC, or in a session where Wine works.
-- `files/AlienSudoku-1.2.0-win-x64.exe`: installer (NSIS).
-- `files/AlienSudoku-1.2.0-win-portable.exe`: runs without installing.
+- `files/AlienSudoku-1.4.0-win-portable.exe`: runs without installing (built Dec 3, 2026).
+- `files/AlienSudoku-1.4.0-win-x64.zip`: the same app as a folder; unzip and run `Alien Sudoku.exe`.
+- **No 1.4.0 installer:** the NSIS installer step runs Wine, and Wine crashes in this cloud machine
+  (`wine process failed`), as it did for 1.3.0. The portable exe and the zip don't need it. To make the
+  installer, run `npm run dist:win` on a Windows PC. The 1.2.0 installer is still in `files/`.
 - `files/` is not in git (about 100 MB each). It exists on the machine that built it; ask Claude to send the files.
 
 ## How to build it
 ```bash
 cd ALIEN-SUDOKU/game && npm run build
-cd desktop && npm install && npm run dist:win
+cd desktop && npm install && npm run dist:win          # installer + portable (needs Windows or a working Wine)
+npx electron-builder --win portable zip --x64          # what this cloud machine can build
 ```
 
 ## What the store needs

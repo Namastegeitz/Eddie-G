@@ -232,6 +232,29 @@
   "depends": []
  },
  {
+  "id": "ready-v140",
+  "phase": "ready",
+  "store": "all",
+  "owner": "claude",
+  "status": "done",
+  "title": "Release version 1.4.0: Deep Field living cosmos",
+  "statusNote": "A living, game-made space scene behind the game (WebGL2 with a Canvas2D fallback): nebula, turning stars, planets, the UFO with its beam carrying glyphs and characters; Calm behind the board; Settings > Graphics > Living cosmos (Full / Calm / Off) and Tilt parallax; Remote Config deepfield_enabled. The backdrops are now rendered by the game (no photos). 143 unit + 77 browser + 3 screenshot tests. Version 1.4.0 (Android versionCode 5, iOS build 5). Details: UPGRADE_REPORT.md. Windows: portable exe and zip only (the installer needs Wine, which crashes in the cloud machine).",
+  "cost": null,
+  "time": "done",
+  "steps": [
+   "Open the game: the home screen shows the living cosmos",
+   "Try Settings > Graphics > Living cosmos (Full / Calm / Off)",
+   "On a real phone, open the game with ?fps=1 (web) to check frame times"
+  ],
+  "feedback": [
+   "Android versionCode and iOS build number are both 5 now.",
+   "Upload AlienSudoku-1.4.0-play.aab (not 1.3.0) in step G3."
+  ],
+  "doneMessage": "Version 1.4.0 is built.",
+  "links": [],
+  "depends": []
+ },
+ {
   "id": "apple-ios-baseline",
   "phase": "ready",
   "store": "apple",

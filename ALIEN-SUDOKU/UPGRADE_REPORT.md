@@ -115,6 +115,36 @@ gl, shaders, renderer-gl, renderer-2d), `src/ui/cosmos.js`, `src/ui/tilt.js`, `s
 cosmos Off; `live-tech.test.js`), versions (1.4.0, Android 5, iOS 5), CHANGELOG, listing, credits.
 Removed: `assets/original/space/`, `tools/hd/`.
 
+**Part E: tests, builds, store assets (Dec 3, 2026).**
+
+| Check | Result |
+|---|---|
+| Unit tests (`npx vitest run`) | 143 passed. New: same daily seed gives the same sky; tier step-down (120-frame average over 20 ms, High → Medium → Low → still picture, Auto only); never the same beam set twice in a row, also across launches; DPR caps; layout below the notch; tilt angles |
+| Browser tests, phone + desktop (`npx playwright test`) | 77 passed + 3 screenshot tests passed, 6 skipped by design (screenshots run once on desktop; tilt and touch on the phone only; keyboard on desktop only). Living cosmos: home canvas with no console errors, WebGL off → Canvas2D, forced WebGL2 compiles and draws, reduced motion freezes the drift, Calm in play, Daily sky, Settings Off / Calm survive a reload, no photo downloads, Quality sets the tier, tilt, Auto step-down to a still picture, pause / resume |
+| Screenshot tests | 5 pictures updated (menu and campaign map now show the cosmos); looked at before saving |
+| `npm audit` | the shipped app: 0 vulnerabilities (`--omit=dev`). 7 in build tools only (cross-spawn, tar, terser, glob, minimatch via vite-plugin-pwa / electron-builder); not changed at release time; `npm audit fix` (no breaking changes) is the next maintenance step |
+| Size | engine 89 KB minified / 33 KB gzipped (budget 60 KB); one-file web build 2.9 MB (was 6.2 MB) |
+
+| Build | File | Notes |
+|---|---|---|
+| Web (PWA) | `game/dist/` | 121 precached files, 3.2 MB |
+| One-file web | `builds/web/AlienSudoku.html` | 2.9 MB; itch.io zip 2.0 MB |
+| Website | `builds/site/` | play kit and COPY-PASTE.md carry the 1.4.0 "What's new" |
+| Android | `builds/android/files/AlienSudoku-1.4.0-play.aab` (14.5 MB), `.apk` (13.0 MB), mapping | versionCode 5 / 1.4.0; signed with the same upload key as 1.3.0 (SHA-256 `C3:9A:…:E7:77`, checked with keytool and apksigner); 16 KB-aligned (zipalign -P 16) |
+| iOS | not built here | build 5 / 1.4.0 is set in the project; Codemagic builds it (no Mac here) |
+| Linux | `AlienSudoku-1.4.0-linux-x86_64.AppImage`, `-linux-amd64.deb` | about 100 MB each |
+| Windows | `AlienSudoku-1.4.0-win-portable.exe`, `-win-x64.zip` | the NSIS installer step runs Wine, which crashes here (as for 1.3.0); portable and zip built without it, with name and version set |
+| macOS | `AlienSudoku-1.4.0-mac-x64.zip`, `-mac-arm64.zip` | unsigned |
+| Store art | `store-launch/assets/` | `node tools/store-assets.mjs`: every phone, tablet and PC screenshot and the graphics redrawn with the cosmos (forced WebGL2) |
+
+**Skipped or not measurable here.**
+- 60 fps at High on a real phone: no GPU in this cloud machine (see the frame-time table). Check on a
+  device with `?fps=1` (web) before the store release; Auto steps down if it can't keep up.
+- iOS motion permission prompt and tilt on real hardware: tested with simulated device-orientation
+  events only.
+- Windows installer (.exe setup): Wine. Build it on a Windows PC with `npm run dist:win`.
+- No upload to any store (owner's go needed).
+
 Run 1 · started Nov 27, 2026 · prompt: *Universal Upgrade & Release Build (Apps + Games)*
 
 - Starting point: commit `826fc25` (tag `pre-upgrade-2026-11-27`, local). Every step after it is its own commit, so any step can be rolled back with `git revert`.

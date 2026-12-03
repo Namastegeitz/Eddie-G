@@ -24,5 +24,7 @@ this first and skips what is done.
   - Placement (`ui/cosmos.js`): full scene on Home (UFO in the hero spot), sky on menus and pickers, Calm in play; Settings > Graphics > Living cosmos (Full / Calm / Off); reduced motion freezes it.
   - Performance and safety: 120-frame / 20 ms step-down to a still picture, DPR caps, CPU-WebGL detection, pause in the background, no flashes, Remote Config `deepfield_enabled`, `?fps=1`.
   - Optional: engine-rendered sector backdrops replace the photos of unknown origin (rights question closed); tilt parallax (`@capacitor/motion`, off by default).
-  - Tests: 12 new unit tests, 13 new browser tests (phone + desktop); screenshots refreshed.
+  - Tests: 12 new unit tests, 13 new browser tests (phone + desktop); screenshots refreshed. Totals: 143 unit, 77 browser + 3 screenshot tests, all passing.
+  - Builds: web, one-file, itch.io zip, site, signed Android AAB + APK (same upload key as 1.3.0), Linux AppImage + deb, macOS zips, Windows portable + zip; store screenshots and graphics redrawn.
+- Not done here: Windows installer (Wine crashes in the cloud machine); iOS build (Codemagic, no Mac).
 - Not measured: frame rate on a real phone GPU (no GPU in the cloud machine; see UPGRADE_REPORT.md).
