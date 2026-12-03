@@ -141,23 +141,23 @@ export function createGLRenderer(canvas) {
     const common = () => pr.use().f('uL', ...lightYUp()).f('uAmb', ...VIOLET).f('uTime', t).f('uDpr', size.dpr * size.tier.planetScale).f('uView', L.W, L.H);
     // Ringed giant.
     const G = L.giant, g = r.giant;
-    common().i('uType', 0).f('uC', G.x, G.y, G.r).f('uSpin', g.phase * 6.2832 + t * 6.2832 / 90).f('uTilt', g.tilt).f('uOpen', g.open)
+    if (G.r > 0) common().i('uType', 0).f('uC', G.x, G.y, G.r).f('uSpin', g.phase * 6.2832 + t * 6.2832 / 90).f('uTilt', g.tilt).f('uOpen', g.open)
       .f('uB0', ...GIANT.bands[0]).f('uB1', ...GIANT.bands[1]).f('uB2', ...GIANT.bands[2]).f('uAtmo', 1, 0.8, 0.55).f('uRingC', ...GIANT.ring)
       .f('uStorm', ...g.storms).f('uSeed', 3.7);
     const a = 2.4 * G.r, b = a * Math.sin(g.open);
     const hw = Math.hypot(a * Math.cos(g.tilt), b * Math.sin(g.tilt)), hh = Math.max(G.r * 1.12, Math.hypot(a * Math.sin(g.tilt), b * Math.cos(g.tilt)));
-    rect(pr, G.x, G.y, hw, hh);
+    if (G.r > 0) rect(pr, G.x, G.y, hw, hh);
     // Moon with planetshine from the giant.
     const M = L.moon;
-    const sx = G.x - M.x, sy = -(G.y - M.y), sl = Math.hypot(sx, sy) || 1;
-    common().i('uType', 1).f('uC', M.x, M.y, M.r).f('uSpin', r.moon.phase * 6.2832 + t * 6.2832 / 300).f('uShine', sx / sl, sy / sl)
+    const sx = G.r > 0 ? G.x - M.x : -0.6, sy = G.r > 0 ? -(G.y - M.y) : 0.8, sl = Math.hypot(sx, sy) || 1;
+    if (M.r > 0) common().i('uType', 1).f('uC', M.x, M.y, M.r).f('uSpin', r.moon.phase * 6.2832 + t * 6.2832 / 300).f('uShine', sx / sl, sy / sl)
       .fv('uCr', craters, 4).f('uSeed', 9.1);
-    rect(pr, M.x, M.y, M.r * 1.1, M.r * 1.1);
+    if (M.r > 0) rect(pr, M.x, M.y, M.r * 1.1, M.r * 1.1);
     // The session's extra planet.
     const X = L.extra(r.extra.side, r.extra.size), e = r.extra;
-    common().i('uType', EXTRA_TYPE[e.type] || 4).f('uC', X.x, X.y, X.r).f('uSpin', e.phase * 6.2832 + t * 6.2832 / 150)
+    if (X.r > 0) common().i('uType', EXTRA_TYPE[e.type] || 4).f('uC', X.x, X.y, X.r).f('uSpin', e.phase * 6.2832 + t * 6.2832 / 150)
       .f('uB0', ...e.palette[0]).f('uB1', ...e.palette[1]).f('uB2', ...e.palette[2]).f('uAtmo', ...e.atmo).fv('uCr', craters, 4).f('uShine', 0, 1).f('uSeed', 5.3);
-    rect(pr, X.x, X.y, X.r * 1.35, X.r * 1.35);
+    if (X.r > 0) rect(pr, X.x, X.y, X.r * 1.35, X.r * 1.35);
   }
 
   function drawGround() {
@@ -203,8 +203,18 @@ export function createGLRenderer(canvas) {
   }
 
   /**
-   * Draw a frame. o: { fg, bright, twAmp, sparkle, dim (0..1 extra darkening) }
+   * Draw a frame. o: { fg, bright, twAmp, sparkle, dim (0..1 extra darkening),
+   *   tilt: null | { x, y } CSS px (tilt parallax: the planets move by it, the far sky by half,
+   *   the ground, beam and UFO stay; the far sky is drawn a little larger so no edge shows) }
    */
+  const TILT_OVERSCAN = 6;
+  function layerViewport(o, k, overscan = false) {
+    const t = o.tilt;
+    if (!t) { gl.viewport(0, 0, size.w, size.h); return; }
+    const d = size.dpr, m = overscan ? TILT_OVERSCAN * d : 0;
+    gl.viewport(Math.round(-m + t.x * k * d), Math.round(-m - t.y * k * d), size.w + 2 * m, size.h + 2 * m);
+  }
+
   function render(o) {
     if (!scene || gl.isContextLost()) return;
     const L = scene.L, tier = size.tier;
@@ -214,13 +224,14 @@ export function createGLRenderer(canvas) {
     if (o.fg && groundDirty) { drawGround(); groundDirty = false; }
 
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    gl.viewport(0, 0, size.w, size.h);
+    layerViewport(o, 0.5, true);
     gl.disable(gl.BLEND);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, neb.tex);
     P.sky.use().i('uNeb', 0).f('uView', L.W, L.H).f('uTw', scene.real).f('uHor', L.hor).f('uFg', o.fg ? 1 : 0)
       .f('uSeed', (scene.recipe.starSeed % 1000) / 7).f('uSparkle', o.sparkle ?? 0.8).f('uAir', ...AIRGLOW);
     full(P.sky);
+    layerViewport(o, 0.5);
 
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE);
@@ -238,6 +249,7 @@ export function createGLRenderer(canvas) {
       .f('uBeamC', ...BEAM_GOLD).f('uAmb', ...VIOLET).f('uClip', L.crater.x, L.crater.y, L.crater.rx, L.crater.ry).f('uTime', scene.real);
     sprites(ranges.sky);
 
+    layerViewport(o, 1);
     gl.bindTexture(gl.TEXTURE_2D, planets.tex);
     P.blit.use().i('uTex', 0).f('uA', 1);
     full(P.blit);
@@ -245,6 +257,7 @@ export function createGLRenderer(canvas) {
     gl.bindTexture(gl.TEXTURE_2D, atlasTex);
     P.sprite.use();
     sprites(ranges.mid);
+    gl.viewport(0, 0, size.w, size.h);
 
     if (o.fg) {
       gl.bindTexture(gl.TEXTURE_2D, ground.tex);

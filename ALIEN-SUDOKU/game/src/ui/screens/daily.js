@@ -24,6 +24,7 @@ export const dailyScreen = {
   id: 'daily',
   banner: true,
   bg: 'space/galaxy-spiral.webp',
+  cosmos: { preset: 'sky', seed: 'daily' }, // everyone shares today's sky
   create(params, nav) {
     const today = todayStr();
     const earliest = addDays(today, -PLAYABLE_DAYS_BACK);

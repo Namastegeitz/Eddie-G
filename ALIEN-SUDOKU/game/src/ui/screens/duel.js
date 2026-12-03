@@ -28,6 +28,7 @@ export const duelScreen = {
   id: 'duel',
   banner: true,
   bg: 'space/star-cluster.webp',
+  cosmos: 'sky',
   theme: () => {
     const r = resolveRival(duelSettings());
     return r.look.set;

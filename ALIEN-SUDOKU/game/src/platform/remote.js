@@ -9,9 +9,11 @@
      min_version            e.g. "1.3.0" → players on an older version see a "new version" note
      force_below_version    e.g. "1.2.0" → older versions must update before playing
      update_message         text for those notes (optional)
+     deepfield_enabled      false → the living cosmos (Deep Field) is off; the photo backdrops show
    Values are fetched at most every 12 hours and applied on the next launch, never mid-game. */
 
 import { isNative, appVersion } from './native.js';
+import { emit } from '../core/events.js';
 
 const FIREBASE = typeof __FIREBASE__ !== 'undefined' && __FIREBASE__ && isNative;
 
@@ -22,6 +24,7 @@ export const REMOTE_DEFAULTS = Object.freeze({
   min_version: '',
   force_below_version: '',
   update_message: '',
+  deepfield_enabled: true,
 });
 
 let values = { ...REMOTE_DEFAULTS };
@@ -52,6 +55,9 @@ export function updateNotice(v = values, current = appVersion()) {
   return null;
 }
 
+/** True when Remote Config has no value for a key (source "static"). */
+export const isUnset = (r) => !r || r.source === 0 || r.source === 'static' || r.source === 'STATIC';
+
 /** Read the values activated last time (fast), then fetch new ones for next launch. */
 export async function initRemote() {
   if (!FIREBASE) return values;
@@ -61,14 +67,16 @@ export async function initRemote() {
       const next = { ...REMOTE_DEFAULTS };
       for (const [key, def] of Object.entries(REMOTE_DEFAULTS)) {
         try {
-          // A key that isn't set in the console reads as false / '', the same as our defaults.
-          if (typeof def === 'boolean') next[key] = !!(await FirebaseRemoteConfig.getBoolean({ key }))?.value;
+          // A key that isn't set in the console comes back from the static source (as false or
+          // ''): keep the shipped default then, so default-true switches stay on.
+          if (typeof def === 'boolean') { const r = await FirebaseRemoteConfig.getBoolean({ key }); next[key] = isUnset(r) ? def : !!r?.value; }
           else { const r = await FirebaseRemoteConfig.getString({ key }); if (typeof r?.value === 'string') next[key] = r.value; }
         } catch { /* keep the default */ }
       }
       return next;
     };
     values = await read();
+    emit('remote', values);
     // Fetch in the background; activated values are used from the next launch on.
     FirebaseRemoteConfig.fetchConfig({ minimumFetchIntervalInSeconds: 12 * 3600 })
       .then(() => FirebaseRemoteConfig.activate())

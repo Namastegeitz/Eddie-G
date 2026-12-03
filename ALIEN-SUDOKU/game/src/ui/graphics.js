@@ -135,5 +135,18 @@ export function reportFrame(dt) {
   applyGraphics();
 }
 
+/** The Deep Field's frame-time rule asks for a lower level (Auto only). */
+export function stepDownAuto(next) {
+  if (settings().graphics !== 'auto' && settings().graphics != null) return false;
+  const i = QUALITY_ORDER.indexOf(autoTier);
+  const target = QUALITY_ORDER.includes(next) ? next : QUALITY_ORDER[i - 1];
+  if (!target || QUALITY_ORDER.indexOf(target) >= i) return false;
+  autoTier = target;
+  remember(autoTier);
+  watch = createFrameWatch();
+  applyGraphics();
+  return true;
+}
+
 /** For tests: forget the session's Auto level. */
 export function resetAutoForTests() { autoTier = null; current = null; watch = createFrameWatch(); }

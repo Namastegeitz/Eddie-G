@@ -21,11 +21,17 @@
   const df = initDeepField(document.getElementById('host'), {
     tier: () => q.get('tier') || 'high',
     noWebGL: q.get('gl') === '0',
+    allowSoftwareGL: true,
     debugFps: q.get('fps') === '1',
     reducedMotion: () => q.get('rm') === '1',
   });
   if (q.get('still') === '1') df.pause();
-  df.setCosmos(q.get('preset') || 'full', { seed: q.get('seed') || 'visit', sector: q.get('sector') != null ? Number(q.get('sector')) : undefined });
+  df.setCosmos(q.get('preset') || 'full', {
+    seed: q.get('seed') || 'visit',
+    sector: q.get('sector') != null ? Number(q.get('sector')) : undefined,
+    cast: q.get('cast') ? JSON.parse(q.get('cast')) : undefined,  // tools/plates
+    mix: q.get('mix') != null ? Number(q.get('mix')) : undefined,
+  });
   window.__df = df;
 </script>
 </body>

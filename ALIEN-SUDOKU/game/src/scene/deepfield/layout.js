@@ -8,14 +8,23 @@ import { createRng } from '../../engine/rng.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
-export function layout(W, H, { safeTop = 0, seed = 1, poleX = 0.5 } = {}) {
+export function layout(W, H, { safeTop = 0, seed = 1, poleX = 0.5, anchor = null, cast = null } = {}) {
   const portrait = H >= W * 1.1;
   const m = Math.min(W, H);
   const top = safeTop;
   const hor = portrait ? H * 0.74 : H * 0.73;
 
-  const ufoR = portrait ? clamp(Math.min(W * 0.3, H * 0.13), 70, 210) : clamp(H * 0.16, 70, 240);
-  const ufo = { x: W / 2, y: top + (portrait ? H * 0.19 : H * 0.2), r: ufoR, pitch: 0.2, beamDy: 0.2 };
+  // `anchor` (CSS px box, optional): the page keeps this space free for the UFO (the home
+  // screen's hero spot above the title). The saucer, dome to rim, is about 0.65 r tall,
+  // with its center 0.45 r below the dome's top.
+  let ufoR = portrait ? clamp(Math.min(W * 0.3, H * 0.13), 70, 210) : clamp(H * 0.16, 70, 240);
+  let ufoX = W / 2, ufoY = top + (portrait ? H * 0.19 : H * 0.2);
+  if (anchor && anchor.h > 20) {
+    ufoR = clamp(Math.min(anchor.h / 0.78, portrait ? W * 0.32 : H * 0.2), 56, 240);
+    ufoX = anchor.x + anchor.w / 2;
+    ufoY = anchor.y + (anchor.h - 0.65 * ufoR) / 2 + 0.45 * ufoR;
+  }
+  const ufo = { x: ufoX, y: ufoY, r: ufoR, pitch: 0.2, beamDy: 0.2 };
 
   const ground = H - hor;
   const beam = {
@@ -61,10 +70,16 @@ export function layout(W, H, { safeTop = 0, seed = 1, poleX = 0.5 } = {}) {
     r: clamp(m * 0.035 * size, 8, 34),
   });
 
+  // A still picture may place the bodies itself (recipe.cast; r 0 hides one).
+  const place = (body, c) => { if (c) Object.assign(body, { x: c.x * W, y: c.y * H, r: c.r * m }); };
+  place(giant, cast?.giant);
+  place(moon, cast?.moon);
+  const extraAt = cast?.extra === false ? () => ({ x: 0, y: 0, r: 0 }) : extra;
+
   // The celestial pole sits just above the frame; the sky turns around it.
   const pole = { x: W * poleX, y: -H * 0.32 };
 
-  return { W, H, portrait, top, hor, ufo, beam, grid, rock, figure, crater, giant, moon, shards, extra, pole, crystalCenters: [[W * 0.06, H], [W * 0.94, H]] };
+  return { W, H, portrait, top, hor, ufo, beam, grid, rock, figure, crater, giant, moon, shards, extra: extraAt, pole, crystalCenters: [[W * 0.06, H], [W * 0.94, H]] };
 }
 
 /** The angular wedge (seen from the pole) that covers the screen, with a margin, and the

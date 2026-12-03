@@ -74,7 +74,7 @@ function loadSvg(svg) {
 export async function buildAtlas(refs, big = new Set()) {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = CELL * GRID;
-  const ctx = canvas.getContext('2d');
+  const ctx = canvas.getContext('2d', { willReadFrequently: true }); // CPU-side: uploaded to WebGL once, no GPU readback
   const used = new Uint8Array(GRID * GRID);
   const alloc = (span) => {
     for (let y = 0; y <= GRID - span; y++) {

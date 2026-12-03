@@ -82,9 +82,11 @@ function gridBox(rng, seed) {
 /**
  * The whole scene for a seed.
  * @param {string|number} seed
- * @param {{ avoid?: string, sector?: number, tint?: string[]|null, sectorMix?: number }} opts
+ * @param {{ avoid?: string, sector?: number, tint?: string[]|null, sectorMix?: number, cast?: object }} opts
+ *   cast: { giant, moon: {x, y, r} (x, y: share of the screen; r: share of its short side;
+ *   r 0 hides it), extra: false hides the extra planet, swirl: {...} }
  */
-export function makeRecipe(seed, { avoid = null, sector = null, tint = null, sectorMix } = {}) {
+export function makeRecipe(seed, { avoid = null, sector = null, tint = null, sectorMix, cast = null } = {}) {
   const rng = createRng(`df:${seed}`);
   const sec = sector == null ? rng.int(6) : ((sector % 6) + 6) % 6;
   const pal = SECTOR_PALETTES[sec];
@@ -110,6 +112,8 @@ export function makeRecipe(seed, { avoid = null, sector = null, tint = null, sec
   }));
 
   const extraType = rng.pick(['ice', 'rocky', 'banded', 'ocean']);
+  const swirl = { x: rng.next() < 0.5 ? range(rng, 0.1, 0.3) : range(rng, 0.7, 0.9), y: range(rng, 0.14, 0.34), size: range(rng, 0.07, 0.11), tilt: range(rng, 0.35, 0.6), angle: range(rng, -0.6, 0.6), dir: rng.next() < 0.5 ? -1 : 1 };
+  if (cast?.swirl) Object.assign(swirl, cast.swirl);
   return {
     seed: String(seed),
     sector: sec,
@@ -122,7 +126,7 @@ export function makeRecipe(seed, { avoid = null, sector = null, tint = null, sec
       lanes: range(rng, 0.55, 0.95),
       glows,
     },
-    swirl: { x: rng.next() < 0.5 ? range(rng, 0.1, 0.3) : range(rng, 0.7, 0.9), y: range(rng, 0.14, 0.34), size: range(rng, 0.07, 0.11), tilt: range(rng, 0.35, 0.6), angle: range(rng, -0.6, 0.6), dir: rng.next() < 0.5 ? -1 : 1 },
+    swirl,
     starSeed: rng.int(0x7fffffff),
     poleX: range(rng, 0.35, 0.65),
     giant: { phase: rng.next(), tilt: range(rng, -0.42, -0.22), open: range(rng, 0.2, 0.34), storms: [range(rng, -0.5, 0.5), rng.next(), range(rng, -0.6, 0.6), rng.next()] },
@@ -137,6 +141,8 @@ export function makeRecipe(seed, { avoid = null, sector = null, tint = null, sec
     constellations,
     crystals: rng.int(0x7fffffff),
     tint: tint || null,
+    // Where the planets sit, when a still picture wants its own (tools/plates); else null.
+    cast: cast ? { giant: cast.giant || null, moon: cast.moon || null, extra: cast.extra ?? null } : null,
   };
 }
 

@@ -22,6 +22,7 @@ let nextUfo = 0;
 let reduced = false;
 let lastRaf = 0;
 let g = null;
+let suspended = false; // the Deep Field is drawing the sky instead (ui/cosmos.js)
 
 const rand = (a, b) => a + Math.random() * (b - a);
 
@@ -93,8 +94,14 @@ function recolor() {
   for (const s of stars) if (!s.dust || s.c !== '#ffffff') s.c = colors[Math.floor(Math.random() * colors.length)];
 }
 
+/** Stop (true) or restart (false) this star field while the Deep Field shows the sky. */
+export function setStarfieldPaused(paused) {
+  suspended = !!paused;
+  if (suspended) stop(); else if (reduced) drawFrame(0); else start();
+}
+
 function start() {
-  if (running || reduced || !ctx || document.hidden) return;
+  if (running || reduced || suspended || !ctx || document.hidden) return;
   running = true;
   last = performance.now();
   lastRaf = 0;

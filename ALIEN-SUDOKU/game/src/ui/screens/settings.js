@@ -22,6 +22,7 @@ import { openPrivacyPolicy } from '../privacy.js';
 import { openReportAd } from '../report-ad.js';
 import { on } from '../../core/events.js';
 import { autoLevel, gfx } from '../graphics.js';
+import { tiltSupported } from '../tilt.js';
 import { crashReportingAvailable, recentErrors } from '../../platform/crash.js';
 import { canOpenStorePage, openStorePage } from '../../platform/review.js';
 import { PUBLISHER } from '../../data/publisher.js';
@@ -168,13 +169,20 @@ export const settingsScreen = {
     };
     renderAutoNote();
     const offGfx = on('graphics', renderAutoNote);
+    const tiltRow = toggle('tiltParallax', 'Tilt parallax', 'The sky shifts a little as you tilt your device. Asks for motion access on iPhone and iPad');
+    // If motion access is refused, the setting turns itself off again: keep the switch in step.
+    const offTilt = on('settings', ({ key }) => {
+      if (key === 'tiltParallax') tiltRow.querySelector('input').checked = settings().tiltParallax === true;
+    });
     const graphicsGroup = group('Graphics', [
       select('graphics', 'Quality', autoNote, [['auto', 'Auto'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['ultra', 'Ultra']]),
+      select('cosmos', 'Living cosmos', h('small', {}, 'Full: the whole scene on the home screen, a calm sky while you play. Calm: calm everywhere. Off: the still space pictures'), [['full', 'Full'], ['calm', 'Calm'], ['off', 'Off']]),
       select('renderScale', 'Resolution', h('small', {}, 'Sharpness of the animated stars and sparks'), [['auto', 'Auto'], [1, '100%'], [0.75, '75%'], [0.5, '50%']]),
       select('frameCap', 'Frame rate', h('small', {}, 'For the animated background. Higher is smoother, lower saves battery'), [['auto', 'Auto'], [30, '30 fps'], [60, '60 fps'], [120, '120 fps']]),
       toggle('bgMotion', 'Background motion', 'The space backdrop drifts slowly'),
       toggle('glowEffects', 'Glow and blur effects', 'Pulsing glows and frosted-glass panels'),
-    ]);
+      tiltSupported() ? tiltRow : null,
+    ].filter(Boolean));
 
     // ---- Feedback ----
     const sendFeedback = () => {
@@ -252,7 +260,7 @@ export const settingsScreen = {
           h('b', {}, 'Alien Sudoku'),
           h('small', {}, `Version ${appVersion()}${isElectron ? ' · desktop' : isNative ? '' : ' · web'}`),
           h('small', {}, 'Space photography, glyph art and synthesized music from the original Alien Glyph Sudoku. Fonts: Orbitron and Space Grotesk (SIL Open Font License).'))));
-    return { el, destroy: () => { offMusic(); offGfx(); } };
+    return { el, destroy: () => { offMusic(); offGfx(); offTilt(); } };
   },
 };
 

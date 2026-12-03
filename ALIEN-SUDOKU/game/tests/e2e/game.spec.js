@@ -492,7 +492,8 @@ test('HD maps: the star chart, the route map and the backdrop cut for the screen
     const levels = {};
     for (let l = 0; l < 9; l++) levels[`0-${l}`] = { stars: 1 + (l % 3), bestMs: 200000 };
     for (let l = 0; l < 3; l++) levels[`1-${l}`] = { stars: 3, bestMs: 200000 };
-    localStorage.setItem('alien-sudoku:profile', JSON.stringify({ settings: { seenTutorial: true }, campaign: { levels } }));
+    // The photo backdrops show with the living cosmos off (deepfield.spec.js covers it on).
+    localStorage.setItem('alien-sudoku:profile', JSON.stringify({ settings: { seenTutorial: true, cosmos: 'off' }, campaign: { levels } }));
   });
   await openMenu(page);
   // The page backdrop is the cut made for this screen's shape.
@@ -543,6 +544,8 @@ test('HD maps: the star chart, the route map and the backdrop cut for the screen
 
 test('graphics: Settings quality changes what is drawn, and Auto names its level', async ({ page }, testInfo) => {
   const errors = errorsOf(page);
+  // The photo backdrop and the 2D star field: what shows with the living cosmos off.
+  await page.addInitScript(() => { if (!localStorage.getItem('alien-sudoku:profile')) localStorage.setItem('alien-sudoku:profile', JSON.stringify({ settings: { cosmos: 'off' } })); });
   await openMenu(page);
   const root = page.locator('html');
   await expect(root).toHaveAttribute('data-gfx', /^(low|medium|high|ultra)$/);

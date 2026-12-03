@@ -23,6 +23,23 @@ import { create2DRenderer } from './renderer-2d.js';
 
 const LAST_KEY = 'alien-sudoku:df-last-beam';
 
+/** WebGL2 drawn by the CPU (SwiftShader, llvmpipe, "Basic Render Driver"): the shaders would
+    crawl there, so such devices get the Canvas2D picture. */
+export const SOFTWARE_GL = /swiftshader|llvmpipe|softpipe|software|basic render/i;
+export function probeWebGL() {
+  try {
+    const c = document.createElement('canvas');
+    const gl = c.getContext('webgl2');
+    if (!gl) return { ok: false, software: false, renderer: '' };
+    const ext = gl.getExtension('WEBGL_debug_renderer_info');
+    const renderer = String((ext && gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) || gl.getParameter(gl.RENDERER) || '');
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    return { ok: true, software: SOFTWARE_GL.test(renderer), renderer };
+  } catch {
+    return { ok: false, software: false, renderer: '' };
+  }
+}
+
 export function initDeepField(host, deps = {}) {
   const {
     tier: getTier = () => 'high',
@@ -30,7 +47,10 @@ export function initDeepField(host, deps = {}) {
     onSlow = () => {},
     reducedMotion = () => false,
     noWebGL = false,
+    allowSoftwareGL = false, // tools and tests: use WebGL even on a CPU renderer
     debugFps = false,
+    fpsCap = () => 60,      // the player's Frame rate setting
+    scale = () => 1,        // the player's Resolution setting
   } = deps;
 
   const canvas = document.createElement('canvas');
@@ -45,6 +65,7 @@ export function initDeepField(host, deps = {}) {
 
   let renderer = null;
   let kind = 'none';
+  let glInfo = '';
   let lost = false;
   let preset = 'off';
   let recipe = null;
@@ -59,6 +80,12 @@ export function initDeepField(host, deps = {}) {
   let paused = false;
   let last = 0, lastDraw = 0;
   let fade = 0; // dip to dark on a scene change, 0..1
+  let anchor = null; // where the page wants the UFO (setAnchor)
+  let builtWith = 'null'; // the anchor the current layout used
+  let tiltWant = null; // tilt parallax target, -1..1 per axis (setTilt), null = off
+  const tiltNow = { x: 0, y: 0 };
+  const TILT_PX = 10;
+  let shown = null; // brightness on screen, eased toward the preset's (no jumps between screens)
   let watch = createAvgWatch();
   let frames = 0;
   let errors = 0;
@@ -67,7 +94,9 @@ export function initDeepField(host, deps = {}) {
   function makeRenderer() {
     renderer?.dispose?.();
     renderer = null;
-    if (!noWebGL) {
+    const probe = noWebGL ? null : probeWebGL();
+    glInfo = probe?.renderer || '';
+    if (probe?.ok && (!probe.software || allowSoftwareGL)) {
       try { renderer = createGLRenderer(canvas); } catch (e) { renderer = null; reportError(e); }
     }
     if (!renderer) renderer = create2DRenderer(canvas);
@@ -79,21 +108,28 @@ export function initDeepField(host, deps = {}) {
     if (typeof console !== 'undefined' && deps.log !== false) console.warn('[deepfield]', e?.message || e);
   }
 
+  // The notch / status bar height: --sat may be env(...), which only a laid-out box resolves.
+  let probe = null;
   function safeTop() {
-    const v = getComputedStyle(document.documentElement).getPropertyValue('--sat');
-    return parseFloat(v) || 0;
+    if (!probe) {
+      probe = document.createElement('div');
+      probe.style.cssText = 'position:fixed;left:0;top:0;width:0;visibility:hidden;pointer-events:none;height:var(--sat, env(safe-area-inset-top, 0px))';
+      document.body.appendChild(probe);
+    }
+    return probe.getBoundingClientRect().height || 0;
   }
 
   function rebuild() {
     if (!renderer || !recipe || preset === 'off') return;
     const W = Math.max(1, window.innerWidth), H = Math.max(1, window.innerHeight);
     const t = DF_TIERS[tierName] || DF_TIERS.high;
-    L = layout(W, H, { safeTop: safeTop(), seed: recipe.crystals, poleX: recipe.poleX });
+    L = layout(W, H, { safeTop: safeTop(), seed: recipe.crystals, poleX: recipe.poleX, anchor, cast: recipe.cast });
+    builtWith = JSON.stringify(anchor);
     const prev = scene;
     scene = createScene(recipe, L, t);
     if (prev && prev.recipe === recipe) { scene.motion = prev.motion; scene.real = prev.real; }
     scene.atlas = atlas && atlasFor === recipe ? atlas : null;
-    renderer.resize(W, H, dprFor(tierName, window.devicePixelRatio || 1), t);
+    renderer.resize(W, H, Math.max(0.5, dprFor(tierName, window.devicePixelRatio || 1) * (scale() || 1)), t);
     renderer.setScene(scene);
     if (scene.atlas) renderer.setAtlas(atlas.canvas);
     if (!scene.atlas) loadAtlas(recipe);
@@ -114,12 +150,12 @@ export function initDeepField(host, deps = {}) {
   function resolveRecipe(opts) {
     const o = opts || {};
     const seed = o.seed || 'visit';
-    const key = JSON.stringify([seed === 'visit' ? `visit:${o.visit ?? ''}` : seed, o.sector ?? null, o.tint ?? null, seed === 'daily' ? dateKey() : '']);
+    const key = JSON.stringify([seed === 'visit' ? `visit:${o.visit ?? ''}` : seed, o.sector ?? null, o.tint ?? null, seed === 'daily' ? dateKey() : '', o.cast ?? null, o.mix ?? null]);
     if (key === recipeKey && recipe) return false;
     recipeKey = key;
     if (seed === 'visit') recipe = seq.next({ sector: o.sector ?? null, tint: o.tint ?? null });
     else if (seed === 'daily') recipe = makeRecipe(`daily:${dateKey()}`, { sector: o.sector ?? null, tint: o.tint ?? null });
-    else recipe = makeRecipe(seed, { sector: o.sector ?? null, tint: o.tint ?? null });
+    else recipe = makeRecipe(seed, { sector: o.sector ?? null, tint: o.tint ?? null, cast: o.cast ?? null, sectorMix: o.mix ?? undefined });
     return true;
   }
 
@@ -128,7 +164,8 @@ export function initDeepField(host, deps = {}) {
     const rm = reducedMotion();
     return {
       p, rm,
-      draw: { fg: p.fg, bright: p.bright, twAmp: rm ? 0.35 : 1, sparkle: preset === 'calm' ? 0.4 : 0.8, dim: fade },
+      // Calm keeps the layer sizes of tilt (no jump) but holds still.
+      draw: { tilt: tiltWant && !rm ? (preset === 'calm' ? { x: 0, y: 0 } : { x: tiltNow.x * TILT_PX, y: tiltNow.y * TILT_PX }) : null, fg: p.fg, bright: shown ?? p.bright, twAmp: rm ? 0.35 : 1, sparkle: preset === 'calm' ? 0.4 : 0.8, dim: fade },
       update: { speed: rm ? 0 : p.speed, shooters: p.shooters && !rm, near: p.near, traffic: p.traffic && !rm, fg: p.fg, events: !rm },
       build: { fg: p.fg, near: p.near, twAmp: rm ? 0.35 : 1 },
     };
@@ -153,7 +190,7 @@ export function initDeepField(host, deps = {}) {
     if (paused || lost || preset === 'off' || mode !== 'live') return;
     raf = requestAnimationFrame(loop);
     const o = presetOpts();
-    const cap = o.rm ? 20 : Math.min(o.p.fpsCap, (DF_TIERS[tierName] || DF_TIERS.high).fps);
+    const cap = o.rm ? 20 : Math.min(o.p.fpsCap, (DF_TIERS[tierName] || DF_TIERS.high).fps, fpsCap() || 60);
     const minGap = 1000 / cap - 2;
     if (lastDraw && now - lastDraw < minGap) return;
     const dt = last ? (now - last) / 1000 : 0;
@@ -161,6 +198,13 @@ export function initDeepField(host, deps = {}) {
     last = now;
     lastDraw = now;
     if (fade > 0) fade = Math.max(0, fade - dt * 1.6);
+    if (tiltWant) {
+      const k = Math.min(1, dt * 6);
+      tiltNow.x += (tiltWant.x - tiltNow.x) * k;
+      tiltNow.y += (tiltWant.y - tiltNow.y) * k;
+    }
+    const target = (PRESETS[preset] || PRESETS.full).bright;
+    shown = shown == null ? target : shown + (target - shown) * Math.min(1, dt * 3.5);
     const t0 = performance.now();
     drawOnce(dt);
     const work = performance.now() - t0;
@@ -225,15 +269,23 @@ export function initDeepField(host, deps = {}) {
   });
 
   let resizeTimer = 0;
-  window.addEventListener('resize', () => {
+  const relayout = () => {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => {
       rebuild();
       if (mode === 'static') drawOnce();
     }, 120);
-  });
+  };
+  window.addEventListener('resize', relayout);
 
   makeRenderer();
+
+  function storeAnchor(a) {
+    const next = a && a.h > 20 ? { x: Math.round(a.x), y: Math.round(a.y), w: Math.round(a.w), h: Math.round(a.h) } : null;
+    if (JSON.stringify(next) === JSON.stringify(anchor)) return false;
+    anchor = next;
+    return true;
+  }
 
   const api = {
     /** Show a preset. opts: scene options (see top). Returns true if the scene changed. */
@@ -246,24 +298,43 @@ export function initDeepField(host, deps = {}) {
       if (preset === 'off') { stop(); canvas.style.visibility = 'hidden'; return false; }
       canvas.style.visibility = '';
       const changed = resolveRecipe(opts);
-      if (changed || !scene) {
+      if (opts && 'anchor' in opts) storeAnchor(opts.anchor);
+      if (changed || !scene || (preset === 'full' && builtWith !== JSON.stringify(anchor))) {
         if (scene && changed) fade = 1;
         atlas = changed ? null : atlas;
         rebuild();
       } else if (prevPreset !== preset && renderer) {
-        // Same scene, other preset: the foreground may need its ground drawn.
+        // Same scene, other preset: the foreground may need its ground drawn. A short dip
+        // hides the foreground coming or going.
         renderer.invalidateGround?.();
+        if (!!PRESETS[prevPreset]?.fg !== !!PRESETS[preset].fg && !reducedMotion()) fade = Math.max(fade, 0.5);
       }
+      if (mode === 'static' || reducedMotion()) shown = PRESETS[preset].bright;
       if (mode === 'static') drawOnce(); else start();
       return changed;
     },
+    /** The page keeps a box free for the UFO ({x, y, w, h} in CSS px), or null for the
+        default spot. Only the full scene draws the UFO. */
+    setAnchor(a) {
+      if (storeAnchor(a) && scene && preset === 'full') relayout();
+    },
+    /** Tilt parallax: x, y in -1..1 (device tilt, already smoothed and centered), or null
+        to turn it off. Not in Calm, not under reduced motion. */
+    setTilt(x, y) {
+      if (x == null) { tiltWant = null; tiltNow.x = tiltNow.y = 0; return; }
+      const c = (v) => Math.max(-1, Math.min(1, Number(v) || 0));
+      tiltWant = { x: c(x), y: c(y) };
+    },
     /** The graphics level changed (Settings, or Auto stepped down). */
-    setTier(name) {
+    setTier(name, force = false) {
       const t = DF_TIERS[name] ? name : 'high';
-      if (t === tierName && scene) return;
+      if (t === tierName && scene && !force) return;
+      const changed = t !== tierName;
       tierName = t;
       watch = createAvgWatch();
       if (scene) rebuild();
+      // A new level (the player picked one) brings a still picture back to life.
+      if (changed && mode === 'static') { mode = 'live'; start(); } else if (mode === 'static') drawOnce();
     },
     pause() { paused = true; stop(); },
     resume() {
@@ -273,16 +344,20 @@ export function initDeepField(host, deps = {}) {
     },
     /** Reduced motion changed: draw at once so a frozen sky shows its new state. */
     refresh() { if (mode === 'static' || !raf) drawOnce(); },
-    state: () => ({ kind, preset, tier: tierName, mode, frames, errors, lost, paused, atlasReady: !!(scene && scene.atlas), seed: recipe?.seed, beamKey: recipe?.beamKey, sector: recipe?.sector }),
+    state: () => ({ kind, preset, tier: tierName, mode, frames, errors, lost, paused, atlasReady: !!(scene && scene.atlas), seed: recipe?.seed, beamKey: recipe?.beamKey, sector: recipe?.sector, gl: glInfo, tilt: tiltWant, motion: scene ? +scene.motion.toFixed(3) : 0, anchor }),
     canvas,
     /** For tests and tools: advance the scene by `seconds` and draw (no animation loop). */
     step(seconds = 0) {
       if (!scene) return;
+      shown = (PRESETS[preset] || PRESETS.full).bright;
+      fade = 0;
       const o = presetOpts();
       let left = seconds;
       while (left > 0.1) { scene.update(0.1, o.update); left -= 0.1; }
       drawOnce(Math.max(0, left));
     },
+    /** For tests: act as if the frame-time rule fired (one step down, or the still picture). */
+    simulateSlow() { slowDown(); },
     /** For tests and tools: trigger 'peek' | 'ship' | 'constellation' | 'shoot' now. */
     force(what) { scene?.force(what); },
     events: () => scene?.events() || null,

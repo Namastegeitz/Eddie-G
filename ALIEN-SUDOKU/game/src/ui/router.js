@@ -9,6 +9,7 @@
 import { clear } from './dom.js';
 import { setBannerVisible } from '../platform/ads.js';
 import { setBackground } from './background.js';
+import { setCosmosFor } from './cosmos.js';
 import { closeTopModal, hasOpenModal, closeAllModals } from './modal.js';
 import { applyTheme } from './theme.js';
 import { isEncounterOpen } from './encounter.js';
@@ -47,6 +48,7 @@ function show(entry, dir) {
   if (song) music.play(song);
   setBannerVisible(def.banner !== false);
   const bg = typeof def.bg === 'function' ? def.bg(params || {}, entry.inst) : def.bg;
+  setCosmosFor(def, params, entry.inst); // first: the photo backdrop is only loaded when the cosmos is off
   if (bg !== undefined) setBackground(bg);
   entry.inst.onShow?.();
   requestAnimationFrame(() => {

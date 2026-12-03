@@ -31,7 +31,10 @@ cd desktop && npm run dist:win && npm run dist:linux   # mac: npx electron-build
 - Firebase files (`android/app/google-services.json`, `ios/App/App/GoogleService-Info.plist`)
   are git-ignored. When present, the build turns Crashlytics and Remote Config on (`__FIREBASE__`).
   Sentry turns on with `VITE_SENTRY_DSN`.
-- Backdrops: `tools/hd/` (upscale + cut); originals in `assets/original/space/`.
+- Living cosmos (1.4.0): `src/scene/deepfield/` (engine), `src/ui/cosmos.js` (which screen shows what,
+  Settings > Graphics > Living cosmos, Remote Config `deepfield_enabled`). Preview tools in `tools/preview/`.
+- Backdrops (`public/space/`, shown when the cosmos is Off and on campaign cards): rendered by the engine,
+  `node tools/plates/render-plates.mjs` (each file under 300 KB). No photos.
 
 ## Test
 ```bash
@@ -65,4 +68,6 @@ npm run bench                                              # fails if >5% worse 
 - Google Play: target API 36 now; updates need 16 KB page support from Feb 1, 2027 (current
   native libraries are 16 KB-aligned; re-check after adding any native SDK).
 - Google Mobile Ads legacy Android SDK v25 is deprecated Jun 30, 2027: move to the Next-Gen SDK before then.
-- The space backdrops' rights are unconfirmed (`store-kit/credits.md`).
+- Headless test browsers run WebGL on the CPU (SwiftShader): the game then uses the Canvas2D sky.
+  `?webgl=force` forces WebGL2 (tools, `tests/e2e/deepfield.spec.js`), `?webgl=0` turns it off, `?fps=1`
+  shows a frame-time overlay.

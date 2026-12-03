@@ -8,6 +8,7 @@ import { MAX_STARS } from '../../data/sectors.js';
 import { ACHIEVEMENTS } from '../../data/achievements.js';
 import { todayStr, formatTime } from '../../core/time.js';
 import { openModal, confirmModal } from '../modal.js';
+import { cosmosOverlay } from '../cosmos.js';
 import { sfx } from '../../audio/audio.js';
 import { appVersion, isElectron, isNative } from '../../platform/native.js';
 import { sessionTitle } from './play.js';
@@ -45,10 +46,12 @@ export async function confirmAbandon() {
 
 export function pickDifficulty({ mode, nav }) {
   const best = getProfile().stats.byDiff;
+  cosmosOverlay(true); // sky only behind the picker
   const close = openModal({
     eyebrow: mode === 'zen' ? 'Zen mode · no lives, no clock' : 'Quick play',
     title: 'Signal strength',
     className: 'diff-modal',
+    onClose: () => cosmosOverlay(false),
     body: h('div', { class: 'diff-list' }, DIFFS.map((d) => {
       const lineupKey = settings().difficultyAliens !== false ? lineupFor(mode, d.key) : settings().symbolSet;
       const t = THEMES[lineupKey];
@@ -84,6 +87,8 @@ export const menuScreen = {
   id: 'menu',
   banner: true,
   bg: () => (THEMES[settings().symbolSet] || THEMES.encounters).backdrop,
+  // The living cosmos: the whole scene, a new one each visit (never the same beam twice).
+  cosmos: { preset: 'full', seed: 'visit', anchor: '.screen-menu .hero-stage' },
   create(params, nav) {
     const saved = loadSavedGame();
     const resumable = saved && saved.status !== 'won' ? GameSession.fromSnapshot(saved) : null;

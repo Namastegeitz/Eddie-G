@@ -92,6 +92,7 @@ export function create2DRenderer(canvas) {
       }
       x.restore();
     };
+    if (G.r > 0) {
     ring(false);
     x.save(); x.beginPath(); x.arc(G.x, G.y, G.r, 0, Math.PI * 2); x.clip();
     x.translate(G.x, G.y); x.rotate(-g.tilt);
@@ -104,16 +105,17 @@ export function create2DRenderer(canvas) {
     sh.addColorStop(0.35, 'rgba(0,0,0,0)'); sh.addColorStop(0.9, 'rgba(6,3,12,0.9)');
     x.fillStyle = sh; x.beginPath(); x.arc(G.x, G.y, G.r, 0, Math.PI * 2); x.fill();
     ring(true);
+    }
     const M = L.moon;
-    sphere(x, M.x, M.y, M.r, [0.85, 0.83, 0.8], [0.55, 0.53, 0.52], [0.2, 0.19, 0.2]);
+    if (M.r > 0) sphere(x, M.x, M.y, M.r, [0.85, 0.83, 0.8], [0.55, 0.53, 0.52], [0.2, 0.19, 0.2]);
     const rng = createRng(`moon2d:${r.moon.craters}`);
-    for (let i = 0; i < 7; i++) {
+    for (let i = 0; i < (M.r > 0 ? 7 : 0); i++) {
       const a = rng.next() * 6.28, d = rng.next() * 0.7 * M.r, cr = M.r * (0.08 + rng.next() * 0.14);
       x.fillStyle = 'rgba(30,26,34,0.35)';
       x.beginPath(); x.arc(M.x + Math.cos(a) * d, M.y + Math.sin(a) * d, cr, 0, 6.28); x.fill();
     }
     const X = L.extra(r.extra.side, r.extra.size);
-    sphere(x, X.x, X.y, X.r, r.extra.palette[0], r.extra.palette[1], r.extra.palette[2]);
+    if (X.r > 0) sphere(x, X.x, X.y, X.r, r.extra.palette[0], r.extra.palette[1], r.extra.palette[2]);
     planets = c;
   }
 
@@ -252,10 +254,10 @@ export function create2DRenderer(canvas) {
     ctx.globalCompositeOperation = 'source-over';
   }
 
-  function drawStars(o) {
+  function drawStars(o, dx = 0, dy = 0) {
     const { dpr } = size, L = scene.L, s = scene.stars, n = Math.min(scene.starCount, 2400);
     const { start, width } = scene.wedge;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.setTransform(dpr, 0, 0, dpr, dpr * dx, dpr * dy);
     ctx.globalCompositeOperation = 'lighter';
     for (let i = 0; i < n; i++) {
       const k = i * 9;
@@ -289,12 +291,14 @@ export function create2DRenderer(canvas) {
       ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
       ctx.globalCompositeOperation = 'lighter';
       ctx.imageSmoothingEnabled = true;
-      ctx.drawImage(neb, 0, 0, W, H);
+      // Tilt parallax (o.tilt, CSS px): planets by the full amount, the far sky by half.
+      const t = o.tilt, m = t ? 6 : 0, fx = t ? t.x * 0.5 : 0, fy = t ? t.y * 0.5 : 0;
+      ctx.drawImage(neb, -m + fx, -m + fy, W + 2 * m, H + 2 * m);
       ctx.globalCompositeOperation = 'source-over';
-      drawStars(o);
+      drawStars(o, fx, fy);
       drawSprites(scene.batches.sky);
       ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.drawImage(planets, 0, 0);
+      ctx.drawImage(planets, t ? Math.round(t.x * dpr) : 0, t ? Math.round(t.y * dpr) : 0);
       drawSprites(scene.batches.mid);
       if (o.fg) {
         ctx.setTransform(1, 0, 0, 1, 0, 0);

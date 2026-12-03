@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { compareVersions, updateNotice, REMOTE_DEFAULTS } from '../../src/platform/remote.js';
+import { compareVersions, updateNotice, REMOTE_DEFAULTS, isUnset } from '../../src/platform/remote.js';
 import { shouldAskForReview, REVIEW_RULES } from '../../src/platform/review.js';
 import { resolveTextScale, clampScale } from '../../src/platform/textsize.js';
 import { DEFAULT_SETTINGS } from '../../src/core/profile.js';
@@ -7,9 +7,16 @@ import { DEFAULT_SETTINGS } from '../../src/core/profile.js';
 const DAY = 86_400_000;
 
 describe('remote switches', () => {
-  it('defaults change nothing: ads on, no update notice', () => {
-    expect(REMOTE_DEFAULTS).toEqual({ disable_ads: false, disable_interstitials: false, disable_rewarded: false, min_version: '', force_below_version: '', update_message: '' });
+  it('defaults change nothing: ads on, no update notice, living cosmos on', () => {
+    expect(REMOTE_DEFAULTS).toEqual({ disable_ads: false, disable_interstitials: false, disable_rewarded: false, min_version: '', force_below_version: '', update_message: '', deepfield_enabled: true });
     expect(updateNotice(REMOTE_DEFAULTS, '1.2.0')).toBe(null);
+  });
+  it('a switch missing from the console keeps its shipped default (default-true stays on)', () => {
+    expect(isUnset({ value: false, source: 'static' })).toBe(true);
+    expect(isUnset({ value: false, source: 0 })).toBe(true);
+    expect(isUnset(null)).toBe(true);
+    expect(isUnset({ value: false, source: 'remote' })).toBe(false);
+    expect(isUnset({ value: true, source: 2 })).toBe(false);
   });
   it('compares versions number by number', () => {
     expect(compareVersions('1.2.10', '1.2.9')).toBe(1);

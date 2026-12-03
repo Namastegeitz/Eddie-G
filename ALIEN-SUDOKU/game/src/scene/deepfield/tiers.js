@@ -19,6 +19,8 @@ export const PRESETS = {
   full: { bright: 1, speed: 1, fg: true, shooters: true, near: true, traffic: true, fpsCap: 60 },
   sky: { bright: 0.8, speed: 1, fg: false, shooters: true, near: true, traffic: true, fpsCap: 60 },
   calm: { bright: 0.35, speed: 0.25, fg: false, shooters: false, near: false, traffic: false, fpsCap: 30 },
+  // A still picture of the sky at full brightness: the sector backdrops (tools/plates).
+  plate: { bright: 1, speed: 0, fg: false, shooters: false, near: true, traffic: false, fpsCap: 30 },
 };
 
 /**

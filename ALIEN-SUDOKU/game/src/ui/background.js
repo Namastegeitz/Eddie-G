@@ -48,6 +48,10 @@ let active = 0;
 let currentUrl = null;
 let currentVariant = null;
 let lastRandom = -1;
+let paintedUrl = null;
+// While the living cosmos draws the sky (ui/cosmos.js), the photos are not loaded at all.
+const cosmosOn = () => typeof document !== 'undefined' && document.documentElement.classList.contains('deepfield-on');
+const stale = () => currentUrl && (paintedUrl !== currentUrl || viewportVariant() !== currentVariant);
 
 const viewportVariant = () => backdropVariant(window.innerWidth, window.innerHeight, gfx().backdrop);
 
@@ -57,9 +61,10 @@ export function initBackground() {
   let timer = 0;
   window.addEventListener('resize', () => {
     clearTimeout(timer);
-    timer = setTimeout(() => { if (currentUrl && viewportVariant() !== currentVariant) paint(currentUrl); }, 250);
+    timer = setTimeout(() => { if (!cosmosOn() && stale()) paint(currentUrl); }, 250);
   });
-  on('graphics', () => { if (currentUrl && viewportVariant() !== currentVariant) paint(currentUrl); });
+  on('graphics', () => { if (!cosmosOn() && stale()) paint(currentUrl); });
+  on('cosmos', ({ active }) => { if (!active && stale()) paint(currentUrl); });
 }
 
 export function randomBackground() {
@@ -75,12 +80,13 @@ export function setBackground(path) {
   if (path === 'random') path = currentUrl ? null : randomBackground();
   if (!path || path === currentUrl) return;
   currentUrl = path;
-  paint(path);
+  if (!cosmosOn()) paint(path);
 }
 
 function paint(path) {
   const variant = viewportVariant();
   currentVariant = variant;
+  paintedUrl = path;
   const url = assetUrl(path, variant);
   const img = new Image();
   const show = () => {

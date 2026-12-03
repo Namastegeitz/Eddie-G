@@ -80,6 +80,7 @@ export const campaignScreen = {
   id: 'campaign',
   banner: true,
   bg: 'space/star-cluster.webp',
+  cosmos: 'sky',
   create(params, nav) {
     const next = nextCampaignLevel();
     const el = h('div', { class: 'page' },
@@ -126,6 +127,7 @@ export const sectorScreen = {
   id: 'sector',
   banner: true,
   bg: (p) => SECTORS[p.sector]?.bg,
+  cosmos: (p) => ({ preset: 'sky', seed: `sector:${p.sector}`, sector: p.sector }),
   theme: (p) => sectorLineup(p.sector),
   create(params, nav) {
     const s = SECTORS[params.sector];

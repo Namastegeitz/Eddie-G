@@ -24,6 +24,7 @@ import './styles/themes.css';
 import './styles/encounter.css';
 import './styles/duel.css';
 import './styles/graphics.css';
+import './styles/deepfield.css';
 
 import { initStorage } from './core/storage.js';
 import { initProfile, settings } from './core/profile.js';
@@ -37,6 +38,7 @@ import { initRouter, registerScreen, reset, handleBack, refreshTheme } from './u
 import { installGlyphSprite } from './data/symbols.js';
 import { applyTheme, setEasyPalette } from './ui/theme.js';
 import { initStarfield, setReducedMotion } from './ui/starfield.js';
+import { initCosmos } from './ui/cosmos.js';
 import { applyGraphics } from './ui/graphics.js';
 import { initCrashReporting, setCrashContext } from './platform/crash.js';
 import { initRemote, updateNotice, remote } from './platform/remote.js';
@@ -74,6 +76,7 @@ async function boot() {
   applyTheme(settings().symbolSet);
   applyGraphics();
   initStarfield(document.querySelector('.starfield'));
+  initCosmos(document.querySelector('.starfield'));
   on('settings', ({ key }) => { if (GFX_KEYS.includes(key)) applyGraphics(); });
   on('profile-reset', () => applyGraphics());
   on('settings', applySettings);
@@ -96,7 +99,7 @@ async function boot() {
   await initPlatform({
     onBack: () => handleBack(),
     onPause: () => { emit('app-pause'); setAudioSuspended(true); },
-    onResume: () => setAudioSuspended(false),
+    onResume: () => { setAudioSuspended(false); emit('app-resume'); },
   });
 
   // Desktop/web: Escape acts like the back button.

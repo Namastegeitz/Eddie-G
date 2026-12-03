@@ -21,6 +21,7 @@ import { haptic } from '../../platform/native.js';
 import { adsSupported, showRewarded, noteGameFinished, maybeShowInterstitial } from '../../platform/ads.js';
 import { maybeAskForReview } from '../../platform/review.js';
 import { openModal, confirmModal, toast } from '../modal.js';
+import { rivalTint } from '../cosmos.js';
 import { randomBackground } from '../background.js';
 import { setKeyFor, glyphSvg, glyphName, glyphColor } from '../glyphs.js';
 import { createParticles } from '../particles.js';
@@ -65,6 +66,16 @@ export function createSession(params) {
   });
 }
 
+export function cosmosForSession(session) {
+  if (!session) return 'calm';
+  switch (session.mode) {
+    case 'daily': return { preset: 'calm', seed: 'daily' };
+    case 'campaign': return { preset: 'calm', seed: `sector:${session.sector}`, sector: session.sector };
+    case 'duel': return { preset: 'calm', seed: `duel:${session.duel?.seed ?? session.puzzleId}`, tint: rivalTint(session.duel?.rival) };
+    default: return 'calm';
+  }
+}
+
 export function sessionTitle(session) {
   switch (session.mode) {
     case 'campaign': return { eyebrow: `Campaign · ${SECTORS[session.sector].name}`, title: `Transmission ${session.level + 1} / ${LEVELS_PER_SECTOR}` };
@@ -90,6 +101,9 @@ export const playScreen = {
   // Banners show on the menus; an interstitial may show between games.
   banner: false,
   bg: (params, inst) => inst?.session?.bg || null,
+  // Calm behind the board. Daily shares the day's sky; a campaign sector has its own;
+  // a duel leans toward the rival's colors; Quick Play and Zen keep the sky from home.
+  cosmos: (params, inst) => cosmosForSession(inst?.session),
   theme: (params, inst) => (inst?.session ? setKeyFor(inst.session) : null),
   song: (params, inst) => songFor(inst?.session?.mode, inst?.session?.difficulty),
 
