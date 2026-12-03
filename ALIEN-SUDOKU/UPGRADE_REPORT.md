@@ -1,5 +1,34 @@
 # Alien Sudoku: Upgrade Report
 
+## 1.4.0 — Deep Field
+
+Prompt: `prompts/1.4.0-deep-field.md` · reference art: `game/design/ref/deep-field-reference.png` · started Dec 3, 2026.
+
+### Step 0: map (before coding)
+
+**1. Backdrops and star fields, screen by screen.** `index.html` has one fixed `.starfield` layer behind the UI: two `.cosmic-bg` photo layers that cross-fade (`ui/background.js`, `setBackground`), a theme `.cosmic-overlay`, CSS `.stars-*` and `.nebula` layers, and the canvas star field (`ui/starfield.js`: 2D canvas, twinkling stars, shooting stars every 5–13 s, a rare UFO, 30 fps, pauses when hidden). Themes add `.starfield::after` effects (Cadets and Cosmic Mix synthwave floor, Gnarly red vignette pulse). The router (`ui/router.js`) calls `setBackground(def.bg)` on every screen change:
+
+| Screen | `bg` today |
+|---|---|
+| Home / menu (`screens/menu.js`) | the lineup theme's `backdrop` (`data/themes.js`) |
+| Campaign star chart (`screens/campaign.js`) | `space/star-cluster.webp`; sector cards use each sector's `.card.webp` |
+| Sector map (`sectorScreen`) | the sector's `bg`, plus the same photo inside `.level-map-art` |
+| Play (`screens/play.js`), all modes | `session.bg`: the sector photo in Campaign, otherwise `randomBackground()` (stored in the save) |
+| Daily (`screens/daily.js`) | `space/galaxy-spiral.webp` |
+| Quick Play / Zen pickers | modals over the menu (`pickDifficulty` in `menu.js`) |
+| Alien Duel setup (`screens/duel.js`) | `space/star-cluster.webp` |
+| Stats / Achievements / How to play (`screens/info.js`) | pillars-green / nebula-pink / moon-planet |
+| Settings | `null` (keeps the current one) |
+| Visitors (`ui/encounter.js`) | a full-screen overlay with its own ship SVG (`SHIP_SVG`, five visitor moods) and horizon SVG |
+
+**2. Glyphs and characters.** `data/glyphs/<lineup>.js` each export `{ key, names[9], colors[9], defs, symbols[9] }` (inner SVG for a 64×64 viewBox, ids prefixed per lineup). `data/glyphs/index.js` builds one hidden sprite (`installGlyphSprite`) and `SYMBOL_SETS` with `<use href="#gl-<key>-<n>">` strings; `ui/glyphs.js` maps sessions to lineups. Lineups: characters are Alien Creatures (`creatures`), Star Cadets (`cadets`, '80s/'90s looks), Hostile (`hostile`), Gnarly (`gnarly`), Softies (`softies`), plus Close Encounters (`encounters`, the "Visitors" set); objects are Space Fleet, Planets, Cosmos, Ancient. Duel rivals (`game/rival.js` `RIVALS`) use glyph "looks": encounters 1, creatures 2, hostile 2, gnarly 1. Difficulty → lineup: `lineupFor` in `data/themes.js`.
+
+**3. Puzzles and seeds.** `engine/pool.js`: pre-generated, pre-graded base puzzles (`data/puzzle-pool.json`) + a seeded symmetry transform. `getPuzzle({ difficulty, seed })`, `randomPuzzle`, `getDailyPuzzle(date)` (seed `daily:<YYYY-MM-DD>`, difficulty by weekday), `getCampaignPuzzle`. RNG: `engine/rng.js` (`hashString` FNV-1a + murmur finalizer, `createRng` mulberry32 with `int/pick/shuffle`). The daily date is the local calendar date (`core/time.js` `todayStr`).
+
+**4. Graphics, motion, remote switches, lifecycle.** `ui/graphics.js`: Auto/Low/Medium/High/Ultra presets (DPR cap, star density, fps 30/60, drift, blur, `sd` photo cuts), Auto starts from a device guess and steps down on long frames (`reportFrame`, fed by the star field). Settings (`core/profile.js` `DEFAULT_SETTINGS`, `screens/settings.js` Graphics group): `graphics`, `renderScale`, `frameCap`, `bgMotion`, `glowEffects`. Reduced motion: in-game `reduceMotion` setting (`html.reduce-motion`) or the OS media query; the star field draws one still frame. Remote Config (`platform/remote.js`): boolean/string keys with shipped defaults, read natively 800 ms after boot; a key missing from the console reads as false. Pause/resume: `platform/native.js` (`visibilitychange`, `pagehide`, Capacitor `appStateChange`) → `main.js` emits `app-pause` and suspends audio.
+
+**5. The space photos.** `public/space/<name>{,.tall,.card,.sd,.tall-sd}.webp` for six scenes (moon-planet, ringed-planet, nebula-pink, pillars-green, galaxy-spiral, star-cluster), 3.9 MB in all, from `assets/original/space/` via `tools/hd/`. Used by: `background.js` (all screens above), `data/sectors.js` (sector `bg`), `data/themes.js` (theme `backdrop`), `campaign.js` (sector cards, level map art), `play.js`/`session.js` (saved `bg`), `vite.config.js` (PWA precache), `tools/package-artifact.mjs` (embedded in the one-file build), store screenshots and promo art (`tools/store-assets.mjs`). Their licenses are unknown (`store-kit/credits.md`).
+
 Run 1 · started Nov 27, 2026 · prompt: *Universal Upgrade & Release Build (Apps + Games)*
 
 - Starting point: commit `826fc25` (tag `pre-upgrade-2026-11-27`, local). Every step after it is its own commit, so any step can be rolled back with `git revert`.
