@@ -38,8 +38,8 @@ cd desktop && npm run dist:win && npm run dist:linux   # mac: npx electron-build
 
 ## Test
 ```bash
-npx vitest run                                             # unit (130)
-PW_CHROMIUM=/opt/pw-browsers/chromium npx playwright test --trace off   # browser, phone + desktop (48 + 3 screenshot tests)
+npx vitest run                                             # unit (143)
+PW_CHROMIUM=/opt/pw-browsers/chromium npx playwright test --trace off   # browser, phone + desktop (77 + 3 screenshot tests)
 npm run test:visual                                        # screenshots at 3 sizes vs visual.spec.js-snapshots/
 npm run bench                                              # fails if >5% worse than perf/baseline.json
 ```
@@ -61,7 +61,8 @@ npm run bench                                              # fails if >5% worse 
 - A live release: Play Console → Halt rollout; App Store → Pause phased release. Ship a higher
   build number with the fix.
 - Without a release: Remote Config `disable_ads`, `disable_interstitials`, `disable_rewarded`,
-  `min_version`, `force_below_version`, `update_message` (see `src/platform/remote.js`).
+  `min_version`, `force_below_version`, `update_message`, `deepfield_enabled` (false turns the living
+  cosmos off for everyone; see `src/platform/remote.js`).
 
 ## Rules that bite
 - Apple review prompt: at most 3 per year, system card only, no pre-question, no reward.

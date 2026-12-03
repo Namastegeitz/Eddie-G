@@ -1,7 +1,7 @@
 # Web (browser): ✅ Built
 
 ## What's here
-- `AlienSudoku.html`: the whole game in one file (4.4 MB, with the high-definition backdrops). Double-click to play offline in any browser; this is also what the claude.ai artifact and the shareable githack link serve.
+- `AlienSudoku.html`: the whole game in one file (2.9 MB, with the living cosmos and the game-made backdrops). Double-click to play offline in any browser; this is also what the claude.ai artifact and the shareable githack link serve.
 - `music-lab/`: the Music Lab page and its MP3 samples (the theme songs, Cadet Mixtape included).
 
 Shareable link for version 1.2.0 (pinned to its commit): https://rawcdn.githack.com/Namastegeitz/Eddie-G/4910aa93116cd52e073d410774a4138e64e6011d/ALIEN-SUDOKU/builds/web/AlienSudoku.html

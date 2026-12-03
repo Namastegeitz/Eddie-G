@@ -7,7 +7,7 @@ The step-by-step guide for submitting is `store-launch/STEP-BY-STEP.md`.
 | Item | Where |
 |---|---|
 | Title, subtitle, short and full description, keywords, promo text | `store-launch/listing/listing.md` (checked against each store's limits by `listing/check-listing.mjs`) |
-| What's New (1.3.0) | `store-launch/listing/listing.json` → `whatsNew` (367 characters; Play limit 500) |
+| What's New (1.4.0) | `store-launch/listing/listing.json` → `whatsNew` (447 characters; Play limit 500) |
 | Privacy policy URL | https://namastegeitz.github.io/Eddie-G/alien-sudoku/privacy.html |
 | Support URL | https://namastegeitz.github.io/Eddie-G/alien-sudoku/support.html |
 | Marketing site | https://namastegeitz.github.io/Eddie-G/alien-sudoku/ |

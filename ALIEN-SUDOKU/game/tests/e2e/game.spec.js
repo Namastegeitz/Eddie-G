@@ -185,8 +185,13 @@ test('alien duel: customize a rival, beat it, and see it in stats', async ({ pag
   await page.evaluate(() => window.__alienDuelAdvance(60_000));
   const them = await page.evaluate(() => window.__alienRival.filled);
   expect(them).toBeGreaterThan(0);
-  await expect(page.locator('.race-them .race-num')).toContainText(`${them}/`);
-  await expect(page.locator('.rival-mini i.f')).toHaveCount(them);
+  // The rival keeps solving in real time, so compare the bars and the mini board with its
+  // count at the same moment.
+  await expect.poll(() => page.evaluate(() => {
+    const n = window.__alienRival.filled;
+    const bar = document.querySelector('.race-them .race-num')?.textContent || '';
+    return bar.includes(`${n}/`) && document.querySelectorAll('.rival-mini i.f').length === n;
+  })).toBe(true);
   await solveAll(page);
   await expect(page.locator('.duel-modal .modal-title')).toHaveText('You beat Zappo!');
   await expect(page.locator('.duel-modal .ach-row')).toContainText(['First Rival']);

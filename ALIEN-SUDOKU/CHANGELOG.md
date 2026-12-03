@@ -2,6 +2,14 @@
 
 Written for players. Store "What's new" text comes from `store-launch/listing/listing.json`.
 
+## 1.4.0 (Dec 3, 2026)
+- **A living cosmos.** The home screen is a live scene: a UFO lifts a 3x3 box of glyphs and the game's characters in its golden beam, nebulae glow, the planets turn, stars drift and shooting stars fly past. A new sky every visit, and never the same beam twice in a row. Watch the crater, and the sky.
+- **Calm while you play**: the sky stays dim and slow behind the board, so the glyphs stand out.
+- **Everyone shares the day's sky** on the Daily Transmission; each campaign sector has its own, and Alien Duels take on your rival's colors.
+- **Settings > Graphics > Living cosmos**: Full, Calm or Off. **Tilt parallax** (phones and tablets, off unless you turn it on): the sky shifts a little as you tilt.
+- New space art for every sector, drawn by the game itself.
+- Smooth on older phones: the detail steps down by itself if frames run long, and the sky stops when the game is in the background. Reduce motion freezes it.
+
 ## 1.3.0 (Nov 28, 2026)
 - **Smoother on every phone.** A new **Graphics** setting: Auto, Low, Medium, High or Ultra, plus resolution, frame rate, background motion and glow effects. Auto picks the right level for your phone and turns detail down by itself if the game starts to stutter.
 - **Text size**: follows your phone's text size, or choose 100% to 150%.

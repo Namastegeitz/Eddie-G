@@ -16,3 +16,13 @@ this first and skips what is done.
   - Codemagic iOS + Android workflows with unit tests; CHANGELOG; store-kit (shot list, accessibility answers, credits, release plan); CLAUDE.md.
 - Declined / deferred: desktop signing (Azure Artifact Signing, rcodesign), PostHog analytics, translations, gamepad, SKAdNetwork third-party IDs (source blocked), Next-Gen ads SDK (plugin not ready).
 - Sources checked (Nov 27, 2026): developer.android.com (target-sdk, page-sizes, vitals, in-app review), developer.apple.com (upcoming requirements, news on age ratings, ratings and reviews, review guidelines, kids, accessibility labels), npm registry (all versions), MDN compat data, Chromium AwSettings; Google AdMob, Firebase, Sentry, PostHog, Microsoft and Steam pages via search only (blocked here).
+
+## 1.4.0 "Deep Field" · Dec 3, 2026 · version 1.3.0 → 1.4.0 (Android versionCode 5, iOS build 5)
+- Prompt: `prompts/1.4.0-deep-field.md` (a feature run, not the universal upgrade prompt).
+- Done:
+  - Living cosmos engine (`game/src/scene/deepfield/`): WebGL2 layers (nebula with bloom, rotating star field, lit planets, ground, beam, UFO, sprites) and a Canvas2D fallback; game-made content (beam cargo from every lineup, a real 3x3 box, characters, peekers, rival and Visitor traffic, glyph constellations), seeded per visit / per day / per sector / per rival.
+  - Placement (`ui/cosmos.js`): full scene on Home (UFO in the hero spot), sky on menus and pickers, Calm in play; Settings > Graphics > Living cosmos (Full / Calm / Off); reduced motion freezes it.
+  - Performance and safety: 120-frame / 20 ms step-down to a still picture, DPR caps, CPU-WebGL detection, pause in the background, no flashes, Remote Config `deepfield_enabled`, `?fps=1`.
+  - Optional: engine-rendered sector backdrops replace the photos of unknown origin (rights question closed); tilt parallax (`@capacitor/motion`, off by default).
+  - Tests: 12 new unit tests, 13 new browser tests (phone + desktop); screenshots refreshed.
+- Not measured: frame rate on a real phone GPU (no GPU in the cloud machine; see UPGRADE_REPORT.md).

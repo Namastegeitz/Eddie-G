@@ -1,4 +1,4 @@
-# Release plan and rollback (1.3.0 and later)
+# Release plan and rollback (1.3.0 and later; now 1.4.0)
 
 Nothing is uploaded or submitted without the owner's go.
 
@@ -23,5 +23,5 @@ Nothing is uploaded or submitted without the owner's go.
    Remote Config switches work here too.
 
 ## Version numbers
-`game/package.json` holds the version (1.3.0). Android versionCode and iOS build number
-go up by one for every upload (now 4); Codemagic adds its build counter for iOS.
+`game/package.json` holds the version (1.4.0). Android versionCode and iOS build number
+go up by one for every upload (now 5); Codemagic adds its build counter for iOS.

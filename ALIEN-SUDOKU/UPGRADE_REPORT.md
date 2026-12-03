@@ -29,6 +29,92 @@ Prompt: `prompts/1.4.0-deep-field.md` · reference art: `game/design/ref/deep-fi
 
 **5. The space photos.** `public/space/<name>{,.tall,.card,.sd,.tall-sd}.webp` for six scenes (moon-planet, ringed-planet, nebula-pink, pillars-green, galaxy-spiral, star-cluster), 3.9 MB in all, from `assets/original/space/` via `tools/hd/`. Used by: `background.js` (all screens above), `data/sectors.js` (sector `bg`), `data/themes.js` (theme `backdrop`), `campaign.js` (sector cards, level map art), `play.js`/`session.js` (saved `bg`), `vite.config.js` (PWA precache), `tools/package-artifact.mjs` (embedded in the one-file build), store screenshots and promo art (`tools/store-assets.mjs`). Their licenses are unknown (`store-kit/credits.md`).
 
+### What changed in 1.4.0
+
+**Part A: the engine** (`game/src/scene/deepfield/`, about 33 KB gzipped with the shaders, budget 60 KB).
+One full-screen canvas under the UI. WebGL2 draws, in order: a domain-warped nebula (hydrogen-alpha
+and oxygen-III colors, dust lanes, young stars lighting the gas from inside, a small protoplanetary
+swirl) into a low-resolution texture with mipmapped bloom; up to 4,000 far stars as points that turn
+around a celestial pole above the frame (one turn every 30 minutes) and twinkle; a ringed giant, a
+cratered moon with planetshine and one extra planet, lit from one key light with a violet ambient;
+the regolith ground with micro-shadows, a crater and a rock; the golden beam; the UFO (brushed metal,
+glass dome, chasing rim lights); and the sprites (glyph tiles, characters, ships, constellations).
+A Canvas2D renderer draws the same scene more simply when WebGL2 is missing or runs on the CPU.
+
+**Part B: what the game puts in the sky** (`seed.js`, `atlas.js`, `scene.js`). The beam carries 8 to 14
+sprites from every lineup, the rivals and the Visitors (characters twice as likely), never the same set
+twice in a row (remembered across launches), and a real 3x3 box from the puzzle generator with a
+character's face in the middle. A figure waves from the rock, hostile and gnarly aliens peek out of the
+crater, rival ships and Visitors cross far away, and lineup glyphs light up as constellations.
+
+**Part C: where it shows** (`ui/cosmos.js`, `styles/deepfield.css`).
+
+| Screen | Cosmos |
+|---|---|
+| Home | the full scene, new each visit; its UFO sits in the menu's hero spot above the title (`setAnchor`), clear of notches, on phones, tablets and landscape |
+| Quick Play / Zen picker | sky only while it is open |
+| Campaign star chart, menus, Settings, Stats | sky only (no ground, UFO or beam), 80% brightness |
+| Daily | sky only, seeded `daily:<date>`: everyone shares the day's sky |
+| Sector map | sky only in the sector's colors |
+| Play | Calm: 35% brightness, motion 4x slower, no shooting stars, close stars or traffic, 30 fps. Daily, sector and duel (rival's colors) skies as above; Quick Play and Zen keep the home sky |
+
+Settings > Graphics > **Living cosmos: Full / Calm / Off** (Full by default; Calm everywhere; Off brings
+back the photo backdrops and the 2D star field). Reduced motion (the game's or the OS's) and
+"Background motion" off freeze drift and rotation and keep a faint twinkle at 20 fps.
+Board contrast in play: the board panel is opaque, and the sky behind it is at 35%: checked at phone
+and tablet sizes.
+
+**Part D: performance and safety.**
+- Auto steps down one level when the 120-frame average of frame gaps passes 20 ms (capped 30 fps
+  presets are judged by the work per frame), and below Low to a still picture. A level the player
+  picks brings it back to life. DPR caps 2 / 1.5 / 1 (Ultra and High / Medium / Low), times the
+  Resolution setting; the Frame rate setting caps it too.
+- WebGL on a CPU renderer (SwiftShader, llvmpipe, "Basic Render Driver") uses the Canvas2D picture.
+- Stops when the app is in the background or the tab is hidden (`app-pause` / `app-resume`,
+  `visibilitychange`) and resumes where it was. Context loss is handled (rebuilds on restore).
+- No flashes: brightness eases between screens; a new scene dips to dark and fades in.
+- Remote Config `deepfield_enabled` (default true): false turns the cosmos off everywhere. A Remote
+  Config switch that is missing from the console now keeps its shipped default (before, every
+  missing boolean read as false).
+- `?fps=1` shows a frame-time overlay; `?webgl=0` forces Canvas2D, `?webgl=force` forces WebGL2.
+- The photo backdrops are not downloaded while the cosmos shows.
+
+**Optional items (both done).**
+- The six sector backdrops (30 files) are rendered by the engine (`tools/plates/render-plates.mjs`),
+  each sector with its own hero: 1.6 MB instead of 3.9 MB, largest file 107 KB (limit 300 KB). The
+  prototype's photos, their originals and the `tools/hd` upscale pipeline are removed;
+  `store-kit/credits.md` has no open rights question left.
+- Tilt parallax (`ui/tilt.js`, `@capacitor/motion` 8.0.1, web APIs only, no native code): off by
+  default, a Settings switch on phones and tablets. The far sky moves 5 px and the planets 10 px with
+  the tilt; the ground and the UFO stay. iOS asks for motion access only when the switch is turned on;
+  a refusal turns the switch back off. Off in Calm and under reduced motion.
+
+**Frame times per tier** (`node tools/preview/tiers.mjs`, full scene, 412x915 at DPR 2, this cloud
+machine). There is no GPU here: WebGL2 runs on SwiftShader (the CPU), so these numbers only compare
+tiers with each other. A phone's GPU is many times faster; the 60 fps target at High could not be
+measured here and has to be confirmed on a real device (`?fps=1`).
+
+| Tier | WebGL2 frame (SwiftShader) | Canvas2D frame (CPU) | Main-thread work per frame |
+|---|---|---|---|
+| Low (DPR 1, 800 stars, 30 fps) | 57 ms | 89 ms | 0.1 ms (WebGL) / 1.4 ms (2D) |
+| Medium (DPR 1.5, 2,000 stars) | 308 ms | 190 ms | 0.1 / 1.7 ms |
+| High (DPR 2, 4,000 stars) | 1,333 ms | 571 ms | 0.2 / 1.6 ms |
+| Ultra (DPR 2, nebula every frame) | 1,333 ms | 571 ms | 0.2 / 1.6 ms |
+
+The work the game's own thread does per frame stays under 2 ms at every tier; the rest is pixel
+work, which a GPU does in parallel. On a device like this one the frame-time rule steps down to the
+still picture within a few seconds, which is what it is for.
+
+**Files touched.** New: `src/scene/deepfield/` (index, tiers, seed, palettes, layout, atlas, scene,
+gl, shaders, renderer-gl, renderer-2d), `src/ui/cosmos.js`, `src/ui/tilt.js`, `src/data/ship-svg.js`,
+`src/styles/deepfield.css`, `tests/game/deepfield.test.js`, `tests/e2e/deepfield.spec.js`,
+`tools/plates/render-plates.mjs`, `tools/preview/*`. Changed: `main.js`, `ui/router.js`,
+`ui/background.js`, `ui/starfield.js`, `ui/graphics.js`, `ui/encounter.js`, `core/profile.js`
+(`cosmos`, `tiltParallax`), `platform/remote.js`, screens (menu, play, campaign, daily, duel, settings),
+`public/space/*` (30 renders), `tools/store-assets.mjs`, tests (`game.spec.js` photo tests run with the
+cosmos Off; `live-tech.test.js`), versions (1.4.0, Android 5, iOS 5), CHANGELOG, listing, credits.
+Removed: `assets/original/space/`, `tools/hd/`.
+
 Run 1 · started Nov 27, 2026 · prompt: *Universal Upgrade & Release Build (Apps + Games)*
 
 - Starting point: commit `826fc25` (tag `pre-upgrade-2026-11-27`, local). Every step after it is its own commit, so any step can be rolled back with `git revert`.

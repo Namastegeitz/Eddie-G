@@ -1,6 +1,6 @@
 # Alien Sudoku on Google Play: copy and paste
 
-Version 1.3.0 (version code 4). Made by `game/tools/play-kit.mjs` from `store-launch/listing/listing.json`.
+Version 1.4.0 (version code 5). Made by `game/tools/play-kit.mjs` from `store-launch/listing/listing.json`.
 On your phone, the same steps with Copy buttons and image downloads: https://namastegeitz.github.io/Eddie-G/alien-sudoku/play-kit/
 
 Replace **[your support Gmail]** with the support address you made in step 2.
@@ -12,7 +12,7 @@ Replace **[your support Gmail]** with the support address you made in step 2.
 - You need: your Android phone, a photo ID, a payment card in your name, and $25 (paid once).
 - Open this page in Chrome and keep it in its own tab. Open Play Console in a second tab. Copy here, switch tabs, paste there.
 - If a Play Console page looks cramped: Chrome menu ⋮ → tick "Desktop site". Untick it again for this page.
-- Save the app file to your phone: in your Claude chat, open AlienSudoku-1.3.0-play.aab and save it to Downloads. (Ask Claude to send it again any time.)
+- Save the app file to your phone: in your Claude chat, open AlienSudoku-1.4.0-play.aab and save it to Downloads. (Ask Claude to send it again any time.)
 - Download all store images in one zip (zip): https://namastegeitz.github.io/Eddie-G/alien-sudoku/play-kit/files/alien-sudoku-google-play-images.zip
 - Or download each image in steps 5 and 6. Downloads land in your phone's Downloads folder, which is where Play Console's upload buttons look. A zip must be opened in the Files app first ("Extract").
 
@@ -270,12 +270,12 @@ https://namastegeitz.github.io/Eddie-G/alien-sudoku/privacy.html
 *Where:* Test and release → Testing → Internal testing
 
 - Tap "Create new release". If asked about app signing: "Use Google-generated key" (Play App Signing), Continue.
-- Upload: tap Upload and pick AlienSudoku-1.3.0-play.aab from Downloads.
+- Upload: tap Upload and pick AlienSudoku-1.4.0-play.aab from Downloads.
 
 **Release name** (9/50)
 
 ```text
-1.3.0 (4)
+1.4.0 (5)
 ```
 
 
@@ -406,11 +406,11 @@ Based on tester feedback I [changes, e.g. adjusted text size and fixed reported 
 
 - Countries / regions → Add countries → select all. Then Create new release → "Add from library" → pick the build with real ads.
 
-**Release notes** (384/500)
+**Release notes** (464/500)
 
 ```text
 <en-US>
-Version 1.3: smoother on every phone. A new Graphics setting (Auto, Low to Ultra) keeps the game fluid, and Auto adjusts itself on older phones. Text size now follows your phone, or pick up to 150%. Send feedback right from Settings, and optional crash reports help us fix problems fast. Also: space in high definition, a star-chart campaign map, and the Star Cadets.
+Version 1.4: a living cosmos. The home screen is now a live scene: a UFO lifts a box of glyphs in its golden beam, nebulae glow, planets turn and shooting stars fly by, new every visit. While you play, the sky stays calm and dim behind the board. Daily puzzles share the day's sky, and each sector has its own. Choose Full, Calm or Off in Settings > Graphics, plus optional tilt parallax on phones. Older phones turn the detail down by themselves.
 </en-US>
 ```
 

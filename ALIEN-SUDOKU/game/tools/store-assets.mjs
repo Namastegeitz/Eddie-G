@@ -47,7 +47,11 @@ const server = createServer((req, res) => {
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const base = `http://127.0.0.1:${server.address().port}`;
 
-const browser = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {});
+// WebGL through SwiftShader, so the living cosmos is drawn in full (?webgl=force below).
+const browser = await chromium.launch({
+  ...(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {}),
+  args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
+});
 const written = [];
 const save = (file) => { written.push(file); return file; };
 
@@ -71,9 +75,17 @@ async function freshPage(dev) {
   await page.addInitScript((profile) => {
     if (!localStorage.getItem('alien-sudoku:profile')) localStorage.setItem('alien-sudoku:profile', JSON.stringify(profile));
   }, STAGED_PROFILE);
-  await page.goto(`${base}/#e2e`);
+  await page.goto(`${base}/?webgl=force#e2e`);
   await page.waitForSelector('.screen-menu');
+  // The cosmos waits while the script taps through the game (a CPU-drawn frame is slow);
+  // drawCosmos() paints one frame just before each picture.
+  await page.evaluate(() => window.__alienCosmos?.pause());
   return { ctx, page };
+}
+
+async function drawCosmos(page) {
+  await page.waitForFunction(() => !window.__alienCosmos || window.__alienCosmos.state().preset === 'off' || window.__alienCosmos.state().atlasReady, null, { timeout: 90_000 });
+  await page.evaluate(() => window.__alienCosmos?.step(0.5));
 }
 
 /** Fill some of the board through the UI (correct glyphs), then select a cell. */
@@ -171,6 +183,7 @@ if (!only || only.includes('screenshots')) {
       page.on('pageerror', (e) => errors.push(e.message));
       await scene.run(page);
       await settle(page);
+      await drawCosmos(page);
       // High-quality JPEG: every store accepts it, at a quarter of the PNG size.
       const file = join(dir, `${String(k + 1).padStart(2, '0')}-${scene.id}.jpg`);
       await page.screenshot({ path: save(file), type: 'jpeg', quality: 92 });

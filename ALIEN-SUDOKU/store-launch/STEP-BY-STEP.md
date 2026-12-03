@@ -104,11 +104,13 @@ You need: your Android phone, a government ID, a card in your name, $25.
 
 ### G3. Upload the first build to internal testing (try it on your phone)
 
-You need: `AlienSudoku-1.2.0-play.aab` (Claude sent it to you).
+You need: the newest `.aab`, now `AlienSudoku-1.4.0-play.aab` (versionCode 5), in
+`builds/android/files/` (Claude sends it to you). Play only takes a versionCode higher than
+any it has seen, so always upload the newest one.
 
 1. In your app: **Test and release → Testing → Internal testing → Create new release**.
 2. If asked about app signing, choose **Use Google-generated key** (Play App Signing; the default).
-3. Upload `AlienSudoku-1.2.0-play.aab`. Release name: `1.2.0`.
+3. Upload `AlienSudoku-1.4.0-play.aab`. Release name: `1.4.0`.
    Release notes: `First internal test.`
 4. **Save → Review release → Start rollout to Internal testing**.
 5. Tab **Testers**: create an email list with your own Google account → **Save**.
