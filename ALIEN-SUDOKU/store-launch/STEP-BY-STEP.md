@@ -171,7 +171,7 @@ You need: your main Google account, payment details (for verification).
 5. **Blocking controls → Content → Maximum ad content rating: PG** (or G).
 
 **Send Claude:** the Android **App ID** (`ca-app-pub-…~…`) and the three **ad unit IDs**
-(`ca-app-pub-…/…`). Claude builds 1.2.1 with your real ads and sends the new `.aab`.
+(`ca-app-pub-…/…`). Claude builds the next version (1.4.1, versionCode 6) with your real ads and sends the new `.aab`.
 These IDs aren't secret, but don't tap your own live ads.
 
 ### G7. The 14-day closed test (required for new personal accounts)
