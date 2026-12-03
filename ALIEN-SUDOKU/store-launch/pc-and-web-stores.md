@@ -34,7 +34,9 @@
    were made with Claude's help. Steam prints your disclosure on the store page; itch tags the page
    "AI Generated" and hides it from the "No AI" filter. Disclose honestly anyway: under-disclosing is a
    policy violation, and GOG's audience in particular reacted strongly against generative AI in 2026.
-3. **Space photo licenses are unverified.** The 6 images in `game/public/space/` came with the prototype.
+3. ~~**Space photo licenses are unverified.**~~ **Solved in 1.4.0:** the backdrops are now rendered by the
+   game's own engine (`store-kit/credits.md`); the prototype's photos are gone. Earlier note, for history:
+   the 6 images in `game/public/space/` came with the prototype.
    Every store agreement (and Steam's content survey) makes you confirm you own or license all content.
    NASA-made images are public domain; ESA/Webb and ESA/Hubble images are CC BY 4.0 and **require visible
    credit**. The game has no credits screen yet.
@@ -157,7 +159,8 @@ Valve's page itself could not be opened here). Proposed text:
 
 ### 2.6 Licenses and credits (blocker for every paid store)
 
-- **Space photos** (`public/space/*.webp`): trace each to its source page. NASA-made images: public domain
+- **Space photos**: solved in 1.4.0, the backdrops are the game's own renders (nothing to credit). Earlier
+  advice, kept for any photo added later: trace each to its source page. NASA-made images: public domain
   (don't use NASA logos or imply endorsement). **ESA/Webb and ESA/Hubble: CC BY 4.0, must be "clearly and
   visibly credited"** (for example "ESA/Webb, NASA & CSA, ..." exactly as the source gives it); their logos
   are excluded, and ESA/Hubble forbids implying endorsement of a commercial product. Replace anything you
