@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alien Sudoku: Go Live</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Audiowide&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm mission controller: one clear next move, never a wall of text.
+   IDEA: a launch sequence; each store is a pad, each step a checklist card you tick before lift-off.
+   PICTURE: the flight path across four pads with the UFO hovering over the one you're on.
+   COLOUR and TYPE: the icon's velvet and gold, alien mint for "go"; Audiowide from the game's title, Space Grotesk to read.
+   LAYOUT: one column for phones; start view = path, big button, waits, Claude's notes, then the whole map. */
+:root{color-scheme:light dark;
+--bg:light-dark(#fbf7f2,#22092b);--card:light-dark(#ffffff,#311040);--card2:light-dark(#f4ecf6,#3c1650);
+--ink:light-dark(#2b0b35,#fbf3ff);--muted:light-dark(#6c5475,#c9b2d4);--line:light-dark(#e6d9ea,#4d2160);
+--gold:light-dark(#8f6210,#f2c75e);--goldf:#f2c75e;--mint:light-dark(#0b875a,#5cf0b0);--mintf:#5cf0b0;--warn:light-dark(#a1471a,#ffb27a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Space Grotesk",system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}button,input,textarea{font:inherit;color:inherit}
+.wrap{max-width:760px;margin:0 auto;padding:clamp(18px,4vw,40px) max(4vw,16px) 120px}
+h1{font:400 clamp(30px,7vw,46px)/1.05 Audiowide,sans-serif;margin:0 0 8px;text-wrap:balance}
+h2{font:700 22px/1.2 "Space Grotesk",sans-serif;margin:30px 0 12px}
+h3{font:700 clamp(24px,5.4vw,32px)/1.12 "Space Grotesk",sans-serif;margin:6px 0 10px;text-wrap:balance}
+.lede{color:var(--muted);margin:0 0 18px;max-width:60ch}
+.code{font-family:Audiowide,sans-serif;color:var(--gold)}
+.path{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:start;gap:6px;margin:8px 0 22px;padding:78px 0 4px}
+.path::before{content:"";position:absolute;left:12%;right:12%;top:calc(78px + min(38px,9vw));border-top:3px dashed var(--line)}
+.pad{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;text-align:center;background:none;border:0;padding:0;cursor:pointer}
+.pad svg{width:min(76px,18vw);height:min(76px,18vw);display:block;margin:0 auto 6px}
+.pad b{display:block;font-size:14px;line-height:1.2}.pad span{font-size:13px;color:var(--muted)}
+.ufo{position:absolute;top:0;width:min(120px,28vw);transform:translateX(-50%);transition:left .6s;pointer-events:none}
+.go{display:flex;align-items:center;gap:14px;width:100%;min-height:76px;border:0;border-radius:18px;padding:14px 20px;cursor:pointer;
+background:var(--mintf);color:#11241b;text-align:left;box-shadow:0 10px 28px -12px #5cf0b0aa}
+.go strong{font:400 24px/1 Audiowide,sans-serif;flex:none}.go small{display:block;font-size:15px;opacity:.85}
+.go:focus-visible,button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0}
+.muted{color:var(--muted)}.small{font-size:14px}
+.feed p{margin:0 0 8px}.feed time{color:var(--muted);font-size:13px;margin-right:6px}
+.map ol{list-style:none;margin:0;padding:0}
+.map li a{display:flex;gap:12px;align-items:center;padding:11px 4px;border-bottom:1px solid var(--line);text-decoration:none;min-height:48px}
+.dot{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--line);font-size:12px}
+.dot.done{background:var(--goldf);border-color:var(--goldf);color:#2b0b35}.dot.wait{border-color:var(--warn);color:var(--warn)}.dot.cur{border-color:var(--mint)}
+.tag{font-size:12px;padding:2px 8px;border-radius:99px;background:var(--card2);color:var(--muted);white-space:nowrap}
+.bar{height:6px;border-radius:9px;background:var(--line);overflow:hidden;margin:10px 0 0}.bar i{display:block;height:100%;background:var(--goldf);transition:width .5s}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+.ghost{background:var(--card2);border:0;border-radius:12px;min-height:44px;padding:8px 14px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px}
+.links a{display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:14px;background:var(--card2);margin:8px 0;text-decoration:none;min-height:56px}
+.links a b{display:block}.links a span{display:block;font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.ico{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--card);color:var(--gold)}
+.todo label{display:flex;gap:12px;align-items:flex-start;padding:10px 2px;border-bottom:1px solid var(--line);cursor:pointer}
+.todo input{width:24px;height:24px;flex:none;margin:1px 0 0;accent-color:#b8860b}
+.todo input:checked+span{color:var(--muted);text-decoration:line-through}
+.copyrow{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.copyrow div{flex:1}.copyrow p{margin:2px 0 0;font-size:14px;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-line}
+.copyrow.open p{-webkit-line-clamp:unset}
+.btn{border:0;border-radius:12px;min-height:44px;padding:8px 16px;cursor:pointer;background:var(--goldf);color:#2b0b35;font-weight:700}
+.btn.alt{background:var(--card2);color:var(--ink)}
+.field{margin:10px 0}.field label{display:block;font-weight:500;margin-bottom:4px}
+input[type=file]{font-size:14px;min-height:44px}
+.field input,textarea{width:100%;min-height:46px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg);font-size:16px}
+.claude{border-color:var(--mint)}.claude h4{margin:0 0 6px;font-size:16px}
+.claude pre{white-space:pre-wrap;background:var(--card2);border-radius:10px;padding:10px;margin:10px 0;font:14px/1.45 "Space Grotesk",sans-serif}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.dock{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:10px max(4vw,16px) calc(10px + env(safe-area-inset-bottom))}
+.dock .row{max-width:760px;margin:0 auto;flex-wrap:nowrap}.dock .btn{flex:1;min-height:52px;font-size:17px;background:var(--mintf);color:#11241b}
+.answer{white-space:pre-wrap;margin-top:10px}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw}
+.toast.on{opacity:1}
+.save{font-size:13px;color:var(--muted);margin-top:24px}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){.ufo,.bar i{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section id="home">
+    <h1>Alien Sudoku: Go Live</h1>
+    <p class="lede">One step at a time, from no accounts to live on Google Play and the App Store, then the PC stores. Each step opens the right page for you. Your progress is saved to your Claude account, so any phone picks up where you left off.</p>
+    <div class="path" id="path" aria-label="Your progress per store"></div>
+    <button class="go" id="go" type="button"><strong>Start</strong><span><small id="go-sub">Step R1 · Make the support Gmail</small></span></button>
+    <div id="waits"></div>
+    <div id="feed"></div>
+    <h2 id="map">Every step</h2>
+    <div class="map" id="maplist"></div>
+    <p class="save" id="save">Connecting…</p>
+  </section>
+  <section id="step" hidden></section>
+</div>
+<div class="dock" id="dock" hidden><div class="row">
+  <button class="ghost" id="back" type="button" aria-label="Previous step">Back</button>
+  <a class="ghost" href="#map" aria-label="All steps">Map</a>
+  <button class="btn" id="done" type="button">Done, next step</button>
+</div></div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+{
+const DATA = /*__DATA__*/null;
+const ART_URL = '__ART_URL__';
+const {TRACKS, STEPS} = DATA;
+const byId = Object.fromEntries(STEPS.map((s, i) => [s.id, {...s, i}]));
+const $ = (q) => document.querySelector(q);
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad2 = (n) => String(n).padStart(2, '0');
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; };
+const parseDay = (s) => { const [y, m, d] = String(s).split('-').map(Number); return new Date(y, m - 1, d); };
+const daysSince = (s) => Math.floor((parseDay(today()) - parseDay(s)) / 864e5);
+const nice = (s) => parseDay(s).toLocaleDateString(undefined, {month: 'short', day: 'numeric'});
+const since = (s) => { const n = daysSince(s); return n <= 0 ? 'started today' : n === 1 ? '1 day so far' : `${n} days so far`; };
+const addDays = (s, n) => { const d = parseDay(s); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; };
+
+// ---------- state: steps/<id> per step, go/state (where you are, what you typed), go/agent (Claude's notes) ----------
+let P = {}, G = {cur: null, vals: {}}, A = {feed: [], notes: {}};
+let db = null, live = false;
+try { const c = JSON.parse(localStorage.getItem('golive-cache') || 'null'); if (c) { P = c.P || {}; G = {...G, ...c.G}; } } catch (e) {}
+const cache = () => { try { localStorage.setItem('golive-cache', JSON.stringify({P, G})); } catch (e) {} };
+const queue = {};
+function write(path, data) {
+  cache();
+  if (!db) return;
+  const q = queue[path] || (queue[path] = {busy: false, next: null});
+  q.next = data;
+  if (q.busy) return;
+  const run = async () => {
+    if (!q.next) { q.busy = false; return; }
+    const d = q.next; q.next = null; q.busy = true;
+    try { await db.doc(path).set(d); } catch (e) { setSave('Not saved: ' + (e?.message || 'try again')); }
+    setTimeout(run, 250);
+  };
+  run();
+}
+const stepState = (id) => P[id] || {};
+function setStep(id, patch) { P[id] = {...stepState(id), ...patch, at: new Date().toISOString()}; write(`steps/${id}`, P[id]); }
+function setGo(patch) { G = {...G, ...patch, at: new Date().toISOString()}; write('go/state', G); }
+const status = (id) => { const p = stepState(id); return p.done ? 'done' : p.wait ? 'wait' : 'open'; };
+
+// ---------- links: {play} {playDev} {asc} come from the addresses pasted in G2 and A3 ----------
+function parsePlay(u) { const m = /console\/(?:u\/(\d+)\/)?developers\/(\d+)(?:\/app\/(\d+))?/.exec(u || ''); return m ? {acct: m[1] || '0', dev: m[2], app: m[3] || ''} : null; }
+function parseAsc(u) { const m = /appstoreconnect\.apple\.com\/(?:.*?\/)?apps\/(\d+)/.exec(u || ''); return m ? m[1] : ''; }
+function resolve(l) {
+  const pl = parsePlay(G.vals.playUrl), asc = parseAsc(G.vals.ascUrl);
+  let u = l.u, exact = true;
+  if (u.includes('{play}')) { if (pl?.app) u = u.replace('{play}', `https://play.google.com/console/u/${pl.acct}/developers/${pl.dev}/app/${pl.app}`); else exact = false; }
+  if (u.includes('{playDev}')) { if (pl) u = u.replace('{playDev}', `https://play.google.com/console/u/${pl.acct}/developers/${pl.dev}`); else exact = false; }
+  if (u.includes('{asc}')) { if (asc) u = u.replace('{asc}', `https://appstoreconnect.apple.com/apps/${asc}`); else exact = false; }
+  return exact ? {u, exact} : {u: l.fb, exact};
+}
+
+// ---------- which step is next ----------
+const order = STEPS.map((s) => s.id);
+function nextAfter(id) {
+  const s = byId[id], same = STEPS.filter((x) => x.track === s.track);
+  const later = [...same.slice(same.findIndex((x) => x.id === id) + 1), ...STEPS.filter((x) => x.track !== s.track && TRACKS.findIndex((t) => t.id === x.track) > TRACKS.findIndex((t) => t.id === s.track))];
+  const open = (x) => status(x.id) === 'open', must = (x) => open(x) && !x.opt;
+  return (later.find(must) || STEPS.find(must) || later.find(open) || STEPS.find(open) || later[0] || s).id;
+}
+function current() {
+  if (G.cur && byId[G.cur] && status(G.cur) !== 'done') return G.cur;
+  return (STEPS.find((x) => status(x.id) === 'open' && !x.opt) || STEPS.find((x) => status(x.id) === 'open') || STEPS.find((x) => status(x.id) === 'wait') || STEPS[0]).id;
+}
+
+// ---------- icons ----------
+const I = {
+  web: '<path d="M14 4h6v6M20 4l-9 9M18 14v5H5V6h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+  app: '<rect x="7" y="2.5" width="10" height="19" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M11 18h2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" fill="none" stroke="currentColor" stroke-width="2"/>',
+  file: '<path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+  chat: '<path d="M4 5h16v11H9l-5 4Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
+};
+const icon = (k) => `<span class="ico" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24">${I[k] || I.web}</svg></span>`;
+const ufo = '<svg viewBox="0 0 120 70" aria-hidden="true"><path d="M44 30a16 14 0 0 1 32 0" fill="#bfe9ff" opacity=".9"/><ellipse cx="60" cy="34" rx="52" ry="11" fill="#c9b5a8"/><ellipse cx="60" cy="31" rx="52" ry="8" fill="#efe2d6"/><g fill="#f2c75e"><circle cx="24" cy="36" r="3"/><circle cx="42" cy="39" r="3"/><circle cx="60" cy="40" r="3"/><circle cx="78" cy="39" r="3"/><circle cx="96" cy="36" r="3"/></g><defs><linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f2c75e" stop-opacity=".7"/><stop offset="1" stop-color="#f2c75e" stop-opacity="0"/></linearGradient></defs><path d="M46 44h28l12 26H34Z" fill="url(#beam)"/></svg>';
+
+// ---------- home ----------
+function renderHome() {
+  const cur = current(), cs = byId[cur];
+  $('#go').querySelector('strong').textContent = Object.keys(P).some((k) => P[k].done || P[k].ticks) ? 'Continue' : 'Start';
+  $('#go-sub').textContent = `Step ${cs.code} · ${cs.title}`;
+  const path = $('#path');
+  path.innerHTML = TRACKS.map((t) => {
+    const list = STEPS.filter((s) => s.track === t.id), done = list.filter((s) => status(s.id) === 'done').length;
+    const r = 30, c = 2 * Math.PI * r, f = list.length ? done / list.length : 0;
+    return `<button class="pad" type="button" data-track="${t.id}" aria-label="${esc(t.name)}: ${done} of ${list.length} done">
+      <svg viewBox="0 0 76 76"><circle cx="38" cy="38" r="${r}" fill="var(--card)" stroke="var(--line)" stroke-width="6"/>
+      <circle cx="38" cy="38" r="${r}" fill="none" stroke="var(--goldf)" stroke-width="6" stroke-linecap="round" stroke-dasharray="${(c * f).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 38 38)"/>
+      <text x="38" y="44" text-anchor="middle" font-family="Audiowide" font-size="17" fill="currentColor">${done}/${list.length}</text></svg>
+      <b>${esc(t.name)}</b><span>${esc(t.short)}</span></button>`;
+  }).join('') + `<div class="ufo" style="left:${12.5 + 25 * TRACKS.findIndex((t) => t.id === cs.track)}%">${ufo}</div>`;
+  const waits = STEPS.filter((s) => stepState(s.id).wait || (stepState(s.id).clock && !stepState(s.id).done));
+  $('#waits').innerHTML = waits.length ? `<div class="card"><h4 style="margin:0 0 6px">Waiting on</h4>${waits.map((s) => {
+    const p = stepState(s.id);
+    if (p.clock && s.clock) { const n = Math.min(daysSince(p.clock) + 1, s.clock.d); return `<p class="small"><a href="#${s.id}"><span class="code">${s.code}</span> ${esc(s.clock.l)}</a>: day ${n} of ${s.clock.d}, ends ${nice(addDays(p.clock, s.clock.d))}</p>`; }
+    return `<p class="small"><a href="#${s.id}"><span class="code">${s.code}</span> ${esc(s.wait?.l || s.title)}</a>: ${since(p.wait)}${s.wait?.d ? `, usually about ${s.wait.d} days` : ''}</p>`;
+  }).join('')}</div>` : '';
+  const feed = (A.feed || []).slice(-4).reverse();
+  $('#feed').innerHTML = feed.length ? `<div class="card claude feed"><h4 style="margin:0 0 6px">From Claude</h4>${feed.map((f) => `<p><time>${esc(f.at ? nice(String(f.at).slice(0, 10)) : '')}</time>${f.step && byId[f.step] ? `<a href="#${esc(f.step)}" class="code">${esc(byId[f.step].code)}</a> ` : ''}${esc(f.t)}</p>`).join('')}</div>` : '';
+  $('#maplist').innerHTML = TRACKS.map((t) => {
+    const list = STEPS.filter((s) => s.track === t.id), done = list.filter((s) => status(s.id) === 'done').length;
+    return `<div class="card"><div class="row" style="justify-content:space-between"><b>${esc(t.name)}</b><span class="muted small">${done} of ${list.length} · ${esc(t.note)}</span></div>
+      <div class="bar"><i style="width:${list.length ? 100 * done / list.length : 0}%"></i></div><ol>${list.map((s) => {
+        const st = status(s.id), isCur = s.id === cur;
+        return `<li><a href="#${s.id}"><span class="dot ${st === 'done' ? 'done' : st === 'wait' ? 'wait' : isCur ? 'cur' : ''}">${st === 'done' ? '✓' : st === 'wait' ? '…' : ''}</span>
+          <span style="flex:1"><span class="code">${s.code}</span> ${esc(s.title)}</span>${s.opt ? '<span class="tag">optional</span>' : ''}${isCur ? '<span class="tag">next</span>' : ''}</a></li>`;
+      }).join('')}</ol></div>`;
+  }).join('');
+}
+
+// ---------- one step ----------
+function renderStep(id) {
+  const s = byId[id], p = stepState(id), list = STEPS.filter((x) => x.track === s.track), t = TRACKS.find((x) => x.id === s.track);
+  const n = list.findIndex((x) => x.id === id) + 1, ticks = p.ticks || {};
+  const needs = (s.needs || []).filter((x) => status(x) !== 'done');
+  const note = A.notes?.[id];
+  const links = (s.links || []).map((l) => { const r = resolve(l); return `<a href="${esc(r.u)}" target="_blank" rel="noopener">${icon(l.k)}<span style="flex:1"><b>${esc(l.t)}</b><span>${esc(l.m ? (r.exact ? l.m : `${l.m}${/\{play/.test(l.u) ? ' · the exact page opens once G2 is saved' : ' · the exact page opens once A3 is saved'}`) : r.u.replace(/^https:\/\//, '').split('/').slice(0, 3).join('/'))}</span></span></a>`; }).join('');
+  const msg = s.send ? s.send.replace(/\{(\w+)\}/g, (m, k) => G.vals[k] || '…') : '';
+  $('#step').innerHTML = `
+    <div class="top"><a class="ghost" href="#home">Home</a><span class="muted small">${esc(t.name)} · step ${n} of ${list.length}</span></div>
+    <div class="bar"><i style="width:${100 * list.filter((x) => status(x.id) === 'done').length / list.length}%"></i></div>
+    <p style="margin:18px 0 0"><span class="code" style="font-size:20px">${s.code}</span></p>
+    <h3>${esc(s.title)}</h3>
+    <div class="chips">${s.time ? `<span class="tag">${esc(s.time)}</span>` : ''}${s.cost ? `<span class="tag">${esc(s.cost)}</span>` : ''}<span class="tag">${s.where === 'phone' ? 'On your phone' : s.where === 'computer' ? 'Easier on a computer' : 'Phone or computer'}</span>${s.opt ? '<span class="tag">optional</span>' : ''}${p.done ? `<span class="tag">done ${nice(p.done)}</span>` : ''}</div>
+    <p>${esc(s.why)}</p>
+    ${needs.length ? `<p class="small" style="color:var(--warn)">Do first: ${needs.map((x) => `<a href="#${x}">${byId[x].code} ${esc(byId[x].title)}</a>`).join(', ')}</p>` : ''}
+    ${note ? `<div class="card claude"><h4>From Claude</h4><p style="margin:0;white-space:pre-wrap">${esc(note.t || note)}</p></div>` : ''}
+    ${links ? `<h2>Open</h2><div class="links">${links}</div>` : ''}
+    <h2>Do this</h2><div class="todo">${s.todo.map((x, i) => `<label><input type="checkbox" data-tick="${i}" ${ticks[i] ? 'checked' : ''}><span>${esc(x)}</span></label>`).join('')}</div>
+    ${s.copy?.length ? `<h2>Copy and paste</h2>${s.copy.map((c, i) => `<div class="copyrow" data-row="${i}"><div><b>${esc(c.l)}</b><p>${esc(c.v)}</p></div><button class="btn alt" type="button" data-copy="${i}">Copy</button></div>`).join('')}` : ''}
+    ${s.inputs?.length ? `<h2>Save for Claude</h2>${s.inputs.map((f) => `<div class="field"><label for="in-${f.k}">${esc(f.l)}</label><input id="in-${f.k}" data-key="${f.k}" type="${f.type === 'email' ? 'email' : 'text'}" autocomplete="off" placeholder="${esc(f.ph)}" value="${esc(G.vals[f.k] || '')}"></div>`).join('')}<p class="small muted" id="parsed"></p><p class="small muted">Never type passwords or key files here.</p>` : ''}
+    ${s.wait ? `<div class="card"><b>${esc(s.wait.l)}</b><p class="small muted" style="margin:4px 0 10px">${p.wait ? `Waiting since ${nice(p.wait)}: ${since(p.wait)}. Usually about ${s.wait.d} days. Carry on with other steps meanwhile.` : `Usually about ${s.wait.d} days. Mark it and carry on with other steps.`}</p><button class="btn alt" type="button" id="waitbtn">${p.wait ? 'It came through' : 'I\'m waiting on this'}</button></div>` : ''}
+    ${s.clock ? `<div class="card"><b>${esc(s.clock.l)}: ${s.clock.d} days</b><p class="small muted" style="margin:4px 0 10px">${p.clock ? `Started ${nice(p.clock)}. Day ${Math.min(daysSince(p.clock) + 1, s.clock.d)} of ${s.clock.d}. Ends ${nice(addDays(p.clock, s.clock.d))}.` : 'Start it on the day it really begins.'}</p><button class="btn alt" type="button" id="clockbtn">${p.clock ? 'Reset the clock' : `Start the ${s.clock.d}-day clock`}</button></div>` : ''}
+    ${s.claude || s.send ? `<div class="card claude"><h4>Claude's part</h4>${s.claude?.did ? `<p style="margin:0 0 6px"><b>Done:</b> ${esc(s.claude.did)}</p>` : ''}${s.claude?.next ? `<p style="margin:0"><b>${s.send ? 'After you send this:' : 'Next:'}</b> ${esc(s.claude.next)}</p>` : ''}
+      ${s.send ? `<pre id="msg">${esc(msg)}</pre><div class="row"><button class="btn" type="button" id="sendbtn">Send to Claude</button><a class="ghost" href="${esc(DATA.CHAT)}" target="_blank" rel="noopener">Open your Claude chat</a></div><p class="small muted" id="sendnote">${p.sent ? `Sent ${nice(p.sent)}.` : 'Copies the message and opens a note to Claude on this page. Paste it and send.'}</p>` : ''}</div>` : ''}
+    <div class="card"><h4 style="margin:0 0 6px">Stuck? Ask Claude</h4><p class="small muted" style="margin:0 0 8px">Describe what you see, or add a screenshot of the page you're on.</p>
+      <textarea id="ask" rows="3" placeholder="It asks me for … what do I choose?">${esc(askState.id === id ? askState.q : '')}</textarea>
+      <div class="row" style="margin-top:8px"><input type="file" id="shot" accept="image/png,image/jpeg,image/webp" aria-label="Screenshot" style="flex:1"><button class="btn" type="button" id="askbtn">Ask</button></div>
+      <p class="answer" id="answer">${esc(askState.id === id ? askState.a : '')}</p></div>
+    <div class="row" style="margin-top:12px"><button class="ghost" type="button" id="linkbtn">Copy a link to this step</button>${s.opt && !p.done ? '<button class="ghost" type="button" id="skip">Skip for now</button>' : ''}${p.done ? '<button class="ghost" type="button" id="undone">Mark not done</button>' : ''}</div>`;
+  showParsed(s);
+  bindStep(s);
+}
+function showParsed(s) {
+  const el = $('#parsed'); if (!el) return;
+  if (s.inputs.some((f) => f.parse === 'play')) { const pl = parsePlay(G.vals.playUrl); el.textContent = pl?.app ? 'Got it: your Google links now open the exact pages.' : G.vals.playUrl ? 'That address has no app number in it yet. Paste the address of the app\'s Dashboard.' : ''; }
+  if (s.inputs.some((f) => f.parse === 'asc')) { const a = parseAsc(G.vals.ascUrl); el.textContent = a ? 'Got it: your Apple links now open the exact pages.' : G.vals.ascUrl ? 'That address has no app number. Paste the address while the app\'s page is open.' : ''; }
+}
+async function copyText(text, row) {
+  try { await navigator.clipboard.writeText(text); toast('Copied'); return true; }
+  catch (e) { if (row) row.classList.add('open'); toast('Press and hold the text to copy it'); return false; }
+}
+function bindStep(s) {
+  const root = $('#step');
+  root.querySelectorAll('[data-tick]').forEach((el) => el.addEventListener('change', () => {
+    const ticks = {...(stepState(s.id).ticks || {})}; if (el.checked) ticks[el.dataset.tick] = 1; else delete ticks[el.dataset.tick];
+    setStep(s.id, {ticks}); renderHomeSoon();
+  }));
+  root.querySelectorAll('[data-copy]').forEach((el) => el.addEventListener('click', () => copyText(s.copy[+el.dataset.copy].v, el.closest('.copyrow'))));
+  root.querySelectorAll('[data-key]').forEach((el) => {
+    el.addEventListener('input', () => { G.vals = {...G.vals, [el.dataset.key]: el.value.trim()}; showParsed(s); const m = $('#msg'); if (m) m.textContent = s.send.replace(/\{(\w+)\}/g, (x, k) => G.vals[k] || '…'); });
+    el.addEventListener('change', () => { setGo({vals: G.vals}); toast('Saved'); });
+  });
+  $('#waitbtn')?.addEventListener('click', () => { const p = stepState(s.id); if (p.wait) setStep(s.id, {wait: null}); else { setStep(s.id, {wait: today()}); toast('Marked. On to the next step meanwhile.'); go(nextAfter(s.id)); return; } renderStep(s.id); });
+  $('#clockbtn')?.addEventListener('click', () => { setStep(s.id, {clock: today()}); renderStep(s.id); });
+  $('#sendbtn')?.addEventListener('click', async () => {
+    await copyText($('#msg').textContent);
+    setStep(s.id, {sent: today()});
+    const c = comments;
+    if (c?.openComposer) { try { await c.openComposer({element: $('#msg')}); $('#sendnote').textContent = 'Paste the message into the note and send it to Claude.'; return; } catch (e) {} }
+    $('#sendnote').textContent = 'Message copied. Open your Claude chat and paste it there.';
+  });
+  $('#linkbtn').addEventListener('click', () => copyText(`${ART_URL.startsWith('https://') ? ART_URL : ''}#${s.id}`));
+  $('#skip')?.addEventListener('click', () => go(nextAfter(s.id)));
+  $('#undone')?.addEventListener('click', () => { setStep(s.id, {done: null}); renderStep(s.id); });
+  $('#askbtn').addEventListener('click', () => ask(s));
+}
+
+// ---------- Ask Claude (the page asks Claude directly; nothing is saved) ----------
+let sample = null, comments = null;
+const askState = {id: '', q: '', a: ''};
+async function ask(s) {
+  const q = $('#ask').value.trim(), file = $('#shot').files[0];
+  Object.assign(askState, {id: s.id, q, a: ''});
+  const out = {set textContent(t) { askState.a = t; const el = $('#answer'); if (el && view === s.id) el.textContent = t; }, get textContent() { return askState.a; }};
+  if (!sample) { out.textContent = 'Asking Claude isn\'t available here. Open your Claude chat and ask there.'; return; }
+  if (!q && !file) { out.textContent = 'Type a question or add a screenshot first.'; return; }
+  const brief = `You help Eddie publish his game Alien Sudoku (package com.eddieg.aliensudoku, personal accounts, no Mac; the iPhone app builds on Codemagic). He is on step ${s.code} "${s.title}" of his Go Live guide.\nWhy: ${s.why}\nThe step's checklist:\n- ${s.todo.join('\n- ')}\n${s.copy?.length ? `Ready-made text he has: ${s.copy.map((c) => c.l).join(', ')}.\n` : ''}\nHis question: ${q || '(see the screenshot)'}\n${file ? 'A screenshot of his screen is attached: read it and say exactly what to tap or choose next.\n' : ''}Answer in short, plain numbered steps (at most 8), no headings, no markdown symbols. If a store page has moved, say where it usually is now. Never ask for passwords, key files or card numbers.`;
+  const opts = {modelTier: 'default', cache: false, onText: ({text}) => { out.textContent = text; }};
+  try {
+    if (file) { const lim = await sample.limits?.().catch(() => null); if (lim?.images) opts.images = [file]; }
+    out.textContent = 'Thinking…';
+    const r = await sample(brief, opts);
+    out.textContent = r.text || out.textContent;
+  } catch (e) { out.textContent = e?.code === 'rate_limited' ? 'Too many questions just now. Try again in a minute.' : e?.code === 'not_granted' ? 'Asking Claude was not allowed. Open your Claude chat and ask there.' : 'Couldn\'t get an answer. Try again, or ask in your Claude chat.'; }
+}
+
+// ---------- routing: #home, #map, or a step id ----------
+let view = '';
+function go(id) { if (location.hash !== `#${id}`) location.hash = id; else route(); }
+function route() {
+  const h = location.hash.slice(1);
+  if (byId[h]) {
+    view = h; setGo({cur: h});
+    $('#home').hidden = true; $('#step').hidden = false; $('#dock').hidden = false;
+    $('#done').textContent = status(h) === 'done' ? 'Next step' : 'Done, next step';
+    renderStep(h); scrollTo(0, 0);
+  } else {
+    view = ''; $('#home').hidden = false; $('#step').hidden = true; $('#dock').hidden = true;
+    renderHome(); if (h === 'map') $('#map').scrollIntoView();
+  }
+}
+let homeTimer = null;
+const renderHomeSoon = () => { clearTimeout(homeTimer); homeTimer = setTimeout(() => { if (!view) renderHome(); }, 50); };
+const rerender = () => { if (view) { if (!document.activeElement?.matches('input,textarea')) renderStep(view); } else renderHome(); };
+$('#go').addEventListener('click', () => go(current()));
+$('#path').addEventListener('click', (e) => { const b = e.target.closest('[data-track]'); if (!b) return; const list = STEPS.filter((s) => s.track === b.dataset.track); go((list.find((s) => status(s.id) !== 'done') || list[0]).id); });
+$('#done').addEventListener('click', () => { if (!stepState(view).done) setStep(view, {done: today(), wait: null}); const nx = nextAfter(view); toast(status(view) === 'done' ? 'Nice. Next up.' : ''); go(nx); });
+$('#back').addEventListener('click', () => { const i = order.indexOf(view); go(order[Math.max(0, i - 1)]); });
+addEventListener('hashchange', route);
+let tt = null;
+function toast(t) { if (!t) return; const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => el.classList.remove('on'), 1800); }
+function setSave(t) { $('#save').textContent = t; }
+route();
+
+// ---------- connect: saved to your Claude account, live on every device ----------
+(async () => {
+  const use = (n) => (window.claude?.use ? window.claude.use(n).catch(() => null) : Promise.resolve(null));
+  [db, sample, comments] = await Promise.all([use('db'), use('sample'), use('comments')]);
+  if (!db) { setSave('Saved on this phone only. Open this page in Claude while signed in to sync every device.'); return; }
+  const slow = setTimeout(() => { if (!live) setSave('Connecting… (your progress on this phone is kept meanwhile)'); }, 10000);
+  db.collection('steps').onSnapshot((snap) => {
+    const next = {}; for (const d of snap.docs) next[d.id] = d.data();
+    for (const k of Object.keys(queue)) if (k.startsWith('steps/') && (queue[k].busy || queue[k].next)) next[k.slice(6)] = P[k.slice(6)];
+    P = next; cache();
+    if (!snap.metadata?.fromCache) { live = true; clearTimeout(slow); setSave('Saved to your Claude account · picks up on any device'); }
+    rerender();
+  }, () => setSave('Offline: changes are kept on this phone'));
+  db.collection('go').onSnapshot((snap) => {
+    for (const d of snap.docs) { if (d.id === 'state' && !(queue['go/state']?.busy || queue['go/state']?.next)) G = {cur: null, vals: {}, ...d.data()}; if (d.id === 'agent') A = {feed: [], notes: {}, ...d.data()}; }
+    cache(); rerender();
+  }, () => {});
+})();
+}
+</script>
+</body>
+</html>

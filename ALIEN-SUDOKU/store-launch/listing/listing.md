@@ -20,9 +20,9 @@ _App Store names must be unique. If 'Alien Sudoku' is taken, use 'Alien Glyph Su
 
 ## Promotional text (App Store)
 
-> New in 1.1: the Star Cadets! Retro academy recruits take over Medium puzzles with their own synth-pop theme song. Plus Alien Duel against a rival you can customize.
+> New in 1.4: Deep Field, a living night sky made by the game itself, with drifting nebulas, turning stars and the UFO's golden beam. Calm mode keeps it gentle.
 
-✅ apple 164/170
+✅ apple 158/170
 
 _Can be changed any time without a new build._
 

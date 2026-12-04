@@ -1,0 +1,5 @@
+{
+  "slug": "dc48784c-bb57-4fe2-8142-f8854a4e27e3",
+  "url": "https://claude.ai/artifact/UCgq13s1wsroUotYYzM4hQ",
+  "note": "The live Go Live page. Progress lives in its database: steps/<id> per step, go/state (current step, values you typed), go/agent (Claude notes: feed[], notes{stepId})."
+}

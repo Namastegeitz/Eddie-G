@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alien Sudoku: Go Live</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Audiowide&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm mission controller: one clear next move, never a wall of text.
+   IDEA: a launch sequence; each store is a pad, each step a checklist card you tick before lift-off.
+   PICTURE: the flight path across four pads with the UFO hovering over the one you're on.
+   COLOUR and TYPE: the icon's velvet and gold, alien mint for "go"; Audiowide from the game's title, Space Grotesk to read.
+   LAYOUT: one column for phones; start view = path, big button, waits, Claude's notes, then the whole map. */
+:root{color-scheme:light dark;
+--bg:light-dark(#fbf7f2,#22092b);--card:light-dark(#ffffff,#311040);--card2:light-dark(#f4ecf6,#3c1650);
+--ink:light-dark(#2b0b35,#fbf3ff);--muted:light-dark(#6c5475,#c9b2d4);--line:light-dark(#e6d9ea,#4d2160);
+--gold:light-dark(#8f6210,#f2c75e);--goldf:#f2c75e;--mint:light-dark(#0b875a,#5cf0b0);--mintf:#5cf0b0;--warn:light-dark(#a1471a,#ffb27a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Space Grotesk",system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}button,input,textarea{font:inherit;color:inherit}
+.wrap{max-width:760px;margin:0 auto;padding:clamp(18px,4vw,40px) max(4vw,16px) 120px}
+h1{font:400 clamp(30px,7vw,46px)/1.05 Audiowide,sans-serif;margin:0 0 8px;text-wrap:balance}
+h2{font:700 22px/1.2 "Space Grotesk",sans-serif;margin:30px 0 12px}
+h3{font:700 clamp(24px,5.4vw,32px)/1.12 "Space Grotesk",sans-serif;margin:6px 0 10px;text-wrap:balance}
+.lede{color:var(--muted);margin:0 0 18px;max-width:60ch}
+.code{font-family:Audiowide,sans-serif;color:var(--gold)}
+.path{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:start;gap:6px;margin:8px 0 22px;padding:78px 0 4px}
+.path::before{content:"";position:absolute;left:12%;right:12%;top:calc(78px + min(38px,9vw));border-top:3px dashed var(--line)}
+.pad{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;text-align:center;background:none;border:0;padding:0;cursor:pointer}
+.pad svg{width:min(76px,18vw);height:min(76px,18vw);display:block;margin:0 auto 6px}
+.pad b{display:block;font-size:14px;line-height:1.2}.pad span{font-size:13px;color:var(--muted)}
+.ufo{position:absolute;top:0;width:min(120px,28vw);transform:translateX(-50%);transition:left .6s;pointer-events:none}
+.go{display:flex;align-items:center;gap:14px;width:100%;min-height:76px;border:0;border-radius:18px;padding:14px 20px;cursor:pointer;
+background:var(--mintf);color:#11241b;text-align:left;box-shadow:0 10px 28px -12px #5cf0b0aa}
+.go strong{font:400 24px/1 Audiowide,sans-serif;flex:none}.go small{display:block;font-size:15px;opacity:.85}
+.go:focus-visible,button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0}
+.muted{color:var(--muted)}.small{font-size:14px}
+.feed p{margin:0 0 8px}.feed time{color:var(--muted);font-size:13px;margin-right:6px}
+.map ol{list-style:none;margin:0;padding:0}
+.map li a{display:flex;gap:12px;align-items:center;padding:11px 4px;border-bottom:1px solid var(--line);text-decoration:none;min-height:48px}
+.dot{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--line);font-size:12px}
+.dot.done{background:var(--goldf);border-color:var(--goldf);color:#2b0b35}.dot.wait{border-color:var(--warn);color:var(--warn)}.dot.cur{border-color:var(--mint)}
+.tag{font-size:12px;padding:2px 8px;border-radius:99px;background:var(--card2);color:var(--muted);white-space:nowrap}
+.bar{height:6px;border-radius:9px;background:var(--line);overflow:hidden;margin:10px 0 0}.bar i{display:block;height:100%;background:var(--goldf);transition:width .5s}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+.ghost{background:var(--card2);border:0;border-radius:12px;min-height:44px;padding:8px 14px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px}
+.links a{display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:14px;background:var(--card2);margin:8px 0;text-decoration:none;min-height:56px}
+.links a b{display:block}.links a span{display:block;font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.ico{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--card);color:var(--gold)}
+.todo label{display:flex;gap:12px;align-items:flex-start;padding:10px 2px;border-bottom:1px solid var(--line);cursor:pointer}
+.todo input{width:24px;height:24px;flex:none;margin:1px 0 0;accent-color:#b8860b}
+.todo input:checked+span{color:var(--muted);text-decoration:line-through}
+.copyrow{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.copyrow div{flex:1}.copyrow p{margin:2px 0 0;font-size:14px;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-line}
+.copyrow.open p{-webkit-line-clamp:unset}
+.btn{border:0;border-radius:12px;min-height:44px;padding:8px 16px;cursor:pointer;background:var(--goldf);color:#2b0b35;font-weight:700}
+.btn.alt{background:var(--card2);color:var(--ink)}
+.field{margin:10px 0}.field label{display:block;font-weight:500;margin-bottom:4px}
+input[type=file]{font-size:14px;min-height:44px}
+.field input,textarea{width:100%;min-height:46px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg);font-size:16px}
+.claude{border-color:var(--mint)}.claude h4{margin:0 0 6px;font-size:16px}
+.claude pre{white-space:pre-wrap;background:var(--card2);border-radius:10px;padding:10px;margin:10px 0;font:14px/1.45 "Space Grotesk",sans-serif}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.dock{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:10px max(4vw,16px) calc(10px + env(safe-area-inset-bottom))}
+.dock .row{max-width:760px;margin:0 auto;flex-wrap:nowrap}.dock .btn{flex:1;min-height:52px;font-size:17px;background:var(--mintf);color:#11241b}
+.answer{white-space:pre-wrap;margin-top:10px}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw}
+.toast.on{opacity:1}
+.save{font-size:13px;color:var(--muted);margin-top:24px}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){.ufo,.bar i{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section id="home">
+    <h1>Alien Sudoku: Go Live</h1>
+    <p class="lede">One step at a time, from no accounts to live on Google Play and the App Store, then the PC stores. Each step opens the right page for you. Your progress is saved to your Claude account, so any phone picks up where you left off.</p>
+    <div class="path" id="path" aria-label="Your progress per store"></div>
+    <button class="go" id="go" type="button"><strong>Start</strong><span><small id="go-sub">Step R1 · Make the support Gmail</small></span></button>
+    <div id="waits"></div>
+    <div id="feed"></div>
+    <h2 id="map">Every step</h2>
+    <div class="map" id="maplist"></div>
+    <p class="save" id="save">Connecting…</p>
+  </section>
+  <section id="step" hidden></section>
+</div>
+<div class="dock" id="dock" hidden><div class="row">
+  <button class="ghost" id="back" type="button" aria-label="Previous step">Back</button>
+  <a class="ghost" href="#map" aria-label="All steps">Map</a>
+  <button class="btn" id="done" type="button">Done, next step</button>
+</div></div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+{
+const DATA = {"TRACKS":[{"id":"ready","name":"Get ready","short":"Do first","note":"Both stores need these first"},{"id":"google","name":"Google Play","short":"Android","note":"Android · about 3 to 4 weeks"},{"id":"apple","name":"App Store","short":"iPhone, iPad","note":"iPhone and iPad · about 1 to 2 weeks"},{"id":"more","name":"More stores","short":"PC","note":"itch.io, Microsoft, Steam, Epic, GOG"}],"STEPS":[{"id":"r1","code":"R1","track":"ready","title":"Make the support Gmail","time":"10 min","where":"either","why":"Both stores show a support email to players. A separate Gmail keeps your own inbox private.","links":[{"t":"Create a Google account","u":"https://accounts.google.com/signup","k":"web"},{"t":"Turn on 2-Step Verification","u":"https://myaccount.google.com/signinoptions/two-step-verification","k":"web"}],"todo":["Create a new Google account, for example aliensudoku.help@gmail.com (any free name works).","Turn on 2-Step Verification for it.","Type the new address below and send it to Claude."],"inputs":[{"k":"supportEmail","l":"Support email","ph":"aliensudoku.help@gmail.com","type":"email"}],"claude":{"next":"Puts the address in the game (Settings > Send feedback), the privacy policy, the support page and all store text, then updates the website."},"send":"Go Live R1 done. Support email: {supportEmail}"},{"id":"r2","code":"R2","track":"ready","title":"Keep the Android upload key and file safe","time":"5 min","where":"either","why":"Every Google Play update must be signed with the same upload key. Claude sent you the key and the 1.4.0 upload file in your chat.","links":[{"t":"Open your Claude chat","u":"https://claude.ai/code/session_01QbbmFKRNJTBH2f6MDSenmD","k":"chat"}],"todo":["In your Claude chat, find AlienSudoku-1.4.0-play.aab (sent Dec 3) and save it to your phone's Downloads or Google Drive.","Find alien-sudoku-upload.jks and its password note. Save both in a password manager or a private cloud folder.","Can't find the key? Tell Claude now. Nothing is uploaded yet, so a new key is still fine."],"claude":{"did":"Built and signed the 1.4.0 upload file (versionCode 5) with this key.","next":"Needs the key back only when it builds the next update (real ads, fixes)."},"send":"Go Live R2: I have the .aab and the upload key saved. (Or: I can't find the key.)"},{"id":"r3","code":"R3","track":"ready","title":"Crash reports: Sentry (free)","time":"10 min","where":"either","opt":true,"why":"Tells you when the game crashes on someone's phone, PC or browser. Optional, do it any time.","links":[{"t":"Sign up at Sentry","u":"https://sentry.io/signup/","k":"web"}],"todo":["Sign up (plan: Developer, free).","Create project → platform Capacitor (or Browser JavaScript) → name alien-sudoku.","Copy the DSN it shows (https://…@o….ingest.sentry.io/…). It isn't a secret.","Project Settings → Security & Privacy → turn on Prevent Storing of IP Addresses (the privacy policy promises this)."],"copy":[{"l":"Project name","v":"alien-sudoku"}],"inputs":[{"k":"sentryDsn","l":"Sentry DSN","ph":"https://abc@o123.ingest.sentry.io/456"}],"claude":{"did":"Sentry is built into the game, switched off until this exists.","next":"Turns crash reports on in the next build."},"send":"Go Live R3 done. Sentry DSN: {sentryDsn}"},{"id":"r4","code":"R4","track":"ready","title":"Crash reports and switches: Firebase (free)","time":"15 min","where":"computer","opt":true,"why":"Crashlytics on phones, and Remote Config switches that can turn ads or the new sky off without an update. Optional.","links":[{"t":"Open Firebase","u":"https://console.firebase.google.com/","k":"web"}],"todo":["Create a project named Alien Sudoku. Google Analytics: off. Free Spark plan.","Add app → Android → package com.eddieg.aliensudoku → Register → download google-services.json.","Add app → iOS → bundle ID com.eddieg.aliensudoku → Register → download GoogleService-Info.plist.","Left menu → Crashlytics → Enable.","Attach both downloaded files in your Claude chat (not here)."],"copy":[{"l":"Package / bundle ID","v":"com.eddieg.aliensudoku"},{"l":"Project name","v":"Alien Sudoku"}],"claude":{"did":"Crashlytics and Remote Config are built in, switched off until these files exist.","next":"Keeps the files out of the public repository and turns both on in the next build."},"send":"Go Live R4 done. I attached google-services.json and GoogleService-Info.plist in the chat."},{"id":"g1","code":"G1","track":"google","title":"Create your Play Console account","time":"20 min","cost":"$25 once","where":"phone","why":"Your developer account. Google checks your ID, which takes a few days, so start early.","links":[{"t":"Play Console sign-up","u":"https://play.google.com/console/signup","k":"web"},{"t":"Play Console app","u":"https://play.google.com/store/apps/details?id=com.google.android.apps.playconsole","k":"app"}],"todo":["Sign in with your main Google account (not the support Gmail).","Choose Yourself (personal account).","Developer name: Eddie G. Legal name and address: your real ones (kept private).","Verify your contact email and phone with the codes they send.","Developer email (public): the support Gmail from R1.","Pay the $25 fee.","Upload a photo of your ID when asked.","Install the Play Console app on your phone, sign in, tap Verify."],"copy":[{"l":"Developer name","v":"Eddie G"}],"wait":{"l":"Google is checking your ID","d":3},"claude":{"next":"Nothing to do yet. You can start G2 while the ID check runs."}},{"id":"g2","code":"G2","track":"google","title":"Create the app","time":"5 min","where":"either","needs":["g1"],"why":"Reserves Alien Sudoku and the package name com.eddieg.aliensudoku in your account.","links":[{"t":"Open Play Console","u":"{playDev}/app-list","fb":"https://play.google.com/console/","k":"web","m":"Home → All apps → Create app"}],"todo":["Tap Create app.","App name: Alien Sudoku · Default language: English (United States) · App or game: Game · Free.","Tick both declarations → Create app.","You land on the app's Dashboard. Copy that page's address from the browser bar and paste it below. Every later Google step then opens the exact page."],"copy":[{"l":"App name","v":"Alien Sudoku"}],"inputs":[{"k":"playUrl","l":"Address of your app's Dashboard","ph":"https://play.google.com/console/u/0/developers/…/app/…/app-dashboard","parse":"play"}],"claude":{"next":"Uses the address only to build your links here. It is not a password."}},{"id":"g3","code":"G3","track":"google","title":"Upload 1.4.0 to internal testing","time":"15 min","where":"either","needs":["g2","r2"],"why":"Puts the real game on your own phone through Google Play before anyone else sees it.","links":[{"t":"Internal testing","u":"{play}/tracks/internal-testing","fb":"https://play.google.com/console/","k":"web","m":"Test and release → Testing → Internal testing"},{"t":"Open your Claude chat","u":"https://claude.ai/code/session_01QbbmFKRNJTBH2f6MDSenmD","k":"chat"}],"todo":["Create new release.","If asked about app signing: Use Google-generated key (Play App Signing).","Upload AlienSudoku-1.4.0-play.aab (from Downloads, see R2).","Release name 1.4.0. Release notes: First internal test.","Save → Review release → Start rollout to Internal testing.","Testers tab: create an email list with your own Google account → Save.","Copy the join link, open it on your Android phone, accept, install from Play."],"copy":[{"l":"Release name","v":"1.4.0"},{"l":"Release notes","v":"First internal test."}],"claude":{"did":"Signed the upload file and checked it: versionCode 5, 16 KB-aligned, same key as before.","next":"Fixes anything that looks wrong on your phone."},"send":"Go Live G3 done. Installed from Play on my phone. Notes: "},{"id":"g4","code":"G4","track":"google","title":"Answer the App content forms","time":"30 min","where":"computer","needs":["g2"],"why":"Google won't release an app until every form is filled. These answers match what the game does.","links":[{"t":"App dashboard (setup tasks)","u":"{play}/app-dashboard","fb":"https://play.google.com/console/","k":"web","m":"Policy and programs → App content"}],"todo":["Privacy policy: paste the address below.","App access: All functionality is available without special access.","Ads: Yes, my app contains ads.","Content rating: category Game. Scary content: Yes, mild cartoon (non-realistic monsters). Everything else No.","Target audience: tick 13-15, 16-17 and 18+ only. \"Could the listing appeal to children?\" Yes (cute art). Accept \"Not designed for children\".","Data safety: collects and shares data Yes, encrypted Yes, no accounts, deletion request No. Approximate location, App interactions, Device or other IDs: collected and shared, required, for Advertising, Analytics, Fraud prevention. Crash logs and Diagnostics: collected and shared, required, for App functionality, Analytics, Fraud prevention.","Advertising ID: Yes, for Advertising, Analytics, Fraud prevention.","Government, financial, health, news: No to all."],"copy":[{"l":"Privacy policy","v":"https://namastegeitz.github.io/Eddie-G/alien-sudoku/privacy.html"}],"claude":{"did":"Worked out every answer from the game's code and its ad and crash-report SDKs.","next":"If a form asks something not covered here, send Claude a screenshot through Ask Claude below."}},{"id":"g5","code":"G5","track":"google","title":"Fill in the store listing","time":"20 min","where":"either","needs":["g2"],"why":"The page players see: text, icon, feature graphic and screenshots, all ready to copy and download.","links":[{"t":"Main store listing","u":"{play}/main-store-listing","fb":"https://play.google.com/console/","k":"web","m":"Grow users → Store presence → Main store listing"},{"t":"Play kit: every image to download","u":"https://namastegeitz.github.io/Eddie-G/alien-sudoku/play-kit/","k":"folder"},{"t":"All Google images in one zip","u":"https://namastegeitz.github.io/Eddie-G/alien-sudoku/play-kit/files/alien-sudoku-google-play-images.zip","k":"file"}],"todo":["Paste the name, short and full description below.","App icon: app-icon-512.png. Feature graphic: feature-graphic-1024x500.jpg.","Phone screenshots: the 7 phone-… files. 10-inch tablet: the 7 tablet-… files.","Category: Game → Puzzle. Contact email: the support Gmail. Website: below.","Save."],"copy":[{"l":"App name","v":"Alien Sudoku"},{"l":"Short description","v":"Sudoku with alien glyphs: 54-level campaign, daily puzzles and rival duels."},{"l":"Full description","v":"Decode the hieroglyphs of the lost UFO archive.\n\nAlien Sudoku is classic sudoku with a cosmic twist. Instead of digits you place nine alien glyphs, and each one must appear exactly once in every row, every column and every 3×3 box. The rules you know, with a whole new look.\n\nFEATURES\n• 54-level campaign across 6 sectors, from the Lunar Outpost to the Cluster Core, with stars to earn and new glyph lineups to unlock\n• Daily Transmission: a new puzzle every day, with a streak calendar\n• Alien Duel: race a computer rival on the same puzzle. Choose from four rivals, from a sleepy rookie to the relentless Maw, then rename it and tune its speed, accuracy and play style\n• Quick Play, plus a relaxing Zen mode with no lives, no clock and unlimited hints\n• 1,000 puzzles in four difficulties, each with exactly one solution\n• Every difficulty brings its own aliens: playful Alien Creatures on Easy, the retro Star Cadets on Medium, Hostile Visitors on Hard and the fearsome Gnarly Horde on Alien\n• A theme song for every difficulty, from cozy lo-fi to legendary war drums\n• Smart hints that explain why a glyph goes where it does\n• Notes, auto-notes, undo, combos and score bonuses\n• 33 achievements and detailed stats\n• Run out of tries and the visitors arrive. Their ship rises from the horizon and asks who you are...\n• Smooth on every device: automatic graphics quality, plus adjustable text size\n• Plays offline. No account needed.\n\nEasy to learn, hard to master, and out of this world.\n\nFree to play with ads. Watching a short video for an extra hint or a second chance is always optional."},{"l":"Website","v":"https://namastegeitz.github.io/Eddie-G/alien-sudoku/"}],"claude":{"did":"Wrote the text and drew every image with the new living cosmos (1.4.0)."}},{"id":"g6","code":"G6","track":"google","title":"Set up AdMob (the ads that pay you)","time":"30 min","where":"computer","why":"Until this is done the game shows Google's test ads, which pay nothing.","links":[{"t":"Open AdMob","u":"https://admob.google.com/home/","k":"web"}],"todo":["Sign up with your main Google account as an Individual (can't change later).","Apps → Add app → Android → listed on a store? No → name Alien Sudoku → Add.","Create 3 ad units: Banner, Interstitial, Rewarded (defaults are fine).","Privacy & messaging → GDPR → Create message (default options) → Publish.","Then US states regulations message, with All current and future supported US states.","Blocking controls → Content → Maximum ad content rating: PG.","Type the 4 IDs below and send them to Claude. Never tap your own live ads."],"inputs":[{"k":"admobAndroidApp","l":"Android App ID","ph":"ca-app-pub-…~…"},{"k":"admobAndroidBanner","l":"Banner unit ID","ph":"ca-app-pub-…/…"},{"k":"admobAndroidInter","l":"Interstitial unit ID","ph":"ca-app-pub-…/…"},{"k":"admobAndroidReward","l":"Rewarded unit ID","ph":"ca-app-pub-…/…"}],"claude":{"next":"Builds 1.4.1 (versionCode 6) with your real ads and sends you the new upload file. It needs the upload key from R2 for that."},"send":"Go Live G6 done. Android App ID {admobAndroidApp}, banner {admobAndroidBanner}, interstitial {admobAndroidInter}, rewarded {admobAndroidReward}."},{"id":"g7","code":"G7","track":"google","title":"Run the 14-day closed test","time":"30 min, then 14 days","where":"either","needs":["g3","g4","g5"],"why":"New personal accounts must have 12 or more testers opted in for 14 days in a row before going public.","links":[{"t":"Create a Google Group","u":"https://groups.google.com/my-groups","k":"web"},{"t":"App dashboard (closed test)","u":"{play}/app-dashboard","fb":"https://play.google.com/console/","k":"web","m":"Test and release → Testing → Closed testing"}],"todo":["Create a Google Group, e.g. alien-sudoku-testers, and invite 15 to 20 people with Android phones.","Closed testing → Create track (or use Alpha) → Testers: add the group's email.","Create new release with the newest upload file from Claude → countries: all → roll out.","Send testers the join link and the message below.","Tap \"Start the 14-day clock\" below on the day 12 or more have joined."],"copy":[{"l":"Message for testers","v":"Hi! I'm testing my game Alien Sudoku on Google Play before it goes public, and Google needs testers for 14 days. 1) Join the test group: [group link] 2) Open this link on your Android phone and tap \"Become a tester\": [join link] 3) Install it from Play and play a few times over the two weeks. Please stay in the test for 14 days. Thank you!"}],"clock":{"d":14,"l":"Closed test"},"claude":{"next":"Ships an update during the test from your testers' notes (Google likes to see that)."},"send":"Go Live G7: closed test started. Tester notes so far: "},{"id":"g8","code":"G8","track":"google","title":"Apply for production and release","time":"30 min, then up to 7 days","where":"computer","needs":["g7"],"why":"After the 14 days, Google asks a few questions about your test, then reviews the app.","links":[{"t":"Dashboard → Apply for production","u":"{play}/app-dashboard","fb":"https://play.google.com/console/","k":"web","m":"Dashboard → Apply for production"},{"t":"Production track","u":"{play}/tracks/production","fb":"https://play.google.com/console/","k":"web","m":"Test and release → Production"}],"todo":["Dashboard → Apply for production. Paste the answers Claude drafts for you.","When approved: Production → Create new release → newest upload file → countries → Send for review.","Trader status (due Feb 1, 2027): an app with ads counts as trading. It shows a contact address and phone on the listing; a PO box or second number keeps yours private."],"wait":{"l":"Google is reviewing","d":7},"claude":{"next":"Drafts the three production-access answers from your test notes."},"send":"Go Live G8: please draft my production-access answers. Test notes: "},{"id":"g9","code":"G9","track":"google","title":"After it's live","time":"15 min","where":"either","needs":["g8"],"why":"Connects the ads to the store and sets up your developer page.","links":[{"t":"Open AdMob","u":"https://admob.google.com/home/","k":"web"},{"t":"Developer page images","u":"https://github.com/Namastegeitz/Eddie-G/tree/claude/peaceful-carson-qmcyku/ALIEN-SUDOKU/store-launch/developer-profile","k":"folder"}],"todo":["AdMob → Alien Sudoku → App settings → Link to app store → pick the Play listing.","Send Claude your AdMob publisher ID (pub-…) for app-ads.txt.","Optional: Play Console → Manage account → Play developer profile: icon, header and text from the folder above."],"inputs":[{"k":"admobPub","l":"AdMob publisher ID","ph":"pub-1234567890123456"}],"claude":{"next":"Sets up app-ads.txt on your own namastegeitz.github.io site so ads earn the most."},"send":"Go Live G9: live on Google Play! AdMob publisher ID {admobPub}."},{"id":"a1","code":"A1","track":"apple","title":"Join the Apple Developer Program","time":"20 min","cost":"$99 a year","where":"phone","why":"Your Apple developer account. Apple shows your legal name as the seller.","links":[{"t":"Apple Developer app","u":"https://apps.apple.com/app/apple-developer/id640199958","k":"app"},{"t":"Enroll on the web","u":"https://developer.apple.com/programs/enroll/","k":"web"}],"todo":["On your iPhone install the Apple Developer app and sign in with your Apple Account (two-factor on).","Account → Enroll now → Individual. Legal name and real address.","Verify with your ID, then pay $99 (renews yearly).","Wait for the welcome email."],"wait":{"l":"Apple is checking your enrollment","d":2}},{"id":"a2","code":"A2","track":"apple","title":"Register the app ID","time":"5 min","where":"either","needs":["a1"],"why":"Reserves com.eddieg.aliensudoku for your account.","links":[{"t":"New identifier","u":"https://developer.apple.com/account/resources/identifiers/add/bundleId","k":"web","m":"Certificates, Identifiers & Profiles → Identifiers → +"}],"todo":["App IDs → App → Continue.","Description: Alien Sudoku. Bundle ID: Explicit, com.eddieg.aliensudoku.","No extra capabilities → Continue → Register."],"copy":[{"l":"Description","v":"Alien Sudoku"},{"l":"Bundle ID","v":"com.eddieg.aliensudoku"}]},{"id":"a3","code":"A3","track":"apple","title":"Create the app in App Store Connect","time":"5 min","where":"either","needs":["a2"],"why":"The app's home at Apple: builds, the store page and review all live here.","links":[{"t":"App Store Connect → Apps","u":"https://appstoreconnect.apple.com/apps","k":"web","m":"Apps → + → New App"}],"todo":["Tap + → New App.","Platform iOS · Name Alien Sudoku · English (U.S.) · Bundle ID com.eddieg.aliensudoku · SKU alien-sudoku-ios · Full access → Create.","If the name is taken, use Alien Glyph Sudoku.","Copy the new app page's address from the browser bar and paste it below. Later Apple steps then open the exact page."],"copy":[{"l":"Name","v":"Alien Sudoku"},{"l":"SKU","v":"alien-sudoku-ios"},{"l":"Bundle ID","v":"com.eddieg.aliensudoku"}],"inputs":[{"k":"ascUrl","l":"Address of the app in App Store Connect","ph":"https://appstoreconnect.apple.com/apps/1234567890/…","parse":"asc"}]},{"id":"a4","code":"A4","track":"apple","title":"Make the API key for the cloud Mac","time":"5 min","where":"computer","needs":["a1"],"why":"You have no Mac. This key lets a cloud Mac (Codemagic) sign the app and upload it for you.","links":[{"t":"App Store Connect API keys","u":"https://appstoreconnect.apple.com/access/integrations/api","k":"web","m":"Users and Access → Integrations → App Store Connect API → Team Keys"}],"todo":["Team Keys → + (request access first if asked).","Name Codemagic, Access Admin → Generate.","Download the .p8 file (only possible once). Note the Key ID and the Issuer ID above the list.","Keep the .p8 private: never paste it here or in a chat."],"copy":[{"l":"Key name","v":"Codemagic"}]},{"id":"a5","code":"A5","track":"apple","title":"Build the iPhone app on a cloud Mac","time":"15 min + 15 min build","where":"computer","needs":["a3","a4"],"why":"Codemagic builds, signs and uploads the app to TestFlight from the code Claude prepared.","links":[{"t":"Codemagic sign-up (with GitHub)","u":"https://codemagic.io/signup","k":"web"},{"t":"Codemagic apps","u":"https://codemagic.io/apps","k":"web"}],"todo":["Sign up with GitHub → personal account.","Add application → GitHub → Namastegeitz/Eddie-G → project type Other.","Team settings → Integrations → Developer Portal → Connect: name it exactly as below, enter Issuer ID and Key ID, upload the .p8 → Save.","Open the app → Start new build → branch and workflow below → Start.","Wait about 15 minutes for green. The build shows in TestFlight a few minutes later."],"copy":[{"l":"Integration name","v":"Alien Sudoku ASC key"},{"l":"Branch","v":"claude/peaceful-carson-qmcyku"},{"l":"Workflow","v":"Alien Sudoku iOS (TestFlight)"}],"claude":{"did":"Wrote codemagic.yaml: tests, build, signing and TestFlight upload.","next":"Fixes the build if it fails. Send the error text."},"send":"Go Live A5: Codemagic build is green. (Or the error text: …)"},{"id":"a6","code":"A6","track":"apple","title":"Test on your iPhone with TestFlight","time":"15 min","where":"phone","needs":["a5"],"why":"The real build on your own iPhone before review.","links":[{"t":"TestFlight in App Store Connect","u":"{asc}/testflight/ios","fb":"https://appstoreconnect.apple.com/apps","k":"web","m":"Your app → TestFlight → Internal Testing"},{"t":"TestFlight app","u":"https://apps.apple.com/app/testflight/id899247664","k":"app"}],"todo":["TestFlight → Internal Testing → + group Me → add yourself.","Install TestFlight on your iPhone, accept the invite, install Alien Sudoku.","Check: the tracking question shows on first launch, ads never cover the board, music plays, Settings links work."],"claude":{"next":"Fixes anything you spot. Describe it, or send a screenshot through Ask Claude."},"send":"Go Live A6: tested on my iPhone. Notes: "},{"id":"a7","code":"A7","track":"apple","title":"AdMob for iPhone","time":"15 min","where":"computer","needs":["g6"],"why":"The iPhone app needs its own AdMob app and ad units.","links":[{"t":"Open AdMob","u":"https://admob.google.com/home/","k":"web"}],"todo":["Apps → Add app → iOS → not listed yet → Alien Sudoku.","Three ad units again: Banner, Interstitial, Rewarded.","Add the iOS app to the GDPR and US states messages from G6 (edit each message → apps).","Type the 4 IDs below and send them to Claude."],"inputs":[{"k":"admobIosApp","l":"iOS App ID","ph":"ca-app-pub-…~…"},{"k":"admobIosBanner","l":"Banner unit ID","ph":"ca-app-pub-…/…"},{"k":"admobIosInter","l":"Interstitial unit ID","ph":"ca-app-pub-…/…"},{"k":"admobIosReward","l":"Rewarded unit ID","ph":"ca-app-pub-…/…"}],"claude":{"next":"Turns them on for the cloud build. Then you start one more Codemagic build (A5)."},"send":"Go Live A7 done. iOS App ID {admobIosApp}, banner {admobIosBanner}, interstitial {admobIosInter}, rewarded {admobIosReward}."},{"id":"a8","code":"A8","track":"apple","title":"App information, age rating, privacy, price","time":"30 min","where":"computer","needs":["a3"],"why":"The forms Apple checks before review. These answers match what the game does.","links":[{"t":"App information","u":"{asc}/distribution/info","fb":"https://appstoreconnect.apple.com/apps","k":"web","m":"Your app → App Information"},{"t":"App privacy","u":"{asc}/distribution/privacy","fb":"https://appstoreconnect.apple.com/apps","k":"web","m":"Your app → App Privacy"}],"todo":["App Information: subtitle (below), category Games → Puzzle, secondary Board. Content rights: contains third-party content Yes, you have the rights.","Age Rating: Advertising Yes, Horror/Fear Infrequent/Mild, all else No/None. Not Made for Kids → 9+.","App Privacy: Coarse Location, Product Interaction, Advertising Data → Third-Party Advertising, Analytics → linked Yes, tracking Yes. Device ID → Third-Party Advertising, Analytics, App Functionality → linked Yes, tracking Yes. Crash, Performance, Other Diagnostic Data → Analytics, App Functionality, not linked, no tracking.","Privacy policy URL: below.","Pricing and Availability: Free, all countries except China mainland and Vietnam. Turn off \"available on Apple Silicon Mac\".","Digital Services Act: Trader (the app has ads). Verify email, phone and an address (PO box allowed)."],"copy":[{"l":"Subtitle","v":"Decode the UFO glyph puzzles"},{"l":"Privacy policy URL","v":"https://namastegeitz.github.io/Eddie-G/alien-sudoku/privacy.html"}]},{"id":"a9","code":"A9","track":"apple","title":"The version page: text and screenshots","time":"20 min","where":"computer","needs":["a5"],"why":"What players see on the App Store.","links":[{"t":"Version page","u":"{asc}/distribution/ios/version/inflight","fb":"https://appstoreconnect.apple.com/apps","k":"web","m":"Your app → iOS App → the version under Distribution"},{"t":"iPhone 6.9\" screenshots","u":"https://github.com/Namastegeitz/Eddie-G/tree/claude/peaceful-carson-qmcyku/ALIEN-SUDOKU/store-launch/assets/screenshots/apple-iphone-6.9in","k":"folder"},{"t":"iPad 13\" screenshots","u":"https://github.com/Namastegeitz/Eddie-G/tree/claude/peaceful-carson-qmcyku/ALIEN-SUDOKU/store-launch/assets/screenshots/apple-ipad-13in","k":"folder"}],"todo":["Promotional text, description, keywords: copy below.","Support URL below. Marketing URL: leave empty. Copyright below.","Screenshots: the 7 iPhone files and the 7 iPad files from the folders above (open one, tap Download).","Build: pick the TestFlight build.","App Review Information: sign-in required No. Notes: copy below.","Accessibility: leave unclaimed (or only what you tested) → Save."],"copy":[{"l":"Promotional text","v":"New in 1.4: Deep Field, a living night sky made by the game itself, with drifting nebulas, turning stars and the UFO's golden beam. Calm mode keeps it gentle."},{"l":"Description","v":"Decode the hieroglyphs of the lost UFO archive.\n\nAlien Sudoku is classic sudoku with a cosmic twist. Instead of digits you place nine alien glyphs, and each one must appear exactly once in every row, every column and every 3×3 box. The rules you know, with a whole new look.\n\nFEATURES\n• 54-level campaign across 6 sectors, from the Lunar Outpost to the Cluster Core, with stars to earn and new glyph lineups to unlock\n• Daily Transmission: a new puzzle every day, with a streak calendar\n• Alien Duel: race a computer rival on the same puzzle. Choose from four rivals, from a sleepy rookie to the relentless Maw, then rename it and tune its speed, accuracy and play style\n• Quick Play, plus a relaxing Zen mode with no lives, no clock and unlimited hints\n• 1,000 puzzles in four difficulties, each with exactly one solution\n• Every difficulty brings its own aliens: playful Alien Creatures on Easy, the retro Star Cadets on Medium, Hostile Visitors on Hard and the fearsome Gnarly Horde on Alien\n• A theme song for every difficulty, from cozy lo-fi to legendary war drums\n• Smart hints that explain why a glyph goes where it does\n• Notes, auto-notes, undo, combos and score bonuses\n• 33 achievements and detailed stats\n• Run out of tries and the visitors arrive. Their ship rises from the horizon and asks who you are...\n• Smooth on every device: automatic graphics quality, plus adjustable text size\n• Plays offline. No account needed.\n\nEasy to learn, hard to master, and out of this world.\n\nFree to play with ads. Watching a short video for an extra hint or a second chance is always optional."},{"l":"Keywords","v":"sudoku,puzzle,logic,brain,ufo,space,glyph,daily,offline,zen,duel,casual,mind,classic,number,game"},{"l":"Support URL","v":"https://namastegeitz.github.io/Eddie-G/alien-sudoku/support.html"},{"l":"Copyright","v":"© 2026 Eddie G"},{"l":"App Review notes","v":"Alien Sudoku is an offline Sudoku game that uses alien glyph symbols. No account or login; all progress is stored on the device. Ads: Google AdMob banner, an interstitial between finished games (never in the first 3 minutes, at most every 2 games), and optional rewarded videos for an extra hint or a second chance. On first launch the Google consent message appears where required, then the App Tracking Transparency prompt. Settings has the privacy policy, Ad privacy choices and Report an ad. Not designed for children; rated 9+ for mild cartoon monster imagery."}],"claude":{"did":"Wrote the text and drew the screenshots for both sizes with the living cosmos."}},{"id":"a10","code":"A10","track":"apple","title":"Submit for review and release","time":"5 min, then about 2 days","where":"either","needs":["a6","a8","a9"],"why":"Apple reviews most apps within 48 hours. You choose when it goes live.","links":[{"t":"Your app in App Store Connect","u":"{asc}","fb":"https://appstoreconnect.apple.com/apps","k":"web","m":"Version page → Add for Review"}],"todo":["Version page → Add for Review → Submit. Choose Manually release this version.","Rejected? Copy Apple's message to Claude.","Approved → Release this version.","AdMob → the iOS app → Link to app store."],"wait":{"l":"Apple is reviewing","d":2},"claude":{"next":"Answers a rejection and fixes what Apple asks for."},"send":"Go Live A10: submitted. (Or Apple's message: …)"},{"id":"m1","code":"P1","track":"more","title":"Decide the PC price","time":"5 min","where":"either","why":"Phones are free with ads; PC stores have no ads, so the PC version is sold. Comparable sudoku games cost $2.99 to $4.99.","links":[{"t":"The full PC store research","u":"https://github.com/Namastegeitz/Eddie-G/tree/claude/peaceful-carson-qmcyku/ALIEN-SUDOKU/store-launch/pc-and-web-stores.md","k":"folder"}],"todo":["Pick a price. Suggested: $3.99, with a 10 to 20% launch discount on Steam.","Decide whether the free web version becomes a demo (for example Sector 1, Daily and Quick Play Easy).","Type your choice below and send it to Claude."],"inputs":[{"k":"pcPrice","l":"PC price and web-demo choice","ph":"$3.99, web version becomes a demo"}],"claude":{"next":"Sets up the PC edition (ad-free) and the web demo to match."},"send":"Go Live P1: PC price {pcPrice}."},{"id":"m2","code":"P2","track":"more","title":"itch.io","time":"30 min","cost":"free","where":"computer","why":"The quickest store: live in a day or two, good for first players and feedback.","links":[{"t":"Create an itch.io account","u":"https://itch.io/register","k":"web"},{"t":"New project","u":"https://itch.io/game/new","k":"web"},{"t":"Game file (HTML5 zip)","u":"https://github.com/Namastegeitz/Eddie-G/raw/claude/peaceful-carson-qmcyku/ALIEN-SUDOKU/builds/itch-io/alien-sudoku-html5.zip","k":"file"},{"t":"Cover and graphics","u":"https://github.com/Namastegeitz/Eddie-G/tree/claude/peaceful-carson-qmcyku/ALIEN-SUDOKU/store-launch/assets/graphics","k":"folder"}],"todo":["Sign up. Payments: \"Collected by itch.io, paid later\". Do the tax interview (W-9), or itch holds back 30%.","New project → Kind: HTML → upload alien-sudoku-html5.zip → \"This file will be played in the browser\".","Cover image: itch-cover-630x500.jpg. Screenshots: the PC ones.","Genre Puzzle, tags below. AI disclosure: copy below.","Price from P1 → Save → Public."],"copy":[{"l":"Short description","v":"Sudoku with alien glyphs: 54-level campaign, daily puzzles and rival duels."},{"l":"Tags","v":"sudoku, logic, aliens, space, relaxing"},{"l":"AI disclosure","v":"Pre-generated content: The alien glyph artwork and the visual themes were created with the help of AI tools (Anthropic's Claude) and then selected and edited by the developer. The music and sound effects are synthesized live by the game's own code; that code was written with AI assistance, but no AI audio model and no AI-generated recordings are used. Some in-game text and some store artwork were drafted with AI assistance and edited by the developer.\n\nLive-generated content: None. The game does not use AI while you play. Puzzles come from a pre-built, algorithmically checked set, and the Alien Duel rival is a scripted computer opponent."}],"claude":{"did":"Built the browser version as a ready-to-upload zip (2.0 MB).","next":"Makes the downloadable PC builds for itch too, if you want them."},"send":"Go Live P2: Alien Sudoku is on itch.io: "},{"id":"m3","code":"P3","track":"more","title":"Microsoft Store","time":"30 min + a Windows PC","cost":"free for individuals","where":"computer","why":"Windows players, a 12% store cut, and free code signing for the Store package.","links":[{"t":"Register as a developer","u":"https://storedeveloper.microsoft.com/","k":"web"},{"t":"Partner Center","u":"https://partner.microsoft.com/dashboard/apps-and-games/overview","k":"web"}],"todo":["Register as an Individual: ID and a selfie, tax profile (W-9), payout account.","Apps and games → New product → MSIX or PWA app → reserve Alien Sudoku.","Open Product identity and copy the three lines (Package/Identity/Name, Package/Identity/Publisher, Publisher display name) into the box below."],"inputs":[{"k":"msIdentity","l":"Product identity (3 lines)","ph":"Name … · Publisher CN=… · Display name …"}],"claude":{"next":"Sets up the Store package (MSIX). Microsoft only lets it be built on a Windows PC, so Claude gives you one command to run there."},"send":"Go Live P3: Microsoft Store name reserved. Product identity: {msIdentity}"},{"id":"m4","code":"P4","track":"more","title":"Steam","time":"1 hour","cost":"$100 (paid back after $1,000 in sales)","where":"computer","why":"The main PC store. Paying the fee starts a 21-day clock, and paperwork takes 15 to 30 days, so start early.","links":[{"t":"Steam Direct","u":"https://partner.steamgames.com/steamdirect","k":"web"},{"t":"Steam partner site","u":"https://partner.steamgames.com/","k":"web"},{"t":"Steam art (capsules, library)","u":"https://github.com/Namastegeitz/Eddie-G/tree/claude/peaceful-carson-qmcyku/ALIEN-SUDOKU/store-launch/assets/graphics","k":"folder"}],"todo":["Steam account with Steam Guard and a phone number.","Steam Direct → legal name, address → sign the agreement.","Pay the $100 fee (this starts the 21-day clock) → you get an App ID.","Tax interview (5 to 10 minutes, can't be saved halfway) and bank account in your legal name.","Type the App ID below and send it to Claude."],"inputs":[{"k":"steamAppId","l":"Steam App ID","ph":"1234560"}],"clock":{"d":21,"l":"Steam's waiting period"},"claude":{"did":"Drew every Steam image (capsules, library art, hero, logo).","next":"Prepares the Steam build and the store page text, and adds controller support if you want the Steam Deck badge."},"send":"Go Live P4: Steam fee paid. App ID {steamAppId}."},{"id":"m5","code":"P5","track":"more","title":"Epic Games Store (optional)","time":"1 hour","cost":"$100 (paid back after $1,000)","where":"computer","opt":true,"why":"Keeps 100% of the first $1M a year, but small puzzle games get little traffic there. Do it after Steam.","links":[{"t":"Epic developer portal","u":"https://dev.epicgames.com/portal","k":"web"}],"todo":["Create an organization, sign the agreement, pay the $100 product fee.","Tax profile and payout (Hyperwallet). Verification can take 2 weeks.","Tell Claude when the product exists."],"send":"Go Live P5: Epic product created."},{"id":"m6","code":"P6","track":"more","title":"GOG (after Steam)","time":"20 min","cost":"free","where":"computer","opt":true,"why":"GOG picks its games and often doesn't answer. Submit once Steam has reviews.","links":[{"t":"Submit your game to GOG","u":"https://lp.gog.com/submit-your-game/en","k":"web"}],"todo":["Fill in the form (about 15 questions). Mention the AI disclosure.","Wait. A \"no\" is common for small games."],"copy":[{"l":"AI disclosure","v":"Pre-generated content: The alien glyph artwork and the visual themes were created with the help of AI tools (Anthropic's Claude) and then selected and edited by the developer. The music and sound effects are synthesized live by the game's own code; that code was written with AI assistance, but no AI audio model and no AI-generated recordings are used. Some in-game text and some store artwork were drafted with AI assistance and edited by the developer.\n\nLive-generated content: None. The game does not use AI while you play. Puzzles come from a pre-built, algorithmically checked set, and the Alien Duel rival is a scripted computer opponent."}]}],"CHAT":"https://claude.ai/code/session_01QbbmFKRNJTBH2f6MDSenmD"};
+const ART_URL = 'https://claude.ai/artifact/UCgq13s1wsroUotYYzM4hQ';
+const {TRACKS, STEPS} = DATA;
+const byId = Object.fromEntries(STEPS.map((s, i) => [s.id, {...s, i}]));
+const $ = (q) => document.querySelector(q);
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad2 = (n) => String(n).padStart(2, '0');
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; };
+const parseDay = (s) => { const [y, m, d] = String(s).split('-').map(Number); return new Date(y, m - 1, d); };
+const daysSince = (s) => Math.floor((parseDay(today()) - parseDay(s)) / 864e5);
+const nice = (s) => parseDay(s).toLocaleDateString(undefined, {month: 'short', day: 'numeric'});
+const since = (s) => { const n = daysSince(s); return n <= 0 ? 'started today' : n === 1 ? '1 day so far' : `${n} days so far`; };
+const addDays = (s, n) => { const d = parseDay(s); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; };
+
+// ---------- state: steps/<id> per step, go/state (where you are, what you typed), go/agent (Claude's notes) ----------
+let P = {}, G = {cur: null, vals: {}}, A = {feed: [], notes: {}};
+let db = null, live = false;
+try { const c = JSON.parse(localStorage.getItem('golive-cache') || 'null'); if (c) { P = c.P || {}; G = {...G, ...c.G}; } } catch (e) {}
+const cache = () => { try { localStorage.setItem('golive-cache', JSON.stringify({P, G})); } catch (e) {} };
+const queue = {};
+function write(path, data) {
+  cache();
+  if (!db) return;
+  const q = queue[path] || (queue[path] = {busy: false, next: null});
+  q.next = data;
+  if (q.busy) return;
+  const run = async () => {
+    if (!q.next) { q.busy = false; return; }
+    const d = q.next; q.next = null; q.busy = true;
+    try { await db.doc(path).set(d); } catch (e) { setSave('Not saved: ' + (e?.message || 'try again')); }
+    setTimeout(run, 250);
+  };
+  run();
+}
+const stepState = (id) => P[id] || {};
+function setStep(id, patch) { P[id] = {...stepState(id), ...patch, at: new Date().toISOString()}; write(`steps/${id}`, P[id]); }
+function setGo(patch) { G = {...G, ...patch, at: new Date().toISOString()}; write('go/state', G); }
+const status = (id) => { const p = stepState(id); return p.done ? 'done' : p.wait ? 'wait' : 'open'; };
+
+// ---------- links: {play} {playDev} {asc} come from the addresses pasted in G2 and A3 ----------
+function parsePlay(u) { const m = /console\/(?:u\/(\d+)\/)?developers\/(\d+)(?:\/app\/(\d+))?/.exec(u || ''); return m ? {acct: m[1] || '0', dev: m[2], app: m[3] || ''} : null; }
+function parseAsc(u) { const m = /appstoreconnect\.apple\.com\/(?:.*?\/)?apps\/(\d+)/.exec(u || ''); return m ? m[1] : ''; }
+function resolve(l) {
+  const pl = parsePlay(G.vals.playUrl), asc = parseAsc(G.vals.ascUrl);
+  let u = l.u, exact = true;
+  if (u.includes('{play}')) { if (pl?.app) u = u.replace('{play}', `https://play.google.com/console/u/${pl.acct}/developers/${pl.dev}/app/${pl.app}`); else exact = false; }
+  if (u.includes('{playDev}')) { if (pl) u = u.replace('{playDev}', `https://play.google.com/console/u/${pl.acct}/developers/${pl.dev}`); else exact = false; }
+  if (u.includes('{asc}')) { if (asc) u = u.replace('{asc}', `https://appstoreconnect.apple.com/apps/${asc}`); else exact = false; }
+  return exact ? {u, exact} : {u: l.fb, exact};
+}
+
+// ---------- which step is next ----------
+const order = STEPS.map((s) => s.id);
+function nextAfter(id) {
+  const s = byId[id], same = STEPS.filter((x) => x.track === s.track);
+  const later = [...same.slice(same.findIndex((x) => x.id === id) + 1), ...STEPS.filter((x) => x.track !== s.track && TRACKS.findIndex((t) => t.id === x.track) > TRACKS.findIndex((t) => t.id === s.track))];
+  const open = (x) => status(x.id) === 'open', must = (x) => open(x) && !x.opt;
+  return (later.find(must) || STEPS.find(must) || later.find(open) || STEPS.find(open) || later[0] || s).id;
+}
+function current() {
+  if (G.cur && byId[G.cur] && status(G.cur) !== 'done') return G.cur;
+  return (STEPS.find((x) => status(x.id) === 'open' && !x.opt) || STEPS.find((x) => status(x.id) === 'open') || STEPS.find((x) => status(x.id) === 'wait') || STEPS[0]).id;
+}
+
+// ---------- icons ----------
+const I = {
+  web: '<path d="M14 4h6v6M20 4l-9 9M18 14v5H5V6h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+  app: '<rect x="7" y="2.5" width="10" height="19" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M11 18h2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" fill="none" stroke="currentColor" stroke-width="2"/>',
+  file: '<path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+  chat: '<path d="M4 5h16v11H9l-5 4Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
+};
+const icon = (k) => `<span class="ico" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24">${I[k] || I.web}</svg></span>`;
+const ufo = '<svg viewBox="0 0 120 70" aria-hidden="true"><path d="M44 30a16 14 0 0 1 32 0" fill="#bfe9ff" opacity=".9"/><ellipse cx="60" cy="34" rx="52" ry="11" fill="#c9b5a8"/><ellipse cx="60" cy="31" rx="52" ry="8" fill="#efe2d6"/><g fill="#f2c75e"><circle cx="24" cy="36" r="3"/><circle cx="42" cy="39" r="3"/><circle cx="60" cy="40" r="3"/><circle cx="78" cy="39" r="3"/><circle cx="96" cy="36" r="3"/></g><defs><linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f2c75e" stop-opacity=".7"/><stop offset="1" stop-color="#f2c75e" stop-opacity="0"/></linearGradient></defs><path d="M46 44h28l12 26H34Z" fill="url(#beam)"/></svg>';
+
+// ---------- home ----------
+function renderHome() {
+  const cur = current(), cs = byId[cur];
+  $('#go').querySelector('strong').textContent = Object.keys(P).some((k) => P[k].done || P[k].ticks) ? 'Continue' : 'Start';
+  $('#go-sub').textContent = `Step ${cs.code} · ${cs.title}`;
+  const path = $('#path');
+  path.innerHTML = TRACKS.map((t) => {
+    const list = STEPS.filter((s) => s.track === t.id), done = list.filter((s) => status(s.id) === 'done').length;
+    const r = 30, c = 2 * Math.PI * r, f = list.length ? done / list.length : 0;
+    return `<button class="pad" type="button" data-track="${t.id}" aria-label="${esc(t.name)}: ${done} of ${list.length} done">
+      <svg viewBox="0 0 76 76"><circle cx="38" cy="38" r="${r}" fill="var(--card)" stroke="var(--line)" stroke-width="6"/>
+      <circle cx="38" cy="38" r="${r}" fill="none" stroke="var(--goldf)" stroke-width="6" stroke-linecap="round" stroke-dasharray="${(c * f).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 38 38)"/>
+      <text x="38" y="44" text-anchor="middle" font-family="Audiowide" font-size="17" fill="currentColor">${done}/${list.length}</text></svg>
+      <b>${esc(t.name)}</b><span>${esc(t.short)}</span></button>`;
+  }).join('') + `<div class="ufo" style="left:${12.5 + 25 * TRACKS.findIndex((t) => t.id === cs.track)}%">${ufo}</div>`;
+  const waits = STEPS.filter((s) => stepState(s.id).wait || (stepState(s.id).clock && !stepState(s.id).done));
+  $('#waits').innerHTML = waits.length ? `<div class="card"><h4 style="margin:0 0 6px">Waiting on</h4>${waits.map((s) => {
+    const p = stepState(s.id);
+    if (p.clock && s.clock) { const n = Math.min(daysSince(p.clock) + 1, s.clock.d); return `<p class="small"><a href="#${s.id}"><span class="code">${s.code}</span> ${esc(s.clock.l)}</a>: day ${n} of ${s.clock.d}, ends ${nice(addDays(p.clock, s.clock.d))}</p>`; }
+    return `<p class="small"><a href="#${s.id}"><span class="code">${s.code}</span> ${esc(s.wait?.l || s.title)}</a>: ${since(p.wait)}${s.wait?.d ? `, usually about ${s.wait.d} days` : ''}</p>`;
+  }).join('')}</div>` : '';
+  const feed = (A.feed || []).slice(-4).reverse();
+  $('#feed').innerHTML = feed.length ? `<div class="card claude feed"><h4 style="margin:0 0 6px">From Claude</h4>${feed.map((f) => `<p><time>${esc(f.at ? nice(String(f.at).slice(0, 10)) : '')}</time>${f.step && byId[f.step] ? `<a href="#${esc(f.step)}" class="code">${esc(byId[f.step].code)}</a> ` : ''}${esc(f.t)}</p>`).join('')}</div>` : '';
+  $('#maplist').innerHTML = TRACKS.map((t) => {
+    const list = STEPS.filter((s) => s.track === t.id), done = list.filter((s) => status(s.id) === 'done').length;
+    return `<div class="card"><div class="row" style="justify-content:space-between"><b>${esc(t.name)}</b><span class="muted small">${done} of ${list.length} · ${esc(t.note)}</span></div>
+      <div class="bar"><i style="width:${list.length ? 100 * done / list.length : 0}%"></i></div><ol>${list.map((s) => {
+        const st = status(s.id), isCur = s.id === cur;
+        return `<li><a href="#${s.id}"><span class="dot ${st === 'done' ? 'done' : st === 'wait' ? 'wait' : isCur ? 'cur' : ''}">${st === 'done' ? '✓' : st === 'wait' ? '…' : ''}</span>
+          <span style="flex:1"><span class="code">${s.code}</span> ${esc(s.title)}</span>${s.opt ? '<span class="tag">optional</span>' : ''}${isCur ? '<span class="tag">next</span>' : ''}</a></li>`;
+      }).join('')}</ol></div>`;
+  }).join('');
+}
+
+// ---------- one step ----------
+function renderStep(id) {
+  const s = byId[id], p = stepState(id), list = STEPS.filter((x) => x.track === s.track), t = TRACKS.find((x) => x.id === s.track);
+  const n = list.findIndex((x) => x.id === id) + 1, ticks = p.ticks || {};
+  const needs = (s.needs || []).filter((x) => status(x) !== 'done');
+  const note = A.notes?.[id];
+  const links = (s.links || []).map((l) => { const r = resolve(l); return `<a href="${esc(r.u)}" target="_blank" rel="noopener">${icon(l.k)}<span style="flex:1"><b>${esc(l.t)}</b><span>${esc(l.m ? (r.exact ? l.m : `${l.m}${/\{play/.test(l.u) ? ' · the exact page opens once G2 is saved' : ' · the exact page opens once A3 is saved'}`) : r.u.replace(/^https:\/\//, '').split('/').slice(0, 3).join('/'))}</span></span></a>`; }).join('');
+  const msg = s.send ? s.send.replace(/\{(\w+)\}/g, (m, k) => G.vals[k] || '…') : '';
+  $('#step').innerHTML = `
+    <div class="top"><a class="ghost" href="#home">Home</a><span class="muted small">${esc(t.name)} · step ${n} of ${list.length}</span></div>
+    <div class="bar"><i style="width:${100 * list.filter((x) => status(x.id) === 'done').length / list.length}%"></i></div>
+    <p style="margin:18px 0 0"><span class="code" style="font-size:20px">${s.code}</span></p>
+    <h3>${esc(s.title)}</h3>
+    <div class="chips">${s.time ? `<span class="tag">${esc(s.time)}</span>` : ''}${s.cost ? `<span class="tag">${esc(s.cost)}</span>` : ''}<span class="tag">${s.where === 'phone' ? 'On your phone' : s.where === 'computer' ? 'Easier on a computer' : 'Phone or computer'}</span>${s.opt ? '<span class="tag">optional</span>' : ''}${p.done ? `<span class="tag">done ${nice(p.done)}</span>` : ''}</div>
+    <p>${esc(s.why)}</p>
+    ${needs.length ? `<p class="small" style="color:var(--warn)">Do first: ${needs.map((x) => `<a href="#${x}">${byId[x].code} ${esc(byId[x].title)}</a>`).join(', ')}</p>` : ''}
+    ${note ? `<div class="card claude"><h4>From Claude</h4><p style="margin:0;white-space:pre-wrap">${esc(note.t || note)}</p></div>` : ''}
+    ${links ? `<h2>Open</h2><div class="links">${links}</div>` : ''}
+    <h2>Do this</h2><div class="todo">${s.todo.map((x, i) => `<label><input type="checkbox" data-tick="${i}" ${ticks[i] ? 'checked' : ''}><span>${esc(x)}</span></label>`).join('')}</div>
+    ${s.copy?.length ? `<h2>Copy and paste</h2>${s.copy.map((c, i) => `<div class="copyrow" data-row="${i}"><div><b>${esc(c.l)}</b><p>${esc(c.v)}</p></div><button class="btn alt" type="button" data-copy="${i}">Copy</button></div>`).join('')}` : ''}
+    ${s.inputs?.length ? `<h2>Save for Claude</h2>${s.inputs.map((f) => `<div class="field"><label for="in-${f.k}">${esc(f.l)}</label><input id="in-${f.k}" data-key="${f.k}" type="${f.type === 'email' ? 'email' : 'text'}" autocomplete="off" placeholder="${esc(f.ph)}" value="${esc(G.vals[f.k] || '')}"></div>`).join('')}<p class="small muted" id="parsed"></p><p class="small muted">Never type passwords or key files here.</p>` : ''}
+    ${s.wait ? `<div class="card"><b>${esc(s.wait.l)}</b><p class="small muted" style="margin:4px 0 10px">${p.wait ? `Waiting since ${nice(p.wait)}: ${since(p.wait)}. Usually about ${s.wait.d} days. Carry on with other steps meanwhile.` : `Usually about ${s.wait.d} days. Mark it and carry on with other steps.`}</p><button class="btn alt" type="button" id="waitbtn">${p.wait ? 'It came through' : 'I\'m waiting on this'}</button></div>` : ''}
+    ${s.clock ? `<div class="card"><b>${esc(s.clock.l)}: ${s.clock.d} days</b><p class="small muted" style="margin:4px 0 10px">${p.clock ? `Started ${nice(p.clock)}. Day ${Math.min(daysSince(p.clock) + 1, s.clock.d)} of ${s.clock.d}. Ends ${nice(addDays(p.clock, s.clock.d))}.` : 'Start it on the day it really begins.'}</p><button class="btn alt" type="button" id="clockbtn">${p.clock ? 'Reset the clock' : `Start the ${s.clock.d}-day clock`}</button></div>` : ''}
+    ${s.claude || s.send ? `<div class="card claude"><h4>Claude's part</h4>${s.claude?.did ? `<p style="margin:0 0 6px"><b>Done:</b> ${esc(s.claude.did)}</p>` : ''}${s.claude?.next ? `<p style="margin:0"><b>${s.send ? 'After you send this:' : 'Next:'}</b> ${esc(s.claude.next)}</p>` : ''}
+      ${s.send ? `<pre id="msg">${esc(msg)}</pre><div class="row"><button class="btn" type="button" id="sendbtn">Send to Claude</button><a class="ghost" href="${esc(DATA.CHAT)}" target="_blank" rel="noopener">Open your Claude chat</a></div><p class="small muted" id="sendnote">${p.sent ? `Sent ${nice(p.sent)}.` : 'Copies the message and opens a note to Claude on this page. Paste it and send.'}</p>` : ''}</div>` : ''}
+    <div class="card"><h4 style="margin:0 0 6px">Stuck? Ask Claude</h4><p class="small muted" style="margin:0 0 8px">Describe what you see, or add a screenshot of the page you're on.</p>
+      <textarea id="ask" rows="3" placeholder="It asks me for … what do I choose?">${esc(askState.id === id ? askState.q : '')}</textarea>
+      <div class="row" style="margin-top:8px"><input type="file" id="shot" accept="image/png,image/jpeg,image/webp" aria-label="Screenshot" style="flex:1"><button class="btn" type="button" id="askbtn">Ask</button></div>
+      <p class="answer" id="answer">${esc(askState.id === id ? askState.a : '')}</p></div>
+    <div class="row" style="margin-top:12px"><button class="ghost" type="button" id="linkbtn">Copy a link to this step</button>${s.opt && !p.done ? '<button class="ghost" type="button" id="skip">Skip for now</button>' : ''}${p.done ? '<button class="ghost" type="button" id="undone">Mark not done</button>' : ''}</div>`;
+  showParsed(s);
+  bindStep(s);
+}
+function showParsed(s) {
+  const el = $('#parsed'); if (!el) return;
+  if (s.inputs.some((f) => f.parse === 'play')) { const pl = parsePlay(G.vals.playUrl); el.textContent = pl?.app ? 'Got it: your Google links now open the exact pages.' : G.vals.playUrl ? 'That address has no app number in it yet. Paste the address of the app\'s Dashboard.' : ''; }
+  if (s.inputs.some((f) => f.parse === 'asc')) { const a = parseAsc(G.vals.ascUrl); el.textContent = a ? 'Got it: your Apple links now open the exact pages.' : G.vals.ascUrl ? 'That address has no app number. Paste the address while the app\'s page is open.' : ''; }
+}
+async function copyText(text, row) {
+  try { await navigator.clipboard.writeText(text); toast('Copied'); return true; }
+  catch (e) { if (row) row.classList.add('open'); toast('Press and hold the text to copy it'); return false; }
+}
+function bindStep(s) {
+  const root = $('#step');
+  root.querySelectorAll('[data-tick]').forEach((el) => el.addEventListener('change', () => {
+    const ticks = {...(stepState(s.id).ticks || {})}; if (el.checked) ticks[el.dataset.tick] = 1; else delete ticks[el.dataset.tick];
+    setStep(s.id, {ticks}); renderHomeSoon();
+  }));
+  root.querySelectorAll('[data-copy]').forEach((el) => el.addEventListener('click', () => copyText(s.copy[+el.dataset.copy].v, el.closest('.copyrow'))));
+  root.querySelectorAll('[data-key]').forEach((el) => {
+    el.addEventListener('input', () => { G.vals = {...G.vals, [el.dataset.key]: el.value.trim()}; showParsed(s); const m = $('#msg'); if (m) m.textContent = s.send.replace(/\{(\w+)\}/g, (x, k) => G.vals[k] || '…'); });
+    el.addEventListener('change', () => { setGo({vals: G.vals}); toast('Saved'); });
+  });
+  $('#waitbtn')?.addEventListener('click', () => { const p = stepState(s.id); if (p.wait) setStep(s.id, {wait: null}); else { setStep(s.id, {wait: today()}); toast('Marked. On to the next step meanwhile.'); go(nextAfter(s.id)); return; } renderStep(s.id); });
+  $('#clockbtn')?.addEventListener('click', () => { setStep(s.id, {clock: today()}); renderStep(s.id); });
+  $('#sendbtn')?.addEventListener('click', async () => {
+    await copyText($('#msg').textContent);
+    setStep(s.id, {sent: today()});
+    const c = comments;
+    if (c?.openComposer) { try { await c.openComposer({element: $('#msg')}); $('#sendnote').textContent = 'Paste the message into the note and send it to Claude.'; return; } catch (e) {} }
+    $('#sendnote').textContent = 'Message copied. Open your Claude chat and paste it there.';
+  });
+  $('#linkbtn').addEventListener('click', () => copyText(`${ART_URL.startsWith('https://') ? ART_URL : ''}#${s.id}`));
+  $('#skip')?.addEventListener('click', () => go(nextAfter(s.id)));
+  $('#undone')?.addEventListener('click', () => { setStep(s.id, {done: null}); renderStep(s.id); });
+  $('#askbtn').addEventListener('click', () => ask(s));
+}
+
+// ---------- Ask Claude (the page asks Claude directly; nothing is saved) ----------
+let sample = null, comments = null;
+const askState = {id: '', q: '', a: ''};
+async function ask(s) {
+  const q = $('#ask').value.trim(), file = $('#shot').files[0];
+  Object.assign(askState, {id: s.id, q, a: ''});
+  const out = {set textContent(t) { askState.a = t; const el = $('#answer'); if (el && view === s.id) el.textContent = t; }, get textContent() { return askState.a; }};
+  if (!sample) { out.textContent = 'Asking Claude isn\'t available here. Open your Claude chat and ask there.'; return; }
+  if (!q && !file) { out.textContent = 'Type a question or add a screenshot first.'; return; }
+  const brief = `You help Eddie publish his game Alien Sudoku (package com.eddieg.aliensudoku, personal accounts, no Mac; the iPhone app builds on Codemagic). He is on step ${s.code} "${s.title}" of his Go Live guide.\nWhy: ${s.why}\nThe step's checklist:\n- ${s.todo.join('\n- ')}\n${s.copy?.length ? `Ready-made text he has: ${s.copy.map((c) => c.l).join(', ')}.\n` : ''}\nHis question: ${q || '(see the screenshot)'}\n${file ? 'A screenshot of his screen is attached: read it and say exactly what to tap or choose next.\n' : ''}Answer in short, plain numbered steps (at most 8), no headings, no markdown symbols. If a store page has moved, say where it usually is now. Never ask for passwords, key files or card numbers.`;
+  const opts = {modelTier: 'default', cache: false, onText: ({text}) => { out.textContent = text; }};
+  try {
+    if (file) { const lim = await sample.limits?.().catch(() => null); if (lim?.images) opts.images = [file]; }
+    out.textContent = 'Thinking…';
+    const r = await sample(brief, opts);
+    out.textContent = r.text || out.textContent;
+  } catch (e) { out.textContent = e?.code === 'rate_limited' ? 'Too many questions just now. Try again in a minute.' : e?.code === 'not_granted' ? 'Asking Claude was not allowed. Open your Claude chat and ask there.' : 'Couldn\'t get an answer. Try again, or ask in your Claude chat.'; }
+}
+
+// ---------- routing: #home, #map, or a step id ----------
+let view = '';
+function go(id) { if (location.hash !== `#${id}`) location.hash = id; else route(); }
+function route() {
+  const h = location.hash.slice(1);
+  if (byId[h]) {
+    view = h; setGo({cur: h});
+    $('#home').hidden = true; $('#step').hidden = false; $('#dock').hidden = false;
+    $('#done').textContent = status(h) === 'done' ? 'Next step' : 'Done, next step';
+    renderStep(h); scrollTo(0, 0);
+  } else {
+    view = ''; $('#home').hidden = false; $('#step').hidden = true; $('#dock').hidden = true;
+    renderHome(); if (h === 'map') $('#map').scrollIntoView();
+  }
+}
+let homeTimer = null;
+const renderHomeSoon = () => { clearTimeout(homeTimer); homeTimer = setTimeout(() => { if (!view) renderHome(); }, 50); };
+const rerender = () => { if (view) { if (!document.activeElement?.matches('input,textarea')) renderStep(view); } else renderHome(); };
+$('#go').addEventListener('click', () => go(current()));
+$('#path').addEventListener('click', (e) => { const b = e.target.closest('[data-track]'); if (!b) return; const list = STEPS.filter((s) => s.track === b.dataset.track); go((list.find((s) => status(s.id) !== 'done') || list[0]).id); });
+$('#done').addEventListener('click', () => { if (!stepState(view).done) setStep(view, {done: today(), wait: null}); const nx = nextAfter(view); toast(status(view) === 'done' ? 'Nice. Next up.' : ''); go(nx); });
+$('#back').addEventListener('click', () => { const i = order.indexOf(view); go(order[Math.max(0, i - 1)]); });
+addEventListener('hashchange', route);
+let tt = null;
+function toast(t) { if (!t) return; const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => el.classList.remove('on'), 1800); }
+function setSave(t) { $('#save').textContent = t; }
+route();
+
+// ---------- connect: saved to your Claude account, live on every device ----------
+(async () => {
+  const use = (n) => (window.claude?.use ? window.claude.use(n).catch(() => null) : Promise.resolve(null));
+  [db, sample, comments] = await Promise.all([use('db'), use('sample'), use('comments')]);
+  if (!db) { setSave('Saved on this phone only. Open this page in Claude while signed in to sync every device.'); return; }
+  const slow = setTimeout(() => { if (!live) setSave('Connecting… (your progress on this phone is kept meanwhile)'); }, 10000);
+  db.collection('steps').onSnapshot((snap) => {
+    const next = {}; for (const d of snap.docs) next[d.id] = d.data();
+    for (const k of Object.keys(queue)) if (k.startsWith('steps/') && (queue[k].busy || queue[k].next)) next[k.slice(6)] = P[k.slice(6)];
+    P = next; cache();
+    if (!snap.metadata?.fromCache) { live = true; clearTimeout(slow); setSave('Saved to your Claude account · picks up on any device'); }
+    rerender();
+  }, () => setSave('Offline: changes are kept on this phone'));
+  db.collection('go').onSnapshot((snap) => {
+    for (const d of snap.docs) { if (d.id === 'state' && !(queue['go/state']?.busy || queue['go/state']?.next)) G = {cur: null, vals: {}, ...d.data()}; if (d.id === 'agent') A = {feed: [], notes: {}, ...d.data()}; }
+    cache(); rerender();
+  }, () => {});
+})();
+}
+</script>
+</body>
+</html>

@@ -1,5 +1,9 @@
 # Alien Sudoku: step by step to Google Play and the App Store
 
+> **Easiest way:** the guided **Go Live** page walks you through every step below, opens each page
+> for you and remembers where you stopped on any phone: https://claude.ai/artifact/UCgq13s1wsroUotYYzM4hQ
+> (source and notes: `store-launch/go-live/`).
+
 Your path: **personal accounts**, an **Android phone** and an **iPhone**, **no Mac**
 (the iOS app is built on a cloud Mac), and a **new Gmail** for player support.
 
@@ -10,7 +14,7 @@ little; look for the closest match.
 
 Claude has already prepared:
 
-- the signed Android upload file (`.aab`) and an installable `.apk` at version 1.2.0;
+- the signed Android upload file (`.aab`) and an installable `.apk` at version 1.4.0 (sent in the Claude chat on Dec 3);
 - the Android upload key (sent to you; keep it safe, see G3);
 - the cloud iOS build (`codemagic.yaml` in the repository) that signs and uploads to TestFlight;
 - the website, **live** at https://namastegeitz.github.io/Eddie-G/alien-sudoku/ (home, privacy policy, support, and the game playable in a browser);

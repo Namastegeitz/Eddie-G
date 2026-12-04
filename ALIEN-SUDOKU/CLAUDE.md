@@ -64,6 +64,13 @@ npm run bench                                              # fails if >5% worse 
   `min_version`, `force_below_version`, `update_message`, `deepfield_enabled` (false turns the living
   cosmos off for everyone; see `src/platform/remote.js`).
 
+## Store launch (Go Live page)
+- The owner launches through the **Go Live** page: https://claude.ai/artifact/UCgq13s1wsroUotYYzM4hQ
+  (source `store-launch/go-live/`, see its README). Its database holds where the owner is and what
+  they typed (`go/state`), and Claude's notes back to them (`go/agent`).
+- A note sent from that page wakes the chat: read `go/state`, do the step's Claude part, then write
+  the result to `go/agent` so it shows on the page. Keep `steps.mjs` in step with STEP-BY-STEP.md.
+
 ## Rules that bite
 - Apple review prompt: at most 3 per year, system card only, no pre-question, no reward.
 - Google Play: target API 36 now; updates need 16 KB page support from Feb 1, 2027 (current
