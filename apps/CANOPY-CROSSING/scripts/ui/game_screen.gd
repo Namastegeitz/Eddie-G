@@ -16,7 +16,7 @@ var wv: WorldView
 var atm: Atmosphere
 var wv3: WorldView3D
 var fp_overlay: FirstPersonOverlay
-var view := "bird"               # bird | fpv
+var view := "bird"               # bird | chase (3D, from behind) | fpv (3D, first person)
 var eye_btn: Widgets.EyeButton
 var canopy_tip: Label
 var hud: Control
@@ -164,8 +164,15 @@ func _build_view() -> void:
 	atm.setup(wv)
 	add_child(atm)
 	wv.update_view(1.0)
-	if String(cfg.get("view", "")) == "fpv" or (bool(Save.setting("first_person", false)) and not autoplay):
-		set_view("fpv", false)
+	# the view you last played in (first person was the only other view
+	# before the view from behind, so that older setting still counts)
+	var start := String(cfg.get("view", ""))
+	if start == "" and not autoplay:
+		start = String(Save.setting("run_view", ""))
+		if start == "" and bool(Save.setting("first_person", false)):
+			start = "fpv"
+	if start in views():
+		set_view(start, false)
 
 
 # ------------------------------------------------------------------ HUD
@@ -279,7 +286,7 @@ func _build_hud() -> void:
 	canopy_tip.visible = false
 	eyebox.add_child(canopy_tip)
 	eye_btn = Widgets.EyeButton.new(124)
-	eye_btn.fpv = view == "fpv"
+	eye_btn.target = next_view()
 	# where there's no touchscreen there's a keyboard: show the X key on it
 	eye_btn.key_hint = not DisplayServer.is_touchscreen_available()
 	eye_btn.pressed.connect(toggle_view)
@@ -441,11 +448,11 @@ func _process(dt: float) -> void:
 # ------------------------------------------------------------------ views
 
 func _update_views(dt: float) -> void:
-	if view == "fpv":
+	if view != "bird":
 		wv3.update_view(dt)
 	else:
 		wv.update_view(dt)
-	if wv3 != null and fpv_warm and (view != "fpv" or wv3.built_this_frame == 0):
+	if wv3 != null and fpv_warm and (view == "bird" or wv3.built_this_frame == 0):
 		wv3.warm_step()
 	_web_state(dt)
 	var here := world.lane(sim.row)
@@ -503,8 +510,26 @@ func _web_state(dt: float, now := false) -> void:
 	JavaScriptBridge.eval("window.__canopy && (window.__canopy.game = {view: '%s', row: %d, eye: [%.4f, %.4f], scene: '%s', fpv3d: %s, warm: %s});" % [view, sim.row, eye.x, eye.y, world.lane(sim.row).scene, "true" if (wv3 != null and wv3.is_visible_in_tree()) else "false", "true" if fpv_warm else "false"], true)
 
 
+## The views the eye button steps through, in order: bird's-eye, from
+## behind, first person (the tutorial keeps to bird's-eye and first person,
+## the two it teaches). Remote switches can turn the 3D views off.
+func views() -> Array:
+	var out := ["bird"]
+	if RemoteConfig.enabled("first_person"):
+		if RemoteConfig.enabled("chase_view") and cfg.get("mode", "") != "tutorial":
+			out.append("chase")
+		out.append("fpv")
+	return out
+
+
+## The view a tap on the eye button switches to.
+func next_view() -> String:
+	var vs := views()
+	return String(vs[(vs.find(view) + 1) % vs.size()])
+
+
 func toggle_view() -> void:
-	set_view("bird" if view == "fpv" else "fpv")
+	set_view(next_view())
 
 
 func _ensure_wv3() -> void:
@@ -512,10 +537,12 @@ func _ensure_wv3() -> void:
 		return
 	wv3 = WorldView3D.new()
 	wv3.setup(sim, animal)
+	wv3.look_override = wv.look_override
 	add_child(wv3)
 	move_child(wv3, atm.get_index())
 	fp_overlay = FirstPersonOverlay.new()
 	fp_overlay.setup(sim, animal)
+	fp_overlay.wv3 = wv3
 	add_child(fp_overlay)
 	move_child(fp_overlay, atm.get_index() + 1)
 	fp_overlay.visible = false
@@ -523,7 +550,7 @@ func _ensure_wv3() -> void:
 
 ## Builds the 3D view and draws it twice, invisibly, then hides it again.
 func _prewarm_fpv() -> void:
-	if not is_inside_tree() or wv3 != null or view == "fpv":
+	if not is_inside_tree() or wv3 != null or view != "bird":
 		return
 	_ensure_wv3()
 	# An invisible view is normally skipped, so force the 3D viewport to
@@ -539,22 +566,24 @@ func _prewarm_fpv() -> void:
 		if not is_instance_valid(wv3):
 			return
 	wv3.vp3.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
-	if view != "fpv":
+	if view == "bird":
 		wv3.visible = false
 	wv3.modulate.a = 1.0
 	fpv_warm = true
 	_web_state(0.0, true)
 
 
-## Bird's-eye (2D, top-down) or first person (3D, through the animal's eyes).
+## Bird's-eye (2D, top-down), from behind (3D, following your animal) or
+## first person (3D, through its eyes).
 func set_view(v: String, remember := true) -> void:
 	if v == view:
 		return
-	if v == "fpv" and not RemoteConfig.enabled("first_person"):
+	if v != "bird" and not v in views():
 		return
 	view = v
-	if v == "fpv":
+	if v != "bird":
 		_ensure_wv3()
+		wv3.set_mode(v)
 		wv3.modulate.a = 1.0
 		wv3.visible = true
 		fp_overlay.visible = true
@@ -570,11 +599,12 @@ func set_view(v: String, remember := true) -> void:
 		atm.fpv = false
 		wv.update_view(1.0)
 	if eye_btn:
-		eye_btn.fpv = v == "fpv"
+		eye_btn.target = next_view()
 	_web_state(0.0, true)
 	Sfx.play("whoosh", 1.2, -6.0)
 	if remember:
 		Save.set_setting("first_person", v == "fpv")
+		Save.set_setting("run_view", v)
 		Analytics.event("view", {"view": v, "map": map.id, "row": sim.row, "covered": world.lane(sim.row + 1).covered})
 
 
@@ -616,7 +646,7 @@ func _drain_fx() -> void:
 					Sfx.play("land", 1.1, -11.0)
 				else:
 					Sfx.play("land", 1.25, -14.0)
-				if view == "fpv" and wv3 != null:
+				if view != "bird" and wv3 != null:
 					wv3.landed(surf)
 			"splash", "swim", "float":
 				Sfx.play("splash", 1.0 if f.type == "splash" else 1.2, 0.0 if f.type == "splash" else -6.0)
@@ -730,8 +760,8 @@ func _unhandled_input(event: InputEvent) -> void:
 					Game.restart_run()
 				return
 			KEY_X, KEY_V:
-				# switch view back and forth, like the eye button (any time
-				# the button itself could be tapped)
+				# step to the next view, like the eye button (any time the
+				# button itself could be tapped)
 				if not paused and not blocking:
 					toggle_view()
 					get_viewport().set_input_as_handled()

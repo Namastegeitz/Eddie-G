@@ -1334,10 +1334,46 @@ func _first_person() -> void:
 	check("tip and pulsing eye button near dense canopy", gs.canopy_tip.visible and gs.eye_btn.pulse)
 	var zone_scene := Scenery3D.scene_def(gs.map, gs.world.lane(zone.x).scene)
 	check("the tip names the scene ahead", String(zone_scene.get("name", "?")) in gs.canopy_tip.text, gs.canopy_tip.text)
+	check("the eye button offers the view from behind first", gs.eye_btn.target == "chase" and gs.next_view() == "chase" and "behind" in gs.eye_btn.accessibility_name, gs.eye_btn.accessibility_name)
+	gs.toggle_view()
+	for i in 3:
+		gs._update_views(1.0 / 60.0)
+	var pl: Player3D = gs.wv3.player if gs.wv3 != null else null
+	check("eye button switches to the view from behind, with your own animal in 3D", gs.view == "chase" and gs.wv3 != null and gs.wv3.visible and not gs.wv.visible and pl != null and pl.visible and pl.find_children("*", "MeshInstance3D", true, false).size() >= 3)
+	var cam3: Camera3D = gs.wv3.cam
+	var feet: Vector3 = pl.global_position
+	var on_screen: Vector2 = cam3.unproject_position(feet + Vector3(0, pl.height * 0.5, 0)) / Vector2(gs.wv3.vp3.size)
+	check("from behind: the camera is up and back, looking down, with your animal in the lower half of the picture", cam3.global_position.y > feet.y + 2.5 and cam3.global_position.z > feet.z + 1.5 and cam3.rotation_degrees.x < -25.0 and gs.wv3._in_view(feet + Vector3(0, 0.2, 0)) and on_screen.y > 0.5 and on_screen.y < 0.85 and absf(on_screen.x - 0.5) < 0.3, "cam %s, animal at %s on screen" % [cam3.global_position, on_screen])
+	check("from behind: the rows behind you are built too (the camera sees them)", gs.wv3._lanes.has(gs.sim.row - 3) or gs.sim.row < 3)
+	check("from behind: the hint arrows and paws layer knows it's the view from behind (no paws)", gs.fp_overlay.visible and gs.fp_overlay.wv3 == gs.wv3 and gs.wv3.mode == "chase")
+	check("the view from behind is remembered", String(Save.setting("run_view", "")) == "chase" and not bool(Save.setting("first_person", true)))
+	# under a canopy the camera drops below the leaves, and rises again after
+	gs.sim.row = zone.x + 1
+	for i in 150:
+		gs._update_views(1.0 / 60.0)
+	var low_y: float = gs.wv3.cam.global_position.y
+	gs.sim.row = stand
+	for i in 150:
+		gs._update_views(1.0 / 60.0)
+	check("from behind: under a canopy the camera drops below the leaves, and rises again after", low_y < 2.1 and gs.wv3.cam.global_position.y > 4.0, "%.2f then %.2f" % [low_y, gs.wv3.cam.global_position.y])
+	var built_ok := 0
+	var bases := {}
+	for aid in Content.animals:
+		var a3 := Player3D.new()
+		a3.setup(Content.animal(String(aid)))
+		if a3.find_children("*", "MeshInstance3D", true, false).size() >= 3 and a3.height > 0.2 and a3.height < 1.2:
+			built_ok += 1
+			bases[a3.base] = true
+		a3.free()
+	check("every animal has a 3D body for the view from behind (all six body types)", built_ok == Content.animals.size() and bases.size() == 6, "%d of %d, %s" % [built_ok, Content.animals.size(), bases.keys()])
+	var skinned := Player3D.new()
+	skinned.setup(Content.animal("poison_dart_frog"), {"base": "frog", "colors": {"primary": "#e040c0"}, "size": 0.56})
+	check("a skin's colours dress the 3D animal (its built body, not the model file)", not skinned.detailed and skinned.mat != null)
+	skinned.free()
 	gs.toggle_view()
 	gs._update_views(1.0 / 60.0)
-	check("eye button switches to first person", gs.view == "fpv" and gs.wv3 != null and gs.wv3.visible and not gs.wv.visible)
-	check("first-person choice is remembered", bool(Save.setting("first_person", false)))
+	check("tapping again goes to first person (your animal steps out of the picture)", gs.view == "fpv" and gs.wv3.visible and not gs.wv.visible and gs.wv3.mode == "fpv" and not pl.visible)
+	check("first-person choice is remembered", bool(Save.setting("first_person", false)) and String(Save.setting("run_view", "")) == "fpv")
 	var under := 0
 	for k in gs.wv3._ents.keys():
 		var r := int(String(k).split(":")[0])
@@ -1358,7 +1394,15 @@ func _first_person() -> void:
 			dressed += 1
 	check("every canopy row is dressed with its scene in 3D", dressed == zone.y - zone.x + 1, "%d of %d" % [dressed, zone.y - zone.x + 1])
 	gs.sim.row = stand
-	var meshes: int = gs.wv3.world3.find_children("*", "MeshInstance3D", true, false).size()
+	# leave out rows the earlier teleports already dropped (queued to free)
+	# and your own animal (hidden in first person)
+	var meshes := 0
+	for m in gs.wv3.world3.find_children("*", "MeshInstance3D", true, false):
+		var top: Node = m
+		while top.get_parent() != gs.wv3.world3:
+			top = top.get_parent()
+		if not top.is_queued_for_deletion() and top != gs.wv3.player:
+			meshes += 1
 	print("  first-person meshes in view: %d" % meshes)
 	check("first-person scene stays light (< 350 meshes)", meshes < 350, str(meshes))
 	check("no canopy tip while already in first person", not gs.canopy_tip.visible)
@@ -1376,12 +1420,17 @@ func _first_person() -> void:
 	_tap(eye_c, true)
 	for i in 3:
 		await get_tree().process_frame
-	check("a finger tap on the eye button switches to first person (once, no hop)", gs.view == "fpv" and gs.sim.row == row_before and not gs.sim.hopping, "%s row %d" % [gs.view, gs.sim.row])
+	check("a finger tap on the eye button switches to the view from behind (once, no hop)", gs.view == "chase" and gs.sim.row == row_before and not gs.sim.hopping, "%s row %d" % [gs.view, gs.sim.row])
 	await get_tree().create_timer(0.35).timeout
 	_tap(eye_c, false)
 	for i in 3:
 		await get_tree().process_frame
-	check("a mouse click on the eye button switches back (once, no hop)", gs.view == "bird" and gs.sim.row == row_before and not gs.sim.hopping, "%s row %d" % [gs.view, gs.sim.row])
+	check("a mouse click on the eye button steps on to first person (once, no hop)", gs.view == "fpv" and gs.sim.row == row_before and not gs.sim.hopping, "%s row %d" % [gs.view, gs.sim.row])
+	await get_tree().create_timer(0.35).timeout
+	_tap(eye_c, true)
+	for i in 3:
+		await get_tree().process_frame
+	check("...and a third tap flies back up to bird's-eye", gs.view == "bird" and gs.sim.row == row_before and not gs.sim.hopping, gs.view)
 	# X switches view back and forth too, even before the first hop; not while paused
 	var keyx := func():
 		var kx := InputEventKey.new()
@@ -1393,8 +1442,10 @@ func _first_person() -> void:
 	var x1: String = gs.view
 	keyx.call()
 	var x2: String = gs.view
+	keyx.call()
+	var x3: String = gs.view
 	gs.started = true
-	check("X switches to first person and back (before the first hop too), no hop", x1 == "fpv" and x2 == "bird" and gs.sim.row == row_before, "%s %s" % [x1, x2])
+	check("X steps through the views: from behind, first person, bird's-eye (before the first hop too), no hop", x1 == "chase" and x2 == "fpv" and x3 == "bird" and gs.sim.row == row_before, "%s %s %s" % [x1, x2, x3])
 	gs.paused = true
 	keyx.call()
 	check("X does nothing while paused", gs.view == "bird")
@@ -1405,11 +1456,8 @@ func _first_person() -> void:
 	_tap(Vector2(er.end.x + Widgets.EyeButton.TOUCH_PAD * 0.6, er.get_center().y), true)
 	for i in 3:
 		await get_tree().process_frame
-	check("a tap just past the eye button's edge still switches view (no hop)", gs.view == "fpv" and gs.sim.row == row_before and not gs.sim.hopping, gs.view)
-	await get_tree().create_timer(0.35).timeout
-	_tap(eye_c, true)
-	for i in 3:
-		await get_tree().process_frame
+	check("a tap just past the eye button's edge still switches view (no hop)", gs.view == "chase" and gs.sim.row == row_before and not gs.sim.hopping, gs.view)
+	gs.set_view("bird")
 	check("where there's a keyboard the eye button shows its X key; screen readers hear what it does", gs.eye_btn.key_hint and "(X)" in gs.eye_btn.accessibility_name and "Switch to" in gs.eye_btn.accessibility_name, gs.eye_btn.accessibility_name)
 	gs.set_view("fpv")
 	gs.sim.row = 0
@@ -1430,7 +1478,15 @@ func _first_person() -> void:
 		if (gs.wv3._ents[k] as Node).get_node_or_null("Model") != null or (gs.wv3._ents[k] as Node).has_meta("roll") or ((gs.wv3._ents[k] as Node).get_node_or_null("Spin") != null and (gs.wv3._ents[k] as Node).get_node("Spin").get_child_count() > 0 and (gs.wv3._ents[k] as Node).get_node("Spin").get_child(0).name == "Model"):
 			modelled += 1
 	check("first person shows detailed models for the creatures and logs in view", modelled > 0, str(modelled))
-	check("first person sees wide by default: more to the sides and above on phones and wide screens", String(Content.settings_defaults.get("fpv_view", "")) == "wide" and port.x >= 90.0 and port.y >= 118.0 and land.x >= 100.0 and land.y >= 78.0, "%s %s" % [port, land])
+	check("first person sees the whole picture ahead: the eye sits back and up, wide on wide screens, never stretched tall on phones", String(Content.settings_defaults.get("fpv_view", "")) == "wide" and float(w3a.view_profile().back) >= 1.5 and port.x >= 70.0 and port.y >= 100.0 and port.y <= 107.0 and land.x >= 100.0 and land.y >= 78.0, "%s %s" % [port, land])
+	# the view from behind keeps its framing on every screen shape
+	w3a._chase_fov(720.0 / 1560.0)
+	var ct: Vector2 = w3a.view_angles(720.0 / 1560.0)
+	w3a._chase_fov(2.0)
+	var cw: Vector2 = w3a.view_angles(2.0)
+	w3a._apply_fov(w3a.view_profile())
+	print("  view from behind: tall phone %.0f x %.0f deg, wide screen %.0f x %.0f deg" % [ct.x, ct.y, cw.x, cw.y])
+	check("from behind: the same top-to-bottom framing on tall phones, wider (not stretched) on wide screens", absf(ct.y - float(WorldView3D.CHASE.v)) < 0.5 and cw.x <= float(WorldView3D.CHASE.hmax) + 0.5 and cw.x > ct.x, "%s %s" % [ct, cw])
 	check("first person draws at the interpolated time (within one step ahead)", gs.sim.vt >= gs.sim.wt and gs.sim.vt - gs.sim.wt <= 1.0 / 60.0 + 0.0001, "%.4f" % (gs.sim.vt - gs.sim.wt))
 	# moving things that come into view are taken from a pool filled ahead
 	# of time (and returned to it when they leave), so a hop builds nothing

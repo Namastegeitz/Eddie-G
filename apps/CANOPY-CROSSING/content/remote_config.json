@@ -3,6 +3,7 @@
   "version": 1,
   "flags": {
     "first_person": true,
+    "chase_view": true,
     "silly_faces": true,
     "hd_terrain": true,
     "review_prompt": true,

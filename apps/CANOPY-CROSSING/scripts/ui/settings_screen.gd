@@ -118,8 +118,8 @@ func _fpv_view() -> Control:
 	var hint := UI.label("", 20, UI.MUTED)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var names := {"wide": "Wide", "extra": "Extra wide", "classic": "Classic"}
-	var hints := {"wide": "See more to the left and right, above and further ahead.",
-		"extra": "The widest view: the most to the sides and above (edges stretch a little).",
+	var hints := {"wide": "The eye sits a little behind and above the head, so the whole way ahead is in view.",
+		"extra": "Further back and wider still: the most to the sides (edges stretch a little).",
 		"classic": "The original, closer view."}
 	var cur := String(Save.setting("fpv_view", "wide"))
 	for st in ["wide", "extra", "classic"]:

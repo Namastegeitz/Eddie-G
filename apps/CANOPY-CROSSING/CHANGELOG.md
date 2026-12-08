@@ -4,6 +4,12 @@ What changed for players, newest first. Version numbers follow
 `MAJOR.MINOR.PATCH`; every store build also gets a build number (the commit
 count, set by the release workflow).
 
+## Unreleased: three views
+
+- **New view from behind:** tap the eye once to follow your own animal in 3D, from behind and above (it hops, turns, swims, rides logs and wears its shield; under a canopy the camera drops below the leaves). Tap again for first person, and again to fly back up to bird's-eye. Every one of the 50 animals has a 3D body in its own colours and skin.
+- **First person sees the whole picture:** the eye sits further back and higher, the view is no longer stretched tall on phones, and the paws, beak and canopy leaves at the screen edges are smaller, so the way ahead is in full view.
+- The canopy has a sunlit leafy top, seen from above in the view from behind.
+
 ## Unreleased: the 2026-11-27 upgrade
 
 - **Graphics options:** a new **Ultra** setting for strong computers (soft contact shadows, softer sun shadows, sharper 3D), a **Frame rate** choice (Max, 60, or 30 to save battery) and **First-person resolution** (Auto, 100%, 75%, 50%).

@@ -9,7 +9,8 @@ gameplay. The same eight moments for every device:
 3. The globe with jungles lit up.
 4. The animal collection screen (50 animals, a rare one selected).
 5. A waterfall ledge level (Chocó) from above.
-6. First person on a river with logs and a caiman.
+6. The view from behind: your animal on a river with logs and a caiman
+   (or first person there).
 7. Daily challenge / results card with a new best.
 8. Settings > Graphics (Ultra/High/Medium/Low) or the eye button tip (optional).
 

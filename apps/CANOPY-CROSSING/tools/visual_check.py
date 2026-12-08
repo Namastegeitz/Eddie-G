@@ -11,8 +11,8 @@ Software OpenGL is slow (first person can take minutes a picture): each
 capture may run for CAPTURE_TIMEOUT seconds (default 1500), and one that runs
 out before its last frame fails rather than comparing an earlier frame.
 
-Screens: home, settings, a run from above, the same run in first person,
-all at Medium graphics (what phones get; High's software anti-aliasing would
+Screens: home, settings, a run from above, the same run in first person and
+from behind, all at Medium graphics (what phones get; High's software anti-aliasing would
 take minutes a frame here).
 Shapes: phone 9:16 (720x1280), tall phone 19.5:9 (720x1560), tablet 3:4
 (1536x2048). A screen fails when more than 4% of its pixels changed clearly
@@ -35,6 +35,7 @@ SCREENS = {
     "settings": (40, ["--skip-tutorial", "--screen=settings"]),
     "run_bird": (150, ["--skip-tutorial", "--play=journey,amazon,4", "--autoplay"]),
     "run_fpv": (150, ["--skip-tutorial", "--play=journey,amazon,4", "--autoplay", "--fpv"]),
+    "run_chase": (150, ["--skip-tutorial", "--play=journey,amazon,4", "--autoplay", "--chase"]),
 }
 
 

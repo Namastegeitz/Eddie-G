@@ -1,10 +1,12 @@
 class_name WorldView3D
 extends SubViewportContainer
-## First-person view: the same RunSim seen through the animal's eyes, as a
-## low-poly 3D scene (1 unit = 1 tile, rows run along -Z). Hazards are built
-## from their content files' painter id and colours, so new hazard files
-## show up here too. Under dense canopy the light drops and leaves close in
-## overhead, but nothing is hidden: this is the view that sees under them.
+## The 3D views: the same RunSim seen through the animal's eyes (first
+## person, mode "fpv") or from behind and above it (mode "chase", with your
+## own animal in the scene), as a low-poly 3D scene (1 unit = 1 tile, rows
+## run along -Z). Hazards are built from their content files' painter id and
+## colours, so new hazard files show up here too. Under dense canopy the
+## light drops and leaves close in overhead, but nothing is hidden: these
+## are the views that see under them.
 
 const AHEAD := 22
 ## First-person view profiles (Settings > First-person view). h: side-to-side
@@ -16,10 +18,17 @@ const AHEAD := 22
 ## much of the usual mist.
 const VIEWS := {
 	"classic": {"h": [86.0, 97.0], "v": [0.0, 0.0], "vmax": 140.0, "back": 0.8, "up": 0.0, "pitch": [-27.0, -19.0], "fog": 1.0},
-	"wide": {"h": [96.0, 104.0], "v": [80.0, 88.0], "vmax": 124.0, "back": 1.1, "up": 0.35, "pitch": [-27.0, -20.0], "fog": 0.8},
-	"extra": {"h": [108.0, 114.0], "v": [92.0, 98.0], "vmax": 132.0, "back": 1.3, "up": 0.55, "pitch": [-27.0, -19.0], "fog": 0.65},
+	"wide": {"h": [96.0, 104.0], "v": [80.0, 88.0], "vmax": 106.0, "back": 1.75, "up": 0.6, "pitch": [-25.0, -19.0], "fog": 0.75},
+	"extra": {"h": [108.0, 114.0], "v": [92.0, 98.0], "vmax": 114.0, "back": 2.1, "up": 0.75, "pitch": [-28.0, -21.0], "fog": 0.65},
 }
+## The view from behind ("chase"): the camera follows your animal from
+## behind and above, looking down at it (halfway between bird's-eye and
+## first person). Under a canopy it drops below the leaves (low_*). v: the
+## top-to-bottom field of view; hmax: the most side to side (wide screens).
+const CHASE := {"back": 2.8, "up": 4.5, "pitch": -34.0, "low_back": 1.95, "low_up": 1.7, "low_pitch": -17.0,
+	"v": 92.0, "hmax": 100.0, "fog": 0.7}
 const BEHIND := 2
+const CHASE_BEHIND := 4            # rows built behind you in the view from behind (it sees them)
 const POOL_MAX := 12              # spare moving-thing nodes kept per kind and size
 const POOL_TOTAL := 64            # ...and in all (lengths vary, so the oldest spares go first)
 const MID := 4.5                 # centre of the 9 play columns
@@ -77,6 +86,12 @@ var _sf_size := 0.3
 var _sf_limit := 1.5
 var _fog0 := Color.WHITE
 var _fog_d0 := 0.05
+var mode := "fpv"                 # fpv (through its eyes) | chase (from behind and above)
+var look_override: Dictionary = {}    # the equipped skin's look, for your own animal
+var player: Player3D              # your animal, seen in the view from behind (built when first needed)
+var _chase_at := Vector3.INF      # the following camera's smoothed position
+var _chase_low := 0.0             # 0 above the canopy .. 1 dropped below it
+var _stand := 0.0                 # height of what your animal stands on
 
 
 func setup(run: RunSim, animal_def: Dictionary) -> void:
@@ -251,10 +266,12 @@ func update_view(dt: float) -> void:
 	var dp := sim.display_pos()
 	var lift := sim.hop_height()
 	var y := eye_h + lift * 0.7 + sin(t * 2.2) * 0.008
-	if sim.state in ["respawn", "dead", "restart", "over"] and sim.cause != "":
+	var dead := sim.state in ["respawn", "dead", "restart", "over"] and sim.cause != ""
+	if dead and mode == "fpv":
 		y = lerpf(cam.position.y, 0.05 if sim.cause in ["drowned", "fell"] else 0.18, minf(1.0, dt * 3.0))
 	var vw := view_profile()
-	if not (sim.state in ["respawn", "dead", "restart", "over"] and sim.cause != ""):
+	_stand = lerpf(_stand, _stand_y(), minf(1.0, dt * 12.0))
+	if not dead:
 		y += float(vw.up)
 		# ride at the height of what you stand on: up on a log's back or a
 		# waterfall stone, low on a lily pad, lower still when swimming
@@ -276,10 +293,14 @@ func update_view(dt: float) -> void:
 		if _land_t < 0.32:
 			var kk := _land_t / 0.32
 			y -= sin(kk * PI) * exp(-kk * 2.0) * 0.07 * _land_k
-	cam.position = Vector3(dp.x, y, -dp.y + float(vw.back))
-	# under the canopy the gaze lifts a little to take in the scene ahead
-	cam.rotation_degrees = Vector3(lerpf(float(vw.pitch[0]), float(vw.pitch[1]), shade) + lift * 6.0, 0.0, 0.0)
-	_apply_fov(vw)
+	if mode == "chase":
+		_chase_cam(dt, dp)
+		player.follow(sim, dp, _stand, dt)
+	else:
+		cam.position = Vector3(dp.x, y, -dp.y + float(vw.back))
+		# under the canopy the gaze lifts a little to take in the scene ahead
+		cam.rotation_degrees = Vector3(lerpf(float(vw.pitch[0]), float(vw.pitch[1]), shade) + lift * 6.0, 0.0, 0.0)
+		_apply_fov(vw)
 	var here := sim.world.lane(sim.row)
 	var next := sim.world.lane(sim.row + 1)
 	var covered := here.covered or next.covered
@@ -297,7 +318,7 @@ func update_view(dt: float) -> void:
 	env.fog_light_color = _fog0.lerp(fog, shade)
 	var mist := 1.0 if "mist" in Array(scene.get("particles", [])) else 0.0
 	# thicker air under the leaves, but capped so hazards a few rows ahead stay readable
-	env.fog_density = lerpf(_fog_d0, minf(0.075, _fog_d0 + 0.015 * mist + 0.008), shade) * float(vw.fog)
+	env.fog_density = lerpf(_fog_d0, minf(0.075, _fog_d0 + 0.015 * mist + 0.008), shade) * float(CHASE.fog if mode == "chase" else vw.fog)
 	env.background_color = _sky.lerp(color("canopy_dark", "#0b3a1a"), shade * 0.85).lerp(fog.darkened(0.3), shade * 0.3)
 	if _sky_mat:
 		# under the leaves the sky closes in: dim green overhead, misty below
@@ -305,7 +326,7 @@ func update_view(dt: float) -> void:
 		_sky_mat.sky_top_color = _sky.darkened(0.25).lerp(Color("4a86b8"), 0.35).lerp(dark, shade * 0.9)
 		_sky_mat.sky_horizon_color = _sky.lightened(0.25).lerp(fog.darkened(0.2), shade * 0.8)
 		_sky_mat.sky_energy_multiplier = lerpf(1.0, 0.45, shade)
-	var lo := sim.row - BEHIND
+	var lo := sim.row - (CHASE_BEHIND if mode == "chase" else BEHIND)
 	var hi := sim.row + AHEAD
 	for wall in _walls:
 		wall.position = Vector3(MID + float(wall.get_meta("side")) * 8.4, 1.5, -(dp.y + (AHEAD - BEHIND) * 0.5))
@@ -501,7 +522,8 @@ func _update_flock(dp: Vector2) -> void:
 		return
 	var lap := int(t / period)
 	var dirx := 1.0 if lap % 2 == 0 else -1.0
-	_flock.position = Vector3(MID + dirx * lerpf(-14.0, 14.0, k), 3.4 + sin(k * PI) * 0.6 + (lap % 3) * 0.4, -(dp.y + 5.5 + (lap % 3) * 1.5))
+	# far enough ahead to cross the sky above the trail, clear of the score at the top
+	_flock.position = Vector3(MID + dirx * lerpf(-14.0, 14.0, k), 3.0 + sin(k * PI) * 0.5 + (lap % 3) * 0.3, -(dp.y + 10.0 + (lap % 3) * 1.5))
 	_flock.rotation.y = 0.0 if dirx > 0.0 else PI
 	for bd in _flock.get_children():
 		var ph := float(bd.get_meta("phase"))
@@ -522,6 +544,98 @@ func landed(surface: String) -> void:
 
 func view_profile() -> Dictionary:
 	return VIEWS.get(String(Save.setting("fpv_view", "wide")), VIEWS.wide)
+
+
+## First person ("fpv") or the view from behind ("chase"). The animal is
+## built the first time it's needed; the camera jumps straight to its new
+## place (no swoop across the level).
+func set_mode(m: String) -> void:
+	mode = "chase" if m == "chase" else "fpv"
+	if mode == "chase" and player == null:
+		player = Player3D.new()
+		player.setup(animal, look_override)
+		world3.add_child(player)
+	if player:
+		player.visible = mode == "chase"
+	# from behind, nothing worth seeing is within half a metre of the lens:
+	# clip there, so a drifting mote or leaf never fills the screen
+	cam.near = 0.5 if mode == "chase" else 0.05
+	_chase_at = Vector3.INF
+
+
+## The camera of the view from behind: up and back from your animal,
+## looking down at it, following a moment behind (so a hop glides). It
+## drops below the leaves while a canopy is overhead (around you or the
+## camera), so the way through is never hidden.
+func _chase_cam(dt: float, dp: Vector2) -> void:
+	var under := false
+	for r in range(maxi(0, sim.row - 3), sim.row + 2):
+		if sim.world.lane(r).covered:
+			under = true
+	_chase_low = move_toward(_chase_low, 1.0 if under else 0.0, dt * 1.1)
+	var e := _chase_low * _chase_low * (3.0 - 2.0 * _chase_low)
+	var back := lerpf(float(CHASE.back), float(CHASE.low_back), e)
+	var up := lerpf(float(CHASE.up), float(CHASE.low_up), e)
+	var want := Vector3(lerpf(dp.x, MID, 0.25), up + _stand * 0.5, -dp.y + back)
+	if _land_t < 0.32:
+		var kk := _land_t / 0.32
+		want.y -= sin(kk * PI) * exp(-kk * 2.0) * 0.05 * _land_k
+	if _chase_at == Vector3.INF or _chase_at.distance_to(want) > 6.0:
+		_chase_at = want
+	else:
+		var kx := 1.0 - exp(-dt * 4.0)
+		var kz := 1.0 - exp(-dt * 7.0)
+		_chase_at = Vector3(lerpf(_chase_at.x, want.x, kx), lerpf(_chase_at.y, want.y, kz), lerpf(_chase_at.z, want.z, kz))
+	cam.position = _chase_at
+	cam.rotation_degrees = Vector3(lerpf(float(CHASE.pitch), float(CHASE.low_pitch), e), 0.0, 0.0)
+	_chase_fov()
+
+
+## The view from behind keeps its top-to-bottom angle on every screen (so
+## your animal and the rows ahead sit in the same places); a wide screen
+## sees more to the sides, up to hmax.
+func _chase_fov(aspect := -1.0) -> void:
+	var a := aspect if aspect > 0.0 else size.x / maxf(1.0, size.y)
+	var v := float(CHASE.v)
+	var h := rad_to_deg(2.0 * atan(tan(deg_to_rad(v) * 0.5) * a))
+	if h > float(CHASE.hmax):
+		cam.keep_aspect = Camera3D.KEEP_WIDTH
+		cam.fov = float(CHASE.hmax)
+	else:
+		cam.keep_aspect = Camera3D.KEEP_HEIGHT
+		cam.fov = v
+
+
+## Height of what your animal stands on: the bank, a log's or a turtle's
+## back (the top of its model), a stepping stone, or low in the water when
+## swimming. Mid-hop, where it's about to land.
+func _stand_y() -> float:
+	if sim.swimming and not sim.hopping:
+		return -0.3
+	var cl := sim.cur_lane()
+	if sim.hopping:
+		if sim.hop_surface == "water":
+			return 0.16
+		return 0.1 if sim.hop_surface == "stones" else 0.0
+	if sim.plat >= 0 and sim.plat < cl.ents.size():
+		var n: Node3D = _ents.get("%d:%d" % [sim.row, sim.plat])
+		if n != null:
+			if not n.has_meta("top"):
+				n.set_meta("top", clampf(Models3D._bounds(n, Transform3D.IDENTITY).end.y, -0.12, 0.42))
+			var ph := String(Content.hazard(cl.ents[sim.plat].hazard).get("art", {}).get("painter", ""))
+			return n.position.y + (0.1 if ph == "boat" else float(n.get_meta("top")))
+		return 0.16
+	if cl.layout == "falls":
+		return 0.1
+	return 0.0
+
+
+## Where a point in the 3D scene shows on screen, in the parent's
+## coordinates (for markers drawn over the view).
+func screen_point(p: Vector3) -> Vector2:
+	if cam.is_position_behind(p):
+		return Vector2(-1, -1)
+	return cam.unproject_position(p) * scale + position
 
 
 ## Field of view for this screen's shape: at least the profile's side-to-side

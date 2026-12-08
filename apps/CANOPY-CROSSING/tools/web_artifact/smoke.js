@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 // Web build smoke test, run by tools/build_web.sh after every web build.
 // Serves the packaged build, opens it in a phone-sized touch browser, taps
-// the eye button the way a finger does, and checks that first person really
-// shows (the game reports its view, and the picture changes to a 3D scene),
-// that the tap did not also hop the animal, and that a second tap goes back.
-// Then the X key switches back and forth, a tablet's finger taps do too,
-// and so does a mouse click on a desktop-sized window.
+// the eye button the way a finger does, and checks that the view from behind
+// and first person really show (the game reports its view, and the picture
+// changes to a 3D scene), that the tap did not also hop the animal, and that
+// a third tap goes back to bird's-eye. Then the X key steps through the
+// views, a tablet's finger taps do too, and so does a mouse click on a
+// desktop-sized window.
 //   node tools/web_artifact/smoke.js build/web_artifact canopy-crossing.html [shots-dir]
 const http = require('http');
 const fs = require('fs');
@@ -98,13 +99,14 @@ async function switched(page, act) {
       return settled;
     };
     if (g0.view !== 'bird') fail('expected to start in bird\'s-eye, got ' + g0.view);
+    // the eye steps through three views: from behind, first person, bird's-eye
     const g1 = await tap();
     const shot1 = await page.screenshot();
-    if (shots) fs.writeFileSync(path.join(shots, 'smoke_fpv.png'), shot1);
-    if (g1.view !== 'fpv' || !g1.fpv3d) fail('a finger tap on the eye button did not switch to first person: ' + JSON.stringify(g1));
+    if (shots) fs.writeFileSync(path.join(shots, 'smoke_chase.png'), shot1);
+    if (g1.view !== 'chase' || !g1.fpv3d) fail('a finger tap on the eye button did not switch to the view from behind: ' + JSON.stringify(g1));
     if (g1.row !== g0.row) fail(`the tap also hopped the animal (row ${g0.row} -> ${g1.row})`);
     // the picture must actually change into a 3D scene
-    const diff = await page.evaluate(async ([a, b]) => {
+    const compare = (a, b) => page.evaluate(async ([a, b]) => {
       const load = src => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.src = 'data:image/png;base64,' + src; });
       const [ia, ib] = await Promise.all([load(a), load(b)]);
       const c = document.createElement('canvas'); c.width = 96; c.height = 208;
@@ -119,14 +121,23 @@ async function switched(page, act) {
       }
       const mean = sum / n;
       return { change: d / (n * 3 * 255), mean, contrast: Math.sqrt(Math.max(0, sq / n - mean * mean)) };
-    }, [shot0.toString('base64'), shot1.toString('base64')]);
-    console.log('first person picture: change %s, mean %s, contrast %s', diff.change.toFixed(3), diff.mean.toFixed(2), diff.contrast.toFixed(3));
-    if (diff.change < 0.05) fail('the screen barely changed after switching to first person');
-    if (diff.mean < 0.03 || diff.mean > 0.97 || diff.contrast < 0.03) fail('the first-person picture is blank or flat');
+    }, [a.toString('base64'), b.toString('base64')]);
+    const diff = await compare(shot0, shot1);
+    console.log('view from behind picture: change %s, mean %s, contrast %s', diff.change.toFixed(3), diff.mean.toFixed(2), diff.contrast.toFixed(3));
+    if (diff.change < 0.05) fail('the screen barely changed after switching to the view from behind');
+    if (diff.mean < 0.03 || diff.mean > 0.97 || diff.contrast < 0.03) fail('the picture from behind is blank or flat');
     const g2 = await tap();
-    if (g2.view !== 'bird') fail('a second tap did not switch back to bird\'s-eye: ' + JSON.stringify(g2));
-    // the X key switches back and forth too
-    for (const want of ['fpv', 'bird']) {
+    const shot2 = await page.screenshot();
+    if (shots) fs.writeFileSync(path.join(shots, 'smoke_fpv.png'), shot2);
+    if (g2.view !== 'fpv' || !g2.fpv3d) fail('a second tap did not switch to first person: ' + JSON.stringify(g2));
+    const diff2 = await compare(shot0, shot2);
+    console.log('first person picture: change %s, mean %s, contrast %s', diff2.change.toFixed(3), diff2.mean.toFixed(2), diff2.contrast.toFixed(3));
+    if (diff2.change < 0.05) fail('the screen barely changed after switching to first person');
+    if (diff2.mean < 0.03 || diff2.mean > 0.97 || diff2.contrast < 0.03) fail('the first-person picture is blank or flat');
+    const g3 = await tap();
+    if (g3.view !== 'bird') fail('a third tap did not fly back up to bird\'s-eye: ' + JSON.stringify(g3));
+    // the X key steps through them too
+    for (const want of ['chase', 'fpv', 'bird']) {
       const g = await switched(page, () => page.keyboard.press('x'));
       console.log(`key X: -> ${g.view}`);
       if (g.view !== want) fail(`pressing X did not switch to ${want}: ` + JSON.stringify(g));
@@ -147,7 +158,9 @@ async function switched(page, act) {
       await p2.waitForTimeout(1500);
       const b2 = await p2.locator('#canvas').boundingBox();
       const start = await p2.evaluate(() => window.__canopy.game);
-      for (const want of [start.view === 'bird' ? 'fpv' : 'bird', start.view]) {
+      const order = ['bird', 'chase', 'fpv'];
+      const at = Math.max(0, order.indexOf(start.view));
+      for (const want of [1, 2, 3].map(k => order[(at + k) % 3])) {
         const g = await switched(p2, async () => {
           const e = (await p2.evaluate(() => window.__canopy.game)).eye;
           const x = b2.x + e[0] * b2.width, y = b2.y + e[1] * b2.height;
