@@ -47,6 +47,7 @@ func setup(p_racer: Racer, px: int, p_live: bool, hz: float) -> void:
 	rim.omni_range = 5.0
 	add_child(rim)
 	pilot_model = PilotModel.new()
+	pilot_model.close_up = true
 	add_child(pilot_model)
 	pilot_model.build(racer.pilot, 0.5, true, 1000.0)
 	for i in 4:

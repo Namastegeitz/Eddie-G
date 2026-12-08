@@ -75,6 +75,12 @@ var _robot := false
 var _antennae: Array[Node3D] = []
 ## -1..1 while sliding hard (set by SaucerModel); the pilot leans into it.
 var drift := 0.0
+## Close to the camera: breathing, lean and brows run (set by SaucerModel;
+## always on in close-ups). Far away only the face and arms animate.
+var fine := true
+## Set before build() for close-ups (Pilots screen, cockpit portrait): the
+## suit gets its seam normal map whatever the graphics tier.
+var close_up := false
 var _rig: Node3D                   # everything; leans about the hips
 var _chest: Node3D                 # torso; breathes
 var _brows: Array[Node3D] = []
@@ -150,7 +156,7 @@ func build(pilot: Dictionary, h: float, detail: bool, lod: float) -> void:
 	var trim := _mat(lk.trim, 0.4, 0.2, 0.4)
 	var glove := _mat(Color(0.95, 0.95, 0.98), 0.5)
 	var dark := _mat(Color(0.05, 0.04, 0.07), 0.3)
-	if detail:
+	if detail and (close_up or bool(Gfx.q().get("suit_maps", true))):
 		# Seams, stitching and a fine weave in the normal map; gloves stitched too.
 		suit = _stitched(suit, 1.1 / h)
 		glove = _stitched(glove, 3.0 / h)
@@ -988,12 +994,12 @@ func animate(dt: float, p_mood: int, steer: float, speed: float) -> void:
 		_head.rotation = _head.rotation.lerp(Vector3(nod, yaw, tilt), 1.0 - exp(-8.0 * dt))
 	# Breathing (faster at speed, quick and shallow when startled), the lean
 	# into a hard drift and the bounce of the victory dance.
-	if _chest:
+	if _chest and fine:
 		var rate := 1.6 + speed * 1.2 + (2.5 if mood in [Mood.SHOCK, Mood.GRIMACE, Mood.CHEER] else 0.0)
 		_breath += dt * rate
 		var b := sin(_breath) * 0.02
 		_chest.scale = Vector3(1.0 + b * 0.6, 1.0 + b, 1.0 + b * 0.8)
-	if _rig:
+	if _rig and fine:
 		var lean := -drift * 0.17 - steer * 0.03
 		if mood == Mood.CHEER:
 			lean = sin(_t * 4.5) * 0.12
@@ -1002,7 +1008,8 @@ func animate(dt: float, p_mood: int, steer: float, speed: float) -> void:
 		var lb := Basis(Vector3.BACK, _lean)
 		var up := absf(sin(_t * 9.0)) * 0.06 * _h if mood == Mood.CHEER else 0.0
 		_rig.transform = Transform3D(lb, hip - lb * hip + Vector3(0, up, 0))
-	_animate_brows(dt)
+	if fine:
+		_animate_brows(dt)
 	if _stars and _stars.visible:
 		_stars.rotate_y(dt * 5.0)
 	for k in _antennae.size():

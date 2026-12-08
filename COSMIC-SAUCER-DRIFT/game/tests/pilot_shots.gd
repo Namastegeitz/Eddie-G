@@ -72,6 +72,7 @@ func _studio(id: String, mood: int, yaw: float, drift: float) -> SubViewport:
 	rim.omni_range = 5.0
 	vp.add_child(rim)
 	var pm := PilotModel.new()
+	pm.close_up = true
 	vp.add_child(pm)
 	pm.build(Catalog.pilot(id), 0.5, true, 1000.0)
 	pm.drift = drift

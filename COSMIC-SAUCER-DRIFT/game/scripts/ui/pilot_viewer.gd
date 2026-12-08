@@ -93,6 +93,7 @@ func show_pilot(pid: String) -> void:
 	if _pm:
 		_pm.queue_free()
 	_pm = PilotModel.new()
+	_pm.close_up = true
 	_turn.add_child(_pm)
 	_pm.build(Catalog.pilot(pid), 0.5, true, 1000.0)
 	mood_i = 0

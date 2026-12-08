@@ -2499,6 +2499,24 @@ func _cockpit_tests() -> void:
 func _pilot_detail_tests() -> void:
 	var holder := Node3D.new()
 	add_child(holder)
+	var old_q: String = Save.data.settings.quality
+	Save.data.settings.quality = "medium"
+	var mid := PilotModel.new()
+	holder.add_child(mid)
+	mid.build(Catalog.pilot("nova"), 0.35, true, 30.0)
+	var mid_suit := (mid._chest.get_node("Body") as MeshInstance3D).mesh.surface_get_material(0) as StandardMaterial3D
+	check("Medium racers skip the suit normal maps", not mid_suit.normal_enabled)
+	var cu := PilotModel.new()
+	cu.close_up = true
+	holder.add_child(cu)
+	cu.build(Catalog.pilot("nova"), 0.35, true, 30.0)
+	var cu_suit := (cu._chest.get_node("Body") as MeshInstance3D).mesh.surface_get_material(0) as StandardMaterial3D
+	check("close-ups keep them on any tier", cu_suit.normal_enabled)
+	mid.fine = false
+	var cs := mid._chest.scale
+	mid.animate(0.4, PilotModel.Mood.NEUTRAL, 0.0, 0.0)
+	check("far pilots skip breathing", mid._chest.scale.is_equal_approx(cs))
+	Save.data.settings.quality = "high"
 	var no_brows := 0
 	for p in Catalog.PILOTS:
 		var lk: Dictionary = p.get("look", PilotModel.LOOKS.get(p.id, {}))
@@ -2549,6 +2567,7 @@ func _pilot_detail_tests() -> void:
 		lod_ok = lod_ok and is_equal_approx(g.visibility_range_end, 30.0)
 	check("near detail fades out at the LOD distance", lod_ok and zib._near.size() > 10)
 	holder.queue_free()
+	Save.data.settings.quality = old_q
 	# The Pilots screen: turntable, callsign, ratings, bio.
 	Save.data.tutorial_done = true
 	Game.go_menu()

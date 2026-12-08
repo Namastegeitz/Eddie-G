@@ -1306,5 +1306,7 @@ func animate(dt: float, throttle: float, boosting: bool, drift_tier: int, drifti
 		# Faces are only animated when close enough to be seen.
 		var near := cam == null or cam.global_position.distance_squared_to(global_position) < _pilot_lod * _pilot_lod * 1.44
 		if near or mood != pilot_model.mood:
+			# Breathing, lean and brows only show up close (own pilot, rivals alongside).
+			pilot_model.fine = cam == null or cam.global_position.distance_squared_to(global_position) < _pilot_lod * _pilot_lod * 0.2
 			pilot_model.drift = clampf(steer * (0.6 + 0.2 * float(drift_tier)), -1.0, 1.0) if drifting else 0.0
 			pilot_model.animate(dt, mood, steer, speed_ratio)
