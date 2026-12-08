@@ -495,8 +495,9 @@ func _show_scene(l: Lane) -> void:
 	Analytics.event("canopy_scene", {"map": map.id, "scene": l.scene, "zone": l.zone, "view": view})
 
 
-## In the web build, tell the page which view is showing, the row, and where
-## the eye button is (as fractions of the screen). tools/web_artifact/smoke.js
+## In the web build, tell the page which view is showing (and the views the
+## eye steps through), the row, and where the eye button is (as fractions of
+## the screen). tools/web_artifact/smoke.js
 ## uses this to tap the button like a finger and check first person appears.
 func _web_state(dt: float, now := false) -> void:
 	if not OS.has_feature("web"):
@@ -507,7 +508,7 @@ func _web_state(dt: float, now := false) -> void:
 	_web_t = 0.25
 	var vs := get_viewport_rect().size
 	var eye := eye_btn.get_global_rect().get_center() / vs if eye_btn else Vector2(-1, -1)
-	JavaScriptBridge.eval("window.__canopy && (window.__canopy.game = {view: '%s', row: %d, eye: [%.4f, %.4f], scene: '%s', fpv3d: %s, warm: %s});" % [view, sim.row, eye.x, eye.y, world.lane(sim.row).scene, "true" if (wv3 != null and wv3.is_visible_in_tree()) else "false", "true" if fpv_warm else "false"], true)
+	JavaScriptBridge.eval("window.__canopy && (window.__canopy.game = {view: '%s', views: %s, row: %d, eye: [%.4f, %.4f], scene: '%s', fpv3d: %s, warm: %s});" % [view, JSON.stringify(views()), sim.row, eye.x, eye.y, world.lane(sim.row).scene, "true" if (wv3 != null and wv3.is_visible_in_tree()) else "false", "true" if fpv_warm else "false"], true)
 
 
 ## The views the eye button steps through, in order: bird's-eye, from

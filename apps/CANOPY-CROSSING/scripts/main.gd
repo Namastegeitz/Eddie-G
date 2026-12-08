@@ -37,13 +37,17 @@ func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.has("--no-boot"):
 		return
-	# Developer / capture hooks: --fresh, --skip-tutorial, --screen=<name>,
-	# --play=<mode>,<map>,<stage>,<animal>, --autoplay, --give=<berries>,
-	# --graphics=<auto|ultra|high|medium|low> (this launch only, above)
+	# Developer / capture hooks: --fresh, --skip-tutorial, --skip-intros,
+	# --screen=<name>, --play=<mode>,<map>,<stage>,<animal>, --autoplay,
+	# --give=<berries>, --graphics=<auto|ultra|high|medium|low> (this launch
+	# only, above)
 	if args.has("--fresh"):
 		Save.wipe()
 	if args.has("--skip-tutorial"):
 		Save.data.tutorial_done = true
+		Save.mark()
+	if args.has("--skip-intros"):
+		Save.data.seen_intro = Content.playable_maps()
 		Save.mark()
 	for a in args:
 		if a.begins_with("--give="):

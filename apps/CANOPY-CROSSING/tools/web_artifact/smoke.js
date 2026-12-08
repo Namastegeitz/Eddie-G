@@ -7,6 +7,11 @@
 // a third tap goes back to bird's-eye. Then the X key steps through the
 // views, a tablet's finger taps do too, and so does a mouse click on a
 // desktop-sized window.
+// The phone and the desktop window open a level straight away (the page's
+// "?level" here adds the game's --skip-tutorial --skip-intros --play=...
+// launch switches), so all three views are there. The tablet opens the page
+// as a first-time visitor does: the tutorial, which keeps to bird's-eye and
+// first person.
 //   node tools/web_artifact/smoke.js build/web_artifact canopy-crossing.html [shots-dir]
 const http = require('http');
 const fs = require('fs');
@@ -17,13 +22,22 @@ const dir = path.resolve(process.argv[2] || 'build/web_artifact');
 const page_name = process.argv[3] || 'canopy-crossing.html';
 const shots = process.argv[4] || '';
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm', '.png': 'image/png' };
+const LEVEL_ARGS = ['--', '--skip-tutorial', '--skip-intros', '--play=journey,amazon,1'];
+const ALL_VIEWS = ['bird', 'chase', 'fpv'];
+const TUTORIAL_VIEWS = ['bird', 'fpv'];
 
 function serve() {
   return new Promise(resolve => {
     const srv = http.createServer((req, res) => {
-      const f = path.join(dir, decodeURIComponent(req.url.split('?')[0]));
+      const [where, query] = req.url.split('?');
+      const f = path.join(dir, decodeURIComponent(where));
       if (!f.startsWith(dir) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end(); }
       res.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream' });
+      if (query === 'level' && path.extname(f) === '.html') {
+        const html = fs.readFileSync(f, 'utf8');
+        if (!html.includes('"args":[]')) fail('the page has no empty launch arguments to fill in');
+        return res.end(html.replace('"args":[]', '"args":' + JSON.stringify(LEVEL_ARGS)));
+      }
       fs.createReadStream(f).pipe(res);
     });
     srv.listen(0, '127.0.0.1', () => resolve(srv));
@@ -58,7 +72,7 @@ async function switched(page, act) {
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error' || /SCRIPT ERROR|USER ERROR/.test(m.text())) errors.push(m.text()); });
   try {
-    await page.goto(url);
+    await page.goto(url + '?level');
     await page.waitForFunction(() => window.__canopy && window.__canopy.done, null, { timeout: 180000 });
     await page.waitForFunction(() => window.__canopy.game && window.__canopy.game.eye[0] > 0, null, { timeout: 30000 });
     // the game builds and warms up first person just after a level starts;
@@ -99,6 +113,7 @@ async function switched(page, act) {
       return settled;
     };
     if (g0.view !== 'bird') fail('expected to start in bird\'s-eye, got ' + g0.view);
+    if (JSON.stringify(g0.views) !== JSON.stringify(ALL_VIEWS)) fail('a level should offer bird\'s-eye, from behind and first person, got ' + JSON.stringify(g0.views));
     // the eye steps through three views: from behind, first person, bird's-eye
     const g1 = await tap();
     const shot1 = await page.screenshot();
@@ -145,22 +160,23 @@ async function switched(page, act) {
     }
     // a tablet (finger) and a desktop window (mouse click)
     for (const dev of [
-      { name: 'tablet tap', opts: { viewport: { width: 820, height: 1180 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }, how: 'tap' },
-      { name: 'desktop click', opts: { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 }, how: 'click' },
+      { name: 'tablet tap (tutorial)', opts: { viewport: { width: 820, height: 1180 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }, how: 'tap', query: '', views: TUTORIAL_VIEWS },
+      { name: 'desktop click', opts: { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 }, how: 'click', query: '?level', views: ALL_VIEWS },
     ]) {
       const c2 = await browser.newContext(dev.opts);
       const p2 = await c2.newPage();
       p2.on('pageerror', e => errors.push(e.message));
-      await p2.goto(url);
+      await p2.goto(url + dev.query);
       await p2.waitForFunction(() => window.__canopy && window.__canopy.done, null, { timeout: 180000 });
       await p2.waitForFunction(() => window.__canopy.game && window.__canopy.game.eye[0] > 0 && window.__canopy.game.warm, null, { timeout: 90000 });
       await p2.keyboard.press('F2');
       await p2.waitForTimeout(1500);
       const b2 = await p2.locator('#canvas').boundingBox();
       const start = await p2.evaluate(() => window.__canopy.game);
-      const order = ['bird', 'chase', 'fpv'];
+      if (JSON.stringify(start.views) !== JSON.stringify(dev.views)) fail(`${dev.name}: expected the views ${JSON.stringify(dev.views)}, got ${JSON.stringify(start.views)}`);
+      const order = dev.views;
       const at = Math.max(0, order.indexOf(start.view));
-      for (const want of [1, 2, 3].map(k => order[(at + k) % 3])) {
+      for (const want of order.map((_, k) => order[(at + k + 1) % order.length])) {
         const g = await switched(p2, async () => {
           const e = (await p2.evaluate(() => window.__canopy.game)).eye;
           const x = b2.x + e[0] * b2.width, y = b2.y + e[1] * b2.height;
@@ -181,5 +197,5 @@ async function switched(page, act) {
     await browser.close();
     srv.close();
   }
-  if (!process.exitCode) console.log('web smoke: the view switches by touch on a phone and a tablet, by mouse click, and with the X key');
+  if (!process.exitCode) console.log('web smoke: the three views switch by touch on a phone, by mouse click and with the X key; the tutorial\'s two by touch on a tablet');
 })();
