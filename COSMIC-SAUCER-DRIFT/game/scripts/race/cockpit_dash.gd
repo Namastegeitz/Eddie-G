@@ -55,6 +55,7 @@ var alerts := 0                 # alert tones played (tests)
 
 var _mask := 0
 var _meshes: Array[GeometryInstance3D] = []
+var _parts := 0                  # parts built (before baking them together)
 var _atlas: SubViewport
 var _screen: DashScreen
 var _portrait: PilotPortrait
@@ -127,6 +128,7 @@ func setup(p_race: Node, p_racer: Racer, p_theme: Dictionary, mask: int) -> void
 	_build_screens()
 	_build_controls()
 	_build_hands()
+	_bake_static(self)
 	if bool(qs.get("canopy", true)):
 		_build_glass()
 	_light = OmniLight3D.new()
@@ -271,7 +273,55 @@ func _mi(mesh: Mesh, mat: Material, xf: Transform3D, parent: Node3D = null) -> M
 	mi.layers = _mask
 	(parent if parent else self).add_child(mi)
 	_meshes.append(mi)
+	_parts += 1
 	return mi
+
+
+## Bakes the parts that never move relative to one another into one mesh
+## per node, one surface per distinct material: far fewer draw calls (phones).
+## Animated materials (strips, buttons, lamps, collectors) keep their own
+## surface; moving parts (yoke, hands, throttle, switches, needles) are baked
+## under their own node, so they still move.
+func _bake_static(n: Node3D) -> void:
+	for c in n.get_children():
+		if c is Node3D and not c is GeometryInstance3D and not _holders.values().has(c):
+			_bake_static(c)
+	var parts: Array[MeshInstance3D] = []
+	for c in n.get_children():
+		if c is MeshInstance3D and c.name != "Canopy" and (c as MeshInstance3D).material_override != null:
+			parts.append(c)
+	if parts.size() < 2:
+		return
+	var live := {}
+	for arr: Array in [_strips, _buttons, _lamps, _collectors]:
+		for m in arr:
+			live[m] = true
+	var same := {}
+	var merger := MeshKit.Merger.new()
+	for mi in parts:
+		var m: Material = mi.material_override
+		if not live.has(m) and m is StandardMaterial3D:
+			var k := _mat_key(m as StandardMaterial3D)
+			if same.has(k):
+				m = same[k]
+			else:
+				same[k] = m
+		merger.add(mi.mesh, m, mi.transform)
+		_meshes.erase(mi)
+		n.remove_child(mi)
+		mi.free()
+	var baked := MeshInstance3D.new()
+	baked.name = "Baked"
+	baked.mesh = merger.commit()
+	baked.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	baked.layers = _mask
+	n.add_child(baked)
+	_meshes.append(baked)
+
+
+static func _mat_key(m: StandardMaterial3D) -> String:
+	return "%s|%f|%f|%s|%s|%f|%s|%s|%s|%s" % [m.albedo_color, m.roughness, m.metallic, m.emission_enabled, m.emission,
+		m.emission_energy_multiplier, m.albedo_texture, m.normal_texture, m.uv1_triplanar, m.uv1_scale]
 
 
 func _box(at: Vector3, sz: Vector3, mat: Material, rot := Vector3.ZERO, parent: Node3D = null) -> MeshInstance3D:
@@ -853,7 +903,7 @@ func _animate(dt: float) -> void:
 # ---------------------------------------------------------------- tests
 ## Snapshot for tests and the cockpit screenshot tool.
 func info() -> Dictionary:
-	return {"theme": String(theme.get("name", "")), "screens": _holders.size(), "meshes": _meshes.size(),
+	return {"theme": String(theme.get("name", "")), "screens": _holders.size(), "meshes": _meshes.size(), "parts": _parts,
 		"atlas": _atlas.size if _atlas else Vector2i.ZERO, "portrait_live": _portrait.live if _portrait else false,
 		"yoke_roll": _yoke.rotation.z if _yoke else 0.0, "throttle": _throttle.rotation.x if _throttle else 0.0,
 		"glass": _glass != null, "north_up": north_up, "map_span": map_span}
