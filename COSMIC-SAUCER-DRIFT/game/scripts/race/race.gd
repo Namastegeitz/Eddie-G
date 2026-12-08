@@ -406,7 +406,12 @@ func _setup_cockpits() -> void:
 		# layer also takes the exterior out of the seat's view.
 		var cbit := 1 << (COCKPIT_LAYER_BIT + k)
 		c.target.model.set_cockpit_layer(cbit)
-		c.target.model.attach_dash(self, c.target)
+		# The 3D dashboard is built the first time this seat's cockpit view
+		# opens (_set_cockpit); its panel textures are made now so that's quick.
+		if bool(Save.setting("dash3d")):
+			var th := CockpitDash.theme_for(String(c.target.model._saucer_id))
+			if String(th.get("pattern", "")) in ["scales", "hex", "stealth"]:
+				CockpitDash.pattern_textures(String(th.pattern), int(Gfx.q().get("tex", 128)))
 		c.cockpit_mask = cbit
 		var bit := 1 << (PILOT_LAYER_BIT + k)
 		c.target.model.set_pilot_layer(bit)
@@ -436,6 +441,8 @@ func _set_cockpit(r: Racer, on: bool) -> void:
 	var c := cam_for(r)
 	if c == null:
 		return
+	if on and r.model:
+		r.model.attach_dash(self, r)   # first time only
 	c.set_cockpit(on)
 	var h := hud_for(r)
 	if h:

@@ -40,7 +40,9 @@ var _cockpit_light: OmniLight3D = null
 var _ck_inner: Node3D = null
 var _chassis := {}
 ## The 3D dashboard (CockpitDash) in the interior, once a race attaches one.
-var dash: CockpitDash = null
+## (Loaded on first use, so the menus don't carry the cockpit code.)
+var dash: Node3D = null
+const _DASH_SCRIPT := "res://scripts/race/cockpit_dash.gd"
 var _ck_mask := 0
 var _saucer_id := ""
 ## The interior is built life-size and then shrunk round the eye: the view
@@ -421,8 +423,12 @@ func _build_cockpit(chassis: Dictionary) -> void:
 	var base := String(ck.get("mesh", "")).get_basename()
 	# The premium craft have their own themed flight deck (CockpitDash) in
 	# place of the shared console (Settings > Cockpit instruments).
-	var th := CockpitDash.theme_for(_saucer_id)
-	var own_deck := bool(Save.setting("dash3d")) and CockpitDash.has_own_theme(_saucer_id) and not bool(th.get("console", true))
+	var own_deck := false
+	var th := {}
+	if bool(Save.setting("dash3d")):
+		var dc: GDScript = load(_DASH_SCRIPT)
+		th = dc.theme_for(_saucer_id)
+		own_deck = bool(dc.has_own_theme(_saucer_id)) and not bool(th.get("console", true))
 	if not own_deck and (base == "" or not ResourceLoader.exists(base + "_lod.res")):
 		return
 	cockpit = Node3D.new()
@@ -541,7 +547,7 @@ func set_cockpit_layer(mask: int) -> void:
 		_build_cockpit(_chassis)
 	_ck_mask = mask
 	if dash:
-		dash.set_layer(mask)
+		dash.call("set_layer", mask)
 	for g in _cockpit_meshes:
 		g.layers = mask
 	if _cockpit_light:
@@ -556,9 +562,10 @@ func set_cockpit_layer(mask: int) -> void:
 func attach_dash(race: Node, racer: Racer) -> void:
 	if cockpit == null or _ck_inner == null or dash != null or not bool(Save.setting("dash3d")):
 		return
-	dash = CockpitDash.new()
+	var dc: GDScript = load(_DASH_SCRIPT)
+	dash = dc.new()
 	_ck_inner.add_child(dash)
-	dash.setup(race, racer, CockpitDash.theme_for(_saucer_id), _ck_mask)
+	dash.call("setup", race, racer, dc.theme_for(_saucer_id), _ck_mask)
 
 # ---------------------------------------------------------------- parts
 ## Engine nozzle facing backwards (+Z) at pos, with a live flame.

@@ -2401,6 +2401,7 @@ func _cockpit_race(craft: String) -> Race:
 	while not race.racing and f < 1500:
 		await get_tree().process_frame
 		f += 1
+	check("no dashboard is built until the cockpit view opens", race.cams[0].target.model.dash == null)
 	race._set_cockpit(race.cams[0].target, true)
 	await get_tree().process_frame
 	return race
