@@ -65,6 +65,177 @@ and ships Swift Package Manager support (this project's iOS side is SPM). Its An
 `com.google.android.play.billingclient.version` = 9.1.0: newer than the required 8. iOS: PurchasesHybridCommon
 21.3.0 (StoreKit 2).
 
+### What changed in 1.5.0
+
+**Part A: one hint manager for every mode** (`game/hint-manager.js`). A puzzle has three pots, spent in
+this order: **free** (3 per puzzle), **ad** (hints earned from rewarded videos, at most 10 videos per
+puzzle), then the **Hint Bank** (bought hints, shared by every puzzle). The Supply Drop also has one
+**free claim** per puzzle (+1 hint, no ad). The counters (`freeUsed`, `claimed`, `adsWatched`, `adHints`,
+`bankUsed`, `used`) are saved with the game, so quitting and resuming changes nothing. A Daily keeps its
+counters by date (`hint-days`, 70 days), so replaying the same Daily does not refill them. Zen keeps
+unlimited hints (the menu promises it; Remote Config `hints_zen_unlimited` can turn that off). Two taps
+within 0.45 s spend one hint. Remote Config numbers, with these shipped defaults:
+`hints_free_per_game` 3, `hints_free_claim_per_game` 1, `hints_ads_per_game` 10, `hints_ads_enabled` true,
+`hints_shop_enabled` true, `hints_zen_unlimited` true (numbers are new: read with `getNumber`, an unset
+key keeps its default).
+
+**Part B: the hint** (`game/hints.js`, `GameSession.hint`). Which cell: a wrong glyph first (the
+selected cell if it is wrong), then the selected empty cell, then the easiest cell (last empty cell of a
+row, column or box, then a cell with one candidate, then a cell that is the only place for a glyph in a
+unit, then the cell with the fewest candidates). The glyph comes from the stored solution and is drawn
+in the board's own lineup (Star Cadets included; there are no digits). A gold beam drops onto the cell,
+its row/column/box glows, and the status line says why, e.g. "Only this cell in the box can hold G2."
+The cell locks with a gold corner flag, that glyph leaves the notes of every peer, the hint never costs
+a life and scores 0 points. The result cards of Daily, Campaign and Duel show a hint icon with the count
+(`hintsUsed`), and the best records keep it.
+
+**Part C: the button and the Supply Drop** (`ui/supply-drop.js`, `styles/play.css`). The Hint button
+shows a gold badge with what is left (free + ad + bank, or ∞ in Zen) and a small "+" that opens the
+Supply Drop (also the + key). It opens by itself when a tap finds no hint left; the timer stops while it
+is open. Rows: **1 hint FREE** (claim), **3 / 5 / 10 hints** with the store's own localized prices
+("Best value" on 10), **Watch an ad +1 hint** ("N of 10 ads left this game"), **Hint Bank: N**, Close.
+Plum and gold, a bottom sheet on phones, a centred card on tablets and desktop, two columns in short
+landscape; reduced motion turns the beam and sheet motion into fades; every button has a spoken label
+("Buy 3 hints for $1.99"). A one-time tip after the first correct glyph: "Stuck? Tap Hint: 3 free every
+puzzle. + opens the Supply Drop."
+
+**Part D: purchases** (`platform/billing.js`, `core/hint-bank.js`). RevenueCat
+(`@revenuecat/purchases-capacitor` 15.1.0) behind a small adapter, plus a mock adapter for tests
+(`?store=mock`, web build with `#e2e` only, never in the phone apps). Products `hints_3`, `hints_5`,
+`hints_10`, consumable. Hints are added only after the store confirms; each transaction is written to a
+ledger (transaction id, purchase token, product + time), so the same purchase can never add hints twice,
+not even after a restart. A pending payment (slow card, Ask to Buy) shows "Payment pending. Your hints
+arrive as soon as it clears." and is added when it clears, live or at the next launch (start-up
+reconcile with `getCustomerInfo`). Cancel: "Purchase cancelled. Nothing was charged." Offline:
+"Couldn't reach the store. Check your connection and try again." The Hint Bank lives in its own key and
+survives Settings → Reset all progress. Web and desktop builds sell nothing and show no ads; the free
+hints and the free claim stay. No RevenueCat key in a build = no packs on that platform. Keys come from
+`.env` / Codemagic (`VITE_REVENUECAT_ANDROID_KEY`, `VITE_REVENUECAT_IOS_KEY`). iOS: the In-App
+Purchase capability is on in the Xcode project. Setup for the owner: `store-launch/iap-setup.md`.
+
+**Part E: rewarded ad hints** (`platform/ads.js`). AdMob **rewarded** (not rewarded interstitial).
+Google's test units in every debug build and whenever `VITE_ADS_TEST` is set; the real units only in a
+release build with the IDs from the release config. Before the ad: "Watch a short ad to get 1 hint."
+The hint comes only from the `Rewarded` event, once per ad (a second reward event is ignored). Closed
+early: "Watch to the end to earn the hint." While the ad loads the button says "Loading…"; when none
+can load: "No ads right now, try again soon." Consent (UMP, then the iOS tracking prompt) is respected
+as before. The game's music and sounds stop while the ad plays and come back after; the app-pause that
+an ad causes no longer opens the pause menu. Bug fixed on the way: on Android the plugin's
+`showRewardVideoAd()` never resolves when the ad is closed early, so the old hint and second-chance
+flows could hang; the new code listens to the `Rewarded`, `Dismissed` and `FailedToShow` events, with a
+watchdog.
+
+**Optional items.**
+- Analytics events (`hint_used`, `shop_opened`, `pack_bought`, `ad_hint_earned`, `ad_closed_early`):
+  hooks only (`platform/analytics.js`, `track()`), sending nothing, because the privacy policy and your
+  earlier choice say "no analytics". How to switch them on: `store-launch/iap-setup.md`, "Not done".
+- RevenueCat virtual currency for the Hint Bank: not done. Spending it needs a server with the secret
+  key; the game has no server, and the secret key must never ship in an app.
+- One-time hint tip: done (above).
+
+**Billing Library version.** Play Billing Library **9.1.0**, through RevenueCat `purchases` 11.5.0
+(`purchases-hybrid-common` 21.3.0, Maven Central POMs). Google Play requires version 8 or newer for new
+apps and updates since Aug 31, 2026; 9.1.0 meets it.
+Checked in the built app: the merged Android manifest carries `com.android.vending.BILLING` and
+`com.google.android.play.billingclient.version` = **9.1.0**.
+
+**Files touched.** New: `src/game/hints.js`, `src/game/hint-manager.js`, `src/core/hint-bank.js`,
+`src/platform/billing.js`, `src/platform/analytics.js`, `src/ui/supply-drop.js`,
+`tests/game/hints.test.js`, `tests/e2e/hints.spec.js`, `store-launch/iap-setup.md`,
+`prompts/1.5.0-hints.md`. Changed: `src/game/session.js` (hint target, hint state in the save),
+`src/ui/screens/play.js` (button, badge, +, beam, reason line, Supply Drop, result icon, tip),
+`src/platform/ads.js` (rewarded rewrite), `src/platform/remote.js` (six hint keys, numbers),
+`src/main.js` (billing start-up, "hints arrived" toast), `src/core/profile.js` (hints in records,
+`seenHintTip`, Reset keeps the bank), `src/core/storage.js` (`clearAll({ keep })`), `src/ui/dom.js`
+(icons), `src/ui/screens/info.js` (How to play), `src/styles/base.css`, `src/styles/play.css`,
+`src/data/privacy-policy.md` (Purchases section; Hint Bank), tests (`session.test.js`,
+`live-tech.test.js`, `visual.spec.js` + 3 new Supply Drop pictures, 5 updated), versions (1.5.0,
+Android 6, iOS 6), Android and iOS plugin lists (`cap sync`), `package.json` (RevenueCat; Sentry browser
+pinned to 10.76.2 so `npm ci` passes Sentry's version check), `.env.example`, `codemagic.yaml`,
+CHANGELOG, listing (What's new, ads/purchases line), privacy policy copy, Go Live steps (new G6b and
+A7b, 1.5.0 in R2/G3, purchase answers in G4/A8/A9), STEP-BY-STEP.
+
+**Tests and builds (Dec 8, 2026).**
+
+| Check | Result |
+|---|---|
+| Unit tests (`npx vitest run`) | **171 passed** (28 new in `hints.test.js`: pots and their order, caps, Remote Config switches, the free claim, ad cap and duplicate rewards, an ad closed early, a double tap, refunds, resume and old saves, Daily by date, the purchase ledger across a restart, each pack's amount, a pending payment that clears later, Reset keeps the bank, hint order, notes cleanup, never a wrong glyph, the lock, every lineup including Star Cadets, reason lines) |
+| Browser tests, phone + desktop (`npx playwright test`) | **92 passed**, 6 skipped by design. 18 new (9 × phone and desktop): the badge in every mode, free → Supply Drop with the timer stopped, the free claim, each pack (3 + 5 + 10 → bank 18, badge 21, carried to the next puzzle), pending / cancelled / offline and a pending payment that clears after a relaunch, ad +1 / closed early / double reward / no fill, quit-and-resume and Daily counters, a Star Cadets hint with the result icon and the Daily record, the web build without a store, a double tap |
+| Screenshot tests | 3 sizes; 5 pictures updated (menu: version line; puzzle: the + and badge), 3 new (the Supply Drop); looked at before saving |
+| Benchmark (`npm run bench`) | see below |
+| Size | main script 625 KB (1.4.0: 603 KB, +22 KB for hints, the shop and ads); RevenueCat loads only on phones, on demand; one-file web build 3.0 MB |
+
+**Benchmark.** `npm run bench` compares with `perf/baseline.json`, which was measured in run 1 (Nov 27),
+before the 1.4.0 living cosmos. On this cloud machine the cosmos is drawn on the CPU, so 1.4.0 already
+fails that gate (phone menu 17 → 66 ms per frame); that cost is the cosmos, recorded in the 1.4.0
+section, and Auto steps it down on slow devices. To see what 1.5.0 itself changes, both builds ran back
+to back three times (the 1.4.0 build from commit `04c368c`, `--dist=`):
+
+| Phone profile (CPU 4x slower) | 1.4.0 runs | 1.5.0 runs |
+|---|---|---|
+| Cold start (ms) | 2254 · 1754 · 2472 | 2204 · 2078 · 2235 |
+| Menu frame (ms), not changed in 1.5.0 | 66.2 · 60.3 · 69.0 | 68.4 · 63.3 · 64.3 |
+| Play frame (ms) | 49.1 · 44.0 · 49.8 | 55.3 · 47.7 · 51.0 |
+| Map frame (ms), not changed | n/a · 46.7 · 43.9 | n/a · 49.8 · 47.7 |
+| Heap on the play screen (MB) | 4.9 | 4.9 |
+
+Desktop: 16.8–17.0 ms per frame on every screen for both builds, cold start 528–668 vs 541–555 ms. The
+same build varies by up to 28% between runs here (1.4.0 cold start 1754 to 2472 ms), and the screens
+1.5.0 does not touch moved as much as the play screen, so the difference is within this machine's
+noise. Nothing new runs per frame or per timer tick (no looping animation; the beam runs once for 1.2 s).
+The baseline file is unchanged.
+
+| Build | File | Notes |
+|---|---|---|
+| Web (PWA) | `game/dist/` | 123 precached files, 3.2 MB |
+| One-file web | `builds/web/AlienSudoku.html` | 3.0 MB; itch.io zip 2.0 MB (`builds/itch-io/`) |
+| Website | `builds/site/` | privacy policy with the Purchases section; play kit with the 1.5.0 "What's new" |
+| Android | `builds/android/files/AlienSudoku-1.5.0-play-UNSIGNED.aab` (16.7 MB), `-UNSIGNED.apk` (13.7 MB), mapping | versionCode 6 / 1.5.0; **not signed**: the upload key is with you (see below). Checked: billing permission, Billing Library 9.1.0, every native library 16 KB-aligned (`zipalign -c -P 16`, ELF alignment 0x4000). Maven Central rate-limited this machine (HTTP 429), so the build fetched the same files through Google's Maven Central mirror (a one-off init script, no project change) |
+| iOS | not built here | build 6 / 1.5.0 and the In-App Purchase capability are set in the project; Codemagic builds it (no Mac here) |
+| Linux | `AlienSudoku-1.5.0-linux-x86_64.AppImage`, `-linux-amd64.deb` | 102 MB each |
+| Windows | `AlienSudoku-1.5.0-win-portable.exe` (105 MB), `-win-x64.zip` (144 MB) | the NSIS installer needs Wine, which crashes here (as for 1.3.0 and 1.4.0) |
+| macOS | `AlienSudoku-1.5.0-mac-x64.zip` (122 MB), `-mac-arm64.zip` (118 MB) | unsigned |
+| Store art | `store-launch/assets/` | `node tools/store-assets.mjs ../store-launch/assets screenshots`: every phone, tablet and PC screenshot redrawn (the Hint button with its + and badge); promo graphics unchanged |
+
+### Manual tests for you (real phones, before any release)
+
+Android (internal-testing build from Play, your Gmail as a license tester, see `store-launch/iap-setup.md`):
+1. **Each pack.** Buy 3, 5 and 10 hints with "Test card, always approves". The Hint Bank goes up by
+   exactly 3, 5 and 10, the badge follows, and the same pack can be bought again.
+2. **Pending.** Buy with "Slow test card, approves after a few minutes". The game says the payment is
+   pending, no hints yet. Close the app. Reopen after it clears: "Your N hints have arrived in the Hint Bank."
+   Also with "Slow test card, declines after a few minutes": nothing is added.
+3. **Cancelled.** Start a purchase and press Back on Google's sheet: "Purchase cancelled. Nothing was charged.", bank unchanged.
+4. **Airplane mode.** Open the Supply Drop offline: the packs say "Unavailable" (or show a price the
+   store cached; buying then says "Couldn't reach the store. Check your connection and try again.");
+   the free claim still works; the ad row says "No ads right now, try again soon." Turn the network
+   back on and reopen the Supply Drop: prices come back.
+5. **Restart in the middle.** Buy, then swipe the app away while the sheet is up. Reopen: the hints are
+   there once (never twice).
+6. **Rewarded ad on a Samsung phone with gesture navigation** (Galaxy A or S, Settings → Display →
+   Navigation bar → Swipe gestures): watch to the end → +1 hint and the music comes back; close early
+   (swipe back) → "Watch to the end to earn the hint", nothing added, the game is not stuck and not
+   paused; the counter shows "9 of 10 ads left" after one watched ad.
+7. **Reset.** Settings → Reset all progress: the Hint Bank keeps its hints.
+8. **Daily.** Use 2 hints on today's Daily, quit, replay it: still 1 free hint left.
+
+iPhone (TestFlight build with the `appl_` key, sandbox account):
+9. Each pack with a sandbox account; then Ask to Buy on (pending) and approve it from the account's
+   settings; then cancel on Apple's sheet.
+10. A rewarded ad watched to the end and one closed early; the tracking prompt and consent still come first.
+
+### Not done here, and why
+- **The signed 1.5.0 upload file.** The upload key (`alien-sudoku-upload.jks`) and its password are with
+  you, not in this container; the build above is unsigned. Attach the key in the chat and type the
+  password, and the same build gets signed (`./gradlew bundleRelease`) and sent to you.
+- **Real purchases**: need your Play payments profile, the three products and RevenueCat
+  (`store-launch/iap-setup.md`, Go Live G6b and A7b). Until then the phone apps hide the packs.
+- **RevenueCat's own disclosure pages** could not be opened from here (their site is blocked in this
+  environment); the Data safety and App Privacy answers are written from their documented behaviour:
+  compare once before you submit.
+- **Windows installer** (.exe setup): Wine crashes here, as before; portable and zip are built.
+- No upload to any store (your go needed).
+
 ## 1.4.0 — Deep Field
 
 Prompt: `prompts/1.4.0-deep-field.md` · reference art: `game/design/ref/deep-field-reference.png` · started Dec 3, 2026.
