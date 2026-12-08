@@ -81,8 +81,8 @@ Request from Eddie, 8 Dec 2026. Branch `upgrade/2026-11-27`. Backup before any c
 - [x] 1. Front screen (title menu, logo shimmer, post effects, fades)
 - [x] 3/4/5. Cockpits, mini map, portrait (`cockpit_dash.gd`, `dash_screen.gd`, `pilot_portrait.gd`)
 - [x] 2. Pilot detail + Pilots screen (`pilot_model.gd`, `pilot_viewer.gd`, `pilot_bios.json`)
-- [ ] 7. Presets + FPS after
-- [ ] Tests, builds, live on the phone version, summary + Meshy prompts
+- [x] 7. Presets + FPS after (new per-tier keys in `Gfx.Q`; first-launch auto-pick unchanged)
+- [x] Tests, builds, live on the phone version, summary + Meshy prompts
 
 ## Changes from the plan
 - No separate `shaders/hologram.gdshader`: the portrait's hologram look is a mode of `dash_screen.gdshader`.
@@ -92,3 +92,53 @@ Request from Eddie, 8 Dec 2026. Branch `upgrade/2026-11-27`. Backup before any c
   `scripts/gfx/shader_warmup.gd` did (portrait copies the drift lean; warm-up covers the new shaders).
 - Extra test tools: `tests/cockpit_shots.tscn` (cockpit screenshots per craft) and
   `tests/pilot_shots.tscn` (pilot contact sheet: mood, angle, drift lean).
+
+## FPS before / after (8 Dec 2026)
+Bench: `tests/bench.tscn -- --quality=X --track=io --frames=600 --craft=dragon [--cockpit]`, software
+renderer (llvmpipe) in the cloud container, old and new runs alternated. Only the change between
+columns means anything; real-device FPS still needs a check on a PC and a phone.
+
+| Tier, view | Before (`f8c6a0e`) | After | Change |
+|---|---|---|---|
+| High, chase | 223.6 ms (4.5 FPS) | 196.9 ms (5.1 FPS) | 12 % faster |
+| High, cockpit | 230.4 ms (4.3 FPS) | 202.6 ms (4.9 FPS) | 12 % faster |
+| Medium, chase | 60.0 ms (16.7 FPS) | 62.4 ms (16.0 FPS) | 4 % slower (noise is about 8 %) |
+| Medium, cockpit | 63.4 ms (15.8 FPS) | 61.8 ms (16.2 FPS) | 2.5 % faster |
+| Low, chase | 38.1 ms (26.3 FPS) | 38.0 ms (26.3 FPS) | same |
+| Low, cockpit | 36.7 ms (27.3 FPS) | 37.6 ms (26.6 FPS) | 2.6 % slower (noise) |
+
+Video memory: High 75 → 62 MB, Medium 58 → 38 MB, Low 55 → 37 MB.
+`tools/perf_check.py` (Medium, 3 runs): frame time and video memory pass; node count (+10 %, the new
+pilot detail) and static memory (+14 %, the new screens' scripts) go over the 5 % budget.
+`tests/perf_baseline.json` is left as it was until Eddie says to accept the new numbers.
+
+## Meshy assets wanted (none generated yet; no credits spent)
+Everything above works with geometry built in code. These would replace parts of it with sculpted
+models. About 30 credits each (preview + texture), so roughly 210 of the 975 for all seven. Each
+prompt is for Meshy text-to-3D, with the same text as the texture prompt.
+1. Solar Sail Yacht console: "Stylized sci-fi spaceship cockpit dashboard console, curved wraparound
+   panel, cream white and polished gold, slim gold ribs like sail battens, two small round tension
+   gauge dials on the sides, three recessed empty rectangular screen bays, a centre slot for a control
+   yoke, elegant yacht styling, game asset, no text, no logos, no pilot, no seat"
+2. Pulsar Phantom console: "Stylized stealth spaceship cockpit dashboard console, curved wraparound
+   panel, matte black faceted angular plates like a stealth jet, thin glowing blue seam lines between
+   the facets, three recessed empty rectangular screen bays, a centre slot for a control yoke, low
+   profile, game asset, no text, no logos, no pilot, no seat"
+3. Quasar Dragon console: "Stylized dragon-themed spaceship cockpit dashboard console, curved
+   wraparound panel covered in overlapping red and orange dragon scale armour plates, two curved
+   horn-shaped braces at the sides, glowing ember orange trim, three recessed empty rectangular screen
+   bays, a centre slot for a control yoke, game asset, no text, no logos, no pilot, no seat"
+4. Dyson Racer console: "Stylized industrial spaceship cockpit dashboard console, curved wraparound
+   panel, worn brushed steel with hexagonal plating, orange hazard stripes, rivets and bolts, small
+   orange solar collector panels along the top edge, three recessed empty rectangular screen bays, a
+   centre slot for a control yoke, game asset, no text, no logos, no pilot, no seat"
+5. Flight yoke: "Stylized spaceship flight control yoke, two-handed U-shaped handle on a short
+   column, rubber grips, small backlit buttons and a thumb switch on each grip, brushed metal and dark
+   grey, game asset, no text, no logos"
+6. Hangar pad: "Stylized circular sci-fi hangar landing pad, flat round platform with a ring of rim
+   lights around the edge, concentric panel lines, small vents and bolts, brushed metal with dark grey
+   insets, game asset, nothing on top, no text, no logos"
+7. Asteroid (one model, reused at different sizes and turns): "Single space asteroid, irregular lumpy
+   rock, cratered grey-brown stone with darker cracks and small bright mineral flecks, stylized game
+   asset"
+Each would go through Blender like the glide wing (centre, scale, decimate for phones) before use.
