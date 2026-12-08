@@ -193,6 +193,8 @@ godot --headless --path . --export-release "iOS"             build/ios/CosmicSau
   machine that can't download Google's build-tools, `tools/android/apksigner`
   is a small stand-in signer (APK Signature Scheme v2): put it at
   `<sdk>/build-tools/35.0.0/apksigner` and an empty `<sdk>/platform-tools/`.
+  Godot 4.7.2 also wants `<sdk>/platform-tools/adb` to exist: a two-line shell
+  script that exits 1 is enough (export never runs it).
   That's how the debug APK in `../builds/android-apk-debug/` was made.
 - **Google Play needs the AAB** from the *Android AAB* preset, which uses a
   Gradle build and the real Android SDK: see
