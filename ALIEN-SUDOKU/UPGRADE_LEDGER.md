@@ -28,3 +28,17 @@ this first and skips what is done.
   - Builds: web, one-file, itch.io zip, site, signed Android AAB + APK (same upload key as 1.3.0), Linux AppImage + deb, macOS zips, Windows portable + zip; store screenshots and graphics redrawn.
 - Not done here: Windows installer (Wine crashes in the cloud machine); iOS build (Codemagic, no Mac).
 - Not measured: frame rate on a real phone GPU (no GPU in the cloud machine; see UPGRADE_REPORT.md).
+
+## 1.5.0 "Hints" · Dec 8, 2026 · version 1.4.0 → 1.5.0 (Android versionCode 6, iOS build 6)
+- Prompt: `prompts/1.5.0-hints.md` (a feature run).
+- Done:
+  - HintManager (`game/hint-manager.js`): free (3) → ad (≤10 videos) → Hint Bank, one free claim per puzzle, counters in the save, Daily by date, Zen unlimited; six Remote Config keys (numbers now supported).
+  - Hint logic (`game/hints.js`): wrong → selected → easiest (full house, naked single, hidden single, fewest candidates), from the solution in the lineup's glyphs; gold beam, reason line, lock, peer notes cleaned; hint counts on Daily / Campaign / Duel results and records.
+  - Hint button badge and "+", the Supply Drop (`ui/supply-drop.js`), timer paused while open, one-time tip.
+  - Purchases: RevenueCat 15.1.0 behind `platform/billing.js` (mock for tests), consumables `hints_3/5/10`, transaction ledger, pending payments, start-up reconcile, Hint Bank kept on Reset; iOS In-App Purchase capability; Play Billing Library 9.1.0.
+  - Rewarded ad hints on events (fixes the Android early-close hang), test IDs in debug, audio muted during ads.
+  - Owner guide `store-launch/iap-setup.md`; Go Live steps G6b, A7b; privacy policy Purchases section; site republished.
+  - Tests: 171 unit, 92 browser (incl. 3 screenshot tests, Supply Drop pictures added), all passing.
+  - Builds: web, one-file, itch.io zip, site, Android AAB + APK (unsigned: key with the owner), Linux, Windows portable + zip, macOS zips; store screenshots redrawn.
+- Declined / deferred: analytics events (hooks only, the policy promises none), RevenueCat virtual currency (needs a server with the secret key), Windows installer (Wine), iOS build (Codemagic).
+- Not measured: purchases and rewarded ads on real devices (manual test list in UPGRADE_REPORT.md).
