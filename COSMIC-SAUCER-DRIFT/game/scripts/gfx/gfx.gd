@@ -8,19 +8,28 @@ extends RefCounted
 
 const TIERS := ["low", "medium", "high", "ultra"]
 
+## post: menu vignette/grain (0 off, 1 vignette, 2 + film grain); mip_bias:
+## texture size (see apply_viewport); tex: size of generated cockpit panel
+## textures; dash_px/dash_hz: cockpit screen resolution and refresh rate;
+## portrait_live/portrait_px: live pilot portrait (else a still) and its size;
+## canopy: cockpit glass with reflections, dust and scratches.
 const Q := {
 	"low": {"msaa": 0, "scale": 0.7, "shadows": 0, "glow": false, "fog": false, "decor": 0.5,
 		"seg": 18, "detail": 0, "face": false, "particles": 0.4, "reflect": false, "speedlines": false,
-		"road_detail": 0.0, "sky_detail": 0.0, "lod": 40.0, "fx_dist": 30.0},
+		"road_detail": 0.0, "sky_detail": 0.0, "lod": 40.0, "fx_dist": 30.0,
+		"post": 0, "mip_bias": 0.75, "tex": 64, "dash_px": 512, "dash_hz": 15.0, "portrait_live": false, "portrait_px": 96, "canopy": false},
 	"medium": {"msaa": 0, "scale": 0.85, "shadows": 0, "glow": true, "fog": true, "decor": 1.0,
 		"seg": 28, "detail": 1, "face": true, "particles": 0.7, "reflect": false, "speedlines": true,
-		"road_detail": 0.5, "sky_detail": 0.5, "lod": 55.0, "fx_dist": 45.0},
+		"road_detail": 0.5, "sky_detail": 0.5, "lod": 55.0, "fx_dist": 45.0,
+		"post": 1, "mip_bias": 0.25, "tex": 128, "dash_px": 768, "dash_hz": 24.0, "portrait_live": true, "portrait_px": 128, "canopy": true},
 	"high": {"msaa": 2, "scale": 1.0, "shadows": 1, "glow": true, "fog": true, "decor": 1.0,
 		"seg": 40, "detail": 2, "face": true, "particles": 1.0, "reflect": true, "speedlines": true,
-		"road_detail": 1.0, "sky_detail": 1.0, "lod": 80.0, "fx_dist": 80.0},
+		"road_detail": 1.0, "sky_detail": 1.0, "lod": 80.0, "fx_dist": 80.0,
+		"post": 2, "mip_bias": 0.0, "tex": 256, "dash_px": 1024, "dash_hz": 30.0, "portrait_live": true, "portrait_px": 160, "canopy": true},
 	"ultra": {"msaa": 4, "scale": 1.0, "shadows": 2, "glow": true, "fog": true, "decor": 1.0,
 		"seg": 56, "detail": 2, "face": true, "particles": 1.0, "reflect": true, "speedlines": true,
-		"road_detail": 1.0, "sky_detail": 1.0, "lod": 120.0, "fx_dist": 130.0},
+		"road_detail": 1.0, "sky_detail": 1.0, "lod": 120.0, "fx_dist": 130.0,
+		"post": 2, "mip_bias": -0.25, "tex": 256, "dash_px": 1024, "dash_hz": 60.0, "portrait_live": true, "portrait_px": 192, "canopy": true},
 }
 
 
@@ -62,6 +71,9 @@ static func apply_viewport(vp: Viewport, qs: Dictionary) -> void:
 			vp.msaa_3d = Viewport.MSAA_DISABLED
 	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
 	vp.scaling_3d_scale = float(qs.scale)
+	# Texture size: a positive bias samples smaller mip levels (less memory
+	# bandwidth on phones), a negative one sharper textures on Ultra.
+	vp.texture_mipmap_bias = float(qs.get("mip_bias", 0.0))
 
 
 ## Sun shadows per tier.

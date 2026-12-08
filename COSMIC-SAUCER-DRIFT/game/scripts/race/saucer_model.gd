@@ -39,6 +39,10 @@ var _cockpit_meshes: Array[GeometryInstance3D] = []
 var _cockpit_light: OmniLight3D = null
 var _ck_inner: Node3D = null
 var _chassis := {}
+## The 3D dashboard (CockpitDash) in the interior, once a race attaches one.
+var dash: CockpitDash = null
+var _ck_mask := 0
+var _saucer_id := ""
 ## The interior is built life-size and then shrunk round the eye: the view
 ## from the eye is the same, but walls and other craft close by can't poke
 ## through it.
@@ -186,6 +190,8 @@ func _hull_mat(paint: Color, under: Color, opts := {}) -> ShaderMaterial:
 func build(look: Dictionary) -> void:
 	for c in get_children():
 		c.queue_free()
+	_saucer_id = String(look.get("saucer", ""))
+	dash = null
 	sparks.clear()
 	_spark_mats.clear()
 	_spark_glow.clear()
@@ -413,7 +419,11 @@ func _build_cockpit(chassis: Dictionary) -> void:
 		var other := Content.default_cockpit
 		ck = Catalog.saucer(other).get("cockpit", {}) if other != "" and Catalog.has_saucer_id(other) else {}
 	var base := String(ck.get("mesh", "")).get_basename()
-	if base == "" or not ResourceLoader.exists(base + "_lod.res"):
+	# The premium craft have their own themed flight deck (CockpitDash) in
+	# place of the shared console (Settings > Cockpit instruments).
+	var th := CockpitDash.theme_for(_saucer_id)
+	var own_deck := bool(Save.setting("dash3d")) and CockpitDash.has_own_theme(_saucer_id) and not bool(th.get("console", true))
+	if not own_deck and (base == "" or not ResourceLoader.exists(base + "_lod.res")):
 		return
 	cockpit = Node3D.new()
 	cockpit.name = "CockpitInterior"
@@ -426,6 +436,11 @@ func _build_cockpit(chassis: Dictionary) -> void:
 	_ck_inner = Node3D.new()
 	_ck_inner.scale = Vector3.ONE * COCKPIT_SHRINK
 	cockpit.add_child(_ck_inner)
+	if own_deck:
+		# a roomier canopy than the console's, so the side screens fit
+		_cockpit_frame(2.0, Color(String(th.get("accent", "#4fd8ff"))), Color(String(th.get("metal", "#262930"))).darkened(0.3))
+		_cockpit_cabin_light(ck)
+		return
 	var mi := MeshInstance3D.new()
 	mi.mesh = load(base + "_lod.res")
 	if ResourceLoader.exists(base + "_mat.tres"):
@@ -440,7 +455,11 @@ func _build_cockpit(chassis: Dictionary) -> void:
 	_cockpit_meshes.append(mi)
 	if bool(ck.get("frame", true)):
 		_cockpit_frame(float(ck.get("width", 1.7)), Color(ck.get("accent", "#4fd8ff")))
-	# A soft cabin light that only touches the interior.
+	_cockpit_cabin_light(ck)
+
+
+## A soft cabin light that only touches the interior.
+func _cockpit_cabin_light(ck: Dictionary) -> void:
 	_cockpit_light = OmniLight3D.new()
 	_cockpit_light.position = Vector3(0, 0.25, 0.1)
 	_cockpit_light.omni_range = 2.6 * COCKPIT_SHRINK
@@ -455,9 +474,9 @@ func _build_cockpit(chassis: Dictionary) -> void:
 ## sills down by the pilot's elbows, two windscreen pillars bowing over the
 ## head to a frame hoop behind, and thin light strips along the sills, so
 ## the view out is framed like a real cockpit and not a floating dash.
-func _cockpit_frame(w: float, accent: Color) -> void:
+func _cockpit_frame(w: float, accent: Color, metal_c := Color(0.15, 0.16, 0.18)) -> void:
 	var metal := StandardMaterial3D.new()
-	metal.albedo_color = Color(0.15, 0.16, 0.18)
+	metal.albedo_color = metal_c
 	metal.metallic = 0.75
 	metal.roughness = 0.42
 	var pad := StandardMaterial3D.new()
@@ -520,12 +539,26 @@ func _ck_bar(a: Vector3, b: Vector3, thick: float, mat: Material) -> void:
 func set_cockpit_layer(mask: int) -> void:
 	if mask != 0 and cockpit == null and pivot:
 		_build_cockpit(_chassis)
+	_ck_mask = mask
+	if dash:
+		dash.set_layer(mask)
 	for g in _cockpit_meshes:
 		g.layers = mask
 	if _cockpit_light:
 		_cockpit_light.light_cull_mask = mask
 		_cockpit_light.visible = mask != 0
 
+
+
+## Give the interior its 3D dashboard (screens, mini map, live portrait,
+## moving controls) for the racer this camera follows. Off with Settings >
+## Cockpit instruments: classic, which keeps the old interior unchanged.
+func attach_dash(race: Node, racer: Racer) -> void:
+	if cockpit == null or _ck_inner == null or dash != null or not bool(Save.setting("dash3d")):
+		return
+	dash = CockpitDash.new()
+	_ck_inner.add_child(dash)
+	dash.setup(race, racer, CockpitDash.theme_for(_saucer_id), _ck_mask)
 
 # ---------------------------------------------------------------- parts
 ## Engine nozzle facing backwards (+Z) at pos, with a live flame.
@@ -1273,4 +1306,5 @@ func animate(dt: float, throttle: float, boosting: bool, drift_tier: int, drifti
 		# Faces are only animated when close enough to be seen.
 		var near := cam == null or cam.global_position.distance_squared_to(global_position) < _pilot_lod * _pilot_lod * 1.44
 		if near or mood != pilot_model.mood:
+			pilot_model.drift = clampf(steer * (0.6 + 0.2 * float(drift_tier)), -1.0, 1.0) if drifting else 0.0
 			pilot_model.animate(dt, mood, steer, speed_ratio)

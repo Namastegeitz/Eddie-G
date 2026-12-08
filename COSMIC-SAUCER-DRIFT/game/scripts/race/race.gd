@@ -78,6 +78,7 @@ const GHOST_STRIDE := 8
 
 
 func _ready() -> void:
+	add_to_group("race")   # TouchScroll: no page scrolling while driving
 	req = Game.request if not Game.request.is_empty() else Game.quick_request("asteroid_belt", 0, 1)
 	tuning = Game.tuning
 	autopilot = req.get("autopilot", false)
@@ -405,6 +406,7 @@ func _setup_cockpits() -> void:
 		# layer also takes the exterior out of the seat's view.
 		var cbit := 1 << (COCKPIT_LAYER_BIT + k)
 		c.target.model.set_cockpit_layer(cbit)
+		c.target.model.attach_dash(self, c.target)
 		c.cockpit_mask = cbit
 		var bit := 1 << (PILOT_LAYER_BIT + k)
 		c.target.model.set_pilot_layer(bit)

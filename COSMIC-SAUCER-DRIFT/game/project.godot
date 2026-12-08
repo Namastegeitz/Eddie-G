@@ -27,6 +27,8 @@ Store="*res://autoload/store.gd"
 Audio="*res://autoload/audio.gd"
 Game="*res://autoload/game.gd"
 Crash="*res://scripts/platform/crash_reporting.gd"
+TouchScroll="*res://autoload/touch_scroll.gd"
+Fade="*res://scripts/ui/fade.gd"
 
 [display]
 

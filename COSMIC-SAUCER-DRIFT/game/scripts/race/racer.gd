@@ -73,6 +73,7 @@ var wonder: Wonder = null
 var in_wonder := false         # R / pad right stick / touch WONDER
 var _prev_wonder := false
 # The drift in progress, for Stardust ("clean" = no wall, hit or long jump).
+var grimace_t := 0.0             # pilot grimaces after a hit or a hard scrape
 var _drift_t := 0.0
 var _drift_m := 0.0
 var _drift_clean := true
@@ -693,6 +694,8 @@ func _integrate(dt: float) -> void:
 			var along := (heading - n * heading.dot(n)).normalized()
 			if along.length() > 0.1:
 				heading = heading.lerp(along, 0.6).normalized()
+			if into > 12.0:
+				grimace_t = 0.7
 			emit_signal("event", "wall", {"impact": into})
 	stats.dist += velocity.length() * dt
 	stats.top = maxf(stats.top, velocity.length())
@@ -962,6 +965,7 @@ func hit(by: Racer, kind: String) -> bool:
 	if by and by != self:
 		by.stats.hits += 1
 		by.emit_signal("event", "hit_landed", {"target": self, "kind": kind})
+	grimace_t = 1.0
 	emit_signal("event", "hit", {"kind": kind, "by": by})
 	return true
 
@@ -1075,6 +1079,7 @@ func _visuals(dt: float) -> void:
 	model.steer = in_steer
 	model.grounded = grounded or air_time < 0.25
 	model.set_glide(gliding, dt)
+	grimace_t = maxf(0.0, grimace_t - dt)
 	model.mood = _mood()
 	model.animate(dt, in_throttle, boost_time > 0.0 or (wonder != null and wonder.thrusting()), drift_tier, drift_dir != 0, clampf(fwd_speed / max_speed, 0.0, 1.5))
 
@@ -1086,12 +1091,19 @@ func _mood() -> int:
 		if place <= 3:
 			return PilotModel.Mood.CHEER
 		return PilotModel.Mood.SAD if place >= n - 1 else PilotModel.Mood.NEUTRAL
+	if spin_time > 0.0 and grimace_t > 0.5:
+		return PilotModel.Mood.GRIMACE   # the jolt of the hit, then dizzy
 	if spin_time > 0.0:
 		return PilotModel.Mood.DIZZY
+	if grimace_t > 0.0:
+		return PilotModel.Mood.GRIMACE
 	if emergency or stall_time > 0.0 or rescue_time > 0.0:
 		return PilotModel.Mood.SHOCK
-	if boost_time > 0.0 or trick_time > 0.0:
+	# Grin on boosts, tricks and big drifts (orange spark charge and up).
+	if boost_time > 0.0 or trick_time > 0.0 or drift_tier >= 2:
 		return PilotModel.Mood.GRIN
 	if drift_dir != 0:
 		return PilotModel.Mood.FOCUS
+	if race and lap >= int(race.td.laps):
+		return PilotModel.Mood.FOCUS   # final lap: eyes on the road
 	return PilotModel.Mood.NEUTRAL

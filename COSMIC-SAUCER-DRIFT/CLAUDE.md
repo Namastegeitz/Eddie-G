@@ -47,6 +47,20 @@ This covers the game page only; making any page public still needs his go.
 short card briefing (`quickstart`) and adds Home > About the game (`guide`). Computers keep `howto`
 unchanged. Briefing and guide text: `game/content/guide.json`.
 
+## Front screen, cockpits, pilots, scroll (8 Dec 2026)
+- Front screen: `main_menu.gd` `_title()` over `MenuStage` (title mode); post effects `scripts/gfx/post_fx.gd`;
+  screen fades `scripts/ui/fade.gd` (autoload `Fade`).
+- Cockpit dashboards: `scripts/race/cockpit_dash.gd` (3D deck per theme in `content/cockpits.json`), its
+  screens drawn by `dash_screen.gd` into one SubViewport atlas, live portrait `pilot_portrait.gd`.
+  Settings `dash3d` (default on) and `map_north_up`. Per-tier keys in `Gfx.Q`: post, mip_bias,
+  dash_px, dash_hz, portrait_live, portrait_px, canopy.
+- Pilot detail lives in `pilot_model.gd` (suit normal map made in code); Pilots screen viewer
+  `scripts/ui/pilot_viewer.gd`, bios `content/pilot_bios.json`.
+- Two-finger scroll: autoload `TouchScroll`. Off while any node is in group `race` (unless paused);
+  controls in group `touch_scroll_ignore` keep their own gestures.
+- Look at the art: `tests/cockpit_shots.tscn -- <dir> sail,phantom,dragon,dyson [quality=low] [northup]`,
+  `tests/pilot_shots.tscn -- <file.png> [ids=zib,nova] [mood=grin] [yaw=0.9] [drift=1]`.
+
 ## Art made with Meshy and Blender
 - Blender 4.0 is not preinstalled in cloud sessions: `apt-get install -y blender python3-numpy`.
 - Glide wing: `tools/meshy/generate_part.py preview|refine` (paid steps, plan first without

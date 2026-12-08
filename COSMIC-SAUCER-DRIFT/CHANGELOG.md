@@ -46,6 +46,38 @@ behaviour, and old saves load unchanged.
 - Store art: all Steam capsules and library art (`stores/steam/art/`) and the itch.io cover and
   page text (`stores/itch-io/`), made from a 4K render of the title scene.
 
+### Added (8 Dec 2026): front screen, cockpits, pilots, two-finger scroll
+- **New front screen** (replaces "Tap or press any button"): nebula sky, three parallax star layers,
+  drifting asteroids, a planet with an atmosphere glow, the player's craft on a turning hangar pad
+  with rim lights (cycles every 8 s), bloom, vignette and light film grain, an animated logo with a
+  shimmer sweep, and a menu: Play, Hangar, Pilots, Settings, Quit (Quit on computers only). Buttons
+  glow, click and grow on hover/press; touch, mouse and controller. Screens and races fade in.
+- **Cockpit dashboards** (Settings > Cockpit instruments, default on; "Classic" keeps the old view).
+  Each premium craft has its own: Solar Sail Yacht gold/white with sail-tension gauges, Pulsar
+  Phantom dark stealth with pulsing blue, Quasar Dragon red/orange scale panels, Dyson Racer
+  industrial with solar collector readouts. Other craft get a standard deck. Real 3D bezels, yoke,
+  throttle, switches and backlit buttons; gloved hands follow your steering. Glowing screens show
+  speed (needle + digits), drift angle, combo and score chain, boost ring, energy cells, shield and
+  hull, artificial horizon, lap/time/place/best lap, warning lights with an alert tone, and a comms
+  panel ("Checkpoint 2 cleared", "Rival closing"). Canopy glass with reflections, dust and scratches
+  (Medium and up); lights flare on boost, screens flicker on hits, a little rumble at speed.
+- **Cockpit mini map** on its own screen: you, rivals, next checkpoint, drift zones, boost pads and
+  hazards; heading-up (Settings > Cockpit mini map: North up), zooms out with speed.
+- **Live pilot portrait** in the cockpit: your pilot's head with name and hologram scanlines; grins on
+  big drift combos, grimaces on hits, focuses on the final lap. A still picture on Low.
+- **Pilots:** stitched flight suits (seam and stitching normal map), belt, harness, shoulder patches,
+  LED piping, headset with mic and a flip-up reflective visor, eyebrows that move with the mood;
+  breathing, glances with a head turn, leaning into hard drifts, a fist-pump victory pose, a
+  gritted-teeth grimace. Fine detail drops out with distance as before.
+- **Pilots screen:** a 3D pilot to turn (drag) and zoom (wheel or pinch), tap for expressions;
+  callsign, species, bio and Drift/Speed/Handling/Nerve ratings (`game/content/pilot_bios.json`).
+- **Two-finger scroll on every page:** two-finger touch drag, trackpad swipe, mouse wheel and the right
+  stick, with momentum, a soft bounce and a thin bar that fades in. One-finger taps still press; two
+  fingers never do. Off while driving, on in the pause menu.
+- **Graphics presets** now also set post effects, texture sharpness, dash screen resolution and refresh,
+  and live vs still portrait (Low / Medium / High / Ultra / Auto as before).
+- Test tools: `tests/cockpit_shots.tscn`, `tests/pilot_shots.tscn`; new smoke groups `cockpit`, `pilots`.
+
 ### Added (1 Dec 2026)
 - **Lightning on worlds with a big planet nearby** (Io, Saturn's Rings, Ceres, Proxima Station,
   HD 189733 b, TRAPPIST-1e, Alpha Centauri): one strike a minute of race time, the first about 20 s
@@ -72,6 +104,7 @@ behaviour, and old saves load unchanged.
   clock vs. physics clock) and the safe-area check (headless runs have no window).
 
 ### Changed
+- Title screen replaced by the new front screen (Eddie's request, 8 Dec 2026).
 - Privacy policy text: new "Crash reports (only if you agree)" section. Local file only; the live
   page is unchanged until Eddie approves republishing it.
 

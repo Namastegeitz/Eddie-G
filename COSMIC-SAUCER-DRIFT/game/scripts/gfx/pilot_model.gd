@@ -5,8 +5,12 @@ extends Node3D
 ## accessories, and arms on the control yoke. Built from MeshKit parts and
 ## baked into a few meshes; face details fade out with distance and are
 ## swapped for a simple baked face far away.
+## Near pilots also get a stitched flight suit (generated seam/stitch normal
+## map, triplanar), belt, harness, shoulder patches, LED piping, a headset with
+## a flip-up reflective visor and brows that follow the mood; they breathe,
+## turn their head when glancing round and lean into hard drifts.
 
-enum Mood { NEUTRAL, FOCUS, GRIN, DIZZY, CHEER, SAD, SHOCK }
+enum Mood { NEUTRAL, FOCUS, GRIN, DIZZY, CHEER, SAD, SHOCK, GRIMACE }
 
 ## Per-pilot design.
 const LOOKS := {
@@ -69,9 +73,21 @@ var _t := 0.0
 var _rng := RandomNumberGenerator.new()
 var _robot := false
 var _antennae: Array[Node3D] = []
+## -1..1 while sliding hard (set by SaucerModel); the pilot leans into it.
+var drift := 0.0
+var _rig: Node3D                   # everything; leans about the hips
+var _chest: Node3D                 # torso; breathes
+var _brows: Array[Node3D] = []
+var _brow_rest: Array[Vector3] = []
+var _brow_side: Array[float] = []
+var _brow_er := 0.1
+var _lean := 0.0
+var _breath := 0.0
 static var _mats := {}
+static var _suit_nrm: Texture2D
+static var _visor: ArrayMesh
 
-enum M { SMILE, GRIN, OH, FROWN }
+enum M { SMILE, GRIN, OH, FROWN, CLENCH }
 
 
 static func _mat(c: Color, rough := 0.5, metal := 0.0, emit := 0.0, coat := 0.0, rim := 0.5) -> StandardMaterial3D:
@@ -120,6 +136,9 @@ func _bake(parent: Node3D, m: MeshKit.Merger, near_only := false, node_name := "
 func build(pilot: Dictionary, h: float, detail: bool, lod: float) -> void:
 	_rng.seed = hash(pilot.id)
 	_h = h
+	_rig = Node3D.new()
+	_rig.name = "Rig"
+	add_child(_rig)
 	var lk: Dictionary = pilot.get("look", LOOKS.get(pilot.id, LOOKS.zib))
 	_robot = lk.get("robot", false)
 	var skin_c: Color = pilot.color
@@ -131,6 +150,10 @@ func build(pilot: Dictionary, h: float, detail: bool, lod: float) -> void:
 	var trim := _mat(lk.trim, 0.4, 0.2, 0.4)
 	var glove := _mat(Color(0.95, 0.95, 0.98), 0.5)
 	var dark := _mat(Color(0.05, 0.04, 0.07), 0.3)
+	if detail:
+		# Seams, stitching and a fine weave in the normal map; gloves stitched too.
+		suit = _stitched(suit, 1.1 / h)
+		glove = _stitched(glove, 3.0 / h)
 	var seg := 16 if detail else 10
 	# Body: torso, collar, emblem, control yoke.
 	var body := MeshKit.Merger.new()
@@ -142,13 +165,23 @@ func build(pilot: Dictionary, h: float, detail: bool, lod: float) -> void:
 		body.add(MeshKit.blob(Vector3(0.95, 0.75, 0.8) * h, 1.0, 1.0, seg, 10, Vector2(0.8, 0.8), 0.1), skin, _xf(Vector3(0, -1.05 * h, 0)))
 	body.add(MeshKit.blob(Vector3(0.55, 0.06, 0.08) * h, 0.5, 0.5, 10, 6), _mat(Color(0.2, 0.2, 0.25), 0.3, 0.8), _xf(Vector3(0, -1.0 * h, -0.95 * h)))
 	body.add(MeshKit.blob(Vector3(0.07, 0.07, 0.07) * h, 1.0, 1.0, 8, 6), _mat(Color(1.0, 0.25, 0.2), 0.3, 0.0, 2.0), _xf(Vector3(0.0, -0.92 * h, -0.95 * h)))
-	_bake(self, body, false, "Body")
+	_chest = Node3D.new()
+	_chest.name = "Chest"
+	_chest.position = Vector3(0, -1.2 * h, 0)
+	_rig.add_child(_chest)
+	var body_mi := _bake(_chest, body, false, "Body")
+	if body_mi:
+		body_mi.position = Vector3(0, 1.2 * h, 0)
+	if detail and not lk.get("slime", false):
+		var sdm := _bake(_chest, _suit_detail(lk, h), true, "SuitDetail")
+		if sdm:
+			sdm.position = Vector3(0, 1.2 * h, 0)
 	# Arms on the yoke (animated).
 	if not lk.get("slime", false) and detail:
 		for sx: float in [-1.0, 1.0]:
 			var arm := Node3D.new()
 			arm.position = Vector3(sx * 0.62 * h, -0.95 * h, 0.0)
-			add_child(arm)
+			_rig.add_child(arm)
 			var am := MeshKit.Merger.new()
 			am.add(MeshKit.blob(Vector3(0.17, 0.17, 0.5) * h, 1.0, 1.0, 10, 8), suit, _xf(Vector3(-sx * 0.12 * h, -0.08 * h, -0.42 * h), Vector3(10, sx * 18.0, 0)))
 			am.add(MeshKit.blob(Vector3(0.16, 0.14, 0.16) * h, 1.0, 1.0, 10, 6), glove if not _robot else skin, _xf(Vector3(-sx * 0.3 * h, -0.08 * h, -0.9 * h)))
@@ -157,7 +190,7 @@ func build(pilot: Dictionary, h: float, detail: bool, lod: float) -> void:
 	# Head.
 	_head = Node3D.new()
 	_head.name = "Head"
-	add_child(_head)
+	_rig.add_child(_head)
 	var hm := MeshKit.Merger.new()
 	var head_mesh: Mesh
 	var lump := float(lk.get("lump", 0.0))
@@ -186,7 +219,7 @@ func build(pilot: Dictionary, h: float, detail: bool, lod: float) -> void:
 	hm.add(head_mesh, skin, Transform3D.IDENTITY)
 	var neck := MeshKit.blob(Vector3(0.32, 0.4, 0.32) * h, 1.0, 1.0, 10, 6)
 	if not lk.get("slime", false):
-		_bake(self, _one(neck, skin if not _robot else _mat(Color(0.3, 0.3, 0.35), 0.4, 0.8), _xf(Vector3(0, -0.75 * h, 0))), false)
+		_bake(_rig, _one(neck, skin if not _robot else _mat(Color(0.3, 0.3, 0.35), 0.4, 0.8), _xf(Vector3(0, -0.75 * h, 0))), false)
 	_accessories(lk, hm, skin, h, detail)
 	# Eyes.
 	var n_eyes: int = pilot.get("eyes", 2)
@@ -251,6 +284,10 @@ func build(pilot: Dictionary, h: float, detail: bool, lod: float) -> void:
 			var ep := _on_head(sp, h, String(lk.head))
 			var side := signf(sp.x) if absf(sp.x) > 0.01 else 1.0
 			hm.add(MeshKit.blob(Vector3(0.3, 0.07, 0.08) * h, 0.6, 0.6, 10, 6), dark, _xf(ep + Vector3(0, er * 1.3, -er * 0.35), Vector3(0, 0, side * 18.0)))
+	elif detail and not _robot:
+		_build_brows(spots, er, skin_c, String(lk.head), h)
+	if detail:
+		_bake(_head, _headgear(lk, h), true, "Headgear")
 	_bake(_head, hm, false, "HeadMesh")
 	# Mouths, one per mood shape.
 	var my := -0.42 if String(lk.head) != "dog" else -0.62
@@ -266,7 +303,7 @@ func build(pilot: Dictionary, h: float, detail: bool, lod: float) -> void:
 		lip = _mat(lk.iris, 0.2, 0.0, 2.5)
 		mouth_dark = lip
 	if detail:
-		for kind in 4:
+		for kind in 5:
 			var node := Node3D.new()
 			node.position = mouth_at
 			_head.add_child(node)
@@ -283,6 +320,13 @@ func build(pilot: Dictionary, h: float, detail: bool, lod: float) -> void:
 					mm.add(MeshKit.blob(Vector3(mw * 0.42, mw * 0.5, h * 0.08), 1.0, 1.0, 12, 8), mouth_dark, _xf(Vector3(0, -mw * 0.1, 0.04 * h)))
 				M.FROWN:
 					mm.add(MeshKit.arc(mw * 0.8, h * 0.045, 25.0, 155.0), lip, _xf(Vector3(0, -mw * 0.75, 0)))
+				M.CLENCH:
+					# Grimace: lips pulled wide round gritted teeth.
+					mm.add(MeshKit.blob(Vector3(mw * 1.05, mw * 0.32, h * 0.08), 0.7, 1.0, 14, 8), mouth_dark, _xf(Vector3(0, -mw * 0.05, 0.05 * h)))
+					if not _robot:
+						mm.add(MeshKit.blob(Vector3(mw * 0.92, mw * 0.2, h * 0.05), 0.35, 0.6, 12, 6), teeth, _xf(Vector3(0, -mw * 0.05, -0.012 * h)))
+						for tx in 5:
+							mm.add(MeshKit.blob(Vector3(mw * 0.012, mw * 0.2, h * 0.02), 1.0, 1.0, 4, 4), mouth_dark, _xf(Vector3((float(tx) - 2.0) * mw * 0.32, -mw * 0.05, -0.04 * h)))
 			_bake(node, mm, true)
 			node.visible = kind == M.SMILE
 			_mouths.append(node)
@@ -313,6 +357,225 @@ func build(pilot: Dictionary, h: float, detail: bool, lod: float) -> void:
 		_far.visibility_range_begin = lod
 		_far.visibility_range_begin_margin = 4.0
 	_next_blink = _rng.randf_range(1.0, 4.0)
+
+
+## Flight-suit surface: panel seams, a row of stitches either side of each
+## seam and a fine weave, as a tiling normal map (made once). Applied
+## triplanar, so the baked blobs need no UVs or tangents.
+static func suit_normal() -> Texture2D:
+	if _suit_nrm:
+		return _suit_nrm
+	var n := 128
+	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	for y in n:
+		for x in n:
+			var u := float(x) / float(n)
+			var v := float(y) / float(n)
+			var du := minf(u, 1.0 - u)          # to the vertical seam
+			var dv := absf(v - 0.5)             # to the horizontal seam
+			var hgt := 0.6 + 0.03 * sin(u * TAU * 32.0) * sin(v * TAU * 32.0)
+			hgt -= 0.45 * clampf(1.0 - minf(du, dv) / 0.016, 0.0, 1.0)
+			if absf(du - 0.05) < 0.009 and fposmod(v, 0.0625) < 0.035:
+				hgt += 0.3
+			if absf(dv - 0.05) < 0.009 and fposmod(u, 0.0625) < 0.035:
+				hgt += 0.3
+			img.set_pixel(x, y, Color(hgt, hgt, hgt))
+	img.bump_map_to_normal_map(5.0)
+	img.generate_mipmaps()
+	_suit_nrm = ImageTexture.create_from_image(img)
+	return _suit_nrm
+
+
+## A copy of m with the stitched normal map, tiled `tile` times per metre.
+static func _stitched(m: StandardMaterial3D, tile: float) -> StandardMaterial3D:
+	var key := "stitch|%d|%f" % [m.get_instance_id(), tile]
+	if _mats.has(key):
+		return _mats[key]
+	var d := m.duplicate() as StandardMaterial3D
+	d.normal_enabled = true
+	d.normal_texture = suit_normal()
+	d.normal_scale = 0.9
+	d.uv1_triplanar = true
+	d.uv1_scale = Vector3.ONE * tile
+	_mats[key] = d
+	return d
+
+
+## A point on the torso blob (centre (0, -1.2h, 0.05h), half-size
+## (0.78, 0.62, 0.55)h) at x, y, with its outward normal (front = -Z).
+static func _torso_at(x: float, y: float, h: float, out := 1.0) -> Array:
+	var a := 0.78 * h
+	var b := 0.62 * h
+	var c := 0.55 * h
+	var dy := y + 1.2 * h
+	var k := 1.0 - (x / a) * (x / a) - (dy / b) * (dy / b)
+	var z := 0.05 * h - c * sqrt(maxf(k, 0.0)) * 1.04 * out
+	var nrm := Vector3(x / (a * a), dy / (b * b), (z - 0.05 * h) / (c * c)).normalized()
+	return [Vector3(x, y, z), nrm]
+
+
+## Flat part lying on the torso surface (its thin z axis along the normal).
+static func _on_torso(m: MeshKit.Merger, mesh: Mesh, mat: Material, x: float, y: float, h: float, lift := 0.0) -> void:
+	var at: Array = _torso_at(x, y, h)
+	var n: Vector3 = at[1]
+	var b := Basis.looking_at(-n, Vector3.UP)
+	m.add(mesh, mat, Transform3D(b, at[0] + n * lift))
+
+
+## Belt and buckle, racing harness, shoulder patches, LED piping round the
+## chest and a zip. Near detail only.
+func _suit_detail(lk: Dictionary, h: float) -> MeshKit.Merger:
+	var m := MeshKit.Merger.new()
+	var strap := _stitched(_mat(Color(0.1, 0.1, 0.12), 0.7), 3.0 / h)
+	var metal := _mat(Color(0.78, 0.78, 0.82), 0.2, 0.9, 0.0, 1.0)
+	var trim_c: Color = lk.get("trim", Color(0.3, 0.9, 1.0))
+	var led := _mat(trim_c, 0.3, 0.0, 1.6)
+	var patch := _mat(trim_c, 0.6)
+	var suit_c: Color = lk.get("suit", Color(0.5, 0.5, 0.55))
+	# Belt with a buckle.
+	m.add(_torus(0.9, 1.0), strap, _xf(Vector3(0, -1.48 * h, 0.05 * h), Vector3.ZERO, Vector3(0.75 * h, 1.1 * h, 0.53 * h)))
+	_on_torso(m, MeshKit.blob(Vector3(0.14, 0.09, 0.035) * h, 0.4, 0.4, 10, 6), metal, 0.0, -1.48 * h, h, 0.03 * h)
+	_on_torso(m, MeshKit.blob(Vector3(0.07, 0.035, 0.02) * h, 0.5, 0.5, 8, 4), led, 0.0, -1.48 * h, h, 0.06 * h)
+	# LED piping round the chest and a zip down the middle.
+	m.add(_torus(0.955, 1.0), led, _xf(Vector3(0, -1.12 * h, 0.05 * h), Vector3.ZERO, Vector3(0.815 * h, 0.7 * h, 0.575 * h)))
+	for k in 7:
+		var y := lerpf(-0.74, -1.42, float(k) / 6.0) * h
+		_on_torso(m, MeshKit.blob(Vector3(0.022, 0.05, 0.012) * h, 0.6, 0.6, 6, 4), metal, -0.05 * h, y, h, 0.004 * h)
+	# Racing harness: two straps from the shoulders down to the belt.
+	for sx: float in [-1.0, 1.0]:
+		for k in 6:
+			var t := float(k) / 5.0
+			var y := lerpf(-0.7, -1.4, t) * h
+			var x := sx * lerpf(0.5, 0.4, t) * h
+			_on_torso(m, MeshKit.blob(Vector3(0.075, 0.085, 0.022) * h, 0.4, 0.6, 8, 4), strap, x, y, h, 0.006 * h)
+		_on_torso(m, MeshKit.blob(Vector3(0.07, 0.05, 0.03) * h, 0.4, 0.4, 8, 4), metal, sx * 0.44 * h, -1.12 * h, h, 0.03 * h)
+	# Shoulder patches: trim disc, dark centre, glowing star.
+	for sx: float in [-1.0, 1.0]:
+		var x := sx * 0.68 * h
+		var y := -0.98 * h
+		_on_torso(m, MeshKit.blob(Vector3(0.15, 0.15, 0.02) * h, 1.0, 1.0, 12, 4), patch, x, y, h, 0.006 * h)
+		_on_torso(m, MeshKit.blob(Vector3(0.11, 0.11, 0.02) * h, 1.0, 1.0, 12, 4), _mat(suit_c.darkened(0.55), 0.5), x, y, h, 0.014 * h)
+		_on_torso(m, MeshKit.star(0.075 * h, 0.032 * h, 0.02 * h), _mat(trim_c, 0.3, 0.0, 1.2), x, y, h, 0.024 * h)
+	return m
+
+
+## Brows that move with the mood (raised, knitted, worried). Pilots with
+## the fixed angry "brows" look keep theirs; robots have none.
+func _build_brows(spots: Array[Vector3], er: float, skin_c: Color, head: String, h: float) -> void:
+	_brow_er = er
+	var mat := _mat(skin_c.darkened(0.6).lerp(Color(0.06, 0.05, 0.07), 0.35), 0.6)
+	var mesh := MeshKit.blob(Vector3(er * 0.95, er * 0.18, er * 0.24), 0.6, 0.6, 10, 6)
+	for sp: Vector3 in spots:
+		var covered := false
+		for o: Vector3 in spots:
+			if absf(o.x - sp.x) < 0.3 and o.y - sp.y > 0.1:
+				covered = true
+		if covered:
+			continue
+		var ep := _on_head(sp, h, head)
+		var r := er * (1.15 if sp.z > 0.5 else 1.0)
+		var node := Node3D.new()
+		node.name = "Brow"
+		node.position = ep + Vector3(0, r * 1.32, -r * 0.3)
+		_head.add_child(node)
+		var bm := MeshKit.Merger.new()
+		bm.add(mesh, mat, Transform3D(Basis.from_scale(Vector3.ONE * r / er), Vector3.ZERO))
+		_bake(node, bm, true)
+		_brows.append(node)
+		_brow_rest.append(node.position)
+		_brow_side.append(signf(sp.x) if absf(sp.x) > 0.01 else 0.0)
+
+
+## Headset (ear cups, band, mic boom with a tally light) and a flip-up
+## reflective visor resting on the forehead. Skipped where hats, hoods or
+## slime would clash.
+func _headgear(lk: Dictionary, h: float) -> MeshKit.Merger:
+	var m := MeshKit.Merger.new()
+	var acc := String(lk.get("acc", ""))
+	if _robot or lk.get("slime", false) or acc in ["hood", "captain", "robot"]:
+		return m
+	var head := String(lk.get("head", "round"))
+	var hw: float = h * float({"wide": 1.15, "egg": 0.95, "insect": 0.92, "gem": 0.95}.get(head, 1.0))
+	var ht: float = h * float({"wide": 0.92, "insect": 1.12, "gem": 1.05, "mantle": 1.3, "bell": 0.9}.get(head, 1.0))
+	var trim_c: Color = lk.get("trim", Color(0.3, 0.9, 1.0))
+	var shell := _mat(Color(0.13, 0.13, 0.16), 0.35, 0.6, 0.0, 1.0)
+	var pad := _mat(Color(0.05, 0.05, 0.06), 0.8)
+	var led := _mat(trim_c, 0.3, 0.0, 2.0)
+	# Band over the top and the ear cups.
+	m.add(MeshKit.arc(1.0, 0.035, 8.0, 172.0, 18, 6), shell, _xf(Vector3(0, 0.02 * h, 0.12 * h), Vector3(-12, 0, 0), Vector3(hw * 1.07, ht * 1.07, h)))
+	for sx: float in [-1.0, 1.0]:
+		var at := Vector3(sx * hw * 1.0, -0.02 * h, 0.04 * h)
+		m.add(MeshKit.blob(Vector3(0.11, 0.24, 0.24) * h, 1.0, 0.7, 12, 8), shell, _xf(at + Vector3(sx * 0.06 * h, 0, 0)))
+		m.add(MeshKit.blob(Vector3(0.05, 0.2, 0.2) * h, 1.0, 1.0, 10, 6), pad, _xf(at))
+		m.add(_torus(0.93, 1.0), led, _xf(at + Vector3(sx * 0.165 * h, 0, 0), Vector3(0, 0, 90), Vector3.ONE * 0.17 * h))
+	# Mic boom from the left cup round to the corner of the mouth.
+	var s := Vector3(-hw * 1.05, -0.1 * h, -0.08 * h)
+	var e := Vector3(-0.4 * h, -0.5 * h, -_surface_z(head, -0.5) * h - 0.08 * h)
+	var mid := (s + e) * 0.5
+	var bb := Basis.looking_at(e - s, Vector3.UP)
+	m.add(MeshKit.blob(Vector3(0.022 * h, 0.022 * h, s.distance_to(e) * 0.5), 1.0, 1.0, 6, 6), shell, Transform3D(bb, mid))
+	m.add(MeshKit.blob(Vector3.ONE * 0.06 * h, 1.0, 1.0, 8, 6), pad, _xf(e))
+	m.add(MeshKit.blob(Vector3.ONE * 0.022 * h, 1.0, 1.0, 6, 4), _mat(Color(1.0, 0.2, 0.15), 0.3, 0.0, 3.0), _xf(e + Vector3(0.0, 0.05 * h, -0.02 * h)))
+	# Flip-up visor (goggles already sit there for some pilots).
+	if acc != "goggles":
+		var vs := Vector3(hw * 1.1, ht * 1.1, hw * 1.1)
+		m.add(_visor_mesh(), _visor_mat(trim_c), _xf(Vector3(0, 0.0, 0.03 * h), Vector3.ZERO, vs))
+		# Trim along its lower edge (the unit patch's 30 degree ring).
+		var edge := Basis.from_scale(vs) * Basis.from_euler(Vector3(-PI * 0.5, 0, 0))
+		m.add(MeshKit.arc(0.866, 0.035, 10.0, 170.0, 18, 6), _mat(trim_c, 0.3, 0.4, 0.6), Transform3D(edge, Vector3(0, 0.5 * vs.y, 0.03 * h)))
+		for sx: float in [-1.0, 1.0]:
+			m.add(MeshKit.blob(Vector3(0.03, 0.08, 0.08) * h, 1.0, 1.0, 8, 6), _mat(trim_c, 0.3, 0.5, 0.4), _xf(Vector3(sx * hw * 1.12, 0.05 * h, 0.04 * h)))
+	return m
+
+
+## Front-top patch of a unit sphere: the raised visor.
+static func _visor_mesh() -> ArrayMesh:
+	if _visor:
+		return _visor
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var cols := 16
+	var rows := 4
+	var pts: Array[Vector3] = []
+	for j in rows + 1:
+		var el := deg_to_rad(lerpf(30.0, 64.0, float(j) / float(rows)))
+		for i in cols + 1:
+			var az := deg_to_rad(lerpf(-80.0, 80.0, float(i) / float(cols)))
+			pts.append(Vector3(sin(az) * cos(el), sin(el), -cos(az) * cos(el)))
+	for j in rows:
+		for i in cols:
+			var a := j * (cols + 1) + i
+			var quad := [a, a + 1, a + cols + 2, a, a + cols + 2, a + cols + 1]
+			for q: int in quad:
+				st.set_normal(pts[q])
+				st.set_uv(Vector2(float(q % (cols + 1)) / float(cols), float(q / (cols + 1)) / float(rows)))
+				st.add_vertex(pts[q])
+	_visor = st.commit()
+	return _visor
+
+
+## Mirrored, faintly tinted visor glass; two-sided.
+static func _visor_mat(tint: Color) -> StandardMaterial3D:
+	var key := "visor|%s" % tint
+	if _mats.has(key):
+		return _mats[key]
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(1.0, 0.82, 0.45).lerp(tint, 0.3)
+	m.metallic = 0.75
+	m.roughness = 0.1
+	m.metallic_specular = 1.0
+	m.clearcoat_enabled = true
+	m.clearcoat = 1.0
+	m.clearcoat_roughness = 0.02
+	m.rim_enabled = true
+	m.rim = 1.0
+	m.rim_tint = 0.5
+	m.emission_enabled = true
+	m.emission = Color(1.0, 0.85, 0.5).lerp(tint, 0.4)
+	m.emission_energy_multiplier = 0.3
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_mats[key] = m
+	return m
 
 
 ## How far the face surface sits in front of the head centre at height y
@@ -705,6 +968,7 @@ func animate(dt: float, p_mood: int, steer: float, speed: float) -> void:
 			Mood.CHEER:
 				bob = absf(sin(_t * 9.0)) * 0.18 * _h
 				tilt = sin(_t * 4.5) * 0.18
+				nod = -0.14   # chin up
 			Mood.DIZZY:
 				tilt = sin(_t * 5.0) * 0.25
 				nod = cos(_t * 5.0) * 0.12
@@ -712,8 +976,33 @@ func animate(dt: float, p_mood: int, steer: float, speed: float) -> void:
 				nod = 0.22
 			Mood.SHOCK:
 				bob = 0.08 * _h
+			Mood.GRIMACE:
+				# flinch: head snaps back and shakes
+				nod = -0.18
+				tilt = sin(_t * 31.0) * 0.08
+		# Glances turn the head a little too; a hard drift turns it into the slide.
+		var yaw := -steer * 0.25 - _glance.x * 0.3 - drift * 0.22
+		if mood == Mood.DIZZY:
+			yaw = sin(_t * 3.0) * 0.2
 		_head.position.y = lerpf(_head.position.y, bob, 1.0 - exp(-14.0 * dt))
-		_head.rotation = _head.rotation.lerp(Vector3(nod, -steer * 0.25, tilt), 1.0 - exp(-8.0 * dt))
+		_head.rotation = _head.rotation.lerp(Vector3(nod, yaw, tilt), 1.0 - exp(-8.0 * dt))
+	# Breathing (faster at speed, quick and shallow when startled), the lean
+	# into a hard drift and the bounce of the victory dance.
+	if _chest:
+		var rate := 1.6 + speed * 1.2 + (2.5 if mood in [Mood.SHOCK, Mood.GRIMACE, Mood.CHEER] else 0.0)
+		_breath += dt * rate
+		var b := sin(_breath) * 0.02
+		_chest.scale = Vector3(1.0 + b * 0.6, 1.0 + b, 1.0 + b * 0.8)
+	if _rig:
+		var lean := -drift * 0.17 - steer * 0.03
+		if mood == Mood.CHEER:
+			lean = sin(_t * 4.5) * 0.12
+		_lean = lerpf(_lean, lean, 1.0 - exp(-6.0 * dt))
+		var hip := Vector3(0, -1.75 * _h, 0)
+		var lb := Basis(Vector3.BACK, _lean)
+		var up := absf(sin(_t * 9.0)) * 0.06 * _h if mood == Mood.CHEER else 0.0
+		_rig.transform = Transform3D(lb, hip - lb * hip + Vector3(0, up, 0))
+	_animate_brows(dt)
 	if _stars and _stars.visible:
 		_stars.rotate_y(dt * 5.0)
 	for k in _antennae.size():
@@ -724,10 +1013,43 @@ func animate(dt: float, p_mood: int, steer: float, speed: float) -> void:
 		var sx := -1.0 if k == 0 else 1.0
 		var target := Vector3(steer * sx * 0.25, 0.0, 0.0)
 		if mood == Mood.CHEER:
-			target = Vector3(2.2 + sin(_t * 9.0 + float(k)) * 0.25, 0.0, sx * -0.5)
+			# Victory: one fist high, the other pumping.
+			target = Vector3(2.45 + sin(_t * 9.0 + float(k) * PI) * (0.12 if k == 1 else 0.4), 0.0, sx * -0.6)
 		elif mood == Mood.SHOCK:
 			target = Vector3(0.6, 0.0, sx * -0.3)
+		elif mood == Mood.GRIMACE:
+			target = Vector3(0.25, 0.0, sx * -0.12)   # braced on the yoke
 		arm.rotation = arm.rotation.lerp(target, 1.0 - exp(-10.0 * dt))
+
+
+func _animate_brows(dt: float) -> void:
+	if _brows.is_empty():
+		return
+	# (angle in degrees: + knits the inner ends down, lift in eye radii)
+	var pose := Vector2.ZERO
+	match mood:
+		Mood.FOCUS:
+			pose = Vector2(14.0, -0.08)
+		Mood.GRIN:
+			pose = Vector2(-6.0, 0.12)
+		Mood.CHEER:
+			pose = Vector2(-10.0, 0.25)
+		Mood.SAD:
+			pose = Vector2(-20.0, 0.06)
+		Mood.SHOCK:
+			pose = Vector2(-8.0, 0.32)
+		Mood.GRIMACE:
+			pose = Vector2(22.0, -0.14)
+	if absf(drift) > 0.5 and mood == Mood.NEUTRAL:
+		pose = Vector2(10.0, -0.05)
+	var w := 1.0 - exp(-12.0 * dt)
+	for k in _brows.size():
+		var ang := pose.x
+		if mood == Mood.DIZZY:
+			ang = sin(_t * 6.0 + float(k) * 2.0) * 14.0
+		var b := _brows[k]
+		b.rotation.z = lerpf(b.rotation.z, deg_to_rad(ang) * _brow_side[k], w)
+		b.position.y = lerpf(b.position.y, _brow_rest[k].y + pose.y * _brow_er, w)
 
 
 func _lid_open() -> float:
@@ -744,6 +1066,8 @@ func _lid_open() -> float:
 			return -88.0
 		Mood.DIZZY:
 			return 50.0
+		Mood.GRIMACE:
+			return 8.0
 	return 55.0
 
 
@@ -755,4 +1079,6 @@ static func _mouth_for(m: int) -> int:
 			return M.OH
 		Mood.SAD:
 			return M.FROWN
+		Mood.GRIMACE:
+			return M.CLENCH
 	return M.SMILE

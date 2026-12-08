@@ -32,7 +32,10 @@ static func materials() -> Array[Material]:
 	out.append(Gfx.additive(Color(1, 1, 1, 1), Gfx.ring_tex()))
 	out.append(Gfx.additive(Color(1, 1, 1, 1), null, true))
 	out.append(Gfx.blob_shadow_mat())
-	for path in ["ground", "planet", "atmo", "ring", "boost_pad", "spin", "beam", "reticle", "vortex"]:
+	# Pilot suits (stitched, triplanar) and visors; cockpit dash screens and canopy glass.
+	out.append(PilotModel._stitched(PilotModel._mat(Color(0.5, 0.5, 0.55), 0.6, 0.0, 0.0, 0.0, 0.3), 1.0))
+	out.append(PilotModel._visor_mat(neon))
+	for path in ["ground", "planet", "atmo", "ring", "boost_pad", "spin", "beam", "reticle", "vortex", "dash_screen", "canopy_glass"]:
 		var m := ShaderMaterial.new()
 		m.shader = load("res://shaders/%s.gdshader" % path)
 		out.append(m)

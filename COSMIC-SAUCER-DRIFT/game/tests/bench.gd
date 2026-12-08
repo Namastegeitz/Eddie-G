@@ -15,6 +15,11 @@ func _ready() -> void:
 		args[kv[0]] = kv[1] if kv.size() > 1 else "1"
 	var q: String = args.get("quality", "medium")
 	Save.data.settings.quality = q
+	# --cockpit: first-person view; --craft=<id>: fly that craft (e.g. dragon)
+	Save.data.settings.cockpit = args.has("cockpit")
+	if args.has("craft"):
+		Save.unlock_saucer(String(args.craft))
+		Save.data.garage.saucer = String(args.craft)
 	var frames := int(args.get("frames", "600"))
 	DisplayServer.window_set_size(Vector2i(1280, 720))
 	var req := Game.quick_request(args.get("track", "io"), 0, 2)

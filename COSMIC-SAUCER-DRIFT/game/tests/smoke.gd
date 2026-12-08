@@ -28,7 +28,7 @@ func _ready() -> void:
 	var groups := [["data", _data], ["save", _save_tests], ["logic", _game_logic], ["ads", _ads],
 		["achievements", _achievements], ["items", _items_tests], ["skyway", _skyway_tests],
 		["upgrades", _upgrades_tests], ["biome", _biome_tests], ["wonder", _wonder_tests], ["hd", _hd_tests],
-		["gfx", _gfx_tests], ["races", _races], ["menus", _menus], ["upgrade", _upgrade_run_tests], ["briefing", _briefing_tests], ["art", _art_tests], ["lightning", _lightning_tests]]
+		["gfx", _gfx_tests], ["races", _races], ["menus", _menus], ["upgrade", _upgrade_run_tests], ["briefing", _briefing_tests], ["art", _art_tests], ["lightning", _lightning_tests], ["scroll", _scroll_tests], ["cockpit", _cockpit_tests], ["pilots", _pilot_detail_tests]]
 	for g: Array in groups:
 		if only.is_empty() or String(g[0]) in only:
 			await (g[1] as Callable).call()
@@ -365,7 +365,7 @@ func _gfx_tests() -> void:
 		holder.add_child(pm)
 		pm.build(p, 0.35, true, 30.0)
 		check("pilot %s has eyes and lids" % p.id, pm._eyes.size() == int(p.eyes) and pm._lids.size() == int(p.eyes))
-		check("pilot %s has 4 mouths" % p.id, pm._mouths.size() == 4)
+		check("pilot %s has 5 mouths" % p.id, pm._mouths.size() == 5)
 		pm.animate(0.016, PilotModel.Mood.GRIN, 0.5, 1.0)
 		check("pilot %s grins" % p.id, pm._mouths[PilotModel.M.GRIN].visible and not pm._mouths[PilotModel.M.SMILE].visible)
 		pm.animate(0.016, PilotModel.Mood.DIZZY, 0.0, 0.0)
@@ -1060,29 +1060,37 @@ func _menus() -> void:
 		menu.show_screen(s)
 		await get_tree().process_frame
 		check("menu screen " + s, menu._screen == s)
-	# Title screen: a tap must work even though the menu's controls cover
-	# the screen (they used to swallow it), and the rest of that tap must not
-	# press a button on the next screen.
+	# Front screen: a real menu (Play, Hangar, Pilots, Settings; Quit on
+	# computers). A tap on the backdrop does nothing; buttons go where they say
+	# and Back returns to the front screen.
 	menu.show_screen("title")
 	await get_tree().process_frame
+	var tmenu: Node = menu.content.find_child("TitleMenu", true, false)
+	var tnames := []
+	if tmenu:
+		for b in tmenu.get_children():
+			tnames.append((b as Button).text)
+	check("front screen menu", tnames.slice(0, 4) == ["Play", "Hangar", "Pilots", "Settings"], str(tnames))
+	check("Quit only on computers", tnames.has("Quit") == (OS.has_feature("pc") and not OS.has_feature("web")), str(tnames))
+	check("logo has the shimmer shader", (menu.content.find_child("Logo", true, false) as CanvasItem).material is ShaderMaterial)
+	check("Play has the focus (controller)", get_viewport().gui_get_focus_owner() != null and get_viewport().gui_get_focus_owner().name == "TitlePlay")
 	var tap := InputEventScreenTouch.new()
-	tap.position = Vector2(300, 400)
+	tap.position = Vector2(900, 650)
 	tap.pressed = true
 	menu._input(tap)
-	check("tap on title opens the menu", menu._screen == "home", menu._screen)
-	var click := InputEventMouseButton.new()
-	click.position = Vector2(300, 400)
-	click.button_index = MOUSE_BUTTON_LEFT
-	click.pressed = true
-	menu._input(click)
-	check("same tap doesn't press a home button", menu._screen == "home", menu._screen)
-	menu.show_screen("title")
-	var key := InputEventKey.new()
-	key.physical_keycode = KEY_ENTER
-	key.pressed = true
-	menu._swallow_until = 0
-	menu._input(key)
-	check("key on title opens the menu", menu._screen == "home", menu._screen)
+	check("tap on the backdrop stays on the front screen", menu._screen == "title", menu._screen)
+	check("front screen shows off the craft", menu.stage.title_mode)
+	(menu.content.find_child("TitleHangar", true, false) as Button).pressed.emit()
+	check("Hangar opens the hangar", menu._screen == "garage", menu._screen)
+	check("not in title mode off the front screen", not menu.stage.title_mode)
+	menu.go_back()
+	check("Back returns to the front screen", menu._screen == "title", menu._screen)
+	(menu.content.find_child("TitlePlay", true, false) as Button).pressed.emit()
+	check("Play opens the menu", menu._screen == "home", menu._screen)
+	check("home has Back to the front screen", menu.back_btn.visible)
+	await get_tree().create_timer(0.3).timeout
+	check("screens fade in", is_equal_approx(menu.content.get_child(menu.content.get_child_count() - 1).modulate.a, 1.0))
+	check("post effects over the backdrop", _has_post_fx(menu))
 	check("symbol font for stars and arrows", UiKit.bold().fallbacks.size() > 0)
 	menu.show_screen("quick")
 	await get_tree().process_frame
@@ -2098,14 +2106,10 @@ func _briefing_tests() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	var menu: Control = get_tree().current_scene
-	var tap := InputEventScreenTouch.new()
-	tap.position = Vector2(300, 400)
-	tap.pressed = true
 	# Computer: unchanged.
 	Game.force_handheld = 0
 	menu.show_screen("title")
-	menu._swallow_until = 0
-	menu._input(tap)
+	(menu.content.find_child("TitlePlay", true, false) as Button).pressed.emit()
 	check("PC first launch: original How to Play", menu._screen == "howto", menu._screen)
 	menu.show_screen("home")
 	await get_tree().process_frame
@@ -2115,8 +2119,7 @@ func _briefing_tests() -> void:
 	InputRouter.touch_seen = true
 	Save.data.tutorial_done = false
 	menu.show_screen("title")
-	menu._swallow_until = 0
-	menu._input(tap)
+	(menu.content.find_child("TitlePlay", true, false) as Button).pressed.emit()
 	check("phone first launch: quick start cards", menu._screen == "quickstart", menu._screen)
 	await get_tree().process_frame
 	var cards: Node = menu.content.find_child("QuickCards", true, false)
@@ -2271,3 +2274,327 @@ func _lightning_tests() -> void:
 				check("light and sky back to normal after", is_equal_approx(race._env.ambient_light_energy, lt._base_ambient) or lt._age >= 0.0)
 		race.queue_free()
 		await get_tree().process_frame
+
+
+# ---------------------------------------------------------------- two-finger scroll (8 Dec 2026)
+func _has_post_fx(n: Node) -> bool:
+	for c in n.get_children():
+		if c is PostFx:
+			return true
+	return false
+
+
+func _touch_ev(i: int, p: Vector2, down: bool) -> void:
+	var t := InputEventScreenTouch.new()
+	t.index = i
+	# viewport -> window coordinates (the headless window is tiny)
+	t.position = get_viewport().get_final_transform() * p
+	t.pressed = down
+	Input.parse_input_event(t)
+	Input.flush_buffered_events()   # headless runs don't flush on their own
+
+
+func _drag_ev(i: int, p: Vector2, rel: Vector2) -> void:
+	var d := InputEventScreenDrag.new()
+	d.index = i
+	var xf := get_viewport().get_final_transform()
+	d.position = xf * p
+	d.relative = xf.basis_xform(rel)
+	d.velocity = xf.basis_xform(rel * 60.0)
+	Input.parse_input_event(d)
+	Input.flush_buffered_events()
+
+
+func _scroll_tests() -> void:
+	Save.data.tutorial_done = true
+	Game.go_menu()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var menu: Control = get_tree().current_scene
+	menu.show_screen("settings")
+	for f in 3:
+		await get_tree().process_frame
+	var sc := TouchScroll.container_at(menu.content.get_global_rect().get_center())
+	check("settings page has a scroll container", sc != null)
+	if sc == null:
+		return
+	check("thin scroll bar", sc.get_v_scroll_bar().custom_minimum_size.x <= 8.0)
+	var lim: float = TouchScroll._limits(sc).y
+	check("settings page is taller than the screen", lim > 50.0, str(lim))
+	# a button under the first finger
+	var btn: Button = null
+	for b in sc.find_children("*", "Button", true, false):
+		if (b as Button).is_visible_in_tree() and sc.get_global_rect().encloses((b as Button).get_global_rect()):
+			btn = b
+			break
+	var presses := [0]
+	if btn:
+		btn.pressed.connect(func() -> void: presses[0] += 1)
+	var p0: Vector2 = btn.get_global_rect().get_center() if btn else sc.get_global_rect().get_center()
+	var p1 := p0 + Vector2(120, 0)
+	var before := sc.scroll_vertical
+	var g0: int = TouchScroll.gestures
+	_touch_ev(0, p0, true)
+	await get_tree().process_frame
+	_touch_ev(1, p1, true)
+	await get_tree().process_frame
+	check("two fingers start a scroll gesture", TouchScroll.gestures == g0 + 1)
+	for k in 8:
+		_drag_ev(0, p0 - Vector2(0, 30 * (k + 1)), Vector2(0, -30))
+		_drag_ev(1, p1 - Vector2(0, 30 * (k + 1)), Vector2(0, -30))
+		await get_tree().process_frame
+	check("two-finger drag scrolls the page", sc.scroll_vertical > before + 100, "%d -> %d" % [before, sc.scroll_vertical])
+	_touch_ev(1, p1 - Vector2(0, 240), false)
+	_touch_ev(0, p0 - Vector2(0, 240), false)
+	await get_tree().process_frame
+	var after_release := sc.scroll_vertical
+	for f in 10:
+		await get_tree().process_frame
+	check("momentum keeps it gliding after a flick", sc.scroll_vertical > after_release, "%d -> %d" % [after_release, sc.scroll_vertical])
+	check("a two-finger gesture never presses a button", btn == null or presses[0] == 0)
+	check("scroll bar lit while moving", sc.get_v_scroll_bar().modulate.a > 0.5)
+	# pull past the top: it gives a little, then springs back
+	for f in 90:
+		await get_tree().process_frame
+	sc.scroll_vertical = 0
+	await get_tree().process_frame
+	_touch_ev(0, p0, true)
+	_touch_ev(1, p1, true)
+	await get_tree().process_frame
+	for k in 6:
+		_drag_ev(0, p0 + Vector2(0, 40 * (k + 1)), Vector2(0, 40))
+		_drag_ev(1, p1 + Vector2(0, 40 * (k + 1)), Vector2(0, 40))
+		await get_tree().process_frame
+	var pulled: Vector2 = TouchScroll.overscroll()
+	check("pulling past the top stretches a little", pulled.y < -10.0 and pulled.y >= -TouchScroll.MAX_OVER, str(pulled))
+	_touch_ev(1, p1, false)
+	_touch_ev(0, p0, false)
+	for f in 40:
+		await get_tree().process_frame
+	check("then bounces back", absf(TouchScroll.overscroll().y) < 1.0 and sc.scroll_vertical == 0)
+	# one finger still presses buttons
+	if btn:
+		var b0: int = presses[0]
+		btn.grab_focus()
+		_touch_ev(0, btn.get_global_rect().get_center(), true)
+		await get_tree().process_frame
+		_touch_ev(0, btn.get_global_rect().get_center(), false)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		check("one-finger tap still presses", presses[0] == b0 + 1 or not btn.is_inside_tree(), "%d" % presses[0])
+	# not while driving
+	check("scrolling is on in menus", TouchScroll.enabled())
+	Save.data = Save.defaults()
+	Save.data.tutorial_done = true
+
+
+# ---------------------------------------------------------------- cockpit dashboards (8 Dec 2026)
+func _cockpit_race(craft: String) -> Race:
+	Save.unlock_saucer(craft)
+	Save.data.garage.saucer = craft
+	var req := Game.quick_request("io", 0, 2)
+	req.autopilot = true
+	Game.request = req
+	var race: Race = load("res://scenes/race.tscn").instantiate()
+	add_child(race)
+	var f := 0
+	while not race.racing and f < 1500:
+		await get_tree().process_frame
+		f += 1
+	race._set_cockpit(race.cams[0].target, true)
+	await get_tree().process_frame
+	return race
+
+
+func _cockpit_tests() -> void:
+	var names := {}
+	for id in ["sail", "phantom", "dragon", "dyson"]:
+		var th := CockpitDash.theme_for(id)
+		names[String(th.get("name", ""))] = String(th.get("pattern", ""))
+		check("own cockpit theme: " + id, CockpitDash.has_own_theme(id) and not bool(th.get("console", true)))
+	check("four distinct cockpit themes", names.size() == 4 and names.values().has("ribs") and names.values().has("stealth") and names.values().has("scales") and names.values().has("hex"), str(names))
+	check("other craft use the standard deck", String(CockpitDash.theme_for("classic").get("name", "")) == "Standard flight deck" and not CockpitDash.has_own_theme("classic"))
+	var tx := CockpitDash.pattern_textures("scales", 64)
+	check("dragon scale texture + normal map", tx.size() == 2 and tx[0] is Texture2D and tx[1] is Texture2D)
+	var saucer_was: String = Save.data.garage.saucer
+	var race: Race = await _cockpit_race("dragon")
+	var me: Racer = race.cams[0].target
+	var d: CockpitDash = me.model.dash if me.model else null
+	check("cockpit has a 3D dashboard", d != null)
+	if d:
+		var info := d.info()
+		check("dragon cockpit theme", info.theme == "Quasar Dragon", str(info.theme))
+		check("five screens (main, top, map, portrait, comms)", info.screens == 5)
+		check("dash is real geometry", int(info.meshes) > 60, str(info.meshes))
+		check("dash on the player's cockpit layer", d._meshes[0].layers == race.cams[0].cockpit_mask)
+		check("pilot portrait renders its own view", d._portrait != null and d._portrait.get_texture() != null)
+		check("no shared console in a themed cockpit", me.model._cockpit_meshes.size() < 20)
+		me.in_steer = 1.0
+		d._animate(0.5)
+		check("yoke turns with the steering", float(d.info().yoke_roll) < -0.3, str(d.info().yoke_roll))
+		var hull0 := d.hull
+		me.event.emit("hit", {"kind": "rocket", "by": null})
+		check("a hit dents the hull and flickers the screens", d.hull < hull0 and d.flicker > 0.5 and d.comms.begins_with("Hull"))
+		var alerts0 := d.alerts
+		me.energy = 1.0
+		d._state(0.016)
+		check("low energy warning + alert tone", d.warn.energy and d.alerts == alerts0 + 1)
+		d._state(0.016)
+		check("alert sounds once per warning", d.alerts == alerts0 + 1)
+		me.drift_dir = 1
+		me.grounded = true
+		me.fwd_speed = 40.0
+		d.combo = 3
+		var chain0 := d.chain
+		d._state(0.1)
+		check("drift chain grows with the combo", d.chain > chain0 + 5.0, "%.1f" % d.chain)
+		check("mini map heading-up by default", not d.north_up)
+		d._screen.queue_redraw()
+		await get_tree().process_frame
+		var h := race.hud_for(me)
+		check("2D mini map hidden under the 3D dash", h != null and not h._minimap.visible)
+	# Expressions.
+	for k in ["boost_time", "trick_time", "spin_time", "stall_time", "rescue_time", "grimace_t"]:
+		me.set(k, 0.0)
+	me.drift_tier = 0
+	me.drift_dir = 0
+	me.emergency = false
+	me.lap = race.td.laps
+	check("focused on the final lap", me._mood() == PilotModel.Mood.FOCUS)
+	me.lap = 1
+	me.drift_dir = 1
+	me.drift_tier = 2
+	check("grin on a big drift", me._mood() == PilotModel.Mood.GRIN)
+	me.grimace_t = 0.5
+	check("grimace after a hit", me._mood() == PilotModel.Mood.GRIMACE)
+	me.grimace_t = 0.0
+	# Two-finger scroll stays off while driving, on in the pause menu.
+	check("two-finger scroll off while driving", not TouchScroll.enabled())
+	get_tree().paused = true
+	check("two-finger scroll on in the pause menu", TouchScroll.enabled())
+	get_tree().paused = false
+	race.queue_free()
+	await get_tree().process_frame
+	# Classic instruments: the old interior, no dash.
+	Save.data.settings.dash3d = false
+	race = await _cockpit_race("dragon")
+	me = race.cams[0].target
+	check("Classic instruments: no 3D dash", me.model.dash == null)
+	check("Classic instruments: the console interior", me.model.cockpit != null and me.model._cockpit_meshes.size() > 0)
+	race.queue_free()
+	await get_tree().process_frame
+	Save.data.settings.dash3d = true
+	# Other craft: the standard deck over the shared console.
+	race = await _cockpit_race("classic")
+	me = race.cams[0].target
+	d = me.model.dash
+	check("standard deck on other craft", d != null and String(d.info().theme) == "Standard flight deck")
+	race.queue_free()
+	await get_tree().process_frame
+	Save.data.garage.saucer = saucer_was
+
+
+# ---------------------------------------------------------------- pilot detail + Pilots screen viewer (8 Dec 2026)
+func _pilot_detail_tests() -> void:
+	var holder := Node3D.new()
+	add_child(holder)
+	var no_brows := 0
+	for p in Catalog.PILOTS:
+		var lk: Dictionary = p.get("look", PilotModel.LOOKS.get(p.id, {}))
+		var pm := PilotModel.new()
+		holder.add_child(pm)
+		pm.build(p, 0.35, true, 30.0)
+		var slime: bool = lk.get("slime", false)
+		var robot: bool = lk.get("robot", false)
+		check("pilot %s stands in a rig" % p.id, pm._rig != null and pm._head.get_parent() == pm._rig and pm._chest != null)
+		check("pilot %s suit details" % p.id, slime == (pm._chest.get_node_or_null("SuitDetail") == null))
+		if not slime:
+			var body := pm._chest.get_node("Body") as MeshInstance3D
+			var suit := body.mesh.surface_get_material(0) as StandardMaterial3D
+			check("pilot %s stitched suit normal map" % p.id, suit.normal_enabled and suit.normal_texture != null and suit.uv1_triplanar)
+		if not robot and not lk.get("brows", false) and pm._brows.is_empty():
+			no_brows += 1
+		var gear := pm._head.get_node_or_null("Headgear")
+		var bare: bool = robot or slime or String(lk.get("acc", "")) in ["hood", "captain", "robot"]
+		check("pilot %s headset where it fits" % p.id, bare == (gear == null))
+		pm.free()
+	check("every pilot with a face has moving brows", no_brows == 0)
+	var zib := PilotModel.new()
+	holder.add_child(zib)
+	zib.build(Catalog.pilot("zib"), 0.35, true, 30.0)
+	var brow_y: float = zib._brows[0].position.y
+	for k in 30:
+		zib.animate(0.05, PilotModel.Mood.SHOCK, 0.0, 0.5)
+	check("brows shoot up in shock", zib._brows[0].position.y > brow_y + 0.01)
+	var s0 := zib._chest.scale
+	zib.animate(0.4, PilotModel.Mood.NEUTRAL, 0.0, 0.0)
+	check("pilot breathes", not zib._chest.scale.is_equal_approx(s0))
+	zib.drift = 1.0
+	for k in 30:
+		zib.animate(0.05, PilotModel.Mood.FOCUS, 1.0, 1.0)
+	var lean := zib._rig.transform.basis.get_euler().z
+	check("leans into a hard drift", lean < -0.1, str(lean))
+	check("head turns into the slide", zib._head.rotation.y < -0.2, str(zib._head.rotation.y))
+	zib.drift = 0.0
+	for k in 20:
+		zib.animate(0.05, PilotModel.Mood.CHEER, 0.0, 0.0)
+	check("victory pose: fists up", zib._arms[0].rotation.x > 1.8 and zib._arms[1].rotation.x > 1.8)
+	var far := PilotModel.new()
+	holder.add_child(far)
+	far.build(Catalog.pilot("zib"), 0.35, false, 30.0)
+	check("far pilots skip the fine detail", far._brows.is_empty() and far._chest.get_node_or_null("SuitDetail") == null and far._head.get_node_or_null("Headgear") == null)
+	var lod_ok := true
+	for g in zib._near:
+		lod_ok = lod_ok and is_equal_approx(g.visibility_range_end, 30.0)
+	check("near detail fades out at the LOD distance", lod_ok and zib._near.size() > 10)
+	holder.queue_free()
+	# The Pilots screen: turntable, callsign, ratings, bio.
+	Save.data.tutorial_done = true
+	Game.go_menu()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var menu: Control = get_tree().current_scene
+	menu.show_screen("pilots")
+	for f in 4:
+		await get_tree().process_frame
+	var viewer := menu.find_child("PilotViewer", true, false) as PilotViewer
+	check("Pilots screen shows a 3D pilot", viewer != null and viewer._pm != null and viewer.pilot_id == String(Save.data.garage.pilot))
+	if viewer == null:
+		return
+	var stats := menu.find_child("PilotStats", true, false) as GridContainer
+	check("four ratings", stats != null and stats.get_child_count() == 8)
+	var bios_ok := true
+	for p in Catalog.PILOTS:
+		var bio: Dictionary = menu._pilot_bio(String(p.id))
+		bios_ok = bios_ok and String(bio.get("bio", "")) != "" and String(bio.get("callsign", "")) != ""
+	check("every pilot has a bio and callsign", bios_ok)
+	check("viewer keeps two-finger scroll off it", viewer.is_in_group("touch_scroll_ignore"))
+	var z0 := viewer.zoom
+	var mag := InputEventMagnifyGesture.new()
+	mag.factor = 1.25
+	viewer._gui_input(mag)
+	check("pinch zooms the pilot", viewer.zoom < z0)
+	var y0 := viewer.yaw
+	var mm := InputEventMouseMotion.new()
+	mm.button_mask = MOUSE_BUTTON_MASK_LEFT
+	mm.relative = Vector2(60, 0)
+	viewer._gui_input(mm)
+	check("drag turns the pilot", not is_equal_approx(viewer.yaw, y0))
+	var m0 := viewer.mood_i
+	viewer.next_mood()
+	check("tap shows the next expression", viewer.mood_i == (m0 + 1) % PilotViewer.MOODS.size())
+	var c := viewer.get_global_rect().get_center()
+	var g0: int = TouchScroll.gestures
+	_touch_ev(0, c, true)
+	_touch_ev(1, c + Vector2(40, 0), true)
+	await get_tree().process_frame
+	check("pinching the pilot doesn't scroll the page", TouchScroll.gestures == g0)
+	_touch_ev(1, c + Vector2(40, 0), false)
+	_touch_ev(0, c, false)
+	await get_tree().process_frame
+	# Picking another pilot swaps the model.
+	menu._sel["racers_pick"] = "nova"
+	menu._refresh_pilots()
+	await get_tree().process_frame
+	check("choosing a pilot swaps the 3D model", viewer.pilot_id == "nova")
+

@@ -57,6 +57,7 @@ func _ready() -> void:
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(shade)
+	add_child(PostFx.new())
 	# Layout: header + content.
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -114,24 +115,18 @@ func _input(e: InputEvent) -> void:
 		# the next screen.
 		get_viewport().set_input_as_handled()
 		return
-	if _screen != "title":
-		return
-	var tap := e is InputEventScreenTouch or e is InputEventMouseButton or e is InputEventKey or e is InputEventJoypadButton
-	if tap and e.is_pressed():
-		get_viewport().set_input_as_handled()
-		_swallow_until = Time.get_ticks_msec() + 400
-		show_screen(_first_brief() if not Save.data.tutorial_done else "home")
+	# (The front screen has its own menu now: Play, Hangar, Pilots, Settings, Quit.)
 
 
 func _unhandled_input(e: InputEvent) -> void:
-	if e.is_action_pressed("ui_cancel") and _screen != "title" and _screen != "home":
+	if e.is_action_pressed("ui_cancel") and _screen != "title" and (_screen != "home" or not _history.is_empty()):
 		go_back()
 		get_viewport().set_input_as_handled()
 
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
-		if _screen != "home" and _screen != "title":
+		if _screen != "title" and (_screen != "home" or not _history.is_empty()):
 			go_back()
 		else:
 			Save.flush()
@@ -168,7 +163,7 @@ func show_screen(sname: String, push := true) -> void:
 		var sc := _find_scroll(content)
 		var f := get_viewport().gui_get_focus_owner()
 		keep = {"scroll": sc.scroll_vertical if sc else 0, "focus": _button_index(content, f) if f else -1}
-	if push and _screen != "" and _screen != sname and _screen != "title":
+	if push and _screen != "" and _screen != sname:
 		_history.append(_screen)
 	_screen = sname
 	_fab = Callable()
@@ -178,7 +173,8 @@ func show_screen(sname: String, push := true) -> void:
 	for c in content.get_children():
 		c.queue_free()
 	refresh_header()
-	back_btn.visible = sname != "home" and sname != "title"
+	back_btn.visible = sname != "title" and (sname != "home" or not _history.is_empty())
+	stage.set_title_mode(sname == "title")
 	# Screens that show a different craft or pilot set the look themselves
 	# (showing the player's first built the craft twice per click).
 	if not (sname in ["garage", "racers", "pilots"]):
@@ -256,6 +252,10 @@ func show_screen(sname: String, push := true) -> void:
 	header_title.get_parent().visible = sname != "title"
 	content.add_child(root)
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	if keep.is_empty() and sname != "title":
+		# a soft fade between screens (the title animates itself)
+		root.modulate.a = 0.0
+		root.create_tween().tween_property(root, "modulate:a", 1.0, 0.22).set_trans(Tween.TRANS_SINE)
 	# On phones the start button at the end of a long track list is off
 	# screen; keep one pinned in the corner as well.
 	if _fab.is_valid():
@@ -394,26 +394,115 @@ func _stars_text(mask: int) -> String:
 
 
 # ---------------------------------------------------------------- title & home
+## The front screen: the animated logo over the cosmic backdrop (the stage
+## shows off the player's craft), and the main menu. Quit only on computers
+## (Apple doesn't allow it, and a browser tab can't quit itself).
 func _title() -> Control:
 	var root := Control.new()
-	var v := UiKit.vbox(6)
+	var tall := _avail_w() < 760.0
+	var v := UiKit.vbox(0)
 	root.add_child(v)
-	UiKit.place(v, Vector2(0.5, 0.0), Vector2(-500, 30), Vector2(1000, 260))
+	UiKit.place(v, Vector2(0.5, 0.0), Vector2(-500, 24 if tall else 18), Vector2(1000, 220))
 	var tk := clampf(_avail_w() / 1100.0, 0.6, 1.0)
 	var t1 := UiKit.label("COSMIC SAUCER", int(92 * tk), UiKit.CYAN, HORIZONTAL_ALIGNMENT_CENTER)
+	t1.name = "Logo"
 	v.add_child(t1)
 	var t2 := UiKit.label("D R I F T", int(64 * tk), UiKit.PINK, HORIZONTAL_ALIGNMENT_CENTER)
 	v.add_child(t2)
-	var tap := UiKit.label("Tap or press any button", 30, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
-	root.add_child(tap)
-	UiKit.place(tap, Vector2(0.5, 1.0), Vector2(-400, -110), Vector2(800, 50))
-	var tw := tap.create_tween().set_loops()
-	tw.tween_property(tap, "modulate:a", 0.25, 0.8)
-	tw.tween_property(tap, "modulate:a", 1.0, 0.8)
+	for l: Label in [t1, t2]:
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://shaders/logo_shimmer.gdshader")
+		m.set_shader_parameter("width_px", 1000.0)
+		l.material = m
+		# glint sweep on load, then every few seconds
+		var tw := l.create_tween().set_loops()
+		tw.tween_method(func(x: float) -> void: m.set_shader_parameter("sweep", x), -0.3, 1.3, 1.1).set_delay(0.2 if l == t1 else 0.35)
+		tw.tween_interval(4.5)
+	v.pivot_offset = Vector2(500, 110)
+	v.scale = Vector2(0.9, 0.9)
+	v.modulate.a = 0.0
+	var intro := v.create_tween().set_parallel()
+	intro.tween_property(v, "modulate:a", 1.0, 0.6)
+	intro.tween_property(v, "scale", Vector2.ONE, 0.7).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	# Main menu
+	var menu := UiKit.vbox(12 if tall else 10)
+	menu.name = "TitleMenu"
+	root.add_child(menu)
+	var items := [["Play", func() -> void: show_screen(_first_brief() if not Save.data.tutorial_done else "home")],
+		["Hangar", func() -> void: show_screen("garage")],
+		["Pilots", func() -> void: show_screen("pilots")],
+		["Settings", func() -> void: show_screen("settings")]]
+	if OS.has_feature("pc") and not OS.has_feature("web"):
+		items.append(["Quit", func() -> void:
+			Save.flush()
+			get_tree().quit()])
+	var first: Button = null
+	for k in items.size():
+		var b := _title_button(String(items[k][0]), items[k][1], k == 0)
+		menu.add_child(b)
+		if first == null:
+			first = b
+		# each button slides in a beat after the one before
+		b.modulate.a = 0.0
+		var bt := b.create_tween()
+		bt.tween_interval(0.35 + 0.07 * k)
+		bt.tween_property(b, "modulate:a", 1.0, 0.3)
+	var bw := 440.0 if tall else 330.0
+	var bh := float(items.size()) * (74.0 + 12.0)
+	if tall:
+		UiKit.place(menu, Vector2(0.5, 1.0), Vector2(-bw * 0.5, -bh - 70.0 - bottom_inset()), Vector2(bw, bh))
+	else:
+		UiKit.place(menu, Vector2(0.0, 0.5), Vector2(48, -bh * 0.5 + 40.0), Vector2(bw, bh))
+	_focus_target = first
 	var ver := UiKit.label("v%s" % ProjectSettings.get_setting("application/config/version"), 16, UiKit.DIM)
 	root.add_child(ver)
 	UiKit.place(ver, Vector2(0, 1), Vector2(0, -30), Vector2(200, 24))
 	return root
+
+
+## Space left at the bottom for the phone's home bar.
+func bottom_inset() -> float:
+	return UiKit.safe_insets(get_viewport()).bottom
+
+
+## A main-menu button: glows on hover/focus (gold for Play), grows a little,
+## squashes when pressed, clicks; works with touch, mouse and controller.
+func _title_button(text: String, cb: Callable, primary: bool) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.name = "Title" + text
+	b.focus_mode = Control.FOCUS_ALL
+	b.add_theme_font_size_override("font_size", 32)
+	b.custom_minimum_size = Vector2(0, 74)
+	var edge := UiKit.GOLD if primary else UiKit.CYAN
+	var base := Color(0.16, 0.08, 0.32, 0.82) if primary else Color(0.08, 0.06, 0.2, 0.78)
+	var normal := UiKit.box(base, 20, edge.darkened(0.25), 2)
+	var hot := UiKit.box(base.lightened(0.15), 20, edge, 4)
+	hot.shadow_color = Color(edge.r, edge.g, edge.b, 0.55)
+	hot.shadow_size = 14
+	var down := UiKit.box(base.lightened(0.28), 20, Color.WHITE, 4)
+	down.shadow_color = hot.shadow_color
+	down.shadow_size = 18
+	b.add_theme_stylebox_override("normal", normal)
+	b.add_theme_stylebox_override("hover", hot)
+	b.add_theme_stylebox_override("focus", hot)
+	b.add_theme_stylebox_override("pressed", down)
+	b.add_theme_stylebox_override("hover_pressed", down)
+	var grow := func(k: float) -> void:
+		b.pivot_offset = b.size * 0.5
+		b.create_tween().tween_property(b, "scale", Vector2.ONE * k, 0.12).set_trans(Tween.TRANS_SINE)
+	b.mouse_entered.connect(func() -> void:
+		grow.call(1.05)
+		Audio.play("click", -20.0))
+	b.mouse_exited.connect(func() -> void: grow.call(1.0))
+	b.focus_entered.connect(func() -> void: grow.call(1.05))
+	b.focus_exited.connect(func() -> void: grow.call(1.0))
+	b.button_down.connect(func() -> void: grow.call(0.94))
+	b.button_up.connect(func() -> void: grow.call(1.05 if b.has_focus() else 1.0))
+	b.pressed.connect(func() -> void:
+		Audio.ui("click")
+		cb.call())
+	return b
 
 
 func _home() -> Control:
@@ -1181,15 +1270,32 @@ func _pilot_browser(v: VBoxContainer, in_race: bool) -> void:
 	var big_holder := CenterContainer.new()
 	detail.add_child(big_holder)
 	_rx["big_holder"] = big_holder
+	if not in_race:
+		# Pilots screen: a 3D preview to turn and zoom (drag, wheel, pinch).
+		var viewer := PilotViewer.new()
+		big_holder.add_child(viewer)
+		_rx["viewer"] = viewer
 	var info := UiKit.vbox(4)
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	detail.add_child(info)
 	_rx["name"] = UiKit.label("", 32)
 	info.add_child(_rx["name"])
+	if not in_race:
+		_rx["callsign"] = UiKit.label("", 17, UiKit.GOLD)
+		info.add_child(_rx["callsign"])
 	_rx["ability"] = _wrap("", 19, UiKit.GREEN)
 	info.add_child(_rx["ability"])
 	_rx["blurb"] = _wrap("", 17, UiKit.DIM)
 	info.add_child(_rx["blurb"])
+	if not in_race:
+		var stats := GridContainer.new()
+		stats.name = "PilotStats"
+		stats.columns = 2
+		stats.add_theme_constant_override("h_separation", 14)
+		stats.add_theme_constant_override("v_separation", 0)
+		info.add_child(stats)
+		_rx["stats"] = stats
+		info.add_child(UiKit.label("Drag to turn · wheel or pinch to zoom · tap for expressions", 14, UiKit.DIM))
 	_rx["action"] = UiKit.hbox(8)
 	info.add_child(_rx["action"])
 	if in_race:
@@ -1215,6 +1321,19 @@ func _pilot_browser(v: VBoxContainer, in_race: bool) -> void:
 	_refresh_pilots()
 
 
+## Bio, callsign, species and ratings for the Pilots screen (content/pilot_bios.json).
+static var _bios := {}
+func _pilot_bio(pid: String) -> Dictionary:
+	if _bios.is_empty():
+		var f := FileAccess.open("res://content/pilot_bios.json", FileAccess.READ)
+		if f:
+			var d: Variant = JSON.parse_string(f.get_as_text())
+			if d is Dictionary:
+				_bios = d
+	var b: Variant = _bios.get(pid, {})
+	return b if b is Dictionary else {}
+
+
 func _pick_pilot(pid: String) -> void:
 	_sel["racers_pick"] = pid
 	if Save.has_pilot(pid) and pid != Save.data.garage.pilot:
@@ -1234,14 +1353,28 @@ func _refresh_pilots() -> void:
 	var have := Save.has_pilot(pid)
 	stage.show_look(Save.look_for(Save.data.garage.saucer, pid))
 	var holder: Control = _rx["big_holder"]
-	for c in holder.get_children():
-		c.queue_free()
-	holder.add_child(_portrait_frame(p, 132))
+	var bio := _pilot_bio(pid)
+	if _rx.has("viewer"):
+		(_rx["viewer"] as PilotViewer).show_pilot(pid)
+		(_rx["callsign"] as Label).text = "\"%s\" · %s" % [String(bio.get("callsign", "")), String(bio.get("species", ""))] if not bio.is_empty() else ""
+		var stats: GridContainer = _rx["stats"]
+		for c in stats.get_children():
+			c.queue_free()
+		for k in [["Drift", "drift"], ["Speed", "speed"], ["Handling", "handling"], ["Nerve", "nerve"]]:
+			stats.add_child(UiKit.label(k[0], 16, UiKit.DIM))
+			var n := clampi(int(bio.get(k[1], 3)), 0, 5)
+			stats.add_child(UiKit.label("●".repeat(n) + "○".repeat(5 - n), 16, p.color))
+	else:
+		for c in holder.get_children():
+			c.queue_free()
+		holder.add_child(_portrait_frame(p, 132))
 	var nm: Label = _rx["name"]
 	nm.text = p.name + ("   ✦ creature" if p.get("kind", "") == "creature" else "")
 	nm.add_theme_color_override("font_color", p.color)
 	(_rx["ability"] as Label).text = "%s: %s" % [p.passive_name, p.passive_text]
 	var blurb := String(p.get("blurb", ""))
+	if blurb == "" and _rx.has("viewer") and bio.has("bio"):
+		blurb = "%s Home track: %s." % [String(bio.bio), TrackDefs.get_def(p.home).name]
 	(_rx["blurb"] as Label).text = blurb if blurb != "" else "Home track: %s." % TrackDefs.get_def(p.home).name
 	var action: HBoxContainer = _rx["action"]
 	for c in action.get_children():
@@ -1463,6 +1596,8 @@ func _settings() -> Control:
 		["Screen shake", "shake", [true, false], {true: "On", false: "Off"}],
 		["Camera", "camera", ["far", "near"], {"far": "Far", "near": "Close"}],
 		["Cockpit view (first person)", "cockpit", [false, true], {false: "Off: chase camera", true: "On"}],
+		["Cockpit instruments", "dash3d", [true, false], {true: "3D dashboard + screens", false: "Classic"}],
+		["Cockpit mini map", "map_north_up", [false, true], {false: "Heading up", true: "North up"}],
 		["Graphics", "quality", ["auto", "low", "medium", "high", "ultra"], {"auto": "Auto", "low": "Low", "medium": "Medium", "high": "High", "ultra": "Ultra"}],
 		["Mouse controls", "mouse_controls", [true, false], {true: "On: stick + throttle", false: "Off"}],
 		["Key hints (keyboard/mouse)", "key_hints", [true, false], {true: "On", false: "Off"}],

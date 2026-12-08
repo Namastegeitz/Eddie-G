@@ -210,6 +210,12 @@ func set_cockpit(on: bool) -> void:
 	_cockpit = on
 	if cockpit_tab:
 		cockpit_tab.set_on(on)
+	# The 3D dashboard has its own speedometer and mini map.
+	var dash := on and racer != null and racer.model != null and racer.model.dash != null
+	if _minimap:
+		_minimap.visible = not dash
+	if _speed:
+		_speed.visible = not dash
 	_overlay.queue_redraw()
 
 
@@ -471,43 +477,49 @@ func _draw_overlay() -> void:
 			_draw_shield_glow(s)   # the 3D interior replaces the drawn canopy and dash
 		else:
 			_draw_cockpit(s, k)
-	# Energy cells.
-	var cells := 10
-	var cw := 34.0 * k
-	var ch := 18.0 * k
-	var gap := 5.0 * k
-	if tall():
-		cw = 24.0 * k
-		ch = 16.0 * k
-	var total := cells * cw + (cells - 1) * gap
-	var x0 := s.x * 0.5 - total * 0.5
-	var y0 := (124.0 * k) if tall() else (s.y - 52.0 * k)
-	var frac: float = racer.energy / float(race.tuning.energy_max)
-	for i in cells:
-		var r := Rect2(x0 + i * (cw + gap), y0, cw, ch)
-		_overlay.draw_rect(r.grow(2), Color(0, 0, 0, 0.55))
-		var fill := clampf(frac * cells - i, 0.0, 1.0)
-		var col := UiKit.CYAN
-		if frac < 0.3:
-			col = Color(1.0, 0.6, 0.15)
-		if frac < 0.12:
-			col = UiKit.RED
-		if fill > 0.0:
-			_overlay.draw_rect(Rect2(r.position, Vector2(r.size.x * fill, r.size.y)), col)
-	# Plasma Boost meter (fills while drifting).
-	var mw := total
-	var my := y0 - 40.0 * k
-	_overlay.draw_rect(Rect2(x0 - 2, my - 2, mw + 4, 14 * k + 4), Color(0, 0, 0, 0.55))
-	var tiers: PackedFloat32Array = race.tuning.drift_tiers
-	var charge := racer.drift_charge / tiers[2]
-	if racer.drift_dir != 0:
-		var tc: Color = SaucerModel.SPARK_COLORS[clampi(racer.drift_tier - 1, 0, 2)] if racer.drift_tier > 0 else Color(0.6, 0.6, 0.7)
-		_overlay.draw_rect(Rect2(x0, my, mw * charge, 14 * k), tc)
-	for t in 3:
-		var tx := x0 + mw * tiers[t] / tiers[2]
-		_overlay.draw_line(Vector2(tx, my - 3), Vector2(tx, my + 14 * k + 3), Color(1, 1, 1, 0.7), 2.0)
-	if racer.boost_time > 0.0:
-		_overlay.draw_rect(Rect2(x0, my, mw, 14 * k), Color(1, 1, 1, 0.25))
+	# Energy cells (in landscape the 3D dashboard shows its own, and these
+	# would sit on top of it).
+	var dash_shown := _cockpit and not racer.finished and racer.model != null and racer.model.dash != null and not tall()
+	if _energy_lbl:
+		_energy_lbl.visible = not dash_shown
+	if not dash_shown:
+		# Energy cells.
+		var cells := 10
+		var cw := 34.0 * k
+		var ch := 18.0 * k
+		var gap := 5.0 * k
+		if tall():
+			cw = 24.0 * k
+			ch = 16.0 * k
+		var total := cells * cw + (cells - 1) * gap
+		var x0 := s.x * 0.5 - total * 0.5
+		var y0 := (124.0 * k) if tall() else (s.y - 52.0 * k)
+		var frac: float = racer.energy / float(race.tuning.energy_max)
+		for i in cells:
+			var r := Rect2(x0 + i * (cw + gap), y0, cw, ch)
+			_overlay.draw_rect(r.grow(2), Color(0, 0, 0, 0.55))
+			var fill := clampf(frac * cells - i, 0.0, 1.0)
+			var col := UiKit.CYAN
+			if frac < 0.3:
+				col = Color(1.0, 0.6, 0.15)
+			if frac < 0.12:
+				col = UiKit.RED
+			if fill > 0.0:
+				_overlay.draw_rect(Rect2(r.position, Vector2(r.size.x * fill, r.size.y)), col)
+		# Plasma Boost meter (fills while drifting).
+		var mw := total
+		var my := y0 - 40.0 * k
+		_overlay.draw_rect(Rect2(x0 - 2, my - 2, mw + 4, 14 * k + 4), Color(0, 0, 0, 0.55))
+		var tiers: PackedFloat32Array = race.tuning.drift_tiers
+		var charge := racer.drift_charge / tiers[2]
+		if racer.drift_dir != 0:
+			var tc: Color = SaucerModel.SPARK_COLORS[clampi(racer.drift_tier - 1, 0, 2)] if racer.drift_tier > 0 else Color(0.6, 0.6, 0.7)
+			_overlay.draw_rect(Rect2(x0, my, mw * charge, 14 * k), tc)
+		for t in 3:
+			var tx := x0 + mw * tiers[t] / tiers[2]
+			_overlay.draw_line(Vector2(tx, my - 3), Vector2(tx, my + 14 * k + 3), Color(1, 1, 1, 0.7), 2.0)
+		if racer.boost_time > 0.0:
+			_overlay.draw_rect(Rect2(x0, my, mw, 14 * k), Color(1, 1, 1, 0.25))
 	if racer.boost_time > 0.0 and not (_lines and _lines.get_meta("on", false)) and not Save.setting("reduce_motion"):
 		# Speed streaks at the screen edges (low graphics).
 		var t := Time.get_ticks_msec() * 0.001

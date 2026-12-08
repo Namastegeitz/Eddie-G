@@ -23,6 +23,8 @@ const DEFAULT_SETTINGS := {
 	"mouse_controls": true,          # mouse = flight stick + throttle lever (desktop/web)
 	"key_hints": true,               # on-screen joystick + key chips with a keyboard/mouse
 	"biome": "auto",                 # volcanic scenery: auto (track default) | eerie | divine | off
+	"dash3d": true,                  # cockpit view: 3D dashboard with screens (false = classic interior)
+	"map_north_up": false,           # cockpit mini map: heading-up (false) or north-up
 }
 
 var data := {}

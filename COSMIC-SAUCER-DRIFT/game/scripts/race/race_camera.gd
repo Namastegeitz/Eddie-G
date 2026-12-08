@@ -23,6 +23,7 @@ var _hidden: Array[Racer] = []
 var _orbit := -1.0
 var _tp := Vector3.ZERO       # target position this frame (interpolated)
 var cockpit := false          # first-person view from the pilot's seat
+var _rum_t := 0.0             # cockpit rumble clock
 var pilot_mask := 0           # render layer of the target's own pilot (hidden in cockpit)
 var cockpit_mask := 0         # render layer of the target's cockpit interior (shown in cockpit)
 ## Both players' cockpit interiors: never drawn except by their own camera
@@ -287,6 +288,13 @@ func _cockpit_process(dt: float, ratio: float) -> void:
 	else:
 		h_offset = 0.0
 		v_offset = 0.0
+	# Feel: a light rumble in the seat that grows with speed, drifting and
+	# boosting (off with Screen shake off or Reduce motion).
+	if not steady and bool(Save.setting("shake")) and not bool(Save.setting("reduce_motion")):
+		var rum := clampf(ratio - 0.35, 0.0, 1.0) * 0.003 + (0.004 if target.drift_dir != 0 else 0.0) + (0.003 if boosting else 0.0)
+		_rum_t += dt
+		h_offset += (sin(_rum_t * 43.0) * 0.6 + _rng.randf_range(-0.4, 0.4)) * rum
+		v_offset += (sin(_rum_t * 57.0 + 1.3) * 0.6 + _rng.randf_range(-0.4, 0.4)) * rum
 
 
 func _restore_hidden() -> void:

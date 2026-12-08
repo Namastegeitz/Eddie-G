@@ -1,0 +1,33 @@
+{
+  "_doc": "First-person dashboards (scripts/race/cockpit_dash.gd). One theme per premium craft; every other craft uses 'standard' over its Meshy console. Colours are hex. pattern: plain | ribs | stealth | scales | hex. extra: the craft's own instrument (drawn on the main screen). console: keep the shared Meshy console under the dash.",
+  "standard": {
+    "name": "Standard flight deck",
+    "console": true,
+    "panel": "#1a1d26", "metal": "#3a3f4c", "accent": "#4fd8ff", "glow": "#4fd8ff", "screen": "#4fd8ff",
+    "warm": "#ffd24a", "pattern": "plain", "extra": "none", "roughness": 0.55, "metallic": 0.5
+  },
+  "sail": {
+    "name": "Solar Sail Yacht",
+    "console": false,
+    "panel": "#f2ede0", "metal": "#d8b45a", "accent": "#ffd86a", "glow": "#fff1b8", "screen": "#ffe08a",
+    "warm": "#ffffff", "pattern": "ribs", "extra": "sail_tension", "roughness": 0.32, "metallic": 0.55
+  },
+  "phantom": {
+    "name": "Pulsar Phantom",
+    "console": false,
+    "panel": "#0b0d14", "metal": "#1c2030", "accent": "#3d8bff", "glow": "#2f7dff", "screen": "#6fb0ff",
+    "warm": "#9fd0ff", "pattern": "stealth", "extra": "pulse", "roughness": 0.7, "metallic": 0.35, "pulse": true
+  },
+  "dragon": {
+    "name": "Quasar Dragon",
+    "console": false,
+    "panel": "#5a0f0a", "metal": "#2a0c08", "accent": "#ff5a1f", "glow": "#ff7a2a", "screen": "#ffb070",
+    "warm": "#ffd24a", "pattern": "scales", "extra": "heat", "roughness": 0.45, "metallic": 0.4
+  },
+  "dyson": {
+    "name": "Dyson Racer",
+    "console": false,
+    "panel": "#2b2a28", "metal": "#5c564c", "accent": "#ff9a2a", "glow": "#ffae3a", "screen": "#ffc070",
+    "warm": "#ffe0a0", "pattern": "hex", "extra": "collector", "roughness": 0.62, "metallic": 0.7
+  }
+}

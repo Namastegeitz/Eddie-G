@@ -439,6 +439,8 @@ func start(req: Dictionary) -> void:
 		show_loading(req)
 		await get_tree().process_frame
 		await get_tree().process_frame
+	else:
+		Fade.reveal(0.3)
 	get_tree().change_scene_to_file("res://scenes/race.tscn")
 
 
@@ -453,6 +455,7 @@ func restart() -> void:
 func go_menu(hint := "") -> void:
 	menu_hint = hint
 	get_tree().paused = false
+	Fade.reveal()
 	get_tree().change_scene_to_file("res://scenes/main.tscn")
 
 

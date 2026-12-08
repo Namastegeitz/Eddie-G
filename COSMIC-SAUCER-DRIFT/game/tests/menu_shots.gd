@@ -72,6 +72,8 @@ func _ready() -> void:
 			for c in menu.get_children():
 				if c is CanvasItem and not (c is SubViewportContainer):
 					(c as CanvasItem).visible = false
+		# let the screen's fade-in (0.22 s) finish, however fast frames come
+		await get_tree().create_timer(0.4).timeout
 		for i in 20:
 			await get_tree().process_frame
 		await RenderingServer.frame_post_draw
