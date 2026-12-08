@@ -1,5 +1,6 @@
 // Real-browser check of the web build: loads it in headless Chromium as a
-// phone (touch), taps the title screen and saves before/after screenshots.
+// phone (touch), taps Play on the front screen and saves before/after
+// screenshots (the front screen's menu sits on the left in landscape).
 // tools/web_tap_test.sh runs it and checks the screen actually changed.
 //   node tools/web_tap_test.js <url> <out_prefix>
 const { chromium } = require('playwright');
@@ -15,7 +16,7 @@ const { chromium } = require('playwright');
   await p.waitForFunction(() => window.__bev && window.__bev.done, null, { timeout: 300000 });
   await p.waitForTimeout(6000);
   await p.screenshot({ path: out + '_before.png', timeout: 300000 });
-  await p.touchscreen.tap(480, 300);
+  await p.touchscreen.tap(176, 200);   // Play
   await p.waitForTimeout(10000);
   await p.screenshot({ path: out + '_after.png', timeout: 300000 });
   console.log('page errors: ' + errs.length);

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Serves the packaged web build, taps the title screen in headless Chromium
+# Serves the packaged web build, taps Play on the front screen in headless Chromium
 # (as a phone) and checks the screen changed. Software rendering is slow, so
 # this takes a few minutes. Needs Playwright (preinstalled in cloud sessions).
 #   tools/web_tap_test.sh [build/web_artifact]
@@ -19,11 +19,12 @@ import sys
 from PIL import Image, ImageChops, ImageStat
 a = Image.open(sys.argv[1] + '_before.png').convert('RGB')
 b = Image.open(sys.argv[1] + '_after.png').convert('RGB')
-# The menu panel opens on the left; the title has only the backdrop there.
+# Play opens the first briefing (or Home) over the left side, where the
+# front screen has its menu buttons.
 box = (int(a.width * 0.02), int(a.height * 0.2), int(a.width * 0.5), int(a.height * 0.9))
 diff = ImageStat.Stat(ImageChops.difference(a.crop(box), b.crop(box))).mean
 score = sum(diff) / 3
 print('screen change %.1f' % score)
-print('WEB TAP PASSED' if score > 12 else 'WEB TAP FAILED: tapping the title did nothing')
+print('WEB TAP PASSED' if score > 12 else 'WEB TAP FAILED: tapping Play did nothing')
 sys.exit(0 if score > 12 else 1)
 PY
