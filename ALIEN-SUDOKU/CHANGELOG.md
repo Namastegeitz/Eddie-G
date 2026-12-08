@@ -2,6 +2,13 @@
 
 Written for players. Store "What's new" text comes from `store-launch/listing/listing.json`.
 
+## 1.5.0 (Dec 8, 2026)
+- **Smarter hints, same button in every mode.** A hint now fixes a wrong glyph first, then fills the cell you selected, then the easiest cell on the board, with a golden beam from the mothership and one short line on why it fits. Its glyph also leaves the notes in that row, column and box.
+- **3 free hints every puzzle**, shown on the Hint button. Quitting and coming back never resets them, and replaying a Daily keeps that day's count.
+- **Supply Drop**: tap the **+** next to Hint for a free hint once per puzzle, hints from short videos (up to 10 a game, only when you choose), or, on phones and tablets, hint packs that stay in your **Hint Bank** for every puzzle and never expire.
+- Daily, Campaign and Duel results show how many hints you used.
+- The visitors' second chance no longer waits forever when a video is closed early.
+
 ## 1.4.0 (Dec 3, 2026)
 - **A living cosmos.** The home screen is a live scene: a UFO lifts a 3x3 box of glyphs and the game's characters in its golden beam, nebulae glow, the planets turn, stars drift and shooting stars fly past. A new sky every visit, and never the same beam twice in a row. Watch the crater, and the sky.
 - **Calm while you play**: the sky stays dim and slow behind the board, so the glyphs stand out.

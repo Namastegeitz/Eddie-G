@@ -32,6 +32,7 @@ import { on, emit } from './core/events.js';
 import { configureAudio, unlockAudio, setAudioSuspended, sfx, music, audioStatus } from './audio/audio.js';
 import { initPlatform, hideSplash, isNative, isElectron, setHapticsEnabled } from './platform/native.js';
 import { initAds } from './platform/ads.js';
+import { initBilling } from './platform/billing.js';
 import { initBackground } from './ui/background.js';
 import { initModals, toast } from './ui/modal.js';
 import { initRouter, registerScreen, reset, handleBack, refreshTheme } from './ui/router.js';
@@ -121,15 +122,20 @@ async function boot() {
   hideSplash();
 
   // Native only, after the menu is on screen: remote switches (Firebase Remote Config,
-  // shipped defaults when it isn't set up), any update notice, then ads (consent first).
+  // shipped defaults when it isn't set up), any update notice, the store (hint packs:
+  // grants purchases that finished while the game was closed), then ads (consent first).
   if (isNative) {
     setTimeout(async () => {
       await initRemote();
       const notice = updateNotice();
       if (notice) showUpdateNotice(notice);
+      initBilling();
       if (!remote('disable_ads')) initAds();
     }, 800);
+  } else {
+    initBilling(); // web/desktop: no store (only the end-to-end test mock)
   }
+  on('hints-arrived', (n) => { if (!document.querySelector('.screen-play')) toast(`Your ${n} ${n === 1 ? 'hint has' : 'hints have'} arrived in the Hint Bank.`, { kind: 'success', icon: '💡' }); });
 
   registerServiceWorker();
 }

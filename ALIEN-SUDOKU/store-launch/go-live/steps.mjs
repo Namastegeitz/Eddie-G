@@ -42,7 +42,7 @@ export const TRACKS = [
 ];
 
 const fullGoogle = `${val('fullDescription')}\n\n${val('mobileAdsLine')}`;
-const reviewNotes = 'Alien Sudoku is an offline Sudoku game that uses alien glyph symbols. No account or login; all progress is stored on the device. Ads: Google AdMob banner, an interstitial between finished games (never in the first 3 minutes, at most every 2 games), and optional rewarded videos for an extra hint or a second chance. On first launch the Google consent message appears where required, then the App Tracking Transparency prompt. Settings has the privacy policy, Ad privacy choices and Report an ad. Not designed for children; rated 9+ for mild cartoon monster imagery.';
+const reviewNotes = 'Alien Sudoku is an offline Sudoku game that uses alien glyph symbols. No account or login; all progress is stored on the device. Ads: Google AdMob banner, an interstitial between finished games (never in the first 3 minutes, at most every 2 games), and optional rewarded videos for an extra hint or a second chance. In-app purchases: three optional consumable hint packs (3, 5 and 10 hints) in the Supply Drop. To see it, start any puzzle and tap the + on the Hint button (or use the 3 free hints; the Supply Drop opens by itself). Purchases are never needed to finish a puzzle. On first launch the Google consent message appears where required, then the App Tracking Transparency prompt. Settings has the privacy policy, Ad privacy choices and Report an ad. Not designed for children; rated 9+ for mild cartoon monster imagery.';
 const aiDisclosure = 'Pre-generated content: The alien glyph artwork and the visual themes were created with the help of AI tools (Anthropic\'s Claude) and then selected and edited by the developer. The music and sound effects are synthesized live by the game\'s own code; that code was written with AI assistance, but no AI audio model and no AI-generated recordings are used. Some in-game text and some store artwork were drafted with AI assistance and edited by the developer.\n\nLive-generated content: None. The game does not use AI while you play. Puzzles come from a pre-built, algorithmically checked set, and the Alien Duel rival is a scripted computer opponent.';
 
 export const STEPS = [
@@ -65,15 +65,16 @@ export const STEPS = [
   },
   {
     id: 'r2', code: 'R2', track: 'ready', title: 'Keep the Android upload key and file safe', time: '5 min', where: 'either',
-    why: 'Every Google Play update must be signed with the same upload key. Claude sent you the key and the 1.4.0 upload file in your chat.',
+    why: 'Every Google Play update must be signed with the same upload key. Claude sent you the key and the 1.4.0 upload file in your chat. Version 1.5.0 (hints and hint packs) is signed with it too.',
     links: [chat],
     todo: [
       'In your Claude chat, find AlienSudoku-1.4.0-play.aab (sent Dec 3) and save it to your phone\'s Downloads or Google Drive.',
       'Find alien-sudoku-upload.jks and its password note. Save both in a password manager or a private cloud folder.',
       'Can\'t find the key? Tell Claude now. Nothing is uploaded yet, so a new key is still fine.',
+      'For 1.5.0: attach alien-sudoku-upload.jks in your Claude chat and type its password there (not on this page). Claude signs AlienSudoku-1.5.0-play.aab and sends it back.',
     ],
-    claude: { did: 'Built and signed the 1.4.0 upload file (versionCode 5) with this key.', next: 'Needs the key back only when it builds the next update (real ads, fixes).' },
-    send: 'Go Live R2: I have the .aab and the upload key saved. (Or: I can\'t find the key.)',
+    claude: { did: 'Built and signed the 1.4.0 upload file (versionCode 5) with this key. Built 1.5.0 (versionCode 6): the Hint system and the Supply Drop shop.', next: 'Signs 1.5.0 as soon as the key is back in the chat, and every later update the same way.' },
+    send: 'Go Live R2: I have the upload key saved and attached it in the chat for 1.5.0. (Or: I can\'t find the key.)',
   },
   {
     id: 'r3', code: 'R3', track: 'ready', title: 'Crash reports: Sentry (free)', time: '10 min', where: 'either', opt: true,
@@ -143,7 +144,7 @@ export const STEPS = [
     claude: { next: 'Uses the address only to build your links here. It is not a password.' },
   },
   {
-    id: 'g3', code: 'G3', track: 'google', title: 'Upload 1.4.0 to internal testing', time: '15 min', where: 'either', needs: ['g2', 'r2'],
+    id: 'g3', code: 'G3', track: 'google', title: 'Upload 1.5.0 to internal testing', time: '15 min', where: 'either', needs: ['g2', 'r2'],
     why: 'Puts the real game on your own phone through Google Play before anyone else sees it.',
     links: [
       { t: 'Internal testing', u: '{play}/tracks/internal-testing', fb: 'https://play.google.com/console/', k: 'web', m: 'Test and release → Testing → Internal testing' },
@@ -152,14 +153,14 @@ export const STEPS = [
     todo: [
       'Create new release.',
       'If asked about app signing: Use Google-generated key (Play App Signing).',
-      'Upload AlienSudoku-1.4.0-play.aab (from Downloads, see R2).',
-      'Release name 1.4.0. Release notes: First internal test.',
+      'Upload AlienSudoku-1.5.0-play.aab from your chat (see R2). Not there yet? 1.4.0 works for a first look; upload 1.5.0 later the same way.',
+      'Release name 1.5.0. Release notes: First internal test.',
       'Save → Review release → Start rollout to Internal testing.',
       'Testers tab: create an email list with your own Google account → Save.',
       'Copy the join link, open it on your Android phone, accept, install from Play.',
     ],
-    copy: [{ l: 'Release name', v: '1.4.0' }, { l: 'Release notes', v: 'First internal test.' }],
-    claude: { did: 'Signed the upload file and checked it: versionCode 5, 16 KB-aligned, same key as before.', next: 'Fixes anything that looks wrong on your phone.' },
+    copy: [{ l: 'Release name', v: '1.5.0' }, { l: 'Release notes', v: 'First internal test.' }],
+    claude: { did: 'Signs each upload file and checks it: version number, 16 KB-aligned, same key as before. 1.5.0 is versionCode 6 and carries Google Play Billing (needed before G6b).', next: 'Fixes anything that looks wrong on your phone.' },
     send: 'Go Live G3 done. Installed from Play on my phone. Notes: ',
   },
   {
@@ -170,9 +171,9 @@ export const STEPS = [
       'Privacy policy: paste the address below.',
       'App access: All functionality is available without special access.',
       'Ads: Yes, my app contains ads.',
-      'Content rating: category Game. Scary content: Yes, mild cartoon (non-realistic monsters). Everything else No.',
+      'Content rating: category Game. Scary content: Yes, mild cartoon (non-realistic monsters). Digital purchases (in-app purchases): Yes. Everything else No.',
       'Target audience: tick 13-15, 16-17 and 18+ only. "Could the listing appeal to children?" Yes (cute art). Accept "Not designed for children".',
-      'Data safety: collects and shares data Yes, encrypted Yes, no accounts, deletion request No. Approximate location, App interactions, Device or other IDs: collected and shared, required, for Advertising, Analytics, Fraud prevention. Crash logs and Diagnostics: collected and shared, required, for App functionality, Analytics, Fraud prevention.',
+      'Data safety: collects and shares data Yes, encrypted Yes, no accounts, deletion request No. Approximate location, App interactions, Device or other IDs: collected and shared, required, for Advertising, Analytics, Fraud prevention. Crash logs and Diagnostics: collected and shared, required, for App functionality, Analytics, Fraud prevention. Financial info → Purchase history: collected, not shared, required, for App functionality and Analytics. Device or other IDs: also tick App functionality.',
       'Advertising ID: Yes, for Advertising, Analytics, Fraud prevention.',
       'Government, financial, health, news: No to all.',
     ],
@@ -221,8 +222,40 @@ export const STEPS = [
       { k: 'admobAndroidInter', l: 'Interstitial unit ID', ph: 'ca-app-pub-…/…' },
       { k: 'admobAndroidReward', l: 'Rewarded unit ID', ph: 'ca-app-pub-…/…' },
     ],
-    claude: { next: 'Builds 1.4.1 (versionCode 6) with your real ads and sends you the new upload file. It needs the upload key from R2 for that.' },
+    claude: { next: 'Builds the next update (versionCode 7) with your real ads and sends you the new upload file. It needs the upload key from R2 for that.' },
     send: 'Go Live G6 done. Android App ID {admobAndroidApp}, banner {admobAndroidBanner}, interstitial {admobAndroidInter}, rewarded {admobAndroidReward}.',
+  },
+  {
+    id: 'g6b', code: 'G6b', track: 'google', title: 'Hint packs: in-app products', time: '45 min', where: 'computer', needs: ['g3'], opt: true,
+    why: 'Lets players buy 3, 5 or 10 hints ($1.99, $2.99, $4.99). Optional: until it is done the game simply hides the packs; free and ad hints still work.',
+    links: [
+      { t: 'The full guide (every click)', u: `${GH}/store-launch/iap-setup.md`, k: 'folder' },
+      { t: 'Payments profile', u: '{play}/app-dashboard', fb: 'https://play.google.com/console/', k: 'web', m: 'Settings → Payments profile' },
+      { t: 'One-time products', u: '{play}/app-dashboard', fb: 'https://play.google.com/console/', k: 'web', m: 'Monetize with Play → Products → One-time products' },
+      { t: 'Google Play Android Developer API', u: 'https://console.cloud.google.com/apis/library/androidpublisher.googleapis.com', k: 'web' },
+      { t: 'Service accounts', u: 'https://console.cloud.google.com/iam-admin/serviceaccounts', k: 'web' },
+      { t: 'RevenueCat', u: 'https://app.revenuecat.com/', k: 'web' },
+    ],
+    todo: [
+      'Settings → Payments profile: set it up with your bank details (a personal account can sell).',
+      'Needs a build with billing uploaded first: 1.5.0 from G3.',
+      'One-time products → Create: ID hints_3, name 3 hints, price $1.99 → Save → Activate. Then hints_5 at $2.99 and hints_10 at $4.99.',
+      'Settings → License testing: add your own Gmail (RESPOND_NORMALLY). Your test buys then cost nothing.',
+      'Google Cloud: turn on the Google Play Android Developer API, make a service account, download its JSON key. Keep the JSON private.',
+      'Play Console → Users and permissions → invite the service account email: View app information, View financial data, Manage orders and subscriptions.',
+      'RevenueCat: sign up (free) → project Alien Sudoku → add a Google Play app com.eddieg.aliensudoku → upload the JSON.',
+      'RevenueCat → Products: add hints_3, hints_5, hints_10, type Consumable (important).',
+      'RevenueCat → API keys: copy the public Android key (starts goog_) below. Never the secret sk_ key.',
+    ],
+    copy: [
+      { l: 'Product IDs', v: 'hints_3, hints_5, hints_10' },
+      { l: 'Description (3 hints)', v: '3 hints for any puzzle. They never expire.' },
+      { l: 'Description (5 hints)', v: '5 hints for any puzzle. They never expire.' },
+      { l: 'Description (10 hints)', v: '10 hints for any puzzle. They never expire.' },
+    ],
+    inputs: [{ k: 'revenuecatAndroidKey', l: 'RevenueCat public Android key', ph: 'goog_…' }],
+    claude: { did: 'Built the Supply Drop shop, the purchase checks (each purchase counted once, pending payments arrive later) and wrote the full guide.', next: 'Puts the key into the next Android build, then gives you a short test list (each pack, a pending payment, a cancel, airplane mode).' },
+    send: 'Go Live G6b done. RevenueCat Android key {revenuecatAndroidKey}',
   },
   {
     id: 'g7', code: 'G7', track: 'google', title: 'Run the 14-day closed test', time: '30 min, then 14 days', where: 'either', needs: ['g3', 'g4', 'g5'],
@@ -385,6 +418,35 @@ export const STEPS = [
     send: 'Go Live A7 done. iOS App ID {admobIosApp}, banner {admobIosBanner}, interstitial {admobIosInter}, rewarded {admobIosReward}.',
   },
   {
+    id: 'a7b', code: 'A7b', track: 'apple', title: 'Hint packs: in-app purchases', time: '40 min', where: 'computer', needs: ['a3'], opt: true,
+    why: 'The same three hint packs on iPhone and iPad. Optional: without it the iPhone app hides the packs.',
+    links: [
+      { t: 'The full guide (every click)', u: `${GH}/store-launch/iap-setup.md`, k: 'folder' },
+      { t: 'Agreements, tax and banking', u: 'https://appstoreconnect.apple.com/business', k: 'web', m: 'Business → Agreements' },
+      { t: 'In-App Purchases', u: '{asc}/distribution/iaps', fb: 'https://appstoreconnect.apple.com/apps', k: 'web', m: 'Your app → Monetization → In-App Purchases' },
+      { t: 'In-App Purchase key', u: 'https://appstoreconnect.apple.com/access/integrations/api', k: 'web', m: 'Users and Access → Integrations → In-App Purchase' },
+      { t: 'RevenueCat', u: 'https://app.revenuecat.com/', k: 'web' },
+    ],
+    todo: [
+      'Business → Agreements: accept Paid Apps, add bank and tax details. Products can\'t be bought until it is Active.',
+      'In-App Purchases → +: Consumable, reference name 3 hints, product ID hints_3, price $1.99, all countries, display name and description below, a Supply Drop screenshot for review.',
+      'Same for hints_5 ($2.99) and hints_10 ($4.99).',
+      'Users and Access → Integrations → In-App Purchase: generate a key, download the .p8 once, note Key ID and Issuer ID. Keep the .p8 private.',
+      'RevenueCat → Alien Sudoku → add an App Store app com.eddieg.aliensudoku → upload the .p8 with its IDs.',
+      'RevenueCat → Products: add the three iOS products, type Consumable.',
+      'RevenueCat → API keys: copy the public iOS key (starts appl_) below.',
+      'Later, on the version page (A9): tick all three under In-App Purchases before you submit.',
+    ],
+    copy: [
+      { l: 'Product IDs', v: 'hints_3, hints_5, hints_10' },
+      { l: 'Description (3 hints)', v: '3 hints for any puzzle. They never expire.' },
+      { l: 'Review note', v: 'Start any puzzle and tap the + on the Hint button to open the Supply Drop.' },
+    ],
+    inputs: [{ k: 'revenuecatIosKey', l: 'RevenueCat public iOS key', ph: 'appl_…' }],
+    claude: { did: 'Turned on the In-App Purchase capability in the iPhone project.', next: 'Adds the key to the Codemagic build settings. Then you start one more Codemagic build (A5).' },
+    send: 'Go Live A7b done. RevenueCat iOS key {revenuecatIosKey}',
+  },
+  {
     id: 'a8', code: 'A8', track: 'apple', title: 'App information, age rating, privacy, price', time: '30 min', where: 'computer', needs: ['a3'],
     why: 'The forms Apple checks before review. These answers match what the game does.',
     links: [
@@ -394,7 +456,7 @@ export const STEPS = [
     todo: [
       'App Information: subtitle (below), category Games → Puzzle, secondary Board. Content rights: contains third-party content Yes, you have the rights.',
       'Age Rating: Advertising Yes, Horror/Fear Infrequent/Mild, all else No/None. Not Made for Kids → 9+.',
-      'App Privacy: Coarse Location, Product Interaction, Advertising Data → Third-Party Advertising, Analytics → linked Yes, tracking Yes. Device ID → Third-Party Advertising, Analytics, App Functionality → linked Yes, tracking Yes. Crash, Performance, Other Diagnostic Data → Analytics, App Functionality, not linked, no tracking.',
+      'App Privacy: Coarse Location, Product Interaction, Advertising Data → Third-Party Advertising, Analytics → linked Yes, tracking Yes. Device ID → Third-Party Advertising, Analytics, App Functionality → linked Yes, tracking Yes. Crash, Performance, Other Diagnostic Data → Analytics, App Functionality, not linked, no tracking. Purchases → Purchase History → App Functionality, Analytics, not linked, no tracking.',
       'Privacy policy URL: below.',
       'Pricing and Availability: Free, all countries except China mainland and Vietnam. Turn off "available on Apple Silicon Mac".',
       'Digital Services Act: Trader (the app has ads). Verify email, phone and an address (PO box allowed).',
@@ -414,6 +476,7 @@ export const STEPS = [
       'Support URL below. Marketing URL: leave empty. Copyright below.',
       'Screenshots: the 7 iPhone files and the 7 iPad files from the folders above (open one, tap Download).',
       'Build: pick the TestFlight build.',
+      'In-App Purchases and Subscriptions (if you did A7b): select hints_3, hints_5 and hints_10.',
       'App Review Information: sign-in required No. Notes: copy below.',
       'Accessibility: leave unclaimed (or only what you tested) → Save.',
     ],

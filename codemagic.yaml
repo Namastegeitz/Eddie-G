@@ -11,7 +11,9 @@
 #        ADMOB_IOS_APP_ID            ca-app-pub-...~...   (until then: Google's test ads)
 #        VITE_SENTRY_DSN             https://...ingest.sentry.io/...   (crash reports, Sentry)
 #        FIREBASE_IOS_PLIST_BASE64   GoogleService-Info.plist as base64 (Crashlytics, Remote Config)
-#      Each is optional; without it that service simply stays off.
+#        VITE_REVENUECAT_IOS_KEY     appl_...   (hint packs; RevenueCat public SDK key, iap-setup.md)
+#        VITE_ADMOB_IOS_BANNER / _INTERSTITIAL / _REWARDED   real ad units (until then: test ads)
+#      Each is optional; without it that service simply stays off (no key: no paid hint packs).
 #   4. Start the "Alien Sudoku iOS (TestFlight)" workflow on your branch.
 # Codemagic creates the signing certificate and App Store profile by itself through
 # the API key, so no Mac or Xcode is needed at any point.
@@ -83,7 +85,8 @@ workflows:
   # One-time setup: Team settings > Code signing identities > Android keystores > upload
   # alien-sudoku-upload.jks with reference name "alien-sudoku-upload" (password from the .txt).
   # Optional variables (group "alien-sudoku"): FIREBASE_ANDROID_JSON_BASE64 (google-services.json
-  # as base64), VITE_SENTRY_DSN, ADMOB_ANDROID_APP_ID, VITE_ADMOB_ANDROID_BANNER/_INTERSTITIAL/_REWARDED.
+  # as base64), VITE_SENTRY_DSN, ADMOB_ANDROID_APP_ID, VITE_ADMOB_ANDROID_BANNER/_INTERSTITIAL/_REWARDED,
+  # VITE_REVENUECAT_ANDROID_KEY (goog_..., hint packs; store-launch/iap-setup.md).
   alien-sudoku-android:
     name: Alien Sudoku Android (Play upload file)
     instance_type: mac_mini_m2

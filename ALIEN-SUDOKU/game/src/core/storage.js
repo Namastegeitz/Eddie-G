@@ -69,15 +69,15 @@ export function save(key, value) {
 
 export function remove(key) { save(key, null); }
 
-/** Wipe every key this game owns (used by Settings → Reset progress). */
-export async function clearAll() {
-  const keys = [...cache.keys()];
+/** Wipe every key this game owns (used by Settings → Reset progress), except `keep` (bought hints). */
+export async function clearAll({ keep = [] } = {}) {
+  const keys = [...cache.keys()].filter((k) => !keep.includes(k));
   for (const k of keys) remove(k);
   try {
     const stale = [];
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
-      if (k && k.startsWith(PREFIX)) stale.push(k);
+      if (k && k.startsWith(PREFIX) && !keep.includes(k.slice(PREFIX.length))) stale.push(k);
     }
     stale.forEach((k) => localStorage.removeItem(k));
   } catch { /* ignore */ }

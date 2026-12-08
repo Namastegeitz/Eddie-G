@@ -12,7 +12,8 @@
    ============================================================ */
 
 import { PEERS, ROWS, COLS, BOXES, computeCandidates } from '../engine/sudoku.js';
-import { findSingle } from '../engine/logic.js';
+import { pickHintTarget } from './hints.js';
+import { normalizeHintState, hintStateFromLegacy } from './hint-manager.js';
 
 /** Classic rule: 3 tries. Players can choose up to 25 (Settings → Tries per puzzle). */
 export const MAX_MISTAKES = 3;
@@ -20,7 +21,6 @@ export const TRIES_CHOICES = [3, 5, 10, 25];
 export const DEFAULT_TRIES = 25;
 /** Tries the visitors give back with their gift (second chance). */
 export const reviveTriesFor = (maxTries) => Math.max(1, Math.round(maxTries / 5));
-export const FREE_HINTS = 3;
 const UNDO_LIMIT = 200;
 
 // Scoring: every correct glyph scores once per cell; quick consecutive correct
@@ -70,7 +70,9 @@ export class GameSession {
     this.notes = o.notes ? o.notes.slice() : new Array(81).fill(0);
 
     this.mistakes = o.mistakes || 0;
-    this.hints = o.hints || 0;
+    this.hints = o.hints || 0;            // hints used in this game (saved with the result as hintsUsed)
+    // Per-game hint counters (game/hint-manager.js). Saves from before 1.5.0 only kept `hints`.
+    this.hintState = o.hintState ? normalizeHintState(o.hintState) : hintStateFromLegacy(this.hints);
     this.notesPlaced = o.notesPlaced || 0;
     this.revived = !!o.revived;
     this.elapsedMs = o.elapsedMs || 0;
@@ -103,8 +105,8 @@ export class GameSession {
       duel: this.duel ? { ...this.duel } : null,
       puzzle: this.puzzle, solution: this.solution, board: this.board,
       fixed: this.fixed, hinted: this.hinted, notes: this.notes,
-      mistakes: this.mistakes, hints: this.hints, notesPlaced: this.notesPlaced,
-      revived: this.revived, elapsedMs: Math.round(this.elapsedMs), status: this.status, maxMistakes: this.maxMistakes,
+      mistakes: this.mistakes, hints: this.hints, hintState: { ...this.hintState, adTokens: [...this.hintState.adTokens] },
+      notesPlaced: this.notesPlaced, revived: this.revived, elapsedMs: Math.round(this.elapsedMs), status: this.status, maxMistakes: this.maxMistakes,
       completedUnits: [...this.completedUnits],
       score: this.score, combo: this.combo, bestCombo: this.bestCombo, lastCorrectAt: this.lastCorrectAt,
       scoredCells: [...this.scoredCells], scoredUnits: [...this.scoredUnits], winBonus: this.winBonus,
@@ -114,7 +116,6 @@ export class GameSession {
   // ---------------- Queries ----------------
   get playing() { return this.status === 'playing'; }
   get livesLeft() { return this.zen ? Infinity : Math.max(0, this.maxMistakes - this.mistakes); }
-  get freeHintsLeft() { return this.zen ? Infinity : Math.max(0, FREE_HINTS - this.hints); }
   get filledCount() { return this.board.reduce((n, v) => n + (v ? 1 : 0), 0); }
   get hasProgress() { return this.board.some((v, i) => v && !this.puzzle[i]) || this.notes.some((m) => m) || this.mistakes > 0; }
 
@@ -239,47 +240,22 @@ export class GameSession {
   get canUndo() { return this.playing && this.undoStack.length > 0; }
 
   /**
-   * Hint. If `selected` is an empty editable cell, reveal it. Otherwise find
-   * the easiest logical single on the board and reveal that, with the reason.
-   * Returns { i, value, technique, unit, units, won } or null.
+   * Hint: put the right glyph in one cell (game/hints.js picks it: a wrong glyph first, then the
+   * selected empty cell, then the easiest one). The cell locks, gets the hint marker, scores
+   * nothing and is never a mistake; its glyph leaves the notes of its row, column and box.
+   * Returns { i, value, kind, technique, unit, wrongValue?, units, won, points } or null.
    */
   hint(selected = null) {
     if (!this.playing) return null;
-    let i = null;
-    let technique = 'reveal';
-    let unit = null;
-
-    if (selected != null && !this.fixed[selected] && !this.board[selected]) {
-      i = selected;
-      // If the selected cell happens to be a logical single, explain it.
-      const step = safeFindSingle(this.board);
-      if (step && step.placement && step.placement.idx === i) { technique = step.technique; unit = step.unit; }
-    } else {
-      const step = safeFindSingle(this.board);
-      if (step && step.placement) {
-        i = step.placement.idx;
-        technique = step.technique;
-        unit = step.unit;
-      } else {
-        // No single available: reveal the empty cell with the fewest candidates.
-        const cands = computeCandidates(this.board);
-        let best = 10;
-        for (let k = 0; k < 81; k++) {
-          if (this.board[k]) continue;
-          const n = popcount(cands[k]);
-          if (n < best) { best = n; i = k; }
-        }
-      }
-    }
-    if (i == null) return null;
-
-    const value = this.solution[i];
+    const t = pickHintTarget({ board: this.board, solution: this.solution, fixed: this.fixed, selected });
+    if (!t) return null;
+    const { i, value } = t;
     this.board[i] = value;
     this.notes[i] = 0;
     this.fixed[i] = true;
     this.hinted[i] = true;
     this.hints++;
-    if (this.autoRemoveNotes) for (const p of PEERS[i]) this.notes[p] &= ~bit(value);
+    for (const p of PEERS[i]) this.notes[p] &= ~bit(value);
     // Undo history can't step back over a locked hint cell.
     this.undoStack = this.undoStack.filter((e) => e.i !== i);
     this.scoredCells.add(i);           // a hinted cell never scores
@@ -288,7 +264,7 @@ export class GameSession {
     const units = this._newlyCompletedUnits(i);
     for (const u of units) this.scoredUnits.add(u);
     const won = this._checkWin();
-    return { i, value, technique, unit, units, won, points: 0 };
+    return { ...t, units, won, points: 0 };
   }
 
   /** Second chance after losing: the visitors' gift of a few tries (a fifth of the limit, at least 1). */
@@ -360,8 +336,3 @@ export class GameSession {
   unitCells(key) { return this._unitCells(key); }
 }
 
-function popcount(m) { let n = 0; while (m) { m &= m - 1; n++; } return n; }
-
-function safeFindSingle(board) {
-  try { return findSingle(board); } catch { return null; }
-}

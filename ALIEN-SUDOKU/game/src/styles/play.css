@@ -198,7 +198,7 @@
   opacity: 0.9;
 }
 .cell.hinted { background: var(--cell-fixed); }
-.cell.hinted::after { width: 0; height: 0; border-radius: 0; right: 0; bottom: auto; top: 0; background: none; border-top: 7px solid rgb(var(--c3-rgb)); border-left: 7px solid transparent; }
+.cell.hinted::after { width: 0; height: 0; border-radius: 0; right: 0; bottom: auto; top: 0; background: none; border-top: 7px solid rgb(var(--gold-rgb)); border-left: 7px solid transparent; opacity: 0.85; }
 .cell.peer { box-shadow: inset 0 0 0 100px rgba(var(--c1-rgb), 0.07); }
 .cell.unit-complete { box-shadow: inset 0 0 0 100px rgba(var(--c1-rgb), 0.05), inset 0 0 10px rgba(var(--c1-rgb), 0.2); }
 .cell.peer.unit-complete { box-shadow: inset 0 0 0 100px rgba(var(--c1-rgb), 0.11); }
@@ -225,13 +225,30 @@
   40% { box-shadow: inset 0 0 0 100px rgba(var(--c1-rgb), 0.25); transform: scale(1); }
   100% { box-shadow: none; }
 }
+/* Hints: the mothership's gold, the same in every lineup. */
 .cell.hint-reveal { animation: hintReveal 1.3s ease-out; z-index: 3; }
 @keyframes hintReveal {
-  0% { box-shadow: inset 0 0 0 100px rgba(var(--c3-rgb), 0.55), inset 0 0 0 2px rgb(var(--c3-rgb)), 0 0 24px rgba(var(--c3-rgb), 0.95); transform: scale(1.14); }
-  60% { box-shadow: inset 0 0 0 100px rgba(var(--c3-rgb), 0.2); transform: scale(1); }
+  0% { box-shadow: inset 0 0 0 100px rgba(var(--gold-rgb), 0.55), inset 0 0 0 2px rgb(var(--gold-rgb)), 0 0 26px rgba(var(--gold-rgb), 0.95); transform: scale(1.14); }
+  60% { box-shadow: inset 0 0 0 100px rgba(var(--gold-rgb), 0.22), inset 0 0 0 1px rgba(var(--gold-rgb), 0.7); transform: scale(1); }
   100% { box-shadow: none; }
 }
-.cell.hint-unit { box-shadow: inset 0 0 0 100px rgba(var(--c3-rgb), 0.13), inset 0 0 0 1px rgba(var(--c3-rgb), 0.5); }
+.cell.hint-unit { box-shadow: inset 0 0 0 100px rgba(var(--gold-rgb), 0.12), inset 0 0 0 1px rgba(var(--gold-rgb), 0.45); }
+.reduce-motion .cell.hint-reveal { animation: none; box-shadow: inset 0 0 0 100px rgba(var(--gold-rgb), 0.3), inset 0 0 0 2px rgb(var(--gold-rgb)); transform: none; }
+/* The beam: from the top of the board down onto the hinted cell (fx-layer, play.js hintBeam). */
+.hint-beam {
+  position: absolute;
+  top: 0;
+  width: calc(var(--board, 300px) / 9 * 1.15);
+  transform: translateX(-50%);
+  background: linear-gradient(180deg, rgba(var(--gold-rgb), 0) 0%, rgba(var(--gold-rgb), 0.18) 45%, rgba(var(--gold-rgb), 0.55) 100%);
+  clip-path: polygon(38% 0, 62% 0, 100% 100%, 0 100%);
+  filter: blur(1px);
+  mix-blend-mode: screen;
+  animation: hintBeam 1.2s ease-out forwards;
+}
+@keyframes hintBeam { 0% { opacity: 0; transform: translateX(-50%) scaleY(0.2); transform-origin: top; } 25% { opacity: 1; transform: translateX(-50%) scaleY(1); } 100% { opacity: 0; transform: translateX(-50%) scaleY(1); } }
+.reduce-motion .hint-beam { animation: hintBeamStill 1.2s linear forwards; }
+@keyframes hintBeamStill { 0%, 80% { opacity: 0.7; } 100% { opacity: 0; } }
 
 /* Pencil notes: 3x3 mini grid of tiny full-color glyphs */
 .notes-grid {
@@ -377,6 +394,151 @@
 .tool-badge[hidden] { display: none; }
 .tool-btn.active .tool-badge { background: var(--neon-pink); }
 .badge-ico { width: 13px; height: 13px; }
+
+/* ---------- Hint button: count badge + "+" (Supply Drop) ---------- */
+.tool-hint-wrap { position: relative; display: grid; }
+.tool-hint-wrap .tool-btn { width: 100%; }
+.tool-hint .ico { color: rgb(var(--gold-rgb)); }
+.hint-badge { background: rgb(var(--gold-rgb)); color: #2a1206; }
+.hint-badge.empty { background: rgba(var(--gold-rgb), 0.35); color: var(--text); }
+.hint-plus {
+  position: absolute;
+  top: 5px;
+  left: 5px;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(var(--gold-rgb), 0.9);
+  background: radial-gradient(circle at 35% 30%, #5b2470, #2a0f3a);
+  color: rgb(var(--gold-rgb));
+  box-shadow: 0 0 10px rgba(var(--gold-rgb), 0.45);
+  cursor: pointer;
+  z-index: 2;
+}
+.hint-plus::before { content: ''; position: absolute; inset: -5px -9px -9px -5px; } /* a bigger touch target, inside the tool button */
+.hint-plus .ico { width: 14px; height: 14px; }
+.hint-plus[hidden] { display: none; }
+.hint-plus:disabled { opacity: 0.4; cursor: default; }
+.hint-plus:active { transform: scale(0.9); }
+
+/* ---------- Supply Drop sheet: plum and gold ---------- */
+.modal-card.supply-drop {
+  max-width: 460px;
+  border-color: rgba(var(--gold-rgb), 0.75);
+  background: linear-gradient(180deg, rgba(62, 22, 78, 0.98), rgba(24, 8, 34, 0.99));
+  box-shadow: 0 0 44px rgba(var(--gold-rgb), 0.28), inset 0 0 30px rgba(var(--gold-rgb), 0.08);
+  overflow-x: hidden;
+}
+.supply-drop .modal-eyebrow { color: rgba(var(--gold-rgb), 0.9); }
+.supply-drop .modal-title { color: rgb(var(--gold-rgb)); text-shadow: 0 0 14px rgba(var(--gold-rgb), 0.55); margin-bottom: 4px; }
+.sd-beam {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 70%;
+  height: 120px;
+  transform: translateX(-50%);
+  background: linear-gradient(180deg, rgba(var(--gold-rgb), 0.22), rgba(var(--gold-rgb), 0));
+  clip-path: polygon(42% 0, 58% 0, 100% 100%, 0 100%);
+  pointer-events: none;
+}
+.sd-intro { font-size: 0.86rem; }
+.sd-list { display: flex; flex-direction: column; gap: 8px; position: relative; }
+.sd-row {
+  display: grid;
+  grid-template-columns: 44px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 14px;
+  border: 1px solid rgba(var(--gold-rgb), 0.22);
+  background: rgba(14, 4, 22, 0.55);
+}
+.sd-tile {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: linear-gradient(145deg, rgba(var(--gold-rgb), 0.28), rgba(var(--gold-rgb), 0.06));
+  box-shadow: inset 0 0 0 1px rgba(var(--gold-rgb), 0.45);
+  color: rgb(var(--gold-rgb));
+}
+.sd-tile .ico { width: 24px; height: 24px; }
+.sd-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.sd-text b { font-family: var(--font-display); font-size: 0.86rem; letter-spacing: 0.06em; color: var(--text); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.sd-text small { color: var(--text-dim); font-size: 0.72rem; line-height: 1.3; }
+.sd-tag {
+  font-size: 0.56rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgb(var(--gold-rgb));
+  color: #2a1206;
+}
+.sd-btn { min-width: 92px; min-height: 40px; padding: 8px 12px; font-size: 0.8rem; white-space: nowrap; }
+.supply-drop .btn-primary.sd-btn { background: linear-gradient(180deg, rgb(var(--gold-rgb)), #d99a2b); color: #2a1206; border-color: rgba(255, 236, 170, 0.9); box-shadow: 0 0 14px rgba(var(--gold-rgb), 0.4); }
+.supply-drop .btn-primary.sd-btn:disabled { filter: grayscale(0.5); opacity: 0.55; box-shadow: none; }
+.sd-pair { display: flex; gap: 6px; }
+.sd-pair .sd-btn { min-width: 70px; }
+.sd-hints_10 { border-color: rgba(var(--gold-rgb), 0.6); box-shadow: 0 0 16px rgba(var(--gold-rgb), 0.18); }
+.sd-confirm { border-color: rgba(var(--gold-rgb), 0.7); }
+.sd-bank { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 4px; color: var(--text-dim); font-size: 0.86rem; }
+.sd-bank .ico { width: 18px; height: 18px; color: rgb(var(--gold-rgb)); }
+.sd-bank b { color: rgb(var(--gold-rgb)); font-family: var(--font-display); }
+@media (max-width: 380px) {
+  .sd-row { grid-template-columns: 36px 1fr auto; gap: 8px; padding: 7px 8px; }
+  .sd-tile { width: 36px; height: 36px; }
+  .sd-btn { min-width: 76px; padding: 8px 9px; }
+  .sd-confirm { grid-template-columns: 36px 1fr; }
+  .sd-confirm .sd-pair { grid-column: 1 / -1; justify-content: flex-end; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .modal-card.supply-drop { max-width: 680px; padding: 12px 14px 12px; }
+  .supply-drop .modal-eyebrow { display: none; }
+  .supply-drop .modal-title { margin: 0 0 8px; font-size: 1.05rem; }
+  .sd-intro { display: none; }
+  .sd-list { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .sd-row { grid-template-columns: 34px 1fr auto; gap: 8px; padding: 5px 8px; }
+  .sd-tile { width: 34px; height: 34px; }
+  .sd-tile .ico { width: 20px; height: 20px; }
+  .sd-btn { min-height: 36px; min-width: 80px; padding: 6px 10px; }
+  .sd-bank { margin-top: 0; }
+  .supply-drop .modal-actions { display: none; } /* the X closes it; keeps the sheet on one screen */
+}
+
+/* Result cards: hints used, as a hint icon with the count. */
+.result-hints b { display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+.result-hints .hint-ico { width: 1em; height: 1em; color: rgb(var(--gold-rgb)); }
+.result-hints .hint-ico svg { width: 100%; height: 100%; }
+
+/* One-time tip pointing at the Hint button (first game). */
+.hint-tip {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 10px);
+  width: max-content;
+  max-width: 220px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #4a1d5e, #2a0f3a);
+  border: 1px solid rgba(var(--gold-rgb), 0.8);
+  color: var(--text);
+  font-size: 0.78rem;
+  line-height: 1.35;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45), 0 0 14px rgba(var(--gold-rgb), 0.3);
+  pointer-events: none;
+  z-index: 6;
+  animation: tipIn 0.3s ease-out;
+}
+.hint-tip::after { content: ''; position: absolute; right: 22px; top: 100%; border: 7px solid transparent; border-top-color: rgba(var(--gold-rgb), 0.8); }
+.hint-tip b { color: rgb(var(--gold-rgb)); }
+@keyframes tipIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.reduce-motion .hint-tip { animation: none; }
 @media (hover: hover) { .tool-btn:hover:not(:disabled) { border-color: var(--neon-cyan); } }
 
 /* ---------- Palette ---------- */

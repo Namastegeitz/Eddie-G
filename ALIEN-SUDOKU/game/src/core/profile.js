@@ -10,6 +10,7 @@ import { ACHIEVEMENTS } from '../data/achievements.js';
 import { SECTORS, STARTER_SETS, OLD_SET_KEYS, levelKey, starsFor, LEVELS_PER_SECTOR } from '../data/sectors.js';
 import { SYMBOL_SETS } from '../data/symbols.js';
 import { todayStr, addDays } from './time.js';
+import { KEEP_ON_RESET } from './hint-bank.js';
 
 const PROFILE_KEY = 'profile';
 const SAVED_GAME_KEY = 'saved-game';
@@ -44,6 +45,7 @@ export const DEFAULT_SETTINGS = {
   quickDifficulty: 'medium',
   tries: 25,               // mistakes allowed per puzzle: 3, 5, 10 or 25
   seenTutorial: false,
+  seenHintTip: false,      // the one-time tip pointing at the Hint button (play.js)
   duel: null,              // Alien Duel setup (see DUEL_DEFAULTS in game/rival.js)
 };
 
@@ -180,7 +182,7 @@ export function currentStreak() {
 // ---------------- Results ----------------
 /**
  * Record a finished (won or lost) game.
- * result: { mode: 'quick'|'campaign'|'daily'|'zen', difficulty, won, ms, mistakes, hints,
+ * result: { mode: 'quick'|'campaign'|'daily'|'zen'|'duel', difficulty, won, ms, mistakes, hints (= hintsUsed),
  *           revived, notes, sector?, level?, date?, abandoned? }
  * Returns { stars, newBest, prevBest, achievements: [def], unlockedSets: [key], streak }.
  */
@@ -223,6 +225,7 @@ export function recordResult(result) {
       profile.campaign.levels[key] = {
         stars: Math.max(prev?.stars || 0, out.stars),
         bestMs: prev?.bestMs != null ? Math.min(prev.bestMs, result.ms) : result.ms,
+        hints: fewestHints(prev, result),
       };
       // Finishing the last level of a sector opens the next one and its lineup;
       // the final sector also awards the Cosmic Mix.
@@ -237,6 +240,7 @@ export function recordResult(result) {
       profile.daily.completed[result.date] = {
         ms: prev ? Math.min(prev.ms, result.ms) : result.ms,
         stars: Math.max(prev?.stars || 0, out.stars),
+        hints: fewestHints(prev, result),
       };
       // Streaks only grow when the puzzle is finished on its own day.
       const d = profile.daily;
@@ -255,6 +259,12 @@ export function recordResult(result) {
   persist();
   if (out.unlockedSets.length) emit('sets-unlocked', out.unlockedSets);
   return out;
+}
+
+/** Hints used in the best (fewest-hint) win of a level or day. */
+function fewestHints(prev, result) {
+  const n = result.hintsUsed ?? result.hints ?? 0;
+  return prev?.hints != null ? Math.min(prev.hints, n) : n;
 }
 
 /** Check every locked achievement; unlock and return the new ones. */
@@ -331,8 +341,8 @@ export function clearSavedGame() { remove(SAVED_GAME_KEY); }
 
 // ---------------- Reset ----------------
 export async function resetEverything() {
-  const keepSettings = { ...profile.settings, seenTutorial: true };
-  await clearAll();
+  const keepSettings = { ...profile.settings, seenTutorial: true, seenHintTip: true };
+  await clearAll({ keep: KEEP_ON_RESET }); // bought hints survive a reset
   profile = defaultProfile();
   profile.settings = { ...profile.settings, ...keepSettings, symbolSet: 'encounters' };
   persist();

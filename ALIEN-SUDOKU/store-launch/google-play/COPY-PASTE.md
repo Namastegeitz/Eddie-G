@@ -1,6 +1,6 @@
 # Alien Sudoku on Google Play: copy and paste
 
-Version 1.4.0 (version code 5). Made by `game/tools/play-kit.mjs` from `store-launch/listing/listing.json`.
+Version 1.5.0 (version code 6). Made by `game/tools/play-kit.mjs` from `store-launch/listing/listing.json`.
 On your phone, the same steps with Copy buttons and image downloads: https://namastegeitz.github.io/Eddie-G/alien-sudoku/play-kit/
 
 Replace **[your support Gmail]** with the support address you made in step 2.
@@ -12,7 +12,7 @@ Replace **[your support Gmail]** with the support address you made in step 2.
 - You need: your Android phone, a photo ID, a payment card in your name, and $25 (paid once).
 - Open this page in Chrome and keep it in its own tab. Open Play Console in a second tab. Copy here, switch tabs, paste there.
 - If a Play Console page looks cramped: Chrome menu ⋮ → tick "Desktop site". Untick it again for this page.
-- Save the app file to your phone: in your Claude chat, open AlienSudoku-1.4.0-play.aab and save it to Downloads. (Ask Claude to send it again any time.)
+- Save the app file to your phone: in your Claude chat, open AlienSudoku-1.5.0-play.aab and save it to Downloads. (Ask Claude to send it again any time.)
 - Download all store images in one zip (zip): https://namastegeitz.github.io/Eddie-G/alien-sudoku/play-kit/files/alien-sudoku-google-play-images.zip
 - Or download each image in steps 5 and 6. Downloads land in your phone's Downloads folder, which is where Play Console's upload buttons look. A zip must be opened in the Files app first ("Extract").
 
@@ -128,7 +128,7 @@ Sudoku with alien glyphs: 54-level campaign, daily puzzles and rival duels.
 ```
 
 
-**Full description** (1594/4000)
+**Full description** (1683/4000)
 
 ```text
 Decode the hieroglyphs of the lost UFO archive.
@@ -143,7 +143,7 @@ FEATURES
 • 1,000 puzzles in four difficulties, each with exactly one solution
 • Every difficulty brings its own aliens: playful Alien Creatures on Easy, the retro Star Cadets on Medium, Hostile Visitors on Hard and the fearsome Gnarly Horde on Alien
 • A theme song for every difficulty, from cozy lo-fi to legendary war drums
-• Smart hints that explain why a glyph goes where it does
+• Smart hints that explain why a glyph goes where it does, 3 free in every puzzle
 • Notes, auto-notes, undo, combos and score bonuses
 • 33 achievements and detailed stats
 • Run out of tries and the visitors arrive. Their ship rises from the horizon and asks who you are...
@@ -152,7 +152,7 @@ FEATURES
 
 Easy to learn, hard to master, and out of this world.
 
-Free to play with ads. Watching a short video for an extra hint or a second chance is always optional.
+Free to play with ads. Every puzzle has 3 free hints. Extra hints from a short video, or optional hint packs (in-app purchases), are never required to finish a puzzle.
 ```
 
 - App icon: upload app-icon-512.png. Feature graphic: upload feature-graphic-1024x500.jpg. Video: leave empty.
@@ -270,12 +270,12 @@ https://namastegeitz.github.io/Eddie-G/alien-sudoku/privacy.html
 *Where:* Test and release → Testing → Internal testing
 
 - Tap "Create new release". If asked about app signing: "Use Google-generated key" (Play App Signing), Continue.
-- Upload: tap Upload and pick AlienSudoku-1.4.0-play.aab from Downloads.
+- Upload: tap Upload and pick AlienSudoku-1.5.0-play.aab from Downloads.
 
 **Release name** (9/50)
 
 ```text
-1.4.0 (5)
+1.5.0 (6)
 ```
 
 
@@ -406,11 +406,11 @@ Based on tester feedback I [changes, e.g. adjusted text size and fixed reported 
 
 - Countries / regions → Add countries → select all. Then Create new release → "Add from library" → pick the build with real ads.
 
-**Release notes** (464/500)
+**Release notes** (418/500)
 
 ```text
 <en-US>
-Version 1.4: a living cosmos. The home screen is now a live scene: a UFO lifts a box of glyphs in its golden beam, nebulae glow, planets turn and shooting stars fly by, new every visit. While you play, the sky stays calm and dim behind the board. Daily puzzles share the day's sky, and each sector has its own. Choose Full, Calm or Off in Settings > Graphics, plus optional tilt parallax on phones. Older phones turn the detail down by themselves.
+Version 1.5: smarter hints. Every puzzle has 3 free hints on the same button in every mode. A hint fixes a wrong glyph first, then your selected cell, then the easiest one, with a golden beam and a short reason. The new Supply Drop (+ next to Hint) has a free hint once per puzzle, optional video hints, and hint packs that stay in your Hint Bank for every puzzle. Results now show the hints you used.
 </en-US>
 ```
 

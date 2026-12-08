@@ -1,7 +1,7 @@
 {
   "name": "alien-sudoku",
   "private": true,
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "Alien Sudoku - decode the glyphs of the lost UFO archive. Web, iOS, Android and desktop.",
   "type": "module",
   "scripts": {
@@ -43,7 +43,8 @@
     "@fontsource/orbitron": "^5.3.0",
     "@fontsource/quicksand": "^5.3.0",
     "@fontsource/space-grotesk": "^5.3.0",
-    "@sentry/browser": "^10.76.2",
+    "@revenuecat/purchases-capacitor": "^15.1.0",
+    "@sentry/browser": "10.76.2",
     "@sentry/capacitor": "^4.6.0"
   },
   "devDependencies": {

@@ -160,7 +160,7 @@ export const howtoScreen = {
         h('ul', {},
           h('li', {}, h('b', {}, 'Notes: '), 'pencil small candidate glyphs into a cell. Placing a glyph clears it from notes in the same row, column and box.'),
           h('li', {}, h('b', {}, 'Undo: '), 'step back through your moves (mistakes still count).'),
-          h('li', {}, h('b', {}, 'Hint: '), 'reveals a cell and tells you why it works. Select an empty cell first to reveal that one. Hints lower your star rating.'),
+          h('li', {}, h('b', {}, 'Hint: '), 'decodes one cell and tells you why it works: a wrong glyph first, else the empty cell you selected, else the easiest one. Every puzzle has 3 free hints; the ', h('b', {}, '+'), ' next to Hint opens the Supply Drop (a free hint once per puzzle, ad hints and, on phones, hint packs that stay in your Hint Bank). Hints lower your star rating.'),
           h('li', {}, h('b', {}, 'Pause menu: '), 'fill in all notes automatically, clear notes or restart.'),
         ),
       ]],

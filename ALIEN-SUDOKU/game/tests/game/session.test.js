@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { GameSession, MAX_MISTAKES, FREE_HINTS } from '../../src/game/session.js';
+import { GameSession, MAX_MISTAKES } from '../../src/game/session.js';
 import { getPuzzle } from '../../src/engine/pool.js';
 import { PEERS } from '../../src/engine/sudoku.js';
 
@@ -87,7 +87,7 @@ describe('GameSession', () => {
     expect(s.hinted[r.i]).toBe(true);
     expect(s.hints).toBe(1);
     expect(['full-house', 'hidden-single', 'naked-single', 'reveal']).toContain(r.technique);
-    expect(s.freeHintsLeft).toBe(FREE_HINTS - 1);
+    expect(s.hintState).toMatchObject({ freeUsed: 0, used: 0 }); // the pots are the HintManager's job (play.js)
   });
 
   it('hint on a selected empty cell reveals that cell', () => {

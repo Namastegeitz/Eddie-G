@@ -1,12 +1,12 @@
 # Alien Sudoku: Privacy Policy
 
-*Last updated: November 27, 2026*
+*Last updated: December 8, 2026*
 
 Alien Sudoku ("the game") is made by {{DEVELOPER}}. This policy explains what information the game handles.
 
 ## Information the game stores on your device
 
-Your progress, settings, statistics, achievements, Alien Duel record and the name you may give the visitors are stored **only on your device**. The game has no accounts, no servers of its own and no analytics, and we do not receive any of this information. Uninstalling the game or using "Reset all progress" in Settings deletes it.
+Your progress, settings, statistics, achievements, Alien Duel record, the name you may give the visitors and your Hint Bank (hints you bought and haven't used) are stored **only on your device**. The game has no accounts, no servers of its own and no analytics of how you play, and we do not receive any of this information. Uninstalling the game deletes it. "Reset all progress" in Settings deletes everything except your Hint Bank, so you never lose hints you paid for.
 
 The Alien Duel rival is a computer opponent that runs entirely on your device. Nothing about your games is sent anywhere.
 
@@ -29,6 +29,16 @@ How Google uses this data: https://policies.google.com/technologies/partner-site
 Google's privacy policy: https://policies.google.com/privacy
 
 The web and desktop versions of the game show no ads. The only data they can send are crash reports (below).
+
+## Purchases (iOS and Android apps only)
+
+The phone and tablet apps sell optional hint packs (3, 5 or 10 hints) inside the game. Payments are handled entirely by **Apple** (App Store) or **Google** (Google Play): we never see your name, payment card or account details.
+
+To confirm each purchase and deliver your hints, the app uses **RevenueCat** (RevenueCat, Inc.). For every purchase, RevenueCat receives the store's purchase record (which pack, its price and currency, the date and the store's transaction ID), a random ID the app makes up for your installation (it is not tied to your name or email), and basic device information such as the operating system and app version. RevenueCat uses this only to confirm purchases on our behalf and to show us totals of sales; it does not use it for advertising.
+
+How RevenueCat handles data: https://www.revenuecat.com/privacy
+
+The web and desktop versions of the game sell nothing.
 
 ## Crash reports
 

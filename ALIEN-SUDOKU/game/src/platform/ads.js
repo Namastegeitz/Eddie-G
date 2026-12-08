@@ -7,16 +7,27 @@
    - Banner: bottom of the screen on menus and during play.
    - Interstitial: only at a natural break (after a finished
      puzzle, when leaving the result screen), frequency capped.
-   - Rewarded: optional — extra hints beyond the free 3, and a
-     second chance after losing all lives.
+   - Rewarded (not rewarded interstitial): optional — "Watch an ad"
+     hints in the Supply Drop (1 hint per ad watched to the end) and
+     the visitors' second chance after losing all tries.
 
-   Ad unit IDs default to Google's public TEST units. Real IDs come
-   from build-time env vars (see .env.example and docs/ADS.md).
+   Ad unit IDs are Google's public TEST units in development builds.
+   Real IDs come only from a production build's env vars (see
+   .env.example and docs/ADS.md); VITE_ADS_TEST=1 forces test units.
+
+   Rewarded ads are granted on the SDK's reward event only, never on
+   close: the plugin's showRewardVideoAd() promise settles only when
+   the reward is earned (never on an early close), so the flow below
+   listens to the Rewarded / Dismissed / FailedToShow events instead.
+
+   Tests: the web build with #e2e and ?ads=mock plays a fake rewarded
+   ad (window.__alienMockAd = { mode: 'complete' | 'early' | 'fail' }).
    ============================================================ */
 
 import { remote } from './remote.js';
 import { isNative, platform } from './native.js';
 import { emit } from '../core/events.js';
+import { setAudioSuspended } from '../audio/audio.js';
 
 const env = import.meta.env || {};
 
@@ -36,10 +47,12 @@ const TEST_UNITS = {
 function unitsFor(p) {
   const P = p === 'ios' ? 'IOS' : 'ANDROID';
   const t = TEST_UNITS[p] || TEST_UNITS.android;
+  // Real units only in a release (production) build; development builds always use Google's test units.
+  const real = (k) => (env.PROD && !env.VITE_ADS_TEST ? env[`VITE_ADMOB_${P}_${k}`] : '') || '';
   return {
-    banner: env[`VITE_ADMOB_${P}_BANNER`] || t.banner,
-    interstitial: env[`VITE_ADMOB_${P}_INTERSTITIAL`] || t.interstitial,
-    rewarded: env[`VITE_ADMOB_${P}_REWARDED`] || t.rewarded,
+    banner: real('BANNER') || t.banner,
+    interstitial: real('INTERSTITIAL') || t.interstitial,
+    rewarded: real('REWARDED') || t.rewarded,
   };
 }
 
@@ -59,12 +72,33 @@ const state = {
   bannerHeight: 0,
   interstitialLoaded: false,
   rewardedLoaded: false,
+  rewardedLoading: false,
+  rewardedFailed: false,
+  adOpen: false,
   lastInterstitialAt: Date.now(), // no interstitial in the first minutes of a session
   gamesSinceInterstitial: 0,
   privacyOptionsRequired: false,
 };
 
 export const adsSupported = isNative && (platform === 'ios' || platform === 'android');
+
+// Fake rewarded ads for end-to-end tests (web build only, never on a phone).
+const MOCK_ADS = !isNative && typeof location !== 'undefined' && location.hash.includes('e2e') && /[?&]ads=mock\b/.test(location.search);
+
+/** Can this build show rewarded ads at all (real or the test mock)? */
+export const rewardedSupported = adsSupported || MOCK_ADS;
+
+/** True while a full-screen ad covers the game (the play screen must not auto-pause then). */
+export const adOnScreen = () => state.adOpen;
+
+/** 'ready' | 'loading' | 'failed' | 'off' — what the "Watch an ad" row shows. */
+export function rewardedStatus() {
+  if (!rewardedSupported || remote('disable_ads') || remote('disable_rewarded')) return 'off';
+  if (state.rewardedLoaded) return 'ready';
+  if (state.rewardedFailed && !state.rewardedLoading) return 'failed';
+  return 'loading';
+}
+const statusChanged = () => emit('rewarded-status', rewardedStatus());
 
 function setBannerInset(h) {
   state.bannerHeight = h;
@@ -101,11 +135,12 @@ export async function initAds() {
     await AdMob.addListener(BannerAdPluginEvents.FailedToLoad, () => setBannerInset(0));
     await AdMob.addListener(InterstitialAdPluginEvents.Dismissed, () => { state.interstitialLoaded = false; preloadInterstitial(); });
     await AdMob.addListener(InterstitialAdPluginEvents.FailedToShow, () => { state.interstitialLoaded = false; preloadInterstitial(); });
-    await AdMob.addListener(RewardAdPluginEvents.Dismissed, () => { state.rewardedLoaded = false; preloadRewarded(); });
+    await AdMob.addListener(RewardAdPluginEvents.Dismissed, () => { state.rewardedLoaded = false; statusChanged(); preloadRewarded(); });
 
     state.ready = true;
     preloadInterstitial();
     preloadRewarded();
+    statusChanged();
     if (state.bannerWanted) showBanner();
     emit('ads-ready');
   } catch (err) {
@@ -119,10 +154,31 @@ async function preloadInterstitial() {
   catch { state.interstitialLoaded = false; setTimeout(preloadInterstitial, 60_000); }
 }
 
+let retryTimer = null;
 async function preloadRewarded() {
-  if (!state.ready || state.rewardedLoaded) return;
-  try { await state.AdMob.prepareRewardVideoAd({ adId: UNITS.rewarded }); state.rewardedLoaded = true; }
-  catch { state.rewardedLoaded = false; setTimeout(preloadRewarded, 60_000); }
+  if (MOCK_ADS) return mockPreload();
+  if (!state.ready || state.rewardedLoaded || state.rewardedLoading) return;
+  state.rewardedLoading = true;
+  statusChanged();
+  try {
+    await state.AdMob.prepareRewardVideoAd({ adId: UNITS.rewarded });
+    state.rewardedLoaded = true;
+    state.rewardedFailed = false;
+  } catch {
+    state.rewardedLoaded = false;
+    state.rewardedFailed = true;
+    clearTimeout(retryTimer);
+    retryTimer = setTimeout(preloadRewarded, 30_000);
+  }
+  state.rewardedLoading = false;
+  statusChanged();
+}
+
+/** Load a rewarded ad if none is ready (game start, Supply Drop opened). */
+export function preloadRewardedAd() {
+  if (rewardedStatus() === 'off') return;
+  if (state.rewardedFailed && !state.rewardedLoading) state.rewardedFailed = false;
+  preloadRewarded();
 }
 
 async function showBanner() {
@@ -173,27 +229,119 @@ export async function maybeShowInterstitial() {
 }
 
 /**
- * Offer a rewarded ad. Resolves to:
- *   'granted'    — reward earned (or no ads on this platform)
- *   'cancelled'  — player closed it early
- *   'unavailable'— no ad could be loaded; the caller decides (we grant it anyway)
+ * Play the loaded rewarded ad. `onReward(token)` runs once, on the reward event (the player
+ * watched to the end), even when the close event never comes or comes first. Game audio is
+ * muted while the ad shows. Resolves when the ad is gone:
+ *   'earned'      — the reward was given
+ *   'closed'      — closed before the end (no reward)
+ *   'failed'      — the ad could not be shown
+ *   'unavailable' — no ad was loaded
+ */
+export function playRewardedAd({ onReward } = {}) {
+  if (MOCK_ADS) return mockPlay(onReward);
+  if (!adsSupported || !state.ready || !state.rewardedLoaded) return Promise.resolve('unavailable');
+  const { AdMob } = state;
+  const { RewardAdPluginEvents } = state.mod;
+  const token = `ad-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+  return new Promise((resolve) => {
+    const handles = [];
+    const timers = [];
+    let earned = false;
+    let settled = false;
+    const finish = (result) => {
+      if (settled) return;
+      settled = true;
+      timers.forEach(clearTimeout);
+      handles.forEach((hd) => { try { hd.remove(); } catch { /* ignore */ } });
+      state.adOpen = false;
+      setAudioSuspended(false);
+      emit('ad-closed', result);
+      statusChanged();
+      preloadRewarded();
+      resolve(result);
+    };
+    const reward = () => {
+      if (earned) return;
+      earned = true;
+      try { onReward?.(token); } catch (err) { console.warn('[ads] reward handler failed', err); }
+      // If the close event never arrives, don't leave the game waiting.
+      timers.push(setTimeout(() => finish('earned'), 120_000));
+    };
+    const listen = async (ev, fn) => { try { handles.push(await AdMob.addListener(ev, fn)); } catch { /* ignore */ } };
+    Promise.all([
+      listen(RewardAdPluginEvents.Rewarded, reward),
+      // The reward event can land just after the close: wait a moment before calling it "closed".
+      listen(RewardAdPluginEvents.Dismissed, () => timers.push(setTimeout(() => finish(earned ? 'earned' : 'closed'), 700))),
+      listen(RewardAdPluginEvents.FailedToShow, () => finish(earned ? 'earned' : 'failed')),
+    ]).then(() => {
+      state.adOpen = true;
+      state.rewardedLoaded = false; // this ad is used up; the next one loads after it closes
+      setAudioSuspended(true);
+      emit('ad-open');
+      // Resolves only when the reward is earned; rejects when the ad can't be shown.
+      AdMob.showRewardVideoAd().then(reward, () => finish(earned ? 'earned' : 'failed'));
+      // Nothing heard for 5 minutes: give the game back (no reward unless it was earned).
+      timers.push(setTimeout(() => finish(earned ? 'earned' : 'closed'), 300_000));
+    });
+  });
+}
+
+/**
+ * The visitors' second chance. Resolves to 'granted' (reward earned, or no ads on this
+ * platform / rewarded ads switched off remotely), 'cancelled' (closed early) or 'unavailable'
+ * (no ad could be loaded; the caller gives the gift anyway).
  */
 export async function showRewarded() {
-  if (!adsSupported) return 'granted';
+  if (!rewardedSupported) return 'granted';
   if (remote('disable_rewarded')) return 'granted'; // switched off remotely: give the reward without an ad
-  if (!state.ready) return 'unavailable';
+  if (!MOCK_ADS && !state.ready) return 'unavailable';
   if (!state.rewardedLoaded) {
     await preloadRewarded();
     if (!state.rewardedLoaded) return 'unavailable';
   }
-  try {
-    const reward = await state.AdMob.showRewardVideoAd();
+  const res = await playRewardedAd();
+  return res === 'earned' ? 'granted' : res === 'closed' ? 'cancelled' : 'unavailable';
+}
+
+// ---------------- Test mock ----------------
+function mockPreload() {
+  if (state.rewardedLoaded || state.rewardedLoading) return Promise.resolve();
+  state.rewardedLoading = true;
+  statusChanged();
+  return new Promise((resolve) => setTimeout(() => {
+    state.rewardedLoading = false;
+    const failLoad = window.__alienMockAd?.load === 'fail';
+    state.rewardedLoaded = !failLoad;
+    state.rewardedFailed = failLoad;
+    statusChanged();
+    resolve();
+  }, 150));
+}
+
+function mockPlay(onReward) {
+  if (!state.rewardedLoaded) return Promise.resolve('unavailable');
+  const mode = window.__alienMockAd?.mode || 'complete';
+  const token = `mock-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+  state.adOpen = true;
+  setAudioSuspended(true);
+  emit('ad-open');
+  const cover = document.createElement('div');
+  cover.className = 'mock-ad';
+  cover.textContent = 'Test ad';
+  cover.style.cssText = 'position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:#000;color:#fff;font:700 24px system-ui';
+  document.body.appendChild(cover);
+  return new Promise((resolve) => setTimeout(() => {
+    let result = mode === 'fail' ? 'failed' : mode === 'early' ? 'closed' : 'earned';
+    if (result === 'earned') { onReward?.(token); if (window.__alienMockAd?.doubleReward) onReward?.(token); }
+    cover.remove();
+    state.adOpen = false;
     state.rewardedLoaded = false;
-    return reward && (reward.amount > 0 || reward.type) ? 'granted' : 'cancelled';
-  } catch {
-    state.rewardedLoaded = false;
-    return 'unavailable';
-  }
+    setAudioSuspended(false);
+    emit('ad-closed', result);
+    statusChanged();
+    mockPreload();
+    resolve(result);
+  }, window.__alienMockAd?.ms ?? 400));
 }
 
 export function privacyOptionsAvailable() { return adsSupported && state.privacyOptionsRequired; }

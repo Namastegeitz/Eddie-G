@@ -1,5 +1,70 @@
 # Alien Sudoku: Upgrade Report
 
+## 1.5.0 — Hints
+
+Prompt: `prompts/1.5.0-hints.md` · started Dec 8, 2026 · ships as 1.5.0, Android versionCode 6, iOS build 6.
+
+### Step 0: map (before coding)
+
+**1. The toolbar in every mode.** There is one play screen, `game/src/ui/screens/play.js`, for every mode:
+Campaign, Daily Transmission, Quick Play, Zen and Alien Duel (the Duel adds the rival panel above the board,
+`ui/rival-panel.js`). The toolbar is `.tools` under the board: Undo, Erase, Notes, Hint (`toolBtn('hint')`,
+keyboard `H`), the same four buttons in the same place in every mode, difficulty and lineup. "Visitors" is not a
+separate mode: it is the lose flow (`ui/encounter.js`, `playEncounter`), a full-screen overlay on top of the same
+play screen; it has no toolbar of its own. The "retro Earth/human board" is the Star Cadets lineup (`cadets`,
+style `retro`, "Academy recruits raised on Earth's '80s and '90s broadcasts"), Medium in Campaign, Daily and Quick
+Play (`lineupFor` in `data/themes.js`). The game has no digit mode: every lineup, Star Cadets included, draws its
+own nine glyphs from `data/glyphs/<lineup>.js` through `glyphSvg(setKeyFor(session), v)`, so a hint shows the
+lineup's glyph wherever it lands.
+
+**2. The existing hint.** One feature, kept and rebuilt (no second copy):
+- `GameSession.hint(selected)` (`game/session.js`) reveals the selected empty cell, else the first logical single
+  (`findSingle`: full house → hidden single → naked single), else the empty cell with the fewest candidates. It
+  writes the solution value, locks the cell (`fixed` + `hinted`), counts `hints`, removes that glyph from peer
+  notes only when "auto-remove notes" is on, and scores nothing.
+- `FREE_HINTS = 3`, `freeHintsLeft` = 3 − hints used. On phones, hint 4+ asks for a rewarded video
+  ("Out of free hints"); a video that can't load gives the hint anyway. On web/desktop hints are unlimited. Zen is
+  unlimited everywhere (menu text: "No lives, no clock, unlimited hints").
+- `play.js` `doHint()`: the reason line (`HINT_TEXT`), a cyan-to-gold flash (`hint-reveal`, `hint-unit`), the corner
+  flag on hinted cells (`.cell.hinted::after`), the badge (free hints left or an ad icon).
+- No "check" or "reveal puzzle" feature exists. A wrong glyph is rejected on the spot and never stays on the board
+  (`place()` returns `rejected`), so "a filled cell that's wrong" cannot happen in normal play; the new hint still
+  checks for one first (old saves, future settings).
+
+**3. Solution, start/end, save/resume, timer.** Every puzzle comes with its solution (`engine/pool.js`); the
+session keeps `puzzle`, `solution`, `board`, `fixed`, `hinted`, `notes`. `createSession(params)` starts a game;
+`GameSession.snapshot()` / `fromSnapshot()` save it as JSON under the `saved-game` key (`core/profile.js`
+`storeSavedGame`, 400 ms after each move, at once on pause/hide). Menu → Continue resumes it. A win or loss calls
+`recordResult()` and clears the save. Retrying makes a new session (Daily and Campaign rebuild the same puzzle,
+Quick/Zen/Duel replay the same snapshot from scratch). The timer is `setInterval(tick, 250)` adding to
+`session.elapsedMs`; `pauseTimer()` / `resumeTimer()` hold it (used by the old ad prompt), the pause menu stops it,
+and `app-pause` (`platform/native.js` → `main.js`) pauses the game and suspends audio (`setAudioSuspended`).
+
+**4. AdMob.** `@capacitor-community/admob` 8.3.0, `platform/ads.js`, iOS and Android only. UMP consent first
+(`requestConsentInfo` → `showConsentForm` when required; no ads if `canRequestAds` is false; privacy-options form
+in Settings), then the iOS tracking prompt, then `initialize` (ParentalGuidance, not child-directed). Units:
+banner (menus only), interstitial (between games, every 2nd game, 3-minute gap), rewarded (hints and the visitors'
+second chance). IDs: Google's public test units unless `VITE_ADMOB_<IOS|ANDROID>_<UNIT>` is set at build time
+(`.env`, never committed); app IDs in the native projects (`tools/set-admob-ids.mjs`). Bug found: on Android the
+plugin's `showRewardVideoAd()` resolves only when the reward is earned, so an ad closed early left `showRewarded()`
+waiting forever (the hint flow and the second-chance flow both hung). Fixed in Part E by listening to the
+`Rewarded`, `Dismissed` and `FailedToShow` events instead.
+
+**5. Remote Config, storage, analytics.** `platform/remote.js`: Firebase Remote Config (native, only when the
+Firebase files are present), shipped defaults in `REMOTE_DEFAULTS`, boolean and string keys only (numbers are
+new in 1.5.0), read 800 ms after boot, fetched for the next launch. Storage: `core/storage.js` (localStorage,
+mirrored to Capacitor Preferences on phones); the profile (`profile`) and the saved game (`saved-game`).
+Settings → Reset all progress calls `clearAll()`, which wipes every key: bought hints must live in a key it keeps.
+Analytics: none. The privacy policy (`src/data/privacy-policy.md`) says "no analytics".
+
+**6. Play Billing Library.** Not in the app yet (no purchases before 1.5.0). The billing plugin chosen by the
+prompt, `@revenuecat/purchases-capacitor` 15.1.0 (Dec 3, 2026), has `peerDependencies: @capacitor/core >= 8.0.0`
+and ships Swift Package Manager support (this project's iOS side is SPM). Its Android side is
+`purchases-hybrid-common` 21.3.0 → RevenueCat `purchases` 11.5.0 → `com.android.billingclient:billing` **9.1.0**
+(Maven Central POMs, checked Dec 8, 2026). The merged manifest will carry
+`com.google.android.play.billingclient.version` = 9.1.0: newer than the required 8. iOS: PurchasesHybridCommon
+21.3.0 (StoreKit 2).
+
 ## 1.4.0 — Deep Field
 
 Prompt: `prompts/1.4.0-deep-field.md` · reference art: `game/design/ref/deep-field-reference.png` · started Dec 3, 2026.

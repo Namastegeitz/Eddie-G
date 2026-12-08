@@ -15,6 +15,8 @@ little; look for the closest match.
 Claude has already prepared:
 
 - the signed Android upload file (`.aab`) and an installable `.apk` at version 1.4.0 (sent in the Claude chat on Dec 3);
+  version 1.5.0 (hints, the Supply Drop shop and optional hint packs) is built and gets signed as soon as
+  you attach the upload key in the chat;
 - the Android upload key (sent to you; keep it safe, see G3);
 - the cloud iOS build (`codemagic.yaml` in the repository) that signs and uploads to TestFlight;
 - the website, **live** at https://namastegeitz.github.io/Eddie-G/alien-sudoku/ (home, privacy policy, support, and the game playable in a browser);
@@ -108,13 +110,13 @@ You need: your Android phone, a government ID, a card in your name, $25.
 
 ### G3. Upload the first build to internal testing (try it on your phone)
 
-You need: the newest `.aab`, now `AlienSudoku-1.4.0-play.aab` (versionCode 5), in
+You need: the newest `.aab`, now `AlienSudoku-1.5.0-play.aab` (versionCode 6; 1.4.0 / versionCode 5 until Claude sends it), in
 `builds/android/files/` (Claude sends it to you). Play only takes a versionCode higher than
 any it has seen, so always upload the newest one.
 
 1. In your app: **Test and release → Testing → Internal testing → Create new release**.
 2. If asked about app signing, choose **Use Google-generated key** (Play App Signing; the default).
-3. Upload `AlienSudoku-1.4.0-play.aab`. Release name: `1.4.0`.
+3. Upload `AlienSudoku-1.5.0-play.aab`. Release name: `1.5.0`.
    Release notes: `First internal test.`
 4. **Save → Review release → Start rollout to Internal testing**.
 5. Tab **Testers**: create an email list with your own Google account → **Save**.
@@ -135,9 +137,9 @@ Fill in each card with these answers:
 | **Privacy policy** | `https://namastegeitz.github.io/Eddie-G/alien-sudoku/privacy.html` |
 | **App access** | All functionality is available without special access |
 | **Ads** | Yes, my app contains ads |
-| **Content rating** | Email: the support Gmail · Category: **Game**. Violence: No. Scary content: **Yes, mild/cartoon (non-realistic monsters)**. Sexual content, language, drugs, crude humor, hate: No. Gambling or simulated gambling: No. Users interact or share content: No. Shares location: No. Digital purchases: No. Unrestricted web: No. |
+| **Content rating** | Email: the support Gmail · Category: **Game**. Violence: No. Scary content: **Yes, mild/cartoon (non-realistic monsters)**. Sexual content, language, drugs, crude humor, hate: No. Gambling or simulated gambling: No. Users interact or share content: No. Shares location: No. Digital purchases: **Yes** (hint packs, from 1.5.0). Unrestricted web: No. |
 | **Target audience** | Tick **13-15, 16-17 and 18+** only (no under-13 group). "Could the listing unintentionally appeal to children?" → **Yes** (cute cartoon art); accept the "Not designed for children" label if offered |
-| **Data safety** | Collects or shares data: **Yes**. Encrypted in transit: **Yes**. Account creation: **My app does not allow users to create an account**. Deletion request: **No**. Data types, all **collected and shared**, **required**, purposes **Advertising or marketing, Analytics, Fraud prevention/security**: Approximate location · App interactions · Device or other IDs. **Crash logs** and **Diagnostics**: collected and shared, required, purposes **App functionality, Analytics, Fraud prevention/security** (crash reports from Sentry and Crashlytics, plus the ads SDK). Nothing else. |
+| **Data safety** | Collects or shares data: **Yes**. Encrypted in transit: **Yes**. Account creation: **My app does not allow users to create an account**. Deletion request: **No**. Data types, all **collected and shared**, **required**, purposes **Advertising or marketing, Analytics, Fraud prevention/security**: Approximate location · App interactions · Device or other IDs. **Crash logs** and **Diagnostics**: collected and shared, required, purposes **App functionality, Analytics, Fraud prevention/security** (crash reports from Sentry and Crashlytics, plus the ads SDK). From 1.5.0: **Financial info → Purchase history**: collected, **not** shared, required, purposes **App functionality, Analytics** (RevenueCat checks the hint-pack purchases), and tick **App functionality** on Device or other IDs too. Nothing else. |
 | **Advertising ID** | Yes. Purposes: Advertising or marketing, Analytics, Fraud prevention/security |
 | **Government / financial / health / news apps** | No / No financial features / No health features / No |
 
@@ -175,8 +177,26 @@ You need: your main Google account, payment details (for verification).
 5. **Blocking controls → Content → Maximum ad content rating: PG** (or G).
 
 **Send Claude:** the Android **App ID** (`ca-app-pub-…~…`) and the three **ad unit IDs**
-(`ca-app-pub-…/…`). Claude builds the next version (1.4.1, versionCode 6) with your real ads and sends the new `.aab`.
+(`ca-app-pub-…/…`). Claude builds the next version (versionCode 7) with your real ads and sends the new `.aab`.
 These IDs aren't secret, but don't tap your own live ads.
+
+### G6b. Hint packs: in-app products (optional)
+
+Lets players buy 3, 5 or 10 hints ($1.99, $2.99, $4.99) in the Supply Drop. Until this is done the
+game hides the packs; free hints and ad hints still work. Every click is in `store-launch/iap-setup.md`.
+Short version:
+
+1. **Settings → Payments profile** with your bank details.
+2. Upload 1.5.0 first (G3): Google opens the Products page only after a build with billing.
+3. **Monetize with Play → Products → One-time products**: `hints_3` $1.99, `hints_5` $2.99,
+   `hints_10` $4.99 → Activate each.
+4. **Settings → License testing**: your own Gmail, so test purchases are free.
+5. Google Cloud: a service account with a JSON key, invited in Play Console (View app information,
+   View financial data, Manage orders and subscriptions).
+6. **RevenueCat** (free): project Alien Sudoku → Google Play app → upload the JSON → Products as
+   **Consumable** → copy the public Android key (`goog_…`).
+
+**Send Claude:** the `goog_…` key. Claude puts it in the next Android build.
 
 ### G7. The 14-day closed test (required for new personal accounts)
 
@@ -282,15 +302,25 @@ Free plan: 500 Mac minutes a month (about 30 builds).
 **Send Claude:** the iOS App ID and the three iOS ad unit IDs. Claude turns them on for
 the cloud build, and you start one more Codemagic build.
 
+### A7b. Hint packs: in-app purchases (optional)
+
+Every click is in `store-launch/iap-setup.md`. Short version: **Business → Agreements**: Paid Apps
+with bank and tax → **Monetization → In-App Purchases**: three **Consumable** products `hints_3`
+$1.99, `hints_5` $2.99, `hints_10` $4.99 → **Users and Access → Integrations → In-App Purchase**: a key
+(`.p8`, keep it private) → RevenueCat: add the App Store app with that key, products as Consumable →
+copy the public iOS key (`appl_…`).
+
+**Send Claude:** the `appl_…` key. Claude adds it to the Codemagic settings; then start one more build.
+
 ### A8. Fill in the App Store page (App Store Connect → your app)
 
 | Where | What |
 |---|---|
 | **App Information** | Subtitle, category **Games → Puzzle** (secondary **Board**), from listing.md. Content Rights: **contains third-party content: Yes**, you have the rights |
 | **Age Rating** | Advertising **Yes** · Horror/Fear Themes **Infrequent/Mild** · everything else **No/None**, including the newer questions (Social Media, Shared Location, Dating and Relationships) · **don't** choose Made for Kids → result **9+** |
-| **App Privacy** | Data collected: **Yes**. Coarse Location, Product Interaction, Advertising Data → purposes **Third-Party Advertising, Analytics** → linked: **Yes** → used for tracking: **Yes**. Device ID → **Third-Party Advertising, Analytics, App Functionality** → linked **Yes** → tracking **Yes**. Crash Data, Performance Data, Other Diagnostic Data → **Analytics, App Functionality**, not linked, not tracking (crash reports). Privacy Policy URL: `https://namastegeitz.github.io/Eddie-G/alien-sudoku/privacy.html` |
+| **App Privacy** | Data collected: **Yes**. Coarse Location, Product Interaction, Advertising Data → purposes **Third-Party Advertising, Analytics** → linked: **Yes** → used for tracking: **Yes**. Device ID → **Third-Party Advertising, Analytics, App Functionality** → linked **Yes** → tracking **Yes**. Crash Data, Performance Data, Other Diagnostic Data → **Analytics, App Functionality**, not linked, not tracking (crash reports). From 1.5.0: Purchases → **Purchase History** → **App Functionality, Analytics**, not linked, not tracking. Privacy Policy URL: `https://namastegeitz.github.io/Eddie-G/alien-sudoku/privacy.html` |
 | **Pricing and Availability** | Free · all countries **except China mainland and Vietnam** · turn **off** "available on Apple Silicon Mac" |
-| **Version 1.2 page** | Promotional text, description, keywords (listing.md) · Support URL `https://namastegeitz.github.io/Eddie-G/alien-sudoku/support.html` · Marketing URL: leave empty · Screenshots: `assets/screenshots/apple-iphone-6.9in/` (7) and `assets/screenshots/apple-ipad-13in/` (7) · Copyright `© 2026 Eddie G` · pick the TestFlight build |
+| **Version page (1.5.0)** | Promotional text, description, keywords (listing.md) · Support URL `https://namastegeitz.github.io/Eddie-G/alien-sudoku/support.html` · Marketing URL: leave empty · Screenshots: `assets/screenshots/apple-iphone-6.9in/` (7) and `assets/screenshots/apple-ipad-13in/` (7) · Copyright `© 2026 Eddie G` · pick the TestFlight build · In-App Purchases (if you did A7b): select `hints_3`, `hints_5`, `hints_10` |
 | **App Review Information** | Sign-in required: **No**. Notes: the text below |
 | **Accessibility** | Leave all unclaimed (or only what you tested) and save |
 | **Digital Services Act** | **Trader** (ad-supported); verify email, phone and an address document (PO box allowed) |
@@ -300,7 +330,9 @@ App Review notes (copy-paste):
 > Alien Sudoku is an offline Sudoku game that uses alien glyph symbols. No account or login;
 > all progress is stored on the device. Ads: Google AdMob banner, an interstitial between
 > finished games (never in the first 3 minutes, at most every 2 games), and optional rewarded
-> videos for an extra hint or a second chance. On first launch the Google consent message
+> videos for an extra hint or a second chance. In-app purchases: three optional consumable
+> hint packs (3, 5 and 10 hints) in the Supply Drop: start any puzzle and tap the + on the
+> Hint button. Purchases are never needed to finish a puzzle. On first launch the Google consent message
 > appears where required, then the App Tracking Transparency prompt. Settings has the
 > privacy policy, Ad privacy choices and Report an ad. Not designed for children; rated 9+
 > for mild cartoon monster imagery.

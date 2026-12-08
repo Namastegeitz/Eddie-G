@@ -10,6 +10,12 @@
      force_below_version    e.g. "1.2.0" → older versions must update before playing
      update_message         text for those notes (optional)
      deepfield_enabled      false → the living cosmos (Deep Field) is off; the photo backdrops show
+     hints_free_per_game    free hints in each game (3)
+     hints_free_claim_per_game  free hints the Supply Drop gives once per game (1)
+     hints_ads_per_game     rewarded ads a game can turn into hints (10)
+     hints_ads_enabled      false → no "Watch an ad" hints
+     hints_shop_enabled     false → no Supply Drop (no free claim, no packs, no ad hints)
+     hints_zen_unlimited    false → Zen mode uses the same hint pots as every other mode
    Values are fetched at most every 12 hours and applied on the next launch, never mid-game. */
 
 import { isNative, appVersion } from './native.js';
@@ -25,12 +31,21 @@ export const REMOTE_DEFAULTS = Object.freeze({
   force_below_version: '',
   update_message: '',
   deepfield_enabled: true,
+  hints_free_per_game: 3,
+  hints_free_claim_per_game: 1,
+  hints_ads_per_game: 10,
+  hints_ads_enabled: true,
+  hints_shop_enabled: true,
+  hints_zen_unlimited: true,
 });
 
 let values = { ...REMOTE_DEFAULTS };
 
 /** A switch's current value (the shipped default until a fetch succeeds). */
 export function remote(key) { return values[key]; }
+
+/** Every current value (the hint rules read theirs from here). */
+export function remoteValues() { return values; }
 
 /** -1, 0 or 1, comparing "1.2.10" with "1.2.9" correctly. Non-numbers count as 0. */
 export function compareVersions(a, b) {
@@ -70,6 +85,7 @@ export async function initRemote() {
           // A key that isn't set in the console comes back from the static source (as false or
           // ''): keep the shipped default then, so default-true switches stay on.
           if (typeof def === 'boolean') { const r = await FirebaseRemoteConfig.getBoolean({ key }); next[key] = isUnset(r) ? def : !!r?.value; }
+          else if (typeof def === 'number') { const r = await FirebaseRemoteConfig.getNumber({ key }); next[key] = isUnset(r) || !Number.isFinite(r?.value) ? def : r.value; }
           else { const r = await FirebaseRemoteConfig.getString({ key }); if (typeof r?.value === 'string') next[key] = r.value; }
         } catch { /* keep the default */ }
       }

@@ -44,6 +44,18 @@ for (const [size, device] of Object.entries(SIZES)) {
       await page.evaluate(() => { if (window.__alienSession) window.__alienSession.elapsedMs = 0; });
       await page.waitForTimeout(300);
       await shot('puzzle');
+
+      // The Supply Drop with the mock store's prices (the web build has no store of its own).
+      await page.goto('/?store=mock&ads=mock#e2e');
+      await page.waitForSelector('.screen-menu');
+      await page.addStyleTag({ content: HIDE_BACKGROUND });
+      await page.locator('.menu-continue').click();
+      await page.waitForSelector('.screen-play');
+      await page.locator('.hint-plus').click();
+      await page.waitForSelector('.supply-drop .sd-hints_10');
+      await expect(page.locator('.supply-drop .sd-hints_10')).toContainText('$4.99');
+      await page.evaluate(() => { if (window.__alienSession) window.__alienSession.elapsedMs = 0; });
+      await shot('supply-drop');
       await ctx.close();
     });
   });

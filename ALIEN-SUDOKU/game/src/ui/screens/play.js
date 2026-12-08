@@ -18,7 +18,13 @@ import { SYMBOL_SETS } from '../../data/symbols.js';
 import { formatTime, prettyDate } from '../../core/time.js';
 import { sfx, songFor } from '../../audio/audio.js';
 import { haptic } from '../../platform/native.js';
-import { adsSupported, showRewarded, noteGameFinished, maybeShowInterstitial } from '../../platform/ads.js';
+import { adsSupported, showRewarded, noteGameFinished, maybeShowInterstitial, adOnScreen, preloadRewardedAd } from '../../platform/ads.js';
+import { remoteValues } from '../../platform/remote.js';
+import { HintManager } from '../../game/hint-manager.js';
+import { hintReason } from '../../game/hints.js';
+import { hintBank, dailyHintState, storeDailyHintState } from '../../core/hint-bank.js';
+import { openSupplyDrop } from '../supply-drop.js';
+import { track } from '../../platform/analytics.js';
 import { maybeAskForReview } from '../../platform/review.js';
 import { openModal, confirmModal, toast } from '../modal.js';
 import { rivalTint } from '../cosmos.js';
@@ -45,7 +51,8 @@ export function createSession(params) {
     extra = { sector: params.sector, level: params.level, bg: SECTORS[params.sector].bg };
   } else if (params.mode === 'daily') {
     p = getDailyPuzzle(params.date);
-    extra = { date: params.date };
+    // The day's hint counters carry over when the Daily is replayed (core/hint-bank.js).
+    extra = { date: params.date, hintState: dailyHintState(params.date) };
   } else if (params.mode === 'duel') {
     const d = { ...DUEL_DEFAULTS, ...(s.duel || {}) };
     p = randomPuzzle(d.difficulty);
@@ -86,13 +93,6 @@ export function sessionTitle(session) {
   }
 }
 
-const HINT_TEXT = {
-  'full-house': (n, u) => `Last empty cell in this ${u}: it must be ${n}.`,
-  'hidden-single': (n, u) => `${n} fits in only one place in this ${u}.`,
-  'naked-single': (n) => `Every other glyph already sees this cell: only ${n} fits.`,
-  reveal: (n) => `The archive decoded this cell: ${n}.`,
-};
-const UNIT_WORD = { row: 'row', col: 'column', box: 'box' };
 
 export const playScreen = {
   id: 'play',
@@ -132,6 +132,22 @@ export const playScreen = {
     let lastSayAt = -Infinity;
     let lastLeader = 0;
     const said = new Set();
+
+    // ---------- Hints: one HintManager for every mode (game/hint-manager.js) ----------
+    const hints = new HintManager({
+      state: session.hintState,
+      bank: hintBank,
+      config: remoteValues,
+      zen: session.zen,
+      onChange: () => {
+        if (session.mode === 'daily') storeDailyHintState(session.date, session.hintState);
+        renderTools();
+        scheduleSave();
+      },
+    });
+    if (typeof location !== 'undefined' && location.hash.includes('e2e')) window.__alienHints = hints;
+    let hintBusy = false;        // a hint is animating: the button waits
+    let shopOpen = false;
 
     let selected = null;        // cell index
     let armed = null;           // glyph armed in glyph-first input mode
@@ -192,9 +208,13 @@ export const playScreen = {
     const notesBadge = h('span', { class: 'tool-badge' }, 'OFF');
     btnNotes.appendChild(notesBadge);
     const btnHint = toolBtn('hint', 'Hint', () => doHint());
-    const hintBadge = h('span', { class: 'tool-badge' });
+    btnHint.classList.add('tool-hint');
+    const hintBadge = h('span', { class: 'tool-badge hint-badge', 'aria-hidden': 'true' });
     btnHint.appendChild(hintBadge);
-    const tools = h('div', { class: 'tools' }, btnUndo, btnErase, btnNotes, btnHint);
+    // "+" opens the Supply Drop at any time (a sibling of the Hint button: buttons can't nest).
+    const btnShop = h('button', { class: 'hint-plus', type: 'button', 'aria-label': 'Open the Supply Drop: get more hints', title: 'Supply Drop', onclick: () => openShop('shop') }, icon('plus'));
+    const hintWrap = h('div', { class: 'tool-hint-wrap' }, btnHint, btnShop);
+    const tools = h('div', { class: 'tools' }, btnUndo, btnErase, btnNotes, hintWrap);
 
     const paletteBtns = [];
     const palette = h('div', { class: 'palette', role: 'toolbar', 'aria-label': 'Glyphs' });
@@ -362,16 +382,13 @@ export const playScreen = {
       notesBadge.textContent = notesMode ? 'ON' : 'OFF';
       btnNotes.classList.toggle('active', notesMode);
       btnNotes.setAttribute('aria-pressed', String(notesMode));
-      if (session.zen || !adsSupported) {
-        hintBadge.textContent = session.zen ? '∞' : '';
-        hintBadge.hidden = !session.zen;
-      } else {
-        hintBadge.hidden = false;
-        const left = session.freeHintsLeft;
-        hintBadge.innerHTML = '';
-        if (left > 0) hintBadge.textContent = left;
-        else hintBadge.appendChild(icon('ad', 'badge-ico'));
-      }
+      const n = hints.available;
+      hintBadge.textContent = n === Infinity ? '∞' : String(n);
+      hintBadge.classList.toggle('empty', n === 0);
+      btnHint.disabled = session.status !== 'playing' || hintBusy;
+      btnHint.setAttribute('aria-label', n === Infinity ? 'Hint, unlimited' : `Hint, ${n} available`);
+      btnShop.hidden = !hints.shopEnabled || hints.unlimited;
+      btnShop.disabled = session.status !== 'playing';
     }
 
     function renderLives() {
@@ -505,7 +522,19 @@ export const playScreen = {
       }
     }
 
+    /** First game only: point at the Hint button once, after the player's first correct glyph. */
+    let tipEl = null;
+    function maybeShowHintTip() {
+      if (tipEl || settings().seenHintTip || session.status !== 'playing') return;
+      setSetting('seenHintTip', true);
+      const free = hints.unlimited ? 'unlimited in Zen' : `${hints.cfg.free} free every puzzle`;
+      tipEl = h('div', { class: 'hint-tip', role: 'note' }, 'Stuck? Tap ', h('b', {}, 'Hint'), `: ${free}.`, hints.shopEnabled && !hints.unlimited ? [' ', h('b', {}, '+'), ' opens the Supply Drop.'] : null);
+      hintWrap.appendChild(tipEl);
+      setTimeout(() => { tipEl?.remove(); }, 7000);
+    }
+
     function afterPlacement(r, i) {
+      if (r.points && !session.hinted[i]) setTimeout(maybeShowHintTip, 700);
       const setKey = setKeyFor(session);
       const color = glyphColor(setKey, session.board[i]);
       flashing.set(i, 'pop');
@@ -554,45 +583,54 @@ export const playScreen = {
       render();
     }
 
-    async function doHint() {
-      if (paused || session.status !== 'playing') return;
-      const needsAd = adsSupported && !session.zen && session.freeHintsLeft <= 0;
-      if (needsAd) {
-        pauseTimer();
-        const ok = await new Promise((resolve) => {
-          openModal({
-            title: 'Out of free hints',
-            eyebrow: 'Incoming transmission',
-            body: h('p', { class: 'modal-text' }, 'Watch a short video to decode one more cell?'),
-            actions: [
-              { label: 'Not now', kind: 'ghost', onClick: () => resolve(false) },
-              { label: 'Watch video', kind: 'primary', icon: 'ad', autofocus: true, onClick: () => resolve(true) },
-            ],
-            onClose: (why) => { if (why === 'dismiss') resolve(false); },
-          });
-        });
-        if (!ok) { resumeTimer(); return; }
-        const res = await showRewarded();
-        resumeTimer();
-        if (res === 'cancelled') { toast('Video closed early — no hint this time.'); return; }
-        if (res === 'unavailable') toast('No video available right now — this one is on us.');
+    function doHint() {
+      if (paused || shopOpen || session.status !== 'playing' || hintBusy) return;
+      if (hints.available <= 0) {
+        if (hints.shopEnabled) openShop('empty');
+        else setStatus('No hints left for this puzzle.', 'hint');
+        return;
       }
-      const target = selected != null && !session.fixed[selected] && !session.board[selected] ? selected : null;
-      const r = session.hint(target);
-      if (!r) return;
+      const pot = hints.take();     // free → ad → bank; null on a second tap within the cooldown
+      if (!pot) return;
+      const r = session.hint(selected);
+      if (!r) { hints.refund(pot); return; }
+      track('hint_used', { pot, mode: session.mode });
+      tipEl?.remove();
+      hintBusy = true;
+      setTimeout(() => { hintBusy = false; renderTools(); }, 900);
       selected = r.i;
       const setKey = setKeyFor(session);
-      const name = glyphName(setKey, r.value);
-      const textFn = HINT_TEXT[r.technique] || HINT_TEXT.reveal;
-      setStatus(textFn(name, UNIT_WORD[r.unit?.type] || 'unit'), 'hint');
+      setStatus(hintReason(r, (v) => glyphName(setKey, v)), 'hint');
       sfx.hint();
       haptic('medium');
+      hintBeam(r.i);
       if (r.unit) {
         const key = `${r.unit.type}:${r.unit.index}`;
         flash(session.unitCells(key).filter((c) => c !== r.i), 'hint-unit', 1600);
       }
       flash([r.i], 'hint-reveal', 1300);
       afterPlacement(r, r.i);
+    }
+
+    /** The mothership's gold beam onto a hinted cell (a still glow with reduced motion). */
+    function hintBeam(i) {
+      const [x, y] = cellCenter(i);
+      const beam = h('span', { class: 'hint-beam', style: { left: `${x}px`, height: `${y}px` } });
+      fxLayer.appendChild(beam);
+      setTimeout(() => beam.remove(), 1200);
+    }
+
+    function openShop(reason) {
+      if (shopOpen || session.status !== 'playing') return;
+      shopOpen = true;
+      tipEl?.remove();
+      pauseTimer();
+      openSupplyDrop({
+        manager: hints,
+        reason,
+        onGranted: () => setTimeout(() => doHint(), 220),
+        onClose: () => { shopOpen = false; resumeTimer(); renderTools(); },
+      });
     }
 
     // ---------- Keyboard ----------
@@ -624,6 +662,7 @@ export const playScreen = {
       if (k === 'n' || k === 'N') { toggleNotes(); e.preventDefault(); return; }
       if (k === 'u' || k === 'U') { doUndo(); e.preventDefault(); return; }
       if (k === 'h' || k === 'H') { doHint(); e.preventDefault(); return; }
+      if (k === '+' || k === '=') { openShop('shop'); e.preventDefault(); return; }
     }
 
     // ---------- Timer / saving ----------
@@ -794,7 +833,7 @@ export const playScreen = {
     function resultPayload(won) {
       return {
         mode: session.mode, difficulty: session.difficulty, won, ms: Math.round(session.elapsedMs),
-        mistakes: session.mistakes, hints: session.hints, revived: session.revived, notes: session.notesPlaced,
+        mistakes: session.mistakes, hints: session.hints, hintsUsed: session.hints, revived: session.revived, notes: session.notesPlaced,
         zen: session.zen, sector: session.sector, level: session.level, date: session.date,
         score: session.score, bestCombo: session.bestCombo,
       };
@@ -846,7 +885,7 @@ export const playScreen = {
           resultStat('Time', formatTime(session.elapsedMs), res.newBest ? 'New best!' : null),
           !session.zen ? resultStat('Best', formatTime(best)) : null,
           resultStat('Mistakes', String(session.mistakes)),
-          resultStat('Hints', String(session.hints))),
+          hintStat(session.hints)),
         res.streak ? h('div', { class: 'result-streak' }, icon('fire'), ` ${res.streak}-day streak`) : null,
         res.unlockedSets.length ? h('div', { class: 'result-unlocks' },
           res.unlockedSets.map((k) => h('div', { class: 'unlock-row' },
@@ -904,7 +943,7 @@ export const playScreen = {
           h('div', { class: 'result-grid' },
             resultStat('Time', formatTime(session.elapsedMs)),
             resultStat('Mistakes', String(session.mistakes)),
-            resultStat('Hints', String(session.hints))),
+            hintStat(session.hints)),
           res.achievements.length ? h('div', { class: 'result-achievements' },
             res.achievements.map((a) => h('div', { class: 'ach-row' }, h('span', { class: 'ach-ico' }, a.icon), h('span', {}, h('b', {}, a.name), h('small', {}, a.desc))))) : null,
         ],
@@ -977,7 +1016,7 @@ export const playScreen = {
     }
 
     function freshSnapshot() {
-      const s = new GameSession({ ...session.snapshot(), board: null, fixed: null, hinted: null, notes: null, mistakes: 0, hints: 0, revived: false, elapsedMs: 0, status: 'playing', completedUnits: null, notesPlaced: 0, scoredCells: null, scoredUnits: null, score: 0, combo: 0, bestCombo: 0, lastCorrectAt: null, winBonus: 0, duel: session.duel ? { ...session.duel, clock: 0, outcome: null } : null });
+      const s = new GameSession({ ...session.snapshot(), board: null, fixed: null, hinted: null, notes: null, mistakes: 0, hints: 0, hintState: null, revived: false, elapsedMs: 0, status: 'playing', completedUnits: null, notesPlaced: 0, scoredCells: null, scoredUnits: null, score: 0, combo: 0, bestCombo: 0, lastCorrectAt: null, winBonus: 0, duel: session.duel ? { ...session.duel, clock: 0, outcome: null } : null });
       return s.snapshot();
     }
 
@@ -1001,7 +1040,12 @@ export const playScreen = {
       paletteSetKey = null;
       render();
     }));
-    unsubs.push(on('app-pause', () => { if (session.status === 'playing') { pause(); } }));
+    // A full-screen ad also pauses the app on Android: the game stays as it was (the open
+    // Supply Drop already holds the timer) and picks up right after the ad.
+    unsubs.push(on('app-pause', () => { if (session.status === 'playing' && !adOnScreen()) { pause(); } }));
+    unsubs.push(on('hint-bank', () => renderTools()));
+    unsubs.push(on('hints-arrived', (n) => { toast(`Your ${n} ${n === 1 ? 'hint has' : 'hints have'} arrived in the Hint Bank.`, { kind: 'success', icon: '💡' }); renderTools(); }));
+    preloadRewardedAd();
 
     if (session.status === 'lost') setTimeout(onLose, 300);
     if (session.status === 'won') { finished = true; clearSavedGame(); }
@@ -1053,6 +1097,12 @@ export const playScreen = {
 
 function toolBtn(ico, label, fn) {
   return h('button', { class: 'tool-btn', type: 'button', 'aria-label': label, onclick: fn }, icon(ico), h('span', { class: 'tool-label' }, label));
+}
+
+/** Hints used, as a hint icon with the count (result cards). */
+function hintStat(n) {
+  return h('div', { class: 'result-stat result-hints', 'aria-label': `${n} ${n === 1 ? 'hint' : 'hints'} used` },
+    h('small', {}, 'Hints'), h('b', {}, icon('hint', 'hint-ico'), h('span', {}, String(n))));
 }
 
 function resultStat(label, value, badge) {

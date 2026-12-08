@@ -15,7 +15,7 @@ Read first: `UPGRADE_LEDGER.md` (what earlier upgrade runs finished; skip those)
 ## Build
 ```bash
 cd ALIEN-SUDOKU/game
-npm ci
+npm ci                                         # @sentry/browser is pinned exactly (Sentry's version check)
 npm run build                                  # web build in dist/ (PWA)
 node tools/package-artifact.mjs /tmp/out       # one-file game -> builds/web/AlienSudoku.html
 node tools/build-site.mjs                      # website -> builds/site/ (publish to gh-pages /alien-sudoku/)
@@ -33,17 +33,30 @@ cd desktop && npm run dist:win && npm run dist:linux   # mac: npx electron-build
   Sentry turns on with `VITE_SENTRY_DSN`.
 - Living cosmos (1.4.0): `src/scene/deepfield/` (engine), `src/ui/cosmos.js` (which screen shows what,
   Settings > Graphics > Living cosmos, Remote Config `deepfield_enabled`). Preview tools in `tools/preview/`.
+- Hints (1.5.0): `game/hints.js` (which cell, why), `game/hint-manager.js` (free → ad → Hint Bank pots,
+  per-game counters in the save, Daily counters by date), `core/hint-bank.js` (bought hints + purchase
+  ledger; kept on Reset), `ui/supply-drop.js` (the shop), `platform/billing.js` (RevenueCat adapter + a
+  mock), rewarded hints in `platform/ads.js`. Owner setup: `store-launch/iap-setup.md`.
+- Purchases: RevenueCat keys `VITE_REVENUECAT_ANDROID_KEY` / `VITE_REVENUECAT_IOS_KEY` (public `goog_`/`appl_`,
+  in `.env` or Codemagic). No key = no packs on that platform. Never ship the secret `sk_` key.
+  Web and desktop sell nothing and show no ads. Grant hints only through `grantTransactions` (ledger).
 - Backdrops (`public/space/`, shown when the cosmos is Off and on campaign cards): rendered by the engine,
   `node tools/plates/render-plates.mjs` (each file under 300 KB). No photos.
 
 ## Test
 ```bash
-npx vitest run                                             # unit (143)
-PW_CHROMIUM=/opt/pw-browsers/chromium npx playwright test --trace off   # browser, phone + desktop (77 + 3 screenshot tests)
+npx vitest run                                             # unit (171)
+PW_CHROMIUM=/opt/pw-browsers/chromium npx playwright test --trace off   # browser, phone + desktop (92 incl. 3 screenshot tests)
 npm run test:visual                                        # screenshots at 3 sizes vs visual.spec.js-snapshots/
-npm run bench                                              # fails if >5% worse than perf/baseline.json
+PW_CHROMIUM=/opt/pw-browsers/chromium npm run bench       # fails if >5% worse than perf/baseline.json
 ```
 - Playwright stays on 1.64.x: the preinstalled Chromium matches it.
+- `perf/baseline.json` is from run 1, before the 1.4.0 living cosmos (drawn on the CPU here), so `bench`
+  fails against it on this machine. To judge a change, benchmark the previous release too
+  (`git worktree add`, build it, `node tools/perf-bench.mjs --dist=<its dist>`), alternating runs:
+  the same build varies up to ~25% between runs here.
+- Test mocks (web build with `#e2e` only): `?store=mock` (`window.__alienMockStore`), `?ads=mock`
+  (`window.__alienMockAd`); hooks `window.__alienHints`, `__alienSession`, `__alienEvents`.
 - After an intended visual change: `npx playwright test visual --update-snapshots`, look at
   the new pictures, commit them.
 
@@ -60,6 +73,8 @@ npm run bench                                              # fails if >5% worse 
 - Code: each upgrade step is one commit; `git revert <commit>`. Run 1 started at commit 826fc25.
 - A live release: Play Console → Halt rollout; App Store → Pause phased release. Ship a higher
   build number with the fix.
+- Hints without a release: Remote Config `hints_free_per_game`, `hints_free_claim_per_game`, `hints_ads_per_game`,
+  `hints_ads_enabled`, `hints_shop_enabled` (false hides the Supply Drop), `hints_zen_unlimited`.
 - Without a release: Remote Config `disable_ads`, `disable_interstitials`, `disable_rewarded`,
   `min_version`, `force_below_version`, `update_message`, `deepfield_enabled` (false turns the living
   cosmos off for everyone; see `src/platform/remote.js`).
