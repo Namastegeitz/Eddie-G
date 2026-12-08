@@ -1,11 +1,22 @@
 extends Node3D
-## Title screen with a slowly turning bug-scale diorama behind the menu,
-## and a trophy shelf showing off the rarest treasures you've found.
+## Title screen: a bug-scale kitchen diorama (HomeDiorama) with the last
+## bug you played alive on a giant crumb, the menu over a soft scrim, and a
+## trophy shelf showing off the rarest treasures you've found.
 
 const SHELF_SLOTS := 7
+const WORDMARK := "res://assets/ui/wordmark.png"
 
+## The set (kept for tests and the trophy shelf; it no longer spins).
 var _pivot: Node3D
 var _ui: Control
+var diorama: HomeDiorama
+var _scrim: TextureRect
+var _scrim_top: TextureRect
+var _title_box: VBoxContainer
+var _wordmark: TextureRect
+var _menu_scroll: ScrollContainer
+var _menu: VBoxContainer
+var _tagline: Label
 ## The treasures on the trophy shelf (they turn slowly).
 var shelf_items: Array[Node3D] = []
 
@@ -17,17 +28,49 @@ func _ready() -> void:
 	_ui = Control.new()
 	UIKit.setup_root(_ui)
 	layer.add_child(_ui)
-	var shade := ColorRect.new()
-	shade.color = Color(0, 0, 0, 0.35)
-	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_ui.add_child(shade)
-	var col := UIKit.column(_ui, 520.0)
-	col.add_child(UIKit.title("BUG'S-EYE VIEW", 58))
-	col.add_child(UIKit.label("Sneak. Scavenge. Survive the house.", 22, UIKit.DIM))
-	var spacer := Control.new()
-	spacer.custom_minimum_size.y = 20
-	col.add_child(spacer)
+	# A gradient behind the menu only (the set stays bright around it).
+	_scrim = TextureRect.new()
+	_scrim.name = "Scrim"
+	_scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_scrim.stretch_mode = TextureRect.STRETCH_SCALE
+	_scrim.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_ui.add_child(_scrim)
+	_scrim_top = TextureRect.new()
+	_scrim_top.name = "ScrimTop"
+	_scrim_top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_scrim_top.stretch_mode = TextureRect.STRETCH_SCALE
+	_scrim_top.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_scrim_top.texture = _gradient(true, true)
+	_ui.add_child(_scrim_top)
+	_title_box = UIKit.vbox(6)
+	_title_box.name = "TitleBox"
+	_title_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ui.add_child(_title_box)
+	if ResourceLoader.exists(WORDMARK):
+		_wordmark = TextureRect.new()
+		_wordmark.name = "Wordmark"
+		_wordmark.texture = load(WORDMARK)
+		_wordmark.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_wordmark.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		_wordmark.tooltip_text = "Bug's-Eye View"
+		if "accessibility_name" in _wordmark:
+			_wordmark.set("accessibility_name", "Bug's-Eye View")
+		_title_box.add_child(_wordmark)
+	else:
+		_title_box.add_child(UIKit.title("BUG'S-EYE VIEW", 58))
+	_tagline = UIKit.label("Sneak. Scavenge. Survive the house.", 22, UIKit.TEXT)
+	_tagline.add_theme_constant_override("outline_size", 6)
+	_tagline.add_theme_color_override("font_outline_color", Color(0.08, 0.05, 0.02, 0.85))
+	_title_box.add_child(_tagline)
+	_menu_scroll = ScrollContainer.new()
+	_menu_scroll.name = "MenuScroll"
+	_menu_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_ui.add_child(_menu_scroll)
+	_menu = UIKit.vbox(12)
+	_menu.name = "Menu"
+	_menu.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_menu_scroll.add_child(_menu)
+	var col := _menu
 	var play := UIKit.button("Play", func() -> void: GameManager.goto("level_select"), 76)
 	col.add_child(play)
 	col.add_child(UIKit.button("Armory  (%d credits)" % SaveSystem.credits(), func() -> void: GameManager.goto("armory")))
@@ -41,8 +84,109 @@ func _ready() -> void:
 	col.add_child(UIKit.label(Collection.summary(), 18, ItemDef.RARITY_COLORS[3] if Collection.by_rarity()[3][0] > 0 else UIKit.DIM))
 	play.grab_focus.call_deferred()
 	AudioManager.play_music(&"music_ambient")
+	get_viewport().size_changed.connect(_layout)
+	_layout()
 	if CrashReporter.should_ask():
 		_ask_crash_reports()
+
+
+func is_portrait() -> bool:
+	var vp := _ui.get_viewport_rect().size if _ui else get_viewport().get_visible_rect().size
+	return vp.y > vp.x * 1.05
+
+
+## Portrait: logo in the top third, the hero in the middle, buttons in the
+## bottom third. Landscape: hero on the left, logo and menu on the right.
+func _layout() -> void:
+	if _ui == null or not is_inside_tree():
+		return
+	var vp := _ui.get_viewport_rect().size
+	var portrait := is_portrait()
+	diorama.set_layout(portrait, vp.x / maxf(vp.y, 1.0))
+	var pad := 16.0
+	if portrait:
+		var w := minf(vp.x - pad * 2.0, 560.0)
+		var x := (vp.x - w) * 0.5
+		var title_h := _fit_title(w, vp.y * 0.26)
+		_set_rect(_title_box, Rect2(x, vp.y * 0.03, w, title_h))
+		var top := maxf(vp.y * 0.6, vp.y * 0.03 + title_h + 12.0)
+		_set_rect(_menu_scroll, Rect2(x, top, w, vp.y - top - pad))
+		_scrim.texture = _gradient(true)
+		_set_rect(_scrim, Rect2(0, vp.y * 0.46, vp.x, vp.y * 0.54))
+		_scrim_top.visible = true
+		_set_rect(_scrim_top, Rect2(0, 0, vp.x, vp.y * 0.03 + title_h + 40.0))
+	else:
+		var w := minf(vp.x * 0.44, 520.0)
+		var x := vp.x - w - maxf(vp.x * 0.04, pad)
+		var title_h := _fit_title(w, vp.y * 0.3)
+		_set_rect(_title_box, Rect2(x, vp.y * 0.04, w, title_h))
+		var top := vp.y * 0.04 + title_h + 14.0
+		_set_rect(_menu_scroll, Rect2(x, top, w, vp.y - top - pad))
+		_scrim.texture = _gradient(false)
+		_set_rect(_scrim, Rect2(vp.x * 0.42, 0, vp.x * 0.58, vp.y))
+		_scrim_top.visible = false
+
+
+## Sizes the wordmark to `w`; when the title would take more than `max_h`
+## (big text on a small screen) the tagline steps aside so the menu fits.
+## Returns the title's height (measured from the font: a wrapping label's
+## own minimum size isn't reliable before layout).
+func _fit_title(w: float, max_h: float) -> float:
+	_size_wordmark(w)
+	var mark_h := _wordmark.custom_minimum_size.y if _wordmark else 60.0
+	var tag_h := 0.0
+	if _tagline:
+		var font := _tagline.get_theme_font("font")
+		var fs := _tagline.get_theme_font_size("font_size")
+		var text_w := font.get_string_size(_tagline.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		tag_h = ceilf(text_w / maxf(w, 1.0)) * (font.get_height(fs) + 2.0) + 6.0
+		_tagline.visible = mark_h + tag_h <= max_h
+		if not _tagline.visible:
+			tag_h = 0.0
+	if _wordmark and mark_h + tag_h > max_h:
+		_size_wordmark(w * max_h / (mark_h + tag_h))
+		mark_h = _wordmark.custom_minimum_size.y
+	return mark_h + tag_h
+
+
+func _size_wordmark(w: float) -> void:
+	if _wordmark and _wordmark.texture:
+		var t := _wordmark.texture
+		_wordmark.custom_minimum_size = Vector2(w, w * float(t.get_height()) / float(t.get_width()))
+
+
+func _set_rect(c: Control, r: Rect2) -> void:
+	c.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	c.position = r.position
+	c.size = r.size
+
+
+func _gradient(vertical: bool, from_top: bool = false) -> GradientTexture2D:
+	var g := Gradient.new()
+	var dark := Color(0.05, 0.035, 0.02)
+	g.set_color(0, Color(dark, 0.0))
+	g.set_color(1, Color(dark, 0.78 if not from_top else 0.6))
+	g.add_point(0.45, Color(dark, 0.55 if not from_top else 0.35))
+	if from_top:
+		g.reverse()
+	var t := GradientTexture2D.new()
+	t.gradient = g
+	t.width = 64
+	t.height = 64
+	t.fill_from = Vector2(0, 0)
+	t.fill_to = Vector2(0, 1) if vertical else Vector2(1, 0)
+	return t
+
+
+## Hidden behind HomeDiorama.hero_cycle_enabled (off): tap the scene to
+## show the next unlocked bug.
+func _unhandled_input(event: InputEvent) -> void:
+	if not HomeDiorama.hero_cycle_enabled:
+		return
+	var tap := (event is InputEventMouseButton and (event as InputEventMouseButton).pressed) \
+		or (event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed)
+	if tap:
+		diorama.next_hero()
 
 
 ## Asked once, only in builds that can send crash reports. Nothing is sent
@@ -70,63 +214,11 @@ const CRASH_REPORT_TEXT := "If the game crashes, it can send an anonymous crash 
 
 
 func _build_backdrop() -> void:
-	var env := WorldEnvironment.new()
-	var e := Environment.new()
-	e.background_mode = Environment.BG_COLOR
-	e.background_color = Color(0.06, 0.05, 0.04)
-	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color = Color(0.9, 0.8, 0.6)
-	e.ambient_light_energy = 0.6
-	env.environment = e
-	add_child(env)
-	var sun := DirectionalLight3D.new()
-	sun.rotation = Vector3(-0.9, 0.6, 0)
-	sun.light_color = Color(1.0, 0.85, 0.6)
-	add_child(sun)
-	_pivot = Node3D.new()
-	add_child(_pivot)
-	var floor_mesh := MeshInstance3D.new()
-	var plane := BoxMesh.new()
-	plane.size = Vector3(60, 0.5, 60)
-	floor_mesh.mesh = plane
-	floor_mesh.position.y = -0.25
-	floor_mesh.material_override = _mat(Color(0.32, 0.27, 0.2))
-	_pivot.add_child(floor_mesh)
-	# A giant crumb and a fork for scale, plus each unlocked bug.
-	var crumb := MeshInstance3D.new()
-	var cm := SphereMesh.new()
-	cm.radius = 1.2
-	cm.height = 1.8
-	crumb.mesh = cm
-	crumb.position = Vector3(2.5, 0.6, -1.0)
-	crumb.material_override = _mat(Color(0.85, 0.65, 0.3))
-	_pivot.add_child(crumb)
-	var fork := MeshInstance3D.new()
-	var fm := BoxMesh.new()
-	fm.size = Vector3(1.2, 0.3, 18)
-	fork.mesh = fm
-	fork.position = Vector3(-4, 0.15, 0)
-	fork.rotation.y = 0.4
-	fork.material_override = _mat(Color(0.75, 0.75, 0.78))
-	_pivot.add_child(fork)
-	var x := -1.5
-	for id in GameManager.BUG_IDS:
-		var stats := GameManager.get_bug_stats(id)
-		if stats == null or not SaveSystem.is_bug_unlocked(id):
-			continue
-		var bug := (load(stats.scene_path) as PackedScene).instantiate() as Node3D
-		bug.process_mode = Node.PROCESS_MODE_DISABLED
-		bug.position = Vector3(x, 0.4, 1.5)
-		bug.rotation.y = 0.6
-		_pivot.add_child(bug)
-		x += 2.0
+	diorama = HomeDiorama.new()
+	diorama.name = "Diorama"
+	add_child(diorama)
+	_pivot = diorama.build()
 	_build_shelf()
-	var cam := Camera3D.new()
-	cam.position = Vector3(0, 3.2, 8.5)
-	cam.rotation.x = -0.32
-	cam.fov = 55
-	add_child(cam)
-	cam.current = true
 
 
 ## A wooden shelf behind the bugs with your rarest finds standing on it,
@@ -134,8 +226,9 @@ func _build_backdrop() -> void:
 func _build_shelf() -> void:
 	var shelf := Node3D.new()
 	shelf.name = "TrophyShelf"
-	shelf.position = Vector3(0, 0, -3.2)
 	_pivot.add_child(shelf)
+	shelf.position = diorama.shelf_position
+	shelf.scale = Vector3.ONE * diorama.shelf_scale
 	var plank := MeshInstance3D.new()
 	var pm := BoxMesh.new()
 	pm.size = Vector3(SHELF_SLOTS * 1.6 + 0.6, 0.25, 1.6)
@@ -185,8 +278,6 @@ func _mat(c: Color) -> StandardMaterial3D:
 func _process(delta: float) -> void:
 	if not bool(SaveSystem.get_setting("screen_shake", true)):
 		return  # reduced motion: the diorama and shelf hold still
-	if _pivot:
-		_pivot.rotate_y(delta * 0.12)
 	for it in shelf_items:
 		var v := it.get_node_or_null("Visual") as Node3D
 		if v:

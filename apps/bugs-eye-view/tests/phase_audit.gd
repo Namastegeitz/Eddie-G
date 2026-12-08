@@ -59,6 +59,8 @@ func _ready() -> void:
 		await _phase21()
 	if only in [0, 22]:
 		await _phase22()
+	if only in [0, 23]:
+		await _phase23()
 	finish("phase audit")
 
 
@@ -4577,3 +4579,93 @@ func _phase22_crash_reports() -> void:
 			"Firebase values are written as escaped Android resources")
 		check(helper.call("values_xml", json, "com.other.app") == "", "a config for another app is refused")
 	SaveSystem.data = SaveSystem.default_data()
+
+
+# --- Phase 23: visual upgrade - the home screen diorama ---------------------------
+
+func _phase23() -> void:
+	print("-- Phase 23: home screen diorama")
+	SaveSystem.data = SaveSystem.default_data()
+	SaveSystem.unlock_bug(&"fly")
+	SaveSystem.unlock_bug(&"spider")
+	# The bug you played last is the hero.
+	GameManager.current_level = &"kitchen"
+	SaveSystem.data["last_bug"] = "cockroach"
+	var keep_goto := GameManager._changing
+	GameManager._changing = true  # start_level records the bug without loading the room
+	GameManager.start_level(&"kitchen", &"fly", &"morning")
+	GameManager._changing = keep_goto
+	check(String(SaveSystem.data.get("last_bug", "")) == "fly", "starting a room remembers the bug for the home screen")
+	SaveSystem.set_setting("quality", "medium")
+	var menu := (load("res://scenes/ui/main_menu.tscn") as PackedScene).instantiate()
+	get_tree().root.add_child(menu)
+	await frames(3)
+	var d: HomeDiorama = menu.diorama
+	check(d != null and d.hero_id == &"fly" and d.hero != null and d.bugs.size() == 3, "the last-played bug is the hero, the other unlocked bugs idle nearby")
+	# Alive but not playing: gameplay off, the rig keeps moving the antennae.
+	var rig: BugRig = null
+	for c in d.hero.get_children():
+		if c is BugRig:
+			rig = c
+	var before := _rig_pose(rig)
+	await frames(20)
+	check(d.hero.process_mode == Node.PROCESS_MODE_DISABLED and rig != null and rig.can_process()
+		and _rig_pose(rig) != before, "the hero breathes and moves (antennae, legs) while gameplay stays off")
+	# The camera dollies slowly; reduced motion holds it still.
+	SaveSystem.set_setting("screen_shake", true)
+	var p0 := d.cam.global_position
+	await frames(30)
+	check(not d.cam.global_position.is_equal_approx(p0), "the camera moves in a slow dolly arc")
+	SaveSystem.set_setting("screen_shake", false)
+	await frames(2)
+	p0 = d.cam.global_position
+	await frames(30)
+	check(d.cam.global_position.is_equal_approx(p0) and d.dust.speed_scale == 0.0, "reduced motion: a still shot and still dust")
+	SaveSystem.set_setting("screen_shake", true)
+	# No empty band at the top: the top of the frame looks at the tiled wall.
+	for portrait in [false, true]:
+		d.set_layout(portrait, 0.46 if portrait else 1.78)
+		var vp := get_viewport().get_visible_rect().size
+		var from := d.cam.project_ray_origin(Vector2(vp.x * 0.5, 0))
+		var dir := d.cam.project_ray_normal(Vector2(vp.x * 0.5, 0))
+		var hit: Variant = Plane(Vector3.BACK, -40.0).intersects_ray(from, dir)
+		check(hit != null and (hit as Vector3).y < 160.0 and (hit as Vector3).y > 0.0,
+			"the backsplash fills the top of the frame (%s)" % ("portrait" if portrait else "landscape"))
+	# Quality tiers.
+	SaveSystem.set_setting("quality", "low")
+	d.apply_quality()
+	check(not d.key_light.shadow_enabled and not d.dust.visible and not d.env.glow_enabled and d.probe == null, "Low: no shadows, dust, glow or reflections")
+	SaveSystem.set_setting("quality", "medium")
+	d.apply_quality()
+	check(d.dust.visible and not d.key_light.shadow_enabled and d.rim_light.visible, "Medium: dust in the sunbeam and a rim light")
+	SaveSystem.set_setting("quality", "high")
+	d.apply_quality()
+	check(d.key_light.shadow_enabled and d.env.glow_enabled and d.probe != null and not d.env.ssao_enabled, "High: shadows, glow, reflections")
+	SaveSystem.set_setting("quality", "ultra")
+	d.apply_quality()
+	check(d.env.ssao_enabled, "Ultra: ambient occlusion")
+	SaveSystem.set_setting("quality", "medium")
+	d.apply_quality()
+	# The menu: every button, the wordmark, a scrim behind the menu only.
+	var names: PackedStringArray = []
+	for b in menu.find_children("*", "Button", true, false):
+		names.append((b as Button).text)
+	check("Play" in names and "Settings" in names and "Showcase" in names, "the menu keeps every button")
+	check(menu._wordmark != null and menu._wordmark.texture != null, "the title is the generated wordmark")
+	var vp2 := get_viewport().get_visible_rect().size
+	check(menu._scrim.size.x < vp2.x * 0.95 or menu._scrim.size.y < vp2.y * 0.95, "the scrim covers the menu side only, not the whole screen")
+	check(menu.get_viewport().gui_get_focus_owner() is Button, "a button has focus for gamepads")
+	menu.queue_free()
+	await frames(2)
+	SaveSystem.data = SaveSystem.default_data()
+
+
+func _rig_pose(rig: BugRig) -> String:
+	if rig == null:
+		return ""
+	var parts: Array = []
+	for n in rig.legs + rig.antennae:
+		parts.append(str(n.rotation.snapped(Vector3.ONE * 0.0001)))
+	if rig.abdomen:
+		parts.append(str(rig.abdomen.scale.snapped(Vector3.ONE * 0.0001)))
+	return ",".join(parts)

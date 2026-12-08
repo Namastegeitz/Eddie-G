@@ -255,6 +255,7 @@ func start_level(level_id: StringName, bug_id: StringName, slot: StringName) -> 
 	current_level = level_id
 	current_bug = bug_id
 	current_time_slot = slot
+	SaveSystem.data["last_bug"] = String(bug_id)
 	var cfg := get_level(level_id)
 	if cfg:
 		goto(cfg.scene_path)

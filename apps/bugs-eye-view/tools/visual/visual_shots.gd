@@ -9,6 +9,7 @@ var out := ""
 var shots: PackedStringArray = ["menu", "settings_top", "settings_privacy", "kitchen"]
 var quality := "medium"
 var text_size := "1.0"
+var all_bugs := false
 
 
 func _ready() -> void:
@@ -23,6 +24,8 @@ func _ready() -> void:
 			quality = a.substr(10)
 		elif a.begins_with("--text="):
 			text_size = a.substr(7)
+		elif a == "--all-bugs":
+			all_bugs = true
 	DirAccess.make_dir_recursive_absolute(out)
 	GameManager.guides_enabled = false
 	GameManager.auto_quality_enabled = false
@@ -31,6 +34,9 @@ func _ready() -> void:
 	SaveSystem.set_setting("quality", quality)
 	SaveSystem.set_setting("text_size", text_size)
 	SaveSystem.set_setting("crash_reports", "off")
+	if all_bugs:
+		for id in GameManager.BUG_IDS:
+			SaveSystem.unlock_bug(id)
 	for s in shots:
 		await call("_shot_" + s)
 	get_tree().quit()

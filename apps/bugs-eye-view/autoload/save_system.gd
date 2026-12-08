@@ -28,6 +28,8 @@ func default_data() -> Dictionary:
 	return {
 		"version": SAVE_VERSION,
 		"unlocked_bugs": ["cockroach"],
+		## The bug played last (the home screen's hero). Added Dec 2026.
+		"last_bug": "cockroach",
 		## Bugs that have escaped a room (each one unlocks the next).
 		"bugs_completed": [],
 		## Bugs unlocked but not played yet (shown as NEW).

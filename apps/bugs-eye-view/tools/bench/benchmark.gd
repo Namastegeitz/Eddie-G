@@ -14,6 +14,8 @@ var n_frames := 600
 var rooms: PackedStringArray = ["kitchen", "living_room", "backyard"]
 var quality := "medium"
 var warmup := true
+## "rooms" (default) or "menu" (the home screen; run it rendered).
+var scene := "rooms"
 var _times: PackedFloat64Array = []
 
 
@@ -31,6 +33,8 @@ func _ready() -> void:
 			quality = a.substr(10)
 		elif a == "--no-warmup":
 			warmup = false
+		elif a.begins_with("--scene="):
+			scene = a.substr(8)
 	GameManager.auto_quality_enabled = false
 	GameManager.guides_enabled = false  # the how-to card pauses the game
 	SaveSystem.save_path = "user://bench_save.json"
@@ -39,8 +43,11 @@ func _ready() -> void:
 	GameManager.apply_quality()
 	var result := {"godot": Engine.get_version_info().string, "headless": DisplayServer.get_name() == "headless",
 		"quality": quality, "frames": n_frames, "warmup": warmup, "rooms": {}}
-	for room in rooms:
-		result["rooms"][room] = await _bench_room(StringName(room))
+	if scene == "menu":
+		result["menu"] = await _bench_menu()
+	else:
+		for room in rooms:
+			result["rooms"][room] = await _bench_room(StringName(room))
 	var line := JSON.stringify(result)
 	print("BENCH ", line)
 	if out != "":
@@ -94,6 +101,37 @@ func _bench_room(room: StringName) -> Dictionary:
 		"spikes_over_2x_budget": _count_over(sorted, 33.3),
 		"memory_static_mb": snappedf(mem_peak / 1048576.0, 0.1), "objects": objects, "draw_calls": draw_calls,
 	}
+
+
+## The home screen: build time and frame times with every bug unlocked.
+func _bench_menu() -> Dictionary:
+	for id in GameManager.BUG_IDS:
+		SaveSystem.unlock_bug(id)
+	var t0 := Time.get_ticks_usec()
+	var menu := (load("res://scenes/ui/main_menu.tscn") as PackedScene).instantiate()
+	get_tree().root.add_child(menu)
+	await get_tree().process_frame
+	var build_ms := (Time.get_ticks_usec() - t0) / 1000.0
+	for i in 30:
+		await get_tree().process_frame
+	_times.clear()
+	var last := Time.get_ticks_usec()
+	for i in n_frames:
+		await get_tree().process_frame
+		var now := Time.get_ticks_usec()
+		_times.append((now - last) / 1000.0)
+		last = now
+	var draw_calls := Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
+	menu.queue_free()
+	var sorted := _times.duplicate()
+	sorted.sort()
+	var total := 0.0
+	for t in sorted:
+		total += t
+	var avg := total / maxf(sorted.size(), 1)
+	return {"build_ms": snappedf(build_ms, 0.1), "frame_ms_avg": snappedf(avg, 0.01),
+		"frame_ms_p99": snappedf(sorted[int(sorted.size() * 0.99)] if sorted.size() > 0 else 0.0, 0.01),
+		"fps_avg": snappedf(1000.0 / maxf(avg, 0.001), 0.1), "draw_calls": draw_calls}
 
 
 func _count_over(times: PackedFloat64Array, limit: float) -> int:
