@@ -24,6 +24,8 @@ links open the exact pages of your app. Each step also has its own link (`…#g3
 
 - Source: `steps.mjs` (every step; store text comes from `../listing/listing.json`), `page.html`
   (the page), `build.mjs` (checks the steps and writes `index.html`), `artifact.json` (slug and url).
+- Checklist: `node checklist.mjs` writes `../CHECKLIST.md` and an email body (`checklist-email.html`, `.txt`)
+  from the same steps, each item linking to its screen on the page. Rerun it after changing a step.
 - Change a step: edit `steps.mjs`, `node build.mjs`, then republish `index.html` to the slug in
   `artifact.json` with publish_files (keep the declared capabilities: db, user, sample, comments).
 - The page's database: `steps/<id>` (done, ticks, wait, clock, sent dates), `go/state` (current
