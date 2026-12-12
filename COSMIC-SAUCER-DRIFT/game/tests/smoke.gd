@@ -643,10 +643,19 @@ func _races() -> void:
 		check("race has pooled fx", race.fx != null)
 		# Pickups: crates with a glass surface, pods and shards with their parts coloured in.
 		var pk: Pickups = race.pickups
-		var crate_mesh: Mesh = pk._crate_mm.mesh
+		var crate_mesh: Mesh = pk.crate_mesh
 		check("crates have a frame and glass panels", crate_mesh.get_surface_count() == 2 and crate_mesh.surface_get_material(1) is ShaderMaterial)
+		var near_n := 0
+		var far_n := 0
+		for ch in pk.get_children():
+			if ch is MultiMeshInstance3D:
+				if ch.visibility_range_end > 0.0:
+					near_n += 1
+				elif ch.visibility_range_begin > 0.0:
+					far_n += 1
+		check("pickups drawn in chunks, light models far off", near_n >= 2 and near_n == far_n, "%d near, %d far" % [near_n, far_n])
 		check("crate core is part of the crate (no extra nodes)", not pk.crates.is_empty() and not pk.crates[0].has("core"))
-		var pod_arr: Array = pk._pod_mm.mesh.surface_get_arrays(0)
+		var pod_arr: Array = pk.pod_mesh.surface_get_arrays(0)
 		check("pods carry their parts in vertex colours", pod_arr[Mesh.ARRAY_COLOR] != null and pod_arr[Mesh.ARRAY_COLOR].size() == pod_arr[Mesh.ARRAY_VERTEX].size())
 		var shard_ok := not pk.shards.is_empty()
 		for sh in pk.shards:

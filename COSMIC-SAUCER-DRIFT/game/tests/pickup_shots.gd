@@ -1,7 +1,7 @@
 extends Node
 ## Close-up of the pickups (item crate, Energy Pod, Star Shard, a collected
 ## shard) under a track's sky, for checking the art.
-## Run: xvfb-run -a godot --path . --rendering-driver opengl3 res://tests/pickup_shots.tscn -- <out.png> [theme=io] [t=1.5] [dist=7] [lite]
+## Run: xvfb-run -a godot --path . --rendering-driver opengl3 res://tests/pickup_shots.tscn -- <out.png> [theme=io] [t=1.5] [dist=7] [lite] [far]
 ## t: seconds of spin before the shot; dist: camera distance in metres.
 
 const SIZE := Vector2i(1280, 480)
@@ -14,6 +14,7 @@ func _ready() -> void:
 	var t := 1.5
 	var dist := 7.0
 	var lite := false
+	var far := false
 	for a in args:
 		if a.begins_with("theme="):
 			theme_id = a.substr(6)
@@ -23,6 +24,8 @@ func _ready() -> void:
 			dist = float(a.substr(5))
 		elif a == "lite":
 			lite = true
+		elif a == "far":
+			far = true
 	var theme := Themes.get_theme(theme_id)
 	var vp := SubViewport.new()
 	vp.size = SIZE
@@ -57,8 +60,8 @@ func _ready() -> void:
 		m.set_shader_parameter("tumble", 0.0)
 		m.set_shader_parameter("bob", 0.0)
 	var row := [
-		[PickupArt.crate_mesh(mats.solid, mats.glass, lite), Vector3(-4.2, 0, 0), Vector3(0.35, t * 1.3, 0.25)],
-		[PickupArt.pod_mesh(mats.pod, lite), Vector3(-1.4, 0, 0), Vector3(0, t * 2.0, 0)],
+		[PickupArt.crate_far_mesh(mats.solid, mats.glass) if far else PickupArt.crate_mesh(mats.solid, mats.glass, lite), Vector3(-4.2, 0, 0), Vector3(0.35, t * 1.3, 0.25)],
+		[PickupArt.pod_far_mesh(mats.pod) if far else PickupArt.pod_mesh(mats.pod, lite), Vector3(-1.4, 0, 0), Vector3(0, t * 2.0, 0)],
 		[PickupArt.shard_mesh(mats.gold), Vector3(1.4, 0.2, 0), Vector3(0, t * 0.8 + 2.8, 0)],
 		[PickupArt.shard_mesh(mats.gold_dim), Vector3(4.2, 0.2, 0), Vector3(0, t * 0.8 + 2.5, 0)],
 	]

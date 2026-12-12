@@ -224,7 +224,7 @@ static func pod_mesh(mat: Material, lite := false) -> ArrayMesh:
 		8, PackedInt32Array([1, 2, 3, 4])))
 	p.add(crystal, Transform3D.IDENTITY, CRYSTAL)
 	# Chrome waist band and tip caps.
-	p.add(_torus(0.445, 0.035, 24, 5), Transform3D.IDENTITY, CHROME)
+	p.add(_torus(0.445, 0.035, 20, 4), Transform3D.IDENTITY, CHROME)
 	var tip := CylinderMesh.new()
 	tip.top_radius = 0.025
 	tip.bottom_radius = 0.12
@@ -234,7 +234,7 @@ static func pod_mesh(mat: Material, lite := false) -> ArrayMesh:
 	p.add(tip, Transform3D(Basis(), Vector3(0, 0.72, 0)), CHROME)
 	p.add(tip, Transform3D(Basis(Vector3.RIGHT, PI), Vector3(0, -0.72, 0)), CHROME)
 	# Two gyro rings with three lights each, turning opposite ways.
-	var ring := _torus(0.68, 0.04, 28 if lite else 36, 6)
+	var ring := _torus(0.68, 0.04, 24 if lite else 30, 5)
 	var light := _ball(0.085, 6)
 	for k in 2:
 		var tilt := Basis(Vector3(0, 0, 1), deg_to_rad(24.0 if k == 0 else -24.0)) * Basis(Vector3(1, 0, 0), deg_to_rad(18.0 if k == 0 else -12.0))
@@ -243,6 +243,58 @@ static func pod_mesh(mat: Material, lite := false) -> ArrayMesh:
 		for j in 3:
 			var a := TAU * float(j) / 3.0 + float(k) * 0.6
 			p.add(light, Transform3D(Basis(), tilt * (Vector3(cos(a), 0, sin(a)) * 0.68)), CHROME, turn)
+	var mesh := ArrayMesh.new()
+	p.commit_to(mesh, mat)
+	return mesh
+
+
+## Far versions (past the detail distance): the same look in a few hundred
+## triangles. Crate: beams, glowing edges, glass and core. Pod: the crystal
+## in one glowing ring.
+static func crate_far_mesh(solid: Material, glass: Material) -> ArrayMesh:
+	var h := CRATE_HALF
+	var t := 0.13
+	var e := h - t * 0.5
+	var p := Parts.new()
+	for a in 3:
+		for s1: float in [-1.0, 1.0]:
+			for s2: float in [-1.0, 1.0]:
+				var beam := BoxMesh.new()
+				var pos := Vector3.ZERO
+				match a:
+					0:
+						beam.size = Vector3(2.0 * h, t, t)
+						pos = Vector3(0, s1 * e, s2 * e)
+					1:
+						beam.size = Vector3(t, 2.0 * h, t)
+						pos = Vector3(s1 * e, 0, s2 * e)
+					_:
+						beam.size = Vector3(t, t, 2.0 * h)
+						pos = Vector3(s1 * e, s2 * e, 0)
+				p.add(beam, Transform3D(Basis(), pos), ACCENT)
+	p.add(MeshKit.faceted(_ball(0.34, 6)), Transform3D.IDENTITY, CORE, -0.6)
+	var mesh := ArrayMesh.new()
+	p.commit_to(mesh, solid)
+	var g := Parts.new()
+	var faces := [
+		[Vector3(0, 0, 1), Vector3(1, 0, 0), Vector3(0, 1, 0)],
+		[Vector3(0, 0, -1), Vector3(-1, 0, 0), Vector3(0, 1, 0)],
+		[Vector3(1, 0, 0), Vector3(0, 0, -1), Vector3(0, 1, 0)],
+		[Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0, 1, 0)],
+		[Vector3(0, 1, 0), Vector3(1, 0, 0), Vector3(0, 0, -1)],
+		[Vector3(0, -1, 0), Vector3(1, 0, 0), Vector3(0, 0, 1)],
+	]
+	for f: Array in faces:
+		g.quad(f[0] * (h - 0.03), f[1], f[2], h - t, CHROME)
+	g.commit_to(mesh, glass)
+	return mesh
+
+
+static func pod_far_mesh(mat: Material) -> ArrayMesh:
+	var p := Parts.new()
+	p.add(MeshKit.faceted(MeshKit.lathe(PackedVector2Array([
+		Vector2(0, 0.85), Vector2(0.42, 0.0), Vector2(0, -0.85)]), 6, PackedInt32Array([1]))), Transform3D.IDENTITY, CRYSTAL)
+	p.add(_torus(0.68, 0.05, 14, 3), Transform3D(Basis(Vector3(0, 0, 1), deg_to_rad(24.0)), Vector3.ZERO), ACCENT, 1.0)
 	var mesh := ArrayMesh.new()
 	p.commit_to(mesh, mat)
 	return mesh

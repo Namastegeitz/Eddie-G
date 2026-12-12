@@ -16,8 +16,16 @@ var pods: Array[Dictionary] = []
 var crates: Array[Dictionary] = []
 var pads: Array[Dictionary] = []
 var shards: Array[Dictionary] = []
-var _pod_mm: MultiMesh
-var _crate_mm: MultiMesh
+## Detailed models (kept for checks) and, per pickup, where it is drawn:
+## [near MultiMesh, far MultiMesh, index in them, chunk centre].
+var pod_mesh: Mesh
+var crate_mesh: Mesh
+var _pod_slots: Array = []
+var _crate_slots: Array = []
+## Pickups are drawn in groups of up to this many along the track, so chunks off
+## screen are skipped and far ones swap to a lighter model.
+const CHUNK := 8
+const CHUNK_SPAN := 30.0
 var _t := 0.0
 
 
@@ -79,8 +87,11 @@ func _build_visuals() -> void:
 	# pods as crystals in gyro rings, shards as gold stars in a halo.
 	var mats := PickupArt.materials(Themes.get_theme(td.theme))
 	var lite := String(Game.quality()) == "low"
-	_pod_mm = _mm(PickupArt.pod_mesh(mats.pod, lite), pods.size(), null, "Pods")
-	_crate_mm = _mm(PickupArt.crate_mesh(mats.solid, mats.glass, lite), crates.size(), null, "Crates")
+	var lod := float(Gfx.q().get("lod", 55.0)) * 1.2
+	pod_mesh = PickupArt.pod_mesh(mats.pod, lite)
+	crate_mesh = PickupArt.crate_mesh(mats.solid, mats.glass, lite)
+	_pod_slots = _chunked(pods, pod_mesh, PickupArt.pod_far_mesh(mats.pod), "Pods", lod)
+	_crate_slots = _chunked(crates, crate_mesh, PickupArt.crate_far_mesh(mats.solid, mats.glass), "Crates", lod)
 	# Boost pads: chevrons on the road.
 	var path := td.main
 	for p in pads:
@@ -115,7 +126,41 @@ func _build_visuals() -> void:
 		sh["node"] = mi
 
 
-func _mm(mesh: Mesh, count: int, mat: Material, node_name: String) -> MultiMesh:
+## Groups `items` along the track (at most CHUNK per group, within CHUNK_SPAN
+## metres, so each row or line of pickups is one group); each group gets a
+## detailed MultiMesh up to `lod` metres and a light one beyond.
+func _chunked(items: Array, near_mesh: Mesh, far_mesh: Mesh, node_name: String, lod: float) -> Array:
+	var order: Array = range(items.size())
+	order.sort_custom(func(a: int, b: int) -> bool: return float(items[a].s) < float(items[b].s))
+	var groups := []
+	for k: int in order:
+		if groups.is_empty() or groups[-1].size() >= CHUNK or float(items[k].s) - float(items[groups[-1][0]].s) > CHUNK_SPAN:
+			groups.append([])
+		groups[-1].append(k)
+	var slots := []
+	slots.resize(items.size())
+	for g in groups.size():
+		var group: Array = groups[g]
+		var centre := Vector3.ZERO
+		for k: int in group:
+			centre += items[k].pos
+		centre /= float(group.size())
+		var near := _mm(near_mesh, group.size(), centre, "%s%d" % [node_name, g])
+		var far := _mm(far_mesh, group.size(), centre, "%sFar%d" % [node_name, g])
+		near.visibility_range_end = lod
+		near.visibility_range_end_margin = 6.0
+		far.visibility_range_begin = lod
+		far.visibility_range_begin_margin = 6.0
+		for j in group.size():
+			var k: int = group[j]
+			slots[k] = [near.multimesh, far.multimesh, j, centre]
+			var xf := Transform3D(Basis(), items[k].pos - centre)
+			near.multimesh.set_instance_transform(j, xf)
+			far.multimesh.set_instance_transform(j, xf)
+	return slots
+
+
+func _mm(mesh: Mesh, count: int, at: Vector3, node_name: String) -> MultiMeshInstance3D:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = mesh
@@ -123,11 +168,10 @@ func _mm(mesh: Mesh, count: int, mat: Material, node_name: String) -> MultiMesh:
 	var mmi := MultiMeshInstance3D.new()
 	mmi.name = node_name
 	mmi.multimesh = mm
-	if mat:
-		mmi.material_override = mat
+	mmi.position = at
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mmi)
-	return mm
+	return mmi
 
 
 static func _chevron_mesh() -> ArrayMesh:
@@ -218,7 +262,7 @@ func _update_visuals() -> void:
 		var shown: bool = p.active
 		if p.get("shown", null) != shown:
 			p["shown"] = shown
-			_pod_mm.set_instance_transform(k, Transform3D(Basis().scaled(Vector3.ONE * (1.0 if shown else 0.001)), p.pos))
+			_place(_pod_slots[k], p.pos, 1.0 if shown else 0.001)
 	for k in crates.size():
 		var c: Dictionary = crates[k]
 		var s := 1.0
@@ -226,10 +270,16 @@ func _update_visuals() -> void:
 			s = clampf(1.0 - c.t / 0.4, 0.001, 1.0) if c.t < 0.4 else 0.001
 		if c.get("shown", -1.0) != s:
 			c["shown"] = s
-			_crate_mm.set_instance_transform(k, Transform3D(Basis().scaled(Vector3.ONE * s), c.pos))
+			_place(_crate_slots[k], c.pos, s)
 	for sh in shards:
 		if sh.active:
 			sh.node.rotation.y = _t * 2.0
+
+
+func _place(slot: Array, pos: Vector3, scale: float) -> void:
+	var xf := Transform3D(Basis().scaled(Vector3.ONE * scale), pos - slot[3])
+	slot[0].set_instance_transform(slot[2], xf)
+	slot[1].set_instance_transform(slot[2], xf)
 
 
 ## AI helper: the best active pickup of `kind` between s0 and s1 near `lat`.
