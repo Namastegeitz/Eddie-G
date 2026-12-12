@@ -119,8 +119,11 @@ def wordmark():
     # Trim to the drawn area plus a margin.
     ys, xs = np.where(out_a > 0.02)
     y1, y2, x1, x2 = max(ys.min() - 8, 0), min(ys.max() + 8, H), max(xs.min() - 8, 0), min(xs.max() + 8, W)
-    Image.fromarray((img[y1:y2, x1:x2] * 255 + 0.5).astype(np.uint8), "RGBA").save(os.path.join(UI, "wordmark.png"), optimize=True)
-    print("  wordmark.png", x2 - x1, "x", y2 - y1)
+    mark = Image.fromarray((img[y1:y2, x1:x2] * 255 + 0.5).astype(np.uint8), "RGBA")
+    # Shown at most ~560 px wide; 1200 px keeps it sharp on 2x screens.
+    mark = mark.resize((1200, round(mark.height * 1200 / mark.width)), Image.LANCZOS)
+    mark.save(os.path.join(UI, "wordmark.png"), optimize=True)
+    print("  wordmark.png", mark.width, "x", mark.height)
 
 
 def rounded(size, r, inset=0):
