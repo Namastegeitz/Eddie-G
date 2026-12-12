@@ -75,36 +75,12 @@ func _near(buckets: Array, idx: int) -> PackedInt32Array:
 
 
 func _build_visuals() -> void:
-	# Pods: glowing cyan crystals.
-	var pod_mesh := MeshKit.faceted(MeshKit.lathe(PackedVector2Array([Vector2(0, 0.8), Vector2(0.38, 0.35), Vector2(0.5, 0.0), Vector2(0.38, -0.35), Vector2(0, -0.8)]), 6, PackedInt32Array([1, 2, 3])))
-	var pod_mat := ShaderMaterial.new()
-	pod_mat.shader = preload("res://shaders/spin.gdshader")
-	_pod_mm = _mm(pod_mesh, pods.size(), pod_mat, "Pods")
-	# Crates: glowing cubes.
-	var crate_mesh := BoxMesh.new()
-	crate_mesh.size = Vector3(1.7, 1.7, 1.7)
-	var cm := ShaderMaterial.new()
-	cm.shader = preload("res://shaders/spin.gdshader")
-	cm.set_shader_parameter("color", Color(0.85, 0.45, 1.0, 0.8))
-	cm.set_shader_parameter("energy", 1.3)
-	cm.set_shader_parameter("spin", 1.3)
-	cm.set_shader_parameter("tumble", 0.7)
-	cm.set_shader_parameter("bob", 0.0)
-	cm.set_shader_parameter("frame", 1.0)
-	_crate_mm = _mm(crate_mesh, crates.size(), cm, "Crates")
-	# Inner "?" cores so crates read at a distance.
-	var core := SphereMesh.new()
-	core.radius = 0.45
-	core.height = 0.9
-	core.radial_segments = 8
-	core.rings = 4
-	for c in crates:
-		var mi := MeshInstance3D.new()
-		mi.mesh = core
-		mi.material_override = TrackBuilder.glow(Color(1.0, 0.95, 0.4), 2.0)
-		mi.position = c.pos
-		add_child(mi)
-		c["core"] = mi
+	# Detailed models (PickupArt): crates with glass "?" panels and a core,
+	# pods as crystals in gyro rings, shards as gold stars in a halo.
+	var mats := PickupArt.materials(Themes.get_theme(td.theme))
+	var lite := String(Game.quality()) == "low"
+	_pod_mm = _mm(PickupArt.pod_mesh(mats.pod, lite), pods.size(), null, "Pods")
+	_crate_mm = _mm(PickupArt.crate_mesh(mats.solid, mats.glass, lite), crates.size(), null, "Crates")
 	# Boost pads: chevrons on the road.
 	var path := td.main
 	for p in pads:
@@ -116,24 +92,26 @@ func _build_visuals() -> void:
 		m.shader = preload("res://shaders/boost_pad.gdshader")
 		mi.material_override = m
 		add_child(mi)
-	# Star Shards.
+	# Star Shards: gold until collected on an earlier run, then silver.
 	var have: Array = Save.shards_for(td.id)
+	var gold := PickupArt.shard_mesh(mats.gold)
+	var silver := PickupArt.shard_mesh(mats.gold_dim)
+	var halo_tex := Gfx.soft_dot()
 	for sh in shards:
 		var mi := MeshInstance3D.new()
-		var pm := PrismMesh.new()
-		pm.size = Vector3(1.4, 2.2, 0.5)
-		mi.mesh = pm
 		var collected: bool = have[sh.slot]
-		var col := Color(1.0, 0.85, 0.3) if not collected else Color(0.5, 0.5, 0.6)
-		mi.material_override = TrackBuilder.glow(col, 2.6 if not collected else 0.9)
+		mi.mesh = silver if collected else gold
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.position = sh.pos
 		add_child(mi)
-		var mi2 := MeshInstance3D.new()
-		mi2.mesh = pm
-		mi2.material_override = mi.material_override
-		mi2.rotation_degrees = Vector3(0, 0, 180)
-		mi2.position = Vector3(0, -0.9, 0)
-		mi.add_child(mi2)
+		# A soft glow behind it so it shows from far off, glow or not.
+		var glow := MeshInstance3D.new()
+		var q := QuadMesh.new()
+		q.size = Vector2(4.2, 4.2)
+		glow.mesh = q
+		glow.material_override = Gfx.additive(Color(1.0, 0.8, 0.35) * (0.35 if collected else 0.8), halo_tex, true)
+		glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.add_child(glow)
 		sh["node"] = mi
 
 
@@ -145,7 +123,8 @@ func _mm(mesh: Mesh, count: int, mat: Material, node_name: String) -> MultiMesh:
 	var mmi := MultiMeshInstance3D.new()
 	mmi.name = node_name
 	mmi.multimesh = mm
-	mmi.material_override = mat
+	if mat:
+		mmi.material_override = mat
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mmi)
 	return mm
@@ -248,7 +227,6 @@ func _update_visuals() -> void:
 		if c.get("shown", -1.0) != s:
 			c["shown"] = s
 			_crate_mm.set_instance_transform(k, Transform3D(Basis().scaled(Vector3.ONE * s), c.pos))
-			c.core.visible = c.active
 	for sh in shards:
 		if sh.active:
 			sh.node.rotation.y = _t * 2.0

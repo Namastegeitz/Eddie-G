@@ -84,6 +84,10 @@ var close_up := false
 var _rig: Node3D                   # everything; leans about the hips
 var _chest: Node3D                 # torso; breathes
 var _brows: Array[Node3D] = []
+## Near faces: iris material (its pupil follows the mood).
+var _iris_mat: ShaderMaterial = null
+static var _skin_nrm: Texture2D
+static var _domes := {}
 var _brow_rest: Array[Vector3] = []
 var _brow_side: Array[float] = []
 var _brow_er := 0.1
@@ -160,6 +164,9 @@ func build(pilot: Dictionary, h: float, detail: bool, lod: float) -> void:
 		# Seams, stitching and a fine weave in the normal map; gloves stitched too.
 		suit = _stitched(suit, 1.1 / h)
 		glove = _stitched(glove, 3.0 / h)
+		# Fine pores and soft unevenness in the skin of fleshy faces.
+		if not _robot and not lk.get("slime", false) and float(lk.get("skin_glow", 0.0)) <= 0.0 and String(lk.head) != "gem":
+			skin = _pored(skin, 2.2 / h)
 	var seg := 16 if detail else 10
 	# Body: torso, collar, emblem, control yoke.
 	var body := MeshKit.Merger.new()
@@ -238,6 +245,16 @@ func build(pilot: Dictionary, h: float, detail: bool, lod: float) -> void:
 	var pupil := _mat(Color(0.02, 0.02, 0.04), 0.1, 0.0, 0.0, 1.0, 0.0)
 	var shine := _mat(Color(1, 1, 1), 0.2, 0.0, 2.5, 0.0, 0.0)
 	var far_face := MeshKit.Merger.new()
+	# Near faces: glossy eye whites that darken to their edges, a detailed iris.
+	var fine_face := detail and not _robot
+	var white_near: Material = white
+	if fine_face:
+		white_near = _sclera_mat(lk.get("sclera", Color(0.98, 0.98, 1.0)))
+		_iris_mat = ShaderMaterial.new()
+		_iris_mat.shader = preload("res://shaders/iris.gdshader")
+		_iris_mat.set_shader_parameter("iris", lk.iris)
+		_iris_mat.set_shader_parameter("glow", float(lk.get("iris_glow", 0.15)))
+		_iris_mat.set_shader_parameter("pupil", _pupil_for(Mood.NEUTRAL))
 	for sp: Vector3 in spots:
 		var ep := _on_head(sp, h, String(lk.head))
 		var r := er * (1.15 if sp.z > 0.5 else 1.0)
@@ -245,9 +262,16 @@ func build(pilot: Dictionary, h: float, detail: bool, lod: float) -> void:
 		if _robot:
 			eye_static.add(MeshKit.lathe(PackedVector2Array([Vector2(0, 0.2), Vector2(1.0, 0.2), Vector2(1.15, 0.0), Vector2(1.0, -0.3)]), 18, PackedInt32Array([1, 2])),
 				_mat(Color(0.2, 0.2, 0.25), 0.3, 0.9), _xf(ep, Vector3(-90, 0, 0), Vector3.ONE * r))
-		eye_static.add(MeshKit.blob(Vector3.ONE * r, 1.0, 1.0, 14, 10), white if not _robot else _mat(Color(0.05, 0.08, 0.1), 0.05, 0.0, 0.0, 1.0, 0.0), _xf(ep))
-		eye_static.add(MeshKit.blob(Vector3.ONE * r * 0.15, 1.0, 1.0, 8, 6), shine, _xf(ep + Vector3(r * 0.3, r * 0.35, -r * 0.84)))
-		eye_static.add(MeshKit.blob(Vector3.ONE * r * 0.08, 1.0, 1.0, 6, 4), shine, _xf(ep + Vector3(-r * 0.25, -r * 0.3, -r * 0.86)))
+		eye_static.add(MeshKit.blob(Vector3.ONE * r, 1.0, 1.0, 14, 10), white_near if not _robot else _mat(Color(0.05, 0.08, 0.1), 0.05, 0.0, 0.0, 1.0, 0.0), _xf(ep))
+		if fine_face:
+			# Catchlights sit on the cornea, in front of the iris dome.
+			eye_static.add(MeshKit.blob(Vector3.ONE * r * 0.13, 1.0, 1.0, 8, 6), shine, _xf(ep + Vector3(r * 0.3, r * 0.35, -r * 1.0)))
+			eye_static.add(MeshKit.blob(Vector3.ONE * r * 0.07, 1.0, 1.0, 6, 4), shine, _xf(ep + Vector3(-r * 0.25, -r * 0.3, -r * 1.03)))
+			# Lower lid: a soft rim of skin under the eye.
+			hm.add(MeshKit.arc(r * 1.0, r * 0.085, 208.0, 332.0, 12, 5), skin, _xf(ep + Vector3(0, 0, -r * 0.32)))
+		else:
+			eye_static.add(MeshKit.blob(Vector3.ONE * r * 0.15, 1.0, 1.0, 8, 6), shine, _xf(ep + Vector3(r * 0.3, r * 0.35, -r * 0.84)))
+			eye_static.add(MeshKit.blob(Vector3.ONE * r * 0.08, 1.0, 1.0, 6, 4), shine, _xf(ep + Vector3(-r * 0.25, -r * 0.3, -r * 0.86)))
 		# Far version: eyeball + fixed pupil.
 		if not detail:
 			far_face.add(MeshKit.blob(Vector3.ONE * r, 1.0, 1.0, 10, 6), white, _xf(ep))
@@ -258,10 +282,10 @@ func build(pilot: Dictionary, h: float, detail: bool, lod: float) -> void:
 		look.position = ep
 		_head.add_child(look)
 		var lm := MeshKit.Merger.new()
-		lm.add(MeshKit.blob(Vector3(0.62, 0.62, 0.22) * r, 1.0, 1.0, 14, 8), iris, _xf(Vector3(0, 0, -r * 0.86)))
 		if not _robot:
-			lm.add(MeshKit.blob(Vector3(0.32, 0.36, 0.14) * r, 1.0, 1.0, 10, 6), pupil, _xf(Vector3(0, 0, -r * 0.97)))
+			lm.add(_iris_dome(0.62 * r, 0.22 * r), _iris_mat, _xf(Vector3(0, 0, -r * 0.86)))
 		else:
+			lm.add(MeshKit.blob(Vector3(0.62, 0.62, 0.22) * r, 1.0, 1.0, 14, 8), iris, _xf(Vector3(0, 0, -r * 0.86)))
 			lm.add(MeshKit.blob(Vector3(0.3, 0.3, 0.12) * r, 1.0, 1.0, 10, 6), _mat(Color(0.7, 1.0, 1.0), 0.1, 0.0, 3.0), _xf(Vector3(0, 0, -r * 0.98)))
 		_bake(look, lm, true)
 		_eyes.append(look)
@@ -276,6 +300,9 @@ func build(pilot: Dictionary, h: float, detail: bool, lod: float) -> void:
 		hemi.radial_segments = 16
 		hemi.rings = 6
 		lidm.add(hemi, skin if not _robot else _mat(Color(0.35, 0.36, 0.42), 0.3, 0.9), Transform3D.IDENTITY)
+		if not _robot:
+			# Lash line along the lid's edge (it blinks and squints with the lid).
+			lidm.add(MeshKit.arc(r * 1.16, r * 0.07, 200.0, 340.0, 14, 5), dark, Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3.ZERO))
 		if lk.get("lashes", false):
 			for k in 3:
 				lidm.add(MeshKit.blob(Vector3(0.05, 0.22, 0.04) * r, 1.0, 1.0, 6, 4), dark,
@@ -292,6 +319,19 @@ func build(pilot: Dictionary, h: float, detail: bool, lod: float) -> void:
 			hm.add(MeshKit.blob(Vector3(0.3, 0.07, 0.08) * h, 0.6, 0.6, 10, 6), dark, _xf(ep + Vector3(0, er * 1.3, -er * 0.35), Vector3(0, 0, side * 18.0)))
 	elif detail and not _robot:
 		_build_brows(spots, er, skin_c, String(lk.head), h)
+	var humanoid: bool = fine_face and not lk.get("slime", false) and String(lk.head) in ["egg", "round", "wide"] \
+		and not String(lk.get("acc", "")) in ["troll", "moth", "hood"]
+	if humanoid:
+		# Nose with nostrils, and soft cheeks.
+		var ny := -0.16
+		var np := Vector3(0, ny * h, -_surface_z(String(lk.head), ny) * h)
+		hm.add(MeshKit.blob(Vector3(0.1, 0.085, 0.075) * h, 1.0, 1.0, 12, 8, Vector2(0.8, 0.8)), skin, _xf(np + Vector3(0, 0, -0.015 * h)))
+		for sx: float in [-1.0, 1.0]:
+			hm.add(MeshKit.blob(Vector3(0.028, 0.016, 0.022) * h, 1.0, 1.0, 6, 4), dark, _xf(np + Vector3(sx * 0.042 * h, -0.062 * h, -0.055 * h)))
+		if not lk.get("blush", false):
+			var cheek := _mat(skin_c.lerp(Color(1.0, 0.5, 0.55), 0.2), 0.6)
+			for sx: float in [-1.0, 1.0]:
+				hm.add(MeshKit.blob(Vector3(0.18, 0.12, 0.05) * h, 1.0, 1.0, 10, 6), cheek, _xf(_on_head(Vector3(sx * 0.6, -0.24, 0), h, String(lk.head)) + Vector3(0, 0, 0.015 * h)))
 	if detail:
 		_bake(_head, _headgear(lk, h), true, "Headgear")
 	_bake(_head, hm, false, "HeadMesh")
@@ -305,6 +345,8 @@ func build(pilot: Dictionary, h: float, detail: bool, lod: float) -> void:
 	var teeth := _mat(Color(1, 1, 1), 0.3)
 	var tongue := _mat(Color(1.0, 0.4, 0.5), 0.4)
 	var mw := h * (0.3 if n_eyes != 4 else 0.38)
+	# Humanoid faces get real lips: rosy, glossy, thin at the corners.
+	var lips := _mat(skin_c.lerp(Color(0.88, 0.3, 0.4), 0.62).darkened(0.08), 0.3, 0.0, 0.0, 0.6, 0.4)
 	if _robot:
 		lip = _mat(lk.iris, 0.2, 0.0, 2.5)
 		mouth_dark = lip
@@ -316,16 +358,32 @@ func build(pilot: Dictionary, h: float, detail: bool, lod: float) -> void:
 			var mm := MeshKit.Merger.new()
 			match kind:
 				M.SMILE:
-					mm.add(MeshKit.arc(mw, h * 0.045, 205.0, 335.0), lip, _xf(Vector3(0, mw * 0.55, 0)))
+					if humanoid:
+						mm.add(MeshKit.arc(mw, h * 0.026, 205.0, 335.0), mouth_dark, _xf(Vector3(0, mw * 0.55, 0)))
+						mm.add(MeshKit.arc(mw * 0.98, h * 0.048, 222.0, 318.0, 12, 6), lips, _xf(Vector3(0, mw * 0.55 - h * 0.045, 0.004 * h)))
+						mm.add(MeshKit.arc(mw, h * 0.024, 212.0, 328.0, 12, 5), lips, _xf(Vector3(0, mw * 0.55 + h * 0.028, 0.004 * h)))
+					else:
+						mm.add(MeshKit.arc(mw, h * 0.045, 205.0, 335.0), lip, _xf(Vector3(0, mw * 0.55, 0)))
 				M.GRIN:
 					mm.add(MeshKit.blob(Vector3(mw * 1.0, mw * 0.55, h * 0.1), 1.0, 1.0, 14, 8, Vector2(1.0, 1.0), 0.0), mouth_dark, _xf(Vector3(0, -mw * 0.1, 0.06 * h)))
 					if not _robot:
 						mm.add(MeshKit.blob(Vector3(mw * 0.78, mw * 0.13, h * 0.05), 0.5, 0.6, 10, 6), teeth, _xf(Vector3(0, mw * 0.25, -0.01 * h)))
 						mm.add(MeshKit.blob(Vector3(mw * 0.5, mw * 0.22, h * 0.05), 1.0, 1.0, 10, 6), tongue, _xf(Vector3(0, -mw * 0.38, 0.0)))
+					if humanoid:
+						for tx in 6:
+							mm.add(MeshKit.blob(Vector3(mw * 0.01, mw * 0.11, h * 0.012), 1.0, 1.0, 4, 4), mouth_dark, _xf(Vector3((float(tx) - 2.5) * mw * 0.24, mw * 0.25, -0.05 * h)))
+						_lip_ring(mm, lips, Vector3(0, -mw * 0.1, 0.0), mw, mw * 0.56, h)
 				M.OH:
 					mm.add(MeshKit.blob(Vector3(mw * 0.42, mw * 0.5, h * 0.08), 1.0, 1.0, 12, 8), mouth_dark, _xf(Vector3(0, -mw * 0.1, 0.04 * h)))
+					if humanoid:
+						_lip_ring(mm, lips, Vector3(0, -mw * 0.1, 0.0), mw * 0.44, mw * 0.52, h)
 				M.FROWN:
-					mm.add(MeshKit.arc(mw * 0.8, h * 0.045, 25.0, 155.0), lip, _xf(Vector3(0, -mw * 0.75, 0)))
+					if humanoid:
+						mm.add(MeshKit.arc(mw * 0.8, h * 0.026, 25.0, 155.0), mouth_dark, _xf(Vector3(0, -mw * 0.75, 0)))
+						mm.add(MeshKit.arc(mw * 0.78, h * 0.044, 42.0, 138.0, 12, 6), lips, _xf(Vector3(0, -mw * 0.75 - h * 0.04, 0.004 * h)))
+						mm.add(MeshKit.arc(mw * 0.8, h * 0.022, 32.0, 148.0, 12, 5), lips, _xf(Vector3(0, -mw * 0.75 + h * 0.026, 0.004 * h)))
+					else:
+						mm.add(MeshKit.arc(mw * 0.8, h * 0.045, 25.0, 155.0), lip, _xf(Vector3(0, -mw * 0.75, 0)))
 				M.CLENCH:
 					# Grimace: lips pulled wide round gritted teeth.
 					mm.add(MeshKit.blob(Vector3(mw * 1.05, mw * 0.32, h * 0.08), 0.7, 1.0, 14, 8), mouth_dark, _xf(Vector3(0, -mw * 0.05, 0.05 * h)))
@@ -333,6 +391,8 @@ func build(pilot: Dictionary, h: float, detail: bool, lod: float) -> void:
 						mm.add(MeshKit.blob(Vector3(mw * 0.92, mw * 0.2, h * 0.05), 0.35, 0.6, 12, 6), teeth, _xf(Vector3(0, -mw * 0.05, -0.012 * h)))
 						for tx in 5:
 							mm.add(MeshKit.blob(Vector3(mw * 0.012, mw * 0.2, h * 0.02), 1.0, 1.0, 4, 4), mouth_dark, _xf(Vector3((float(tx) - 2.0) * mw * 0.32, -mw * 0.05, -0.04 * h)))
+					if humanoid:
+						_lip_ring(mm, lips, Vector3(0, -mw * 0.05, 0.0), mw * 1.05, mw * 0.34, h)
 			_bake(node, mm, true)
 			node.visible = kind == M.SMILE
 			_mouths.append(node)
@@ -937,6 +997,8 @@ func animate(dt: float, p_mood: int, steer: float, speed: float) -> void:
 		mood = p_mood
 		for k in _mouths.size():
 			_mouths[k].visible = k == _mouth_for(mood)
+		if _iris_mat:
+			_iris_mat.set_shader_parameter("pupil", _pupil_for(mood))
 		if _stars:
 			_stars.visible = mood == Mood.DIZZY
 	# Blinking.
@@ -1076,6 +1138,113 @@ func _lid_open() -> float:
 		Mood.GRIMACE:
 			return 8.0
 	return 55.0
+
+
+## Pupil size (share of the iris) for each mood: wide when happy, pinpricks in shock.
+static func _pupil_for(m: int) -> float:
+	match m:
+		Mood.SHOCK:
+			return 0.22
+		Mood.GRIMACE:
+			return 0.26
+		Mood.FOCUS:
+			return 0.3
+		Mood.GRIN, Mood.CHEER, Mood.DIZZY:
+			return 0.44
+		Mood.SAD:
+			return 0.4
+	return 0.36
+
+
+## Upper and lower lips round an open mouth (an ellipse rx by ry at `at`).
+static func _lip_ring(mm: MeshKit.Merger, lips: Material, at: Vector3, rx: float, ry: float, h: float) -> void:
+	var sc := Vector3(1.0, ry / rx, 1.0)
+	mm.add(MeshKit.arc(rx, h * 0.03, 8.0, 172.0, 14, 5), lips, _xf(at, Vector3.ZERO, sc))
+	mm.add(MeshKit.arc(rx, h * 0.04, 188.0, 352.0, 14, 5), lips, _xf(at, Vector3.ZERO, sc))
+
+
+## A shallow dome facing -Z with UVs across it (0..1), for the iris.
+static func _iris_dome(radius: float, depth: float) -> ArrayMesh:
+	var key := "%f|%f" % [radius, depth]
+	if _domes.has(key):
+		return _domes[key]
+	var seg := 24
+	var rings := 6
+	var verts := PackedVector3Array()
+	var norms := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var idx := PackedInt32Array()
+	for i in rings + 1:
+		var k := float(i) / float(rings)
+		var rho := radius * sin(k * PI * 0.5)
+		var z := -depth * cos(k * PI * 0.5)
+		for j in seg + 1:
+			var a := TAU * float(j) / float(seg)
+			var v := Vector3(cos(a) * rho, sin(a) * rho, z)
+			verts.append(v)
+			norms.append(Vector3(v.x / (radius * radius), v.y / (radius * radius), v.z / (depth * depth)).normalized())
+			uvs.append(Vector2(0.5 + 0.5 * v.x / radius, 0.5 - 0.5 * v.y / radius))
+	var row := seg + 1
+	for i in rings:
+		for j in seg:
+			var a := i * row + j
+			idx.append_array([a, a + row, a + 1, a + 1, a + row, a + row + 1])
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = verts
+	arr[Mesh.ARRAY_NORMAL] = norms
+	arr[Mesh.ARRAY_TEX_UV] = uvs
+	arr[Mesh.ARRAY_INDEX] = idx
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	_domes[key] = mesh
+	return mesh
+
+
+static func _sclera_mat(c: Color) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shaders/sclera.gdshader")
+	m.set_shader_parameter("sclera", c)
+	return m
+
+
+## Skin surface: fine pores and soft unevenness, as a tiling normal map (made once).
+static func skin_normal() -> Texture2D:
+	if _skin_nrm:
+		return _skin_nrm
+	var n := 128
+	var noise := FastNoiseLite.new()
+	noise.seed = 7
+	noise.frequency = 0.09
+	var soft := FastNoiseLite.new()
+	soft.seed = 3
+	soft.frequency = 0.02
+	var img := Image.create(n, n, false, Image.FORMAT_RF)
+	for y in n:
+		for x in n:
+			# Tileable: sample on a torus.
+			var a := TAU * float(x) / float(n)
+			var b := TAU * float(y) / float(n)
+			var p := Vector3(cos(a), sin(a), 0.0) * 20.0 + Vector3(0, 0, cos(b) * 20.0)
+			var q := Vector3(sin(b) * 20.0, 0, 0)
+			var pores := noise.get_noise_3dv(p + q)
+			var v := 0.5 - absf(pores) * 0.6 + soft.get_noise_3dv((p + q) * 0.5) * 0.25
+			img.set_pixel(x, y, Color(v, 0, 0))
+	img.convert(Image.FORMAT_RGBA8)
+	img.bump_map_to_normal_map(3.0)
+	img.generate_mipmaps()
+	_skin_nrm = ImageTexture.create_from_image(img)
+	return _skin_nrm
+
+
+static func _pored(m: StandardMaterial3D, tile: float) -> StandardMaterial3D:
+	var d: StandardMaterial3D = m.duplicate()
+	d.normal_enabled = true
+	d.normal_texture = skin_normal()
+	d.normal_scale = 0.22
+	d.uv1_triplanar = true
+	d.uv1_scale = Vector3.ONE * tile
+	return d
 
 
 static func _mouth_for(m: int) -> int:

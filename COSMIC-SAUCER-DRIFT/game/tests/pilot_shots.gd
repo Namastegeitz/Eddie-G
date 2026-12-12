@@ -1,9 +1,9 @@
 extends Node
 ## Close-up contact sheet of the pilots, for checking faces, suits and gear.
 ## Run: xvfb-run -a godot --path . --rendering-driver opengl3 res://tests/pilot_shots.tscn -- <out.png> [ids=zib,nova] [mood=grin] [yaw=0.4] [drift=1]
-## Every pilot by default, one 256x320 cell each, four to a row.
+## Every pilot by default, one 256x320 cell each, four to a row; [big] doubles the cells.
 
-const CELL := Vector2i(256, 320)
+var CELL := Vector2i(256, 320)
 
 
 func _ready() -> void:
@@ -23,6 +23,8 @@ func _ready() -> void:
 			yaw = float(a.substr(4))
 		elif a.begins_with("drift="):
 			drift = float(a.substr(6))
+		elif a == "big":
+			CELL = Vector2i(512, 640)
 	if ids.is_empty():
 		for p in Catalog.PILOTS:
 			ids.append(String(p.id))

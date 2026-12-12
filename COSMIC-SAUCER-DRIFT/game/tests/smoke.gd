@@ -641,6 +641,17 @@ func _races() -> void:
 	check("results panel shown", race != null and race._results_panel != null)
 	if race and is_instance_valid(race):
 		check("race has pooled fx", race.fx != null)
+		# Pickups: crates with a glass surface, pods and shards with their parts coloured in.
+		var pk: Pickups = race.pickups
+		var crate_mesh: Mesh = pk._crate_mm.mesh
+		check("crates have a frame and glass panels", crate_mesh.get_surface_count() == 2 and crate_mesh.surface_get_material(1) is ShaderMaterial)
+		check("crate core is part of the crate (no extra nodes)", not pk.crates.is_empty() and not pk.crates[0].has("core"))
+		var pod_arr: Array = pk._pod_mm.mesh.surface_get_arrays(0)
+		check("pods carry their parts in vertex colours", pod_arr[Mesh.ARRAY_COLOR] != null and pod_arr[Mesh.ARRAY_COLOR].size() == pod_arr[Mesh.ARRAY_VERTEX].size())
+		var shard_ok := not pk.shards.is_empty()
+		for sh in pk.shards:
+			shard_ok = shard_ok and sh.node is MeshInstance3D and sh.node.get_child_count() == 1
+		check("star shards are gold stars with a glow", shard_ok)
 		for t in Gfx.TIERS:
 			Save.data.settings.quality = t
 			race.apply_quality()
@@ -2567,6 +2578,21 @@ func _pilot_detail_tests() -> void:
 	for g in zib._near:
 		lod_ok = lod_ok and is_equal_approx(g.visibility_range_end, 30.0)
 	check("near detail fades out at the LOD distance", lod_ok and zib._near.size() > 10)
+	# Faces: detailed irises with mood pupils, pored skin up close, none of it far off.
+	check("near faces get the detailed iris", zib._iris_mat != null and far._iris_mat == null)
+	zib.animate(0.05, PilotModel.Mood.SHOCK, 0.0, 0.0)
+	var p_shock := float(zib._iris_mat.get_shader_parameter("pupil"))
+	zib.animate(0.05, PilotModel.Mood.GRIN, 0.0, 0.0)
+	var p_grin := float(zib._iris_mat.get_shader_parameter("pupil"))
+	check("pupils shrink in shock and widen in a grin", p_shock < 0.3 and p_grin > 0.4, "%.2f %.2f" % [p_shock, p_grin])
+	var robot := PilotModel.new()
+	holder.add_child(robot)
+	robot.build(Catalog.pilot("bleep"), 0.35, true, 30.0)
+	check("the robot keeps its lens eye", robot._iris_mat == null)
+	var head_mat := (zib._head.get_node("HeadMesh") as MeshInstance3D).mesh.surface_get_material(0) as StandardMaterial3D
+	check("fleshy faces have skin pores at High", head_mat.normal_enabled and head_mat.uv1_triplanar)
+	var dome := PilotModel._iris_dome(0.1, 0.03)
+	check("iris dome has UVs across it", dome.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV].size() > 100)
 	holder.queue_free()
 	Save.data.settings.quality = old_q
 	# The Pilots screen: turntable, callsign, ratings, bio.

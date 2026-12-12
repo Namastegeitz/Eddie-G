@@ -35,6 +35,8 @@ static func materials() -> Array[Material]:
 	# Pilot suits (stitched, triplanar) and visors; cockpit dash screens and canopy glass.
 	out.append(PilotModel._stitched(PilotModel._mat(Color(0.5, 0.5, 0.55), 0.6, 0.0, 0.0, 0.0, 0.3), 1.0))
 	out.append(PilotModel._visor_mat(neon))
+	# Star Shards (single meshes; crates and pods are warmed as multimeshes in run()).
+	out.append(PickupArt.materials({}).gold)
 	for path in ["ground", "planet", "atmo", "ring", "boost_pad", "spin", "beam", "reticle", "vortex", "dash_screen", "canopy_glass"]:
 		var m := ShaderMaterial.new()
 		m.shader = load("res://shaders/%s.gdshader" % path)
@@ -82,6 +84,18 @@ static func run(cam: Camera3D) -> void:
 	mmi.multimesh = mm
 	mmi.material_override = mats[3]
 	holder.add_child(mmi)
+	# Pickups (crates, pods) are multimeshes with their own shaders.
+	var pk := PickupArt.materials({})
+	for key in ["solid", "glass", "pod"]:
+		var pm := MultiMeshInstance3D.new()
+		var pmm := MultiMesh.new()
+		pmm.transform_format = MultiMesh.TRANSFORM_3D
+		pmm.mesh = box
+		pmm.instance_count = 1
+		pmm.set_instance_transform(0, Transform3D(Basis.IDENTITY, Vector3(-0.03, 0.03, 0)))
+		pm.multimesh = pmm
+		pm.material_override = pk[key]
+		holder.add_child(pm)
 	var tree := cam.get_tree()
 	for i in 3:
 		await tree.process_frame

@@ -46,6 +46,21 @@ behaviour, and old saves load unchanged.
 - Store art: all Steam capsules and library art (`stores/steam/art/`) and the itch.io cover and
   page text (`stores/itch-io/`), made from a 4K render of the title scene.
 
+### Changed (12 Dec 2026): pickups and faces, in full 3D detail
+- **Item crates:** a gunmetal frame with chrome corner caps and glowing edges, tinted glass
+  panels with a lit "?" on every face, and a white-hot core with a gyro ring turning inside.
+- **Energy Pods:** a cut cyan crystal with a chrome waist band and tip caps, inside two glowing
+  gyro rings with lights, each turning its own way.
+- **Star Shards:** bevelled gold stars in a halo with five lights and a soft glow; shards you
+  already have are silver.
+- Metal and glass reflect each track's own sky and sun (worked out in the shader, so Low and
+  Medium look the same as High). The crate's core is now part of its model: fewer draw calls.
+- **Pilot faces (near pilots, cockpit portrait, Pilots screen):** irises with fibres, a warm
+  ring round the pupil and a dark outer ring; pupils narrow in shock and widen in a grin; wet
+  eye whites shaded to their edges; catchlights on the cornea; lash lines that blink with the
+  lids; lower lids; noses with nostrils, soft cheeks and rosy lips on humanoid faces; separate
+  teeth; fine skin pores (High and Ultra, and every close-up). Far pilots are unchanged.
+
 ### Added (8 Dec 2026): front screen, cockpits, pilots, two-finger scroll
 - **New front screen** (replaces "Tap or press any button"): nebula sky, three parallax star layers,
   drifting asteroids, a planet with an atmosphere glow, the player's craft on a turning hangar pad

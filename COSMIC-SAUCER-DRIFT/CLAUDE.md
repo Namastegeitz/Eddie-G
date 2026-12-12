@@ -64,7 +64,12 @@ unchanged. Briefing and guide text: `game/content/guide.json`.
 - Two-finger scroll: autoload `TouchScroll`. Off while any node is in group `race` (unless paused);
   controls in group `touch_scroll_ignore` keep their own gestures.
 - Look at the art: `tests/cockpit_shots.tscn -- <dir> sail,phantom,dragon,dyson [quality=low] [northup]`,
-  `tests/pilot_shots.tscn -- <file.png> [ids=zib,nova] [mood=grin] [yaw=0.9] [drift=1]`.
+  `tests/pilot_shots.tscn -- <file.png> [ids=zib,nova] [mood=grin] [yaw=0.9] [drift=1] [big]`,
+  `tests/pickup_shots.tscn -- <file.png> [theme=io] [t=1.5] [dist=7] [lite]`.
+- Pickups (12 Dec 2026): models in `scripts/gfx/pickup_art.gd` (part per vertex colour), shaders
+  `pickup.gdshader` / `pickup_glass.gdshader` with `pickup_common.gdshaderinc` (spin, own-turning
+  rings, a studio reflection from the track's sky). Faces: `iris.gdshader`, `sclera.gdshader`,
+  `PilotModel.skin_normal()`; humanoid extras (nose, cheeks, lips) only on egg/round/wide heads.
 
 ## Art made with Meshy and Blender
 - Blender 4.0 is not preinstalled in cloud sessions: `apt-get install -y blender python3-numpy`.
