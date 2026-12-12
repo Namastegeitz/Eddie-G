@@ -165,7 +165,10 @@ renderer, old and new alternated, 3 runs each. Runs of the same code still diffe
 |---|---|---|---|
 | Medium | 71.3 ms | 71.2 ms | same |
 | Low | 41.2 ms | 40.5 ms | 1.7 % faster |
+| High | 246.6 ms | 252.1 ms | 2.2 % slower |
 
 `tools/perf_check.py` (Medium): frame time 0.9 % from the baseline (OK). Node count and static
 memory were already over the old baseline before this change (see 8 Dec) and still are; this change
 has fewer nodes (1,144 vs 1,167) and adds under 1 MB.
+`run_tests.sh` runs the smoke test headless, where MultiMesh data can't be read back (it comes back
+as the identity), so the smoke check of the far batch reads it back only under a real renderer.
