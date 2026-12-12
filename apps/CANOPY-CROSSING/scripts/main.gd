@@ -37,13 +37,17 @@ func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.has("--no-boot"):
 		return
-	# Developer / capture hooks: --fresh, --skip-tutorial, --screen=<name>,
-	# --play=<mode>,<map>,<stage>,<animal>, --autoplay, --give=<berries>,
-	# --graphics=<auto|ultra|high|medium|low> (this launch only, above)
+	# Developer / capture hooks: --fresh, --skip-tutorial, --skip-intros,
+	# --screen=<name>, --play=<mode>,<map>,<stage>,<animal>, --autoplay,
+	# --give=<berries>, --graphics=<auto|ultra|high|medium|low> (this launch
+	# only, above)
 	if args.has("--fresh"):
 		Save.wipe()
 	if args.has("--skip-tutorial"):
 		Save.data.tutorial_done = true
+		Save.mark()
+	if args.has("--skip-intros"):
+		Save.data.seen_intro = Content.playable_maps()
 		Save.mark()
 	for a in args:
 		if a.begins_with("--give="):
@@ -57,7 +61,7 @@ func _ready() -> void:
 		if a.begins_with("--play="):
 			var p := a.substr(7).split(",")
 			var cfg := {"mode": p[0], "map": p[1] if p.size() > 1 else "amazon", "stage": int(p[2]) if p.size() > 2 else 0,
-				"autoplay": args.has("--autoplay"), "view": "fpv" if args.has("--fpv") else ""}
+				"autoplay": args.has("--autoplay"), "view": "fpv" if args.has("--fpv") else ("chase" if args.has("--chase") else "")}
 			if p.size() > 3:
 				cfg.animal = p[3]
 			cfg.seed = absi(hash([cfg.map, cfg.stage, "journey"])) % 1000000 if cfg.mode == "journey" else 4242

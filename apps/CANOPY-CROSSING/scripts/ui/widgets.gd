@@ -556,19 +556,27 @@ class Globe extends Control:
 
 
 class EyeButton extends Control:
-	## Switches between bird's-eye and first-person view. Shows what you
-	## switch TO: an eye for first person, a bird for bird's-eye. Pulses when
-	## dense canopy is ahead. A tap (phone, tablet) or a click works, and so
-	## does the X key (key_hint shows an "X" keycap where there's a keyboard).
-	## Its touch area reaches a little past its edge (TOUCH_PAD), so a
-	## thumb that lands just outside still counts.
+	## Steps through the views: bird's-eye, from behind, first person. Shows
+	## what you switch TO (`target`): an eye with your animal's back for the
+	## view from behind, an eye for first person, a bird for bird's-eye, with
+	## its name underneath. Pulses when dense canopy is ahead. A tap (phone,
+	## tablet) or a click works, and so does the X key (key_hint shows an "X"
+	## keycap where there's a keyboard). Its touch area reaches a little past
+	## its edge (TOUCH_PAD), so a thumb that lands just outside still counts.
 	signal pressed
 
 	const TOUCH_PAD := 18.0
+	const NAMES := {"chase": "Behind", "fpv": "First person", "bird": "Bird's-eye"}
+	const SAY := {"chase": "Switch to the view from behind", "fpv": "Switch to first person", "bird": "Switch to bird's-eye view"}
+	var target := "fpv":
+		set(v):
+			target = v if NAMES.has(v) else "fpv"
+			_describe()
+	## Two-view form (first person or not): true shows the bird.
 	var fpv := false:
 		set(v):
 			fpv = v
-			_describe()
+			target = "bird" if v else "fpv"
 	var key_hint := false:
 		set(v):
 			key_hint = v
@@ -584,7 +592,7 @@ class EyeButton extends Control:
 
 	## What a screen reader says, and the tooltip on hover.
 	func _describe() -> void:
-		var what := "Switch to first person" if not fpv else "Switch to bird's-eye view"
+		var what := String(SAY.get(target, SAY.fpv))
 		accessibility_name = what + " (X)"
 		tooltip_text = what + "  [X]"
 
@@ -604,22 +612,35 @@ class EyeButton extends Control:
 	func _draw() -> void:
 		var c := Vector2(size.x * 0.5, size.y * 0.42)
 		var r := minf(size.x, size.y) * 0.36
-		if pulse and not fpv:
+		if pulse and target != "bird":
 			var k := fposmod(t * 1.4, 1.0)
 			Draw.ellipse_line(self, c, r * (1.0 + k * 0.5), r * (1.0 + k * 0.5), Color(1, 0.85, 0.3, 1.0 - k), 5)
 		Draw.ellipse(self, c + Vector2(0, 4), r, r, Color(0, 0, 0, 0.3))
-		Draw.ellipse(self, c, r, r, Color("2a6fe0") if not fpv else Color("2a8a5a"))
-		if not fpv:
+		Draw.ellipse(self, c, r, r, {"chase": Color("c8702a"), "fpv": Color("2a6fe0")}.get(target, Color("2a8a5a")))
+		if target != "bird":
+			var ec := c if target == "fpv" else c + Vector2(0, -r * 0.2)
+			var er := r if target == "fpv" else r * 0.8
 			var pts := PackedVector2Array()
 			for i in 13:
 				var a := PI * i / 12.0
-				pts.append(c + Vector2(-cos(a) * r * 0.7, -sin(a) * r * 0.42))
+				pts.append(ec + Vector2(-cos(a) * er * 0.7, -sin(a) * er * 0.42))
 			for i in range(1, 12):
 				var a2 := PI * i / 12.0
-				pts.append(c + Vector2(cos(a2) * r * 0.7, sin(a2) * r * 0.42))
-			draw_colored_polygon(pts, Color.WHITE)
-			Draw.ellipse(self, c, r * 0.26, r * 0.26, Color("1a3a6a"))
-			Draw.ellipse(self, c + Vector2(-r * 0.08, -r * 0.08), r * 0.08, r * 0.08, Color.WHITE)
+				pts.append(ec + Vector2(cos(a2) * er * 0.7, sin(a2) * er * 0.42))
+			Draw.poly(self, pts, Color.WHITE)
+			Draw.ellipse(self, ec, er * 0.26, er * 0.26, Color("1a3a6a") if target == "fpv" else Color("5a2a0a"))
+			Draw.ellipse(self, ec + Vector2(-er * 0.08, -er * 0.08), er * 0.08, er * 0.08, Color.WHITE)
+			if target == "chase":
+				# your animal, seen from behind, in front of the eye
+				var hc := c + Vector2(0, r * 0.48)
+				var ol := Color("5a2a0a")
+				for sx in [-1.0, 1.0]:
+					Draw.ellipse(self, hc + Vector2(sx * r * 0.2, -r * 0.2), r * 0.12, r * 0.12, ol)
+					Draw.ellipse(self, hc + Vector2(sx * r * 0.2, -r * 0.2), r * 0.08, r * 0.08, Color.WHITE)
+				Draw.ellipse(self, hc + Vector2(0, r * 0.3), r * 0.36, r * 0.2, ol)
+				Draw.ellipse(self, hc + Vector2(0, r * 0.3), r * 0.31, r * 0.15, Color.WHITE)
+				Draw.ellipse(self, hc, r * 0.27, r * 0.24, ol)
+				Draw.ellipse(self, hc, r * 0.22, r * 0.19, Color.WHITE)
 		else:
 			var wing := Color.WHITE
 			draw_colored_polygon(PackedVector2Array([c + Vector2(-r * 0.75, -r * 0.05), c + Vector2(-r * 0.2, -r * 0.3), c + Vector2(0, -r * 0.08),
@@ -636,7 +657,7 @@ class EyeButton extends Control:
 			var kfs := int(ks * 1.3)
 			var kw := font.get_string_size("X", HORIZONTAL_ALIGNMENT_LEFT, -1, kfs).x
 			draw_string(font, kc + Vector2(-kw * 0.5, kfs * 0.3), "X", HORIZONTAL_ALIGNMENT_LEFT, -1, kfs, Color("1a2a1a"))
-		var label := "First person" if not fpv else "Bird's-eye"
+		var label := String(NAMES.get(target, NAMES.fpv))
 		var fs := int(size.y * 0.15)
 		var w := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		var p := Vector2(size.x * 0.5 - w * 0.5, size.y - 6)

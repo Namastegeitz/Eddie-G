@@ -749,6 +749,15 @@ static func _ceiling(ctx: Dictionary) -> void:
 	var dark: Color = ctx.dark
 	var seg: int = ctx.seg
 	k.box(xf(Vector3(4.5, 3.25, 0.0)), Vector3(16.0, 0.4, 1.04), dark.darkened(0.3))
+	# the sunlit crowns on top (seen from above in the view from behind);
+	# their own random stream, so the rest of the row keeps its layout
+	var tops := RandomNumberGenerator.new()
+	tops.seed = rng.seed + 911
+	var nt := 6 if int(ctx.detail) > 0 else 3
+	for i in nt:
+		var tx := -1.6 + (i + tops.randf_range(0.15, 0.85)) * 12.4 / nt
+		var tc := leaf.lightened(tops.randf_range(0.0, 0.2)).lerp(dark, tops.randf_range(0.0, 0.25))
+		k.blob(xf(Vector3(tx, 3.42, tops.randf_range(-0.2, 0.2))), Vector3(tops.randf_range(1.0, 1.45), tops.randf_range(0.28, 0.42), 0.72), tc, seg, 0.4, 0.45)
 	var n := 7 if int(ctx.detail) > 0 else 4
 	for i in n:
 		var x := -1.5 + (i + rng.randf_range(0.1, 0.9)) * 12.0 / n

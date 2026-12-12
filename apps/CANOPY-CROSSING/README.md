@@ -43,15 +43,20 @@ time, in ten real rainforests. Built from
   crowded). The first five jungles bring their hazards in one or two at a
   time ("New here: caiman backs"), so early levels go quickly. Tuned in
   `content/difficulty.json`.
-- **Two views:** bird's-eye (top-down) and first person (3D, through your
-  animal's eyes; a wide view that sees more to the left and right, above
-  and further ahead, fitted to the screen's shape: about 93° x 124° on a
+- **Three views:** bird's-eye (top-down), **from behind** (3D: the camera
+  follows your own animal from behind and above, looking down at it,
+  halfway between the other two; under a canopy it drops below the
+  leaves) and first person (3D, through your animal's eyes; the eye sits a
+  little behind and above the head so the whole scene ahead is in view,
+  fitted to the screen's shape without stretching: about 74° x 106° on a
   phone, 112° x 80° on a wide screen. Settings > First-person view: Wide,
-  Extra wide or Classic). Switch back and forth any time: tap the eye button
-  (phone, tablet), click it, or press X (or V; gamepad Y). Every level
-  has 1 to 3 dense-canopy stretches (1 in levels 1-3, 2 in 4-6, 3 in 7-10)
-  that hide the ground from above, so you need first person to see the
-  traffic, logs and predators under the leaves.
+  Extra wide or Classic). Step through them any time: tap the eye button
+  (phone, tablet), click it, or press X (or V; gamepad Y). Your animal in
+  the view from behind is built in 3D from the same look as its painting
+  (its skin's colours too), or uses its detailed model where it has one.
+  Every level has 1 to 3 dense-canopy stretches (1 in levels 1-3, 2 in 4-6,
+  3 in 7-10) that hide the ground from above, so you need a 3D view to see
+  the traffic, logs and predators under the leaves.
 - **80 first-person scenes**, 4 per rainforest, each themed on the real
   place: Kapok Cathedral and Flooded Várzea in the Amazon, Dipterocarp
   Spires and Pitcher Plant Bog in Borneo, Temple in the Trees at the Maya

@@ -17,7 +17,8 @@ file on the project's GitHub Pages site (no extra service, free).
 
 | Switch | Turned off |
 |---|---|
-| `first_person` | No eye button; the canopy roof is lifted so those rows play from above |
+| `first_person` | No eye button (no 3D views at all); the canopy roof is lifted so those rows play from above |
+| `chase_view` | The eye button skips the view from behind (bird's-eye and first person only) |
 | `silly_faces` | Animals never pull faces |
 | `hd_terrain` | The earlier, plainer ground, water and foliage (lighter on old phones) |
 | `review_prompt` | Never asks for a store rating |

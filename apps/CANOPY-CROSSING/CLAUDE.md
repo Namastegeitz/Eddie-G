@@ -76,6 +76,13 @@ view, where, steps, status) and `activity/*`.
 - **Remote switches**: `content/remote_config.json` (published by the beta
   workflow to GitHub Pages); `docs/REMOTE_CONFIG.md`. Switches may only turn
   shipped features off (App Review 2.5.19).
+- **Three views**: bird's-eye (2D `WorldView`), from behind (`WorldView3D`
+  mode "chase", with your animal built by `scripts/view/player_3d.gd`) and
+  first person (mode "fpv"). The eye button, X/V and gamepad Y step through
+  them (`GameScreen.views()`; the tutorial keeps to bird and fpv). Launch
+  straight into one with `--play=... --chase` or `--fpv`. Remote switches:
+  `first_person` (all 3D) and `chase_view`. The benchmark, perf gate and
+  visual check cover all three.
 - **2D drawing**: painters draw through `Draw.*` helpers; entity views wrap
   their drawing in `Draw.begin_batch`/`end_batch` (one draw call per figure).
   New painter code must use `Draw.*` (and `Draw.set_transform`,

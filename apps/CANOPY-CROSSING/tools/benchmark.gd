@@ -3,10 +3,11 @@ extends Control
 ##
 ##   xvfb-run -a -s "-screen 0 800x1400x24" godot --path . --rendering-driver opengl3 \
 ##     --resolution 720x1280 --fixed-fps 60 res://tools/benchmark.tscn -- --no-boot \
-##     [--out=build/bench.json] [--graphics=high] [--frames=480] [--map=amazon] [--stage=4] [--views=bird,fpv]
+##     [--out=build/bench.json] [--graphics=high] [--frames=480] [--map=amazon] [--stage=4] [--views=bird,fpv,chase]
 ##
 ## It starts the game (home screen), then plays a fixed Journey level with the
-## bot in the bird's-eye view, then the same in first person, and records:
+## bot in the bird's-eye view, then the same in first person, then from
+## behind, and records:
 ##   startup_ms         engine start until the home screen has drawn twice
 ##   <view>.avg_ms      average frame time (wall clock)
 ##   <view>.low1_fps    "1% low": the frame rate of the slowest 1% of frames
@@ -24,7 +25,7 @@ var frames := 480
 var map_id := "amazon"
 var stage := 4
 var graphics := ""
-var views := ["bird", "fpv"]
+var views := ["bird", "fpv", "chase"]
 var res := {}
 
 
@@ -72,6 +73,9 @@ func _ready() -> void:
 	if "fpv" in views:
 		gs.set_view("fpv", false)
 		res.fpv = await _measure()
+	if "chase" in views:
+		gs.set_view("chase", false)
+		res.chase = await _measure()
 	res.mem_static_mb = snappedf(Performance.get_monitor(Performance.MEMORY_STATIC_MAX) / 1048576.0, 0.1)
 	res.vmem_mb = snappedf(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0, 0.1)
 	res.rows_reached = gs.sim.max_row

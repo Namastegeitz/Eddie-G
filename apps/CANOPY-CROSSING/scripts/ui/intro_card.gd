@@ -78,9 +78,11 @@ func _build(map_id: String) -> void:
 		box.add_child(grid)
 	var tip := UI.hbox(12)
 	var eye := Widgets.EyeButton.new(84)
+	var behind := RemoteConfig.enabled("chase_view")
+	eye.target = "chase" if behind else "fpv"
 	eye.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tip.add_child(eye)
-	var tl := UI.wrap_label("Dense canopy hides parts of every level from above. Tap the eye to switch to first person and see under the leaves.", 24, UI.TEXT)
+	var tl := UI.wrap_label("Dense canopy hides parts of every level from above. Tap the eye to follow your animal from behind, and again to see through its eyes: both see under the leaves." if behind else "Dense canopy hides parts of every level from above. Tap the eye to switch to first person and see under the leaves.", 24, UI.TEXT)
 	tl.custom_minimum_size.x = 470
 	tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tip.add_child(tl)
