@@ -646,20 +646,25 @@ func _races() -> void:
 		var crate_mesh: Mesh = pk.crate_mesh
 		check("crates have a frame and glass panels", crate_mesh.get_surface_count() == 2 and crate_mesh.surface_get_material(1) is ShaderMaterial)
 		pk._update_lod()
-		var groups_ok := true
+		var why := ""
 		var near_any := false
 		var eye: Vector3 = race.cams[0].global_position if not race.cams.is_empty() else Vector3.INF
-		for draw: Dictionary in [pk._pod_draw, pk._crate_draw]:
-			groups_ok = groups_ok and draw.groups.size() >= 2 and draw.far.instance_count == draw.items.size()
+		for kind: String in ["pods", "crates"]:
+			var draw: Dictionary = pk._pod_draw if kind == "pods" else pk._crate_draw
+			if draw.groups.size() < 2 or draw.far.instance_count != draw.items.size():
+				why += "%s: %d groups, %d far for %d; " % [kind, draw.groups.size(), draw.far.instance_count, draw.items.size()]
 			for g: Dictionary in draw.groups:
-				groups_ok = groups_ok and g.mmi.visible == g.near
 				near_any = near_any or g.near
-				if eye.distance_to(g.centre) < pk._lod - 6.0:
-					groups_ok = groups_ok and g.near
+				var d := eye.distance_to(g.centre)
+				if g.mmi.visible != g.near:
+					why += "%s group shown=%s near=%s; " % [kind, g.mmi.visible, g.near]
+				if d < pk._lod - 6.0 and not g.near:
+					why += "%s group %.0f m away not detailed (detail to %.0f m); " % [kind, d, pk._lod]
 				for k: int in g.members:
 					var far_scale: float = draw.far.get_instance_transform(k).basis.get_scale().x
-					groups_ok = groups_ok and ((far_scale < 0.01) if g.near else true)
-		check("pickups: detailed near the camera, one light batch far off", groups_ok, "near now: %s" % near_any)
+					if g.near and far_scale > 0.01:
+						why += "%s %d shown twice; " % [kind, k]
+		check("pickups: detailed near the camera, one light batch far off", why == "", "near now: %s; %s" % [near_any, why])
 		check("crate core is part of the crate (no extra nodes)", not pk.crates.is_empty() and not pk.crates[0].has("core"))
 		var pod_arr: Array = pk.pod_mesh.surface_get_arrays(0)
 		check("pods carry their parts in vertex colours", pod_arr[Mesh.ARRAY_COLOR] != null and pod_arr[Mesh.ARRAY_COLOR].size() == pod_arr[Mesh.ARRAY_VERTEX].size())
