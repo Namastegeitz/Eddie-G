@@ -645,15 +645,21 @@ func _races() -> void:
 		var pk: Pickups = race.pickups
 		var crate_mesh: Mesh = pk.crate_mesh
 		check("crates have a frame and glass panels", crate_mesh.get_surface_count() == 2 and crate_mesh.surface_get_material(1) is ShaderMaterial)
-		var near_n := 0
-		var far_n := 0
-		for ch in pk.get_children():
-			if ch is MultiMeshInstance3D:
-				if ch.visibility_range_end > 0.0:
-					near_n += 1
-				elif ch.visibility_range_begin > 0.0:
-					far_n += 1
-		check("pickups drawn in chunks, light models far off", near_n >= 2 and near_n == far_n, "%d near, %d far" % [near_n, far_n])
+		pk._update_lod()
+		var groups_ok := true
+		var near_any := false
+		var eye: Vector3 = race.cams[0].global_position if not race.cams.is_empty() else Vector3.INF
+		for draw: Dictionary in [pk._pod_draw, pk._crate_draw]:
+			groups_ok = groups_ok and draw.groups.size() >= 2 and draw.far.instance_count == draw.items.size()
+			for g: Dictionary in draw.groups:
+				groups_ok = groups_ok and g.mmi.visible == g.near
+				near_any = near_any or g.near
+				if eye.distance_to(g.centre) < pk._lod - 6.0:
+					groups_ok = groups_ok and g.near
+				for k: int in g.members:
+					var far_scale: float = draw.far.get_instance_transform(k).basis.get_scale().x
+					groups_ok = groups_ok and ((far_scale < 0.01) if g.near else true)
+		check("pickups: detailed near the camera, one light batch far off", groups_ok, "near now: %s" % near_any)
 		check("crate core is part of the crate (no extra nodes)", not pk.crates.is_empty() and not pk.crates[0].has("core"))
 		var pod_arr: Array = pk.pod_mesh.surface_get_arrays(0)
 		check("pods carry their parts in vertex colours", pod_arr[Mesh.ARRAY_COLOR] != null and pod_arr[Mesh.ARRAY_COLOR].size() == pod_arr[Mesh.ARRAY_VERTEX].size())

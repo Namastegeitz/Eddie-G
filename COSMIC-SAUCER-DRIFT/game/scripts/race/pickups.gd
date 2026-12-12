@@ -16,14 +16,18 @@ var pods: Array[Dictionary] = []
 var crates: Array[Dictionary] = []
 var pads: Array[Dictionary] = []
 var shards: Array[Dictionary] = []
-## Detailed models (kept for checks) and, per pickup, where it is drawn:
-## [near MultiMesh, far MultiMesh, index in them, chunk centre].
+## Detailed models (kept for checks).
 var pod_mesh: Mesh
 var crate_mesh: Mesh
-var _pod_slots: Array = []
-var _crate_slots: Array = []
-## Pickups are drawn in groups of up to this many along the track, so chunks off
-## screen are skipped and far ones swap to a lighter model.
+## How pods and crates are drawn: one light MultiMesh for the whole track
+## ("far", one draw), plus a detailed MultiMesh per row or line of pickups
+## ("groups") shown only while a race camera is within `_lod` metres of it;
+## while a group is shown, its pickups are hidden in the far one.
+## {far: MultiMesh, groups: [{mmi, centre, members, near}], slot: [[group, index]]}
+var _pod_draw := {}
+var _crate_draw := {}
+var _lod := 66.0
+## A group holds at most CHUNK pickups within CHUNK_SPAN metres of track.
 const CHUNK := 8
 const CHUNK_SPAN := 30.0
 var _t := 0.0
@@ -87,11 +91,11 @@ func _build_visuals() -> void:
 	# pods as crystals in gyro rings, shards as gold stars in a halo.
 	var mats := PickupArt.materials(Themes.get_theme(td.theme))
 	var lite := String(Game.quality()) == "low"
-	var lod := float(Gfx.q().get("lod", 55.0)) * 1.2
+	_lod = float(Gfx.q().get("lod", 55.0)) * 1.2
 	pod_mesh = PickupArt.pod_mesh(mats.pod, lite)
 	crate_mesh = PickupArt.crate_mesh(mats.solid, mats.glass, lite)
-	_pod_slots = _chunked(pods, pod_mesh, PickupArt.pod_far_mesh(mats.pod), "Pods", lod)
-	_crate_slots = _chunked(crates, crate_mesh, PickupArt.crate_far_mesh(mats.solid, mats.glass), "Crates", lod)
+	_pod_draw = _drawn(pods, pod_mesh, PickupArt.pod_far_mesh(mats.pod), "Pods")
+	_crate_draw = _drawn(crates, crate_mesh, PickupArt.crate_far_mesh(mats.solid, mats.glass), "Crates")
 	# Boost pads: chevrons on the road.
 	var path := td.main
 	for p in pads:
@@ -126,38 +130,64 @@ func _build_visuals() -> void:
 		sh["node"] = mi
 
 
-## Groups `items` along the track (at most CHUNK per group, within CHUNK_SPAN
-## metres, so each row or line of pickups is one group); each group gets a
-## detailed MultiMesh up to `lod` metres and a light one beyond.
-func _chunked(items: Array, near_mesh: Mesh, far_mesh: Mesh, node_name: String, lod: float) -> Array:
+## Sets up near/far drawing for `items` (see `_pod_draw`). Groups follow the
+## track (sorted by s), so each row or line of pickups is one group.
+func _drawn(items: Array, near_mesh: Mesh, far_mesh: Mesh, node_name: String) -> Dictionary:
+	var far := _mm(far_mesh, items.size(), Vector3.ZERO, node_name + "Far")
+	for k in items.size():
+		far.multimesh.set_instance_transform(k, Transform3D(Basis(), items[k].pos))
 	var order: Array = range(items.size())
 	order.sort_custom(func(a: int, b: int) -> bool: return float(items[a].s) < float(items[b].s))
-	var groups := []
+	var members := []
 	for k: int in order:
-		if groups.is_empty() or groups[-1].size() >= CHUNK or float(items[k].s) - float(items[groups[-1][0]].s) > CHUNK_SPAN:
-			groups.append([])
-		groups[-1].append(k)
-	var slots := []
-	slots.resize(items.size())
-	for g in groups.size():
-		var group: Array = groups[g]
+		if members.is_empty() or members[-1].size() >= CHUNK or float(items[k].s) - float(items[members[-1][0]].s) > CHUNK_SPAN:
+			members.append([])
+		members[-1].append(k)
+	var groups := []
+	var slot := []
+	slot.resize(items.size())
+	for g in members.size():
 		var centre := Vector3.ZERO
-		for k: int in group:
+		for k: int in members[g]:
 			centre += items[k].pos
-		centre /= float(group.size())
-		var near := _mm(near_mesh, group.size(), centre, "%s%d" % [node_name, g])
-		var far := _mm(far_mesh, group.size(), centre, "%sFar%d" % [node_name, g])
-		near.visibility_range_end = lod
-		near.visibility_range_end_margin = 6.0
-		far.visibility_range_begin = lod
-		far.visibility_range_begin_margin = 6.0
-		for j in group.size():
-			var k: int = group[j]
-			slots[k] = [near.multimesh, far.multimesh, j, centre]
-			var xf := Transform3D(Basis(), items[k].pos - centre)
-			near.multimesh.set_instance_transform(j, xf)
-			far.multimesh.set_instance_transform(j, xf)
-	return slots
+		centre /= float(members[g].size())
+		var mmi := _mm(near_mesh, members[g].size(), centre, "%s%d" % [node_name, g])
+		mmi.visible = false
+		for j in members[g].size():
+			var k: int = members[g][j]
+			slot[k] = [g, j]
+			mmi.multimesh.set_instance_transform(j, Transform3D(Basis(), items[k].pos - centre))
+		groups.append({"mmi": mmi, "centre": centre, "members": members[g], "near": false})
+	return {"far": far.multimesh, "groups": groups, "slot": slot, "items": items}
+
+
+## Shows the detailed model for groups a race camera is near (with a little
+## slack so a group at the edge doesn't flicker between the two).
+func _update_lod() -> void:
+	var eyes := PackedVector3Array()
+	if race:
+		for c in race.cams:
+			if is_instance_valid(c) and c.is_inside_tree():
+				eyes.append(c.global_position)
+	if eyes.is_empty() and is_inside_tree():
+		var cam := get_viewport().get_camera_3d()
+		if cam:
+			eyes.append(cam.global_position)
+	for draw: Dictionary in [_pod_draw, _crate_draw]:
+		if draw.is_empty():
+			continue
+		for g: Dictionary in draw.groups:
+			var lim := _lod + (6.0 if g.near else -6.0)
+			var near := false
+			for e in eyes:
+				if e.distance_squared_to(g.centre) < lim * lim:
+					near = true
+					break
+			if near != g.near:
+				g.near = near
+				g.mmi.visible = near
+				for k: int in g.members:
+					_place(draw, k)
 
 
 func _mm(mesh: Mesh, count: int, at: Vector3, node_name: String) -> MultiMeshInstance3D:
@@ -262,7 +292,8 @@ func _update_visuals() -> void:
 		var shown: bool = p.active
 		if p.get("shown", null) != shown:
 			p["shown"] = shown
-			_place(_pod_slots[k], p.pos, 1.0 if shown else 0.001)
+			p["sc"] = 1.0 if shown else 0.001
+			_place(_pod_draw, k)
 	for k in crates.size():
 		var c: Dictionary = crates[k]
 		var s := 1.0
@@ -270,16 +301,24 @@ func _update_visuals() -> void:
 			s = clampf(1.0 - c.t / 0.4, 0.001, 1.0) if c.t < 0.4 else 0.001
 		if c.get("shown", -1.0) != s:
 			c["shown"] = s
-			_place(_crate_slots[k], c.pos, s)
+			c["sc"] = s
+			_place(_crate_draw, k)
+	_update_lod()
 	for sh in shards:
 		if sh.active:
 			sh.node.rotation.y = _t * 2.0
 
 
-func _place(slot: Array, pos: Vector3, scale: float) -> void:
-	var xf := Transform3D(Basis().scaled(Vector3.ONE * scale), pos - slot[3])
-	slot[0].set_instance_transform(slot[2], xf)
-	slot[1].set_instance_transform(slot[2], xf)
+## Writes pickup `k`'s size (shown, shrinking or gone) into its group and
+## into the far MultiMesh (where it is hidden while its group is near).
+func _place(draw: Dictionary, k: int) -> void:
+	var item: Dictionary = draw.items[k]
+	var sc: float = item.get("sc", 1.0)
+	var at: Array = draw.slot[k]
+	var g: Dictionary = draw.groups[at[0]]
+	g.mmi.multimesh.set_instance_transform(at[1], Transform3D(Basis().scaled(Vector3.ONE * sc), item.pos - g.centre))
+	var far_sc := 0.001 if g.near else sc
+	draw.far.set_instance_transform(k, Transform3D(Basis().scaled(Vector3.ONE * far_sc), item.pos))
 
 
 ## AI helper: the best active pickup of `kind` between s0 and s1 near `lat`.
