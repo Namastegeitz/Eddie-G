@@ -44,6 +44,8 @@ This covers the game page only; making any page public still needs his go.
 - UI changes: `tools/visual_check.sh` → `VISUAL OK` (`--approve` after an intended change).
 - Performance changes: 3 bench runs per tier, then `tools/perf_check.py` (5 % budget, medians).
   Bench: `xvfb-run -a godot --path . --rendering-driver opengl3 res://tests/bench.tscn -- --quality=medium --track=io`.
+  To compare two versions, alternate old/new runs (an old copy via `git worktree add`) and add
+  `--fixed-fps 60` before `--path`; runs of the same code still differ by up to 10 %, so use medians.
 - Headless Godot has a 0×0 window and real-time audio: tests that depend on either need a stand-in
   (see `UiKit.debug_window` and the Lighthouse beat test).
 

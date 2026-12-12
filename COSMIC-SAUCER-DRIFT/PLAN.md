@@ -142,3 +142,30 @@ prompt is for Meshy text-to-3D, with the same text as the texture prompt.
    rock, cratered grey-brown stone with darker cracks and small bright mineral flecks, stylized game
    asset"
 Each would go through Blender like the glide wing (centre, scale, decimate for phones) before use.
+
+## Pickups and faces in full 3D (12 Dec 2026)
+Request from Eddie: "upgrade ... the boxes and power stars ya have to collect ... a genuinely
+articulated masterpiece of design. Also in the characters facial features". Backup tag before any
+change: `pre-pickups-2026-12-12` (`37691ac`).
+- Models built in code (`scripts/gfx/pickup_art.gd`): crate 1,388 triangles, pod 1,208, Star Shard
+  680. Low uses slightly lighter crates and pods (1,132 / 1,088).
+- First version drew every pod and crate on the track at full detail: Medium 6.5 % slower.
+  Fix: one light batch for the whole track (crate 96 triangles, pod 72; the old ones were 76 and
+  48), plus a detailed batch per row or line of pickups, shown only while a race camera (either one
+  in split screen) is within the tier's detail distance (`Gfx.Q.lod`: 40 / 55 / 80 / 120 m).
+  A first try with every row as its own batch near and far cost a draw call per row and was no
+  faster.
+
+### Speed, old (`37691ac`) vs new
+Bench `tests/bench.tscn -- --quality=X --track=io --frames=600`, `--fixed-fps 60`, software
+renderer, old and new alternated, 3 runs each. Runs of the same code still differ by up to 10 %
+(the AI race goes differently each time), so only medians are compared.
+
+| Tier | Old | New | Change |
+|---|---|---|---|
+| Medium | 71.3 ms | 71.2 ms | same |
+| Low | 41.2 ms | 40.5 ms | 1.7 % faster |
+
+`tools/perf_check.py` (Medium): frame time 0.9 % from the baseline (OK). Node count and static
+memory were already over the old baseline before this change (see 8 Dec) and still are; this change
+has fewer nodes (1,144 vs 1,167) and adds under 1 MB.
