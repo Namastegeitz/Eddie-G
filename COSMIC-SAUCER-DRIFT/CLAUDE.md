@@ -14,7 +14,12 @@ After any change to the game is tested, committed and pushed, without asking aga
 3. Republish to that same artifact (never a new one): read its live version (get_artifact),
    publish only the files whose sha256 changed (the page as `index.html`, usually also
    `index-gamedata.wasm`; the engine parts only after an engine change).
-4. Tell Eddie it's live, and that closing and reopening the page loads the new version.
+4. Update the public copy (anyone can play it, no sign-in; Eddie asked for it on 12 Dec 2026):
+   https://namastegeitz.github.io/Eddie-G/cosmic-saucer-drift/ from the `gh-pages` branch.
+   `python3 game/tools/web_artifact/pages.py <out> <gh-pages checkout>/cosmic-saucer-drift`,
+   `game/tools/web_tap_test.sh` on that folder, then commit and push `gh-pages` (it goes live in
+   about a minute; the rest of that branch belongs to Eddie's other apps, leave it alone).
+5. Tell Eddie it's live, and that closing and reopening the page loads the new version.
 This covers the game page only; making any page public still needs his go.
 
 ## Rules from Eddie (standing)
