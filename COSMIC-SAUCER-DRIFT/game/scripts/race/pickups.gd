@@ -89,7 +89,7 @@ func _near(buckets: Array, idx: int) -> PackedInt32Array:
 func _build_visuals() -> void:
 	# Detailed models (PickupArt): crates with glass "?" panels and a core,
 	# pods as crystals in gyro rings, shards as gold stars in a halo.
-	var mats := PickupArt.materials(Themes.get_theme(td.theme))
+	var mats := PickupArt.materials(Themes.for_track(td))
 	var lite := String(Game.quality()) == "low"
 	_lod = float(Gfx.q().get("lod", 55.0))
 	pod_mesh = PickupArt.pod_mesh(mats.pod, lite)

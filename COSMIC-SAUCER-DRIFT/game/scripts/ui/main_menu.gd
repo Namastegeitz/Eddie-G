@@ -660,8 +660,13 @@ func _track_picker(mode: String) -> Control:
 	var cdef := TrackDefs.get_def(cur)
 	v.add_child(UiKit.label(cdef.name, 30, UiKit.CYAN))
 	v.add_child(_wrap(cdef.blurb, 20))
+	var space_road := TrackData.space_road_for(cdef)
+	if space_road:
+		v.add_child(_wrap("Open space road with light-lined edges (Settings > Track style)", 16, Color(0.5, 0.9, 1.0)))
+	else:
+		v.add_child(_wrap("Classic race track (Settings > Track style)", 16, Color(0.75, 0.75, 0.85)))
 	var bdef := BiomeBuilder.pick_for(cur, String(cdef.theme))
-	if not bdef.is_empty():
+	if not bdef.is_empty() and not space_road:
 		v.add_child(_wrap("Scenery: %s. %s (Settings > Volcanic biome)" % [bdef.name, bdef.text], 16, Color(1.0, 0.7, 0.45)))
 	v.add_child(_fact_card(cur))
 	var vrow := UiKit.hbox(10)
@@ -1608,6 +1613,7 @@ func _settings() -> Control:
 		["Interface size", "ui_scale", [1.0, 1.15, 1.3], {1.0: "100%", 1.15: "115%", 1.3: "130%"}],
 		["Glide deploy", "glide_auto", [false, true], {false: "Hold SHIFT (pad: D-pad up)", true: "Automatic (as on touch)"}],
 		["Volcanic biome", "biome", ["auto", "eerie", "divine", "off"], {"auto": "Auto (volcanic worlds)", "eerie": "Eerie on rocky worlds", "divine": "Divine on rocky worlds", "off": "Off (classic scenery)"}],
+		["Track style", "track_style", ["auto", "space", "classic"], {"auto": "Space road (a few classic tracks)", "space": "Space road everywhere", "classic": "Classic race tracks"}],
 	]
 	for t in toggles:
 		var key: String = t[1]

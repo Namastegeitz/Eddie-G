@@ -165,6 +165,23 @@ static func get_theme(id: String) -> Dictionary:
 	return DATA.get(id, DATA["ceres"])
 
 
+## The theme a race is lit and skied with. On the space road a world that is
+## normally raced on its surface becomes a starry space sky (its colours kept
+## low near the horizon, where its own planet glows far below the road).
+static func for_track(td: TrackData) -> Dictionary:
+	var t := get_theme(td.theme)
+	if not td.space_road or String(t.get("ground", "")) == "":
+		return t
+	t = t.duplicate(true)
+	var deep := Color(0.012, 0.012, 0.03)
+	t.sky_top = Color(t.sky_top).lerp(deep, 0.85)
+	t.sky_bottom = Color(t.sky_bottom).lerp(deep, 0.6)
+	t.neb = maxf(float(t.neb), 0.45)
+	t.stars = minf(float(t.get("stars", 0.985)), 0.986)
+	t.fog = Color(t.sky_bottom).lerp(Color(t.fog), 0.25)
+	return t
+
+
 ## Direction the main light shines (from the first sun toward the track).
 static func light_dir(theme: Dictionary) -> Vector3:
 	var suns: Array = theme.get("suns", [])

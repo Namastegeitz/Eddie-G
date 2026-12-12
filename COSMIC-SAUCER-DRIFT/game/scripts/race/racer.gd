@@ -696,7 +696,7 @@ func _integrate(dt: float) -> void:
 				heading = heading.lerp(along, 0.6).normalized()
 			if into > 12.0:
 				grimace_t = 0.7
-			emit_signal("event", "wall", {"impact": into})
+			emit_signal("event", "wall", {"impact": into, "point": c.get_position(), "normal": n})
 	stats.dist += velocity.length() * dt
 	stats.top = maxf(stats.top, velocity.length())
 	_orient(dt)

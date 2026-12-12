@@ -28,7 +28,7 @@ func _ready() -> void:
 	var groups := [["data", _data], ["save", _save_tests], ["logic", _game_logic], ["ads", _ads],
 		["achievements", _achievements], ["items", _items_tests], ["skyway", _skyway_tests],
 		["upgrades", _upgrades_tests], ["biome", _biome_tests], ["wonder", _wonder_tests], ["hd", _hd_tests],
-		["gfx", _gfx_tests], ["races", _races], ["menus", _menus], ["upgrade", _upgrade_run_tests], ["briefing", _briefing_tests], ["art", _art_tests], ["lightning", _lightning_tests], ["scroll", _scroll_tests], ["cockpit", _cockpit_tests], ["pilots", _pilot_detail_tests]]
+		["gfx", _gfx_tests], ["races", _races], ["menus", _menus], ["upgrade", _upgrade_run_tests], ["briefing", _briefing_tests], ["art", _art_tests], ["lightning", _lightning_tests], ["scroll", _scroll_tests], ["cockpit", _cockpit_tests], ["pilots", _pilot_detail_tests], ["space", _space_road_tests]]
 	for g: Array in groups:
 		if only.is_empty() or String(g[0]) in only:
 			await (g[1] as Callable).call()
@@ -1981,7 +1981,9 @@ func _biome_tests() -> void:
 	check("all 8 biome formations are baked Meshy meshes with LODs", meshy_ok == 8, str(meshy_ok))
 	Content.biomes.erase(Content.biome("slot_test"))
 	Content.biome_by_id.erase("slot_test")
-	# A full build on Io stays clear of the road and the shortcut.
+	# A full build on Io stays clear of the road and the shortcut (classic
+	# track style: the space road has no ground for a biome).
+	Save.data.settings.track_style = "classic"
 	for tid in ["io", "cancri_e"]:
 		var td := TrackData.make(tid, 0)
 		var biome := BiomeBuilder.pick(td)
@@ -2001,6 +2003,7 @@ func _biome_tests() -> void:
 					hits += 1
 		check("%s: no formation touches the road" % tid, hits == 0, "%d too close" % hits)
 		root.queue_free()
+	Save.data.settings.track_style = "auto"
 	await get_tree().process_frame
 
 
@@ -2669,3 +2672,117 @@ func _pilot_detail_tests() -> void:
 	await get_tree().process_frame
 	check("choosing a pilot swaps the 3D model", viewer.pilot_id == "nova")
 
+
+# ---------------------------------------------------------------- space road
+## Space road (12 Dec 2026): most worlds race on an open road through space,
+## lit at its edges, with an invisible guard rail; a few keep the classic
+## track, and Settings > Track style picks either everywhere.
+func _space_road_tests() -> void:
+	Save.data = Save.defaults()
+	check("track style defaults to auto", Save.setting("track_style") == "auto")
+	var classic_ids: Array[String] = []
+	var space_ids: Array[String] = []
+	for tid in Catalog.TRACK_IDS:
+		if TrackData.make(tid, 0).space_road:
+			space_ids.append(tid)
+		else:
+			classic_ids.append(tid)
+	check("auto: io, trappist1e and proxima_station keep the classic track",
+		classic_ids.size() == 3 and "io" in classic_ids and "trappist1e" in classic_ids and "proxima_station" in classic_ids, str(classic_ids))
+	check("auto: every other world is a space road", space_ids.size() == Catalog.TRACK_IDS.size() - 3, str(space_ids.size()))
+	check("mirror and night variants follow the world", TrackData.make("mars", 1).space_road and not TrackData.make("io", 1).space_road)
+	Save.data.settings.track_style = "classic"
+	check("classic setting: Mars is a race track again", not TrackData.make("mars", 0).space_road)
+	Save.data.settings.track_style = "space"
+	check("space setting: Io becomes a space road", TrackData.make("io", 0).space_road)
+	Save.data.settings.track_style = "auto"
+	check("settings screen offers Track style", _button_texts_has_setting("track_style"))
+	# Build Mars both ways and compare what is there.
+	for style in ["auto", "classic"]:
+		Save.data.settings.track_style = style
+		var td := TrackData.make("mars", 0)
+		var root := Node3D.new()
+		add_child(root)
+		TrackBuilder.build(td, root)
+		TrackDecor.build(td, root)
+		var decor: Node = root.get_node_or_null("Decor")
+		var walls := _find_named(root, "Walls")
+		if style == "auto":
+			check("space road: no barrier or neon wall tops are drawn", _find_named(root, "Barrier") == null and _find_named(root, "Neon") == null)
+			var rail := _find_named(root, "LightRail") as MeshInstance3D
+			check("space road: light rail drawn along the edges", rail != null and rail.has_meta("space_rail") and rail.mesh != null and rail.mesh.get_surface_count() > 0)
+			check("space road: rail glow is additive and casts no shadow", rail != null and rail.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+			check("space road: glowing strips on the deck sides", _find_named(root, "EdgeLights") != null)
+			var road := _find_named(root, "Road") as MeshInstance3D
+			var rm := road.mesh.surface_get_material(0) as ShaderMaterial if road and road.mesh else null
+			check("space road: deck shader in space mode", rm != null and float(rm.get_shader_parameter("space")) > 0.5)
+			check("space road: no pillars under the road", _find_named(root, "Pillars") == null)
+			check("space road: the world is far below, no ground plane", decor != null and decor.get_node_or_null("WorldBelow") != null and decor.get_node_or_null("Ground") == null)
+			if decor and decor.get_node_or_null("WorldBelow"):
+				var wb := decor.get_node("WorldBelow") as MeshInstance3D
+				var top := wb.position.y + (wb.mesh as SphereMesh).radius
+				check("space road: that world stays well under the road", top < TrackDecor._lowest(td) - 300.0, "%.0f" % top)
+			var dark := Themes.for_track(td)
+			check("space road: deeper space sky", Color(dark.sky_top).v < Color(Themes.get_theme("mars").sky_top).v)
+		else:
+			check("classic: barrier drawn and no light rail", _find_named(root, "Barrier") != null and _find_named(root, "LightRail") == null)
+			check("classic: ground plane and deck in classic mode", decor != null and decor.get_node_or_null("Ground") != null and decor.get_node_or_null("WorldBelow") == null)
+			check("classic: theme sky unchanged", Themes.for_track(td) == Themes.get_theme("mars"))
+		check("%s: invisible guard rail collides (walls layer)" % style, walls is StaticBody3D and (walls as StaticBody3D).collision_layer & TrackBuilder.LAYER_WALLS != 0)
+		root.queue_free()
+	Save.data.settings.track_style = "auto"
+	check("space road: no volcanic biome on 55 Cancri e (classic keeps it)", BiomeBuilder.pick(TrackData.make("cancri_e", 0)).is_empty())
+	# The invisible rail holds a saucer steered hard into it, and lights up where hit.
+	var race: Race = await _wonder_race("classic", 0, 0)
+	check("race on a space road", race != null and race.td.space_road)
+	if race == null:
+		return
+	var td2 := race.td
+	var r: Racer = race.racers[0]
+	var s_m := 0.0
+	var path := td2.main
+	for i in range(8, path.n - 40):
+		var ok := true
+		for j in range(i, i + 30):
+			if td2.gap[j] == 1 or td2.open_r[j] == 1 or td2.open_l[j] == 1:
+				ok = false
+				break
+		if ok:
+			s_m = float(i) * path.step
+			break
+	var walls_hit: Array[Dictionary] = []
+	var on_ev := func(kind: String, d: Dictionary) -> void:
+		if kind == "wall":
+			walls_hit.append(d)
+	r.connect("event", on_ev)
+	_drive_free(race, r, s_m)
+	_place_on_track(race, r, s_m, td2.width * 0.5 - 3.0)
+	var i0 := path.index_at(s_m)
+	r.velocity = (path.tan[i0] * 0.6 + path.rgt[i0] * 0.8).normalized() * 42.0
+	r.in_steer = 1.0
+	r.in_throttle = 1.0
+	var worst := 0.0
+	for f in 90:
+		await get_tree().physics_frame
+		worst = maxf(worst, absf(r.lateral))
+	check("invisible rail keeps a saucer on the road", worst < td2.width * 0.5 + 1.5, "lateral %.1f of %.1f" % [worst, td2.width * 0.5])
+	check("hitting the rail reports where", not walls_hit.is_empty() and walls_hit[0].has("point") and walls_hit[0].has("normal"), str(walls_hit.size()))
+	r.disconnect("event", on_ev)
+	race.queue_free()
+	await get_tree().process_frame
+	Save.data = Save.defaults()
+
+
+func _find_named(n: Node, suffix: String) -> Node:
+	for c in n.get_children():
+		if String(c.name).ends_with(suffix):
+			return c
+		var deep := _find_named(c, suffix)
+		if deep:
+			return deep
+	return null
+
+
+func _button_texts_has_setting(key: String) -> bool:
+	var src := FileAccess.get_file_as_string("res://scripts/ui/main_menu.gd")
+	return src.contains('"%s"' % key) and src.contains("Track style")

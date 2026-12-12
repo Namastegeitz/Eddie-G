@@ -23,6 +23,8 @@ static var last_stats := {}   # what the last build placed (tests, docs)
 
 ## The biome for this track with the current setting, or {}.
 static func pick(td: TrackData) -> Dictionary:
+	if td.space_road:
+		return {}   # the space road has no ground to build it on
 	return pick_for(td.id, td.theme)
 
 

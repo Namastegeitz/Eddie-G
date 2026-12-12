@@ -44,6 +44,9 @@ var feats: Array[Dictionary] = []  # point features with "s" (distance on main)
 var ramps: Array[Dictionary] = []  # {s0, s1, h, lane, w}
 var tubes: Array[Vector2] = []     # distance ranges with an enclosing tunnel
 var shards: Array[Dictionary] = [] # {pos, slot}
+## Space road (12 Dec 2026): an open road through space with Tron-lit edges
+## and an invisible guard rail, no ground or walls to see. See space_road_for().
+var space_road := false
 
 var _m := 0  # control point count
 ## Tooling hook: per-track definition keys that replace the shipped ones
@@ -57,6 +60,18 @@ static func make(track_id: String, var_id: int) -> TrackData:
 	return td
 
 
+## Space road or classic race track for a level, from Settings > Track style:
+## "auto" builds the space road except where the level keeps its classic
+## track ("style": "classic" in TrackDefs), "space" and "classic" force one.
+static func space_road_for(d: Dictionary) -> bool:
+	match String(Save.setting("track_style")):
+		"classic":
+			return false
+		"space":
+			return true
+	return String(d.get("style", "space")) != "classic"
+
+
 func _build(track_id: String, var_id: int) -> void:
 	id = track_id
 	variant = var_id
@@ -67,6 +82,7 @@ func _build(track_id: String, var_id: int) -> void:
 			def[k] = def_overrides[track_id][k]
 	name = def.name
 	theme = def.theme
+	space_road = space_road_for(def)
 	laps = def.get("laps", 3)
 	width = float(def.get("width", 18.0)) * WIDTH_SCALE
 	var src: Array = def.points

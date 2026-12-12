@@ -192,7 +192,7 @@ func _stage(name: String) -> void:
 
 # ---------------------------------------------------------------- world
 func _build_world() -> void:
-	var theme := Themes.get_theme(td.theme)
+	var theme := Themes.for_track(td)
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY
 	var sky := Sky.new()
@@ -216,7 +216,7 @@ func _build_world() -> void:
 	env.glow_hdr_threshold = 0.95
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
 	env.fog_light_color = theme.fog
-	env.fog_density = 0.0011
+	env.fog_density = 0.0011 if not td.space_road else 0.0006
 	env.fog_sky_affect = 0.0
 	env.fog_height = _lowest_y() + 6.0
 	env.fog_height_density = 0.0
@@ -271,7 +271,8 @@ func apply_quality() -> void:
 	var qs := Gfx.q()
 	_env.glow_enabled = bool(qs.glow)
 	_env.fog_enabled = bool(qs.fog)
-	_env.fog_height_density = 0.012 if int(qs.shadows) > 0 else 0.0
+	# Low ground haze, except on the space road (there is no ground).
+	_env.fog_height_density = 0.012 if int(qs.shadows) > 0 and not td.space_road else 0.0
 	_env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY if bool(qs.reflect) else Environment.REFLECTION_SOURCE_DISABLED
 	_env.adjustment_enabled = int(qs.detail) > 0
 	if _sky_mat:
@@ -966,6 +967,14 @@ func _fx_for(kind: String, d: Dictionary, r: Racer) -> void:
 			if d.get("impact", 0.0) > 6.0:
 				var side := r.heading.cross(r.up).normalized() * signf(r.lateral)
 				fx.sparks(pos + side * 1.6, -side + r.up * 0.5 - r.heading * 0.3, Color(1.0, 0.75, 0.35), 18, 9.0)
+				if td.space_road and d.has("point"):
+					# The invisible rail lights up where it is hit: a ripple on its plane.
+					var n: Vector3 = d.normal
+					var neon: Color = Themes.get_theme(td.theme).neon
+					var hit: Vector3 = d.point
+					var k := clampf((float(d.impact) - 6.0) / 24.0, 0.0, 1.0)
+					fx.shockwave(hit + n * 0.08, n, neon.lerp(Color.WHITE, 0.25), 2.6 + k * 3.0, 0.42)
+					fx.flash(hit + n * 0.1, neon, 1.6 + k * 1.6, 0.16)
 		"bump":
 			fx.sparks(pos + r.up * 0.3, r.up, Color(1.0, 0.9, 0.6), 12, 7.0)
 		"land":

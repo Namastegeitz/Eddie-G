@@ -172,3 +172,23 @@ memory were already over the old baseline before this change (see 8 Dec) and sti
 has fewer nodes (1,144 vs 1,167) and adds under 1 MB.
 `run_tests.sh` runs the smoke test headless, where MultiMesh data can't be read back (it comes back
 as the identity), so the smoke check of the far batch reads it back only under a real renderer.
+
+## Space road (12 Dec 2026)
+Request from Eddie: "lets instead of having a racetrack, make it more of a open road with tron like
+lighting for the sides and an invisible guard rail as if it was there ... make the track like flying
+through space. not an actual race track. some levels we can have it but lets change the entirety of
+the levels with this new ferature".
+- Setting `track_style` (Settings > Track style): auto (default: space road, classic on Io,
+  TRAPPIST-1e and Proxima Station), space (everywhere), classic (every world as before).
+  Eddie asked for all levels to change, so the new look is the default; "Classic race tracks"
+  brings back the old one exactly. No save-format change (a new settings key with a default).
+- The road: same paths, widths, ramps, tubes and collision. Barrier and neon wall-top meshes are
+  not built; the deck turns dark with a light grid and light lines at its edges (`road.gdshader`
+  `space`), glowing strips run along its sides, and a faint additive light wall (1.7 m,
+  `light_rail.gdshader`) stands where a rail is. The collision walls are the invisible rail; a hit
+  sends a ripple and a flash across it at the contact point.
+- The world: no ground plane, lamps, road pillars, skyway pillars or volcanic biome. The world's
+  own planet hangs far below (radius 3 km, its top at least 700 m under the road), floating rocks
+  and crystals in its colours, a darker sky with more nebula and stars, thinner fog.
+- Worlds that were already in space (Ceres, Saturn's Rings, Alpha Centauri, HD 189733 b) keep
+  their own sky and scenery; they only get the new road.

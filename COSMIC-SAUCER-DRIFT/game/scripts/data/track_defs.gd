@@ -99,7 +99,7 @@ const DEFS := {
 		"shards": [{"at": 2.2, "lane": 8.5, "h": 1.5}, {"shortcut": 0.6, "h": 1.5}, {"at": 8.08, "lane": 0.0, "h": 7.5}],
 	},
 	"trappist1e": {
-		"name": "TRAPPIST-1e: Twilight Garden", "system": "trappist1", "theme": "trappist_ocean", "width": 17.0, "laps": 3, "gravity": 0.95,
+		"name": "TRAPPIST-1e: Twilight Garden", "system": "trappist1", "theme": "trappist_ocean", "style": "classic", "width": 17.0, "laps": 3, "gravity": 0.95,
 		"blurb": "Imagined alien life on a habitable-zone world: bouncy moss, snapping plants, sky geysers.",
 		"facts": ["TRAPPIST-1e sits in its star's habitable zone, where liquid water could exist on the surface.",
 			"It's close to Earth's size, and neighbouring planets can look about as big as our Moon in its sky.",
@@ -165,7 +165,7 @@ const DEFS := {
 		"shards": [{"shortcut": 0.5, "h": 1.5}, {"at": 3.7, "lane": -7.0, "h": 1.5}, {"at": 18.75, "lane": 0.0, "h": 6.5}],
 	},
 	"proxima_station": {
-		"name": "Proxima Station", "system": "alphacen", "theme": "station", "width": 16.0, "laps": 3, "auto_bank": 300.0,
+		"name": "Proxima Station", "system": "alphacen", "theme": "station", "style": "classic", "width": 16.0, "laps": 3, "auto_bank": 300.0,
 		"blurb": "An imagined station circling Proxima b: metal decks, sweeping lasers, low-gravity tubes.",
 		"facts": ["The station is imagined, but Breakthrough Starshot has proposed sending tiny light-sail probes to Proxima.",
 			"Light from Proxima Centauri takes about 4.2 years to reach us.",
@@ -206,7 +206,7 @@ const DEFS := {
 		"shards": [{"shortcut": 0.5, "h": 1.5}, {"at": 21.45, "lane": 0.0, "h": 8.0}, {"at": 13.5, "lane": 6.0, "h": 1.5}],
 	},
 	"io": {
-		"name": "Io: Volcano Moon", "system": "sol", "theme": "io", "width": 19.0, "laps": 3, "gravity": 0.8,
+		"name": "Io: Volcano Moon", "system": "sol", "theme": "io", "style": "classic", "width": 19.0, "laps": 3, "gravity": 0.8,
 		"blurb": "Sulphur dunes, a lava jump and eruptions that close lanes, with Jupiter filling the sky.",
 		"facts": ["Io is the most volcanically active world we know, with around 400 active volcanoes.",
 			"Jupiter's gravity flexes Io as it orbits, heating it from the inside.",

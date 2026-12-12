@@ -46,6 +46,20 @@ behaviour, and old saves load unchanged.
 - Store art: all Steam capsules and library art (`stores/steam/art/`) and the itch.io cover and
   page text (`stores/itch-io/`), made from a 4K render of the title scene.
 
+### Changed (12 Dec 2026): the space road
+- **Most worlds now race on an open road through space** instead of a walled race track: a dark
+  deck with a fine light grid, bright light lines along both edges with pulses running along
+  them, and a faint wall of light rising off each edge where the old barrier stood.
+- **Invisible guard rail:** the old walls still hold you on the road, but you can't see them;
+  hitting one makes it ripple with light where you hit it.
+- No ground and no posts or pillars under the road: the world you used to race on now hangs far
+  below, with floating rocks and crystals in its colours and a deeper space sky.
+- **Io, TRAPPIST-1e and Proxima Station keep their classic race tracks.**
+- **Settings > Track style:** "Space road (a few classic tracks)" (default), "Space road
+  everywhere", or "Classic race tracks" (every world exactly as before). The track select
+  screen shows which style each world has.
+- Racing is unchanged: same lines, widths, jumps, shortcuts, pickups and walls.
+
 ### Changed (12 Dec 2026): pickups and faces, in full 3D detail
 - **Item crates:** a gunmetal frame with chrome corner caps and glowing edges, tinted glass
   panels with a lit "?" on every face, and a white-hot core with a gyro ring turning inside.

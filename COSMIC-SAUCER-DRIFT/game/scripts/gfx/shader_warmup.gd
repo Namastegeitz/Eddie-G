@@ -37,7 +37,7 @@ static func materials() -> Array[Material]:
 	out.append(PilotModel._visor_mat(neon))
 	# Star Shards (single meshes; crates and pods are warmed as multimeshes in run()).
 	out.append(PickupArt.materials({}).gold)
-	for path in ["ground", "planet", "atmo", "ring", "boost_pad", "spin", "beam", "reticle", "vortex", "dash_screen", "canopy_glass"]:
+	for path in ["ground", "planet", "atmo", "ring", "boost_pad", "spin", "beam", "reticle", "vortex", "dash_screen", "canopy_glass", "light_rail"]:
 		var m := ShaderMaterial.new()
 		m.shader = load("res://shaders/%s.gdshader" % path)
 		out.append(m)

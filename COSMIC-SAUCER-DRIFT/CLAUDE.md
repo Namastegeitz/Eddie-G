@@ -73,6 +73,17 @@ unchanged. Briefing and guide text: `game/content/guide.json`.
   rings, a studio reflection from the track's sky). Faces: `iris.gdshader`, `sclera.gdshader`,
   `PilotModel.skin_normal()`; humanoid extras (nose, cheeks, lips) only on egg/round/wide heads.
 
+## Space road (12 Dec 2026)
+- Most worlds race on an open road in space: `TrackData.space_road` (from setting `track_style`
+  auto|space|classic and the track def's `"style": "classic"`, set on io, trappist1e,
+  proxima_station). Default auto = Eddie's ask ("change the entirety of the levels").
+- Look: `road.gdshader` uniform `space` (grid, edge lines, pulses), `light_rail.gdshader`
+  (the faint light wall), `TrackBuilder._space_edges` (EdgeLights, LightRail). The collision
+  walls are unchanged: they are the invisible guard rail; a hit ripples (`race.gd` "wall").
+- Scenery: `TrackDecor._space_world` (the world far below as `WorldBelow`, floating debris),
+  `Themes.for_track(td)` (deeper sky). No ground, lamps, pillars or volcanic biome on it.
+- Smoke group `space`; tests that need the old ground set `track_style = "classic"`.
+
 ## Art made with Meshy and Blender
 - Blender 4.0 is not preinstalled in cloud sessions: `apt-get install -y blender python3-numpy`.
 - Glide wing: `tools/meshy/generate_part.py preview|refine` (paid steps, plan first without

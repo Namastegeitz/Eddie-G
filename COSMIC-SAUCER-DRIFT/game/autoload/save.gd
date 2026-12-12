@@ -25,6 +25,7 @@ const DEFAULT_SETTINGS := {
 	"biome": "auto",                 # volcanic scenery: auto (track default) | eerie | divine | off
 	"dash3d": true,                  # cockpit view: 3D dashboard with screens (false = classic interior)
 	"map_north_up": false,           # cockpit mini map: heading-up (false) or north-up
+	"track_style": "auto",           # space road (12 Dec 2026): auto (space road; classic on a few worlds) | space | classic
 }
 
 var data := {}

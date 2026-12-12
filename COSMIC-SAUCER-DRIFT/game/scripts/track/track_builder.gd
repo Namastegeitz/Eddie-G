@@ -11,6 +11,8 @@ const BARRIER_W := 0.5
 const SLAB := 1.4
 const WALL_LOW := -2.0
 const WALL_HIGH := 8.0
+## Space road: height of the faint light wall over each invisible rail.
+const RAIL_H := 1.7
 
 
 class MeshBuf:
@@ -238,10 +240,14 @@ static func build(td: TrackData, root: Node3D) -> void:
 	var barrier_mat := barrier_material(theme.barrier, neon)
 	var under_mat := flat(Color(theme.barrier) * 0.55, 0.0, 0.4, 0.8)
 	var neon_mat := glow(neon, 2.2)
+	if td.space_road:
+		# Open road through space: a dark floating deck, light-lined edges.
+		road_mat.set_shader_parameter("space", 1.0)
+		under_mat = flat(Color(0.05, 0.055, 0.08), 0.0, 0.7, 0.35)
 	_build_path(td, td.main, root, "Main", road_mat, barrier_mat, under_mat, neon_mat, true)
 	if td.short:
 		_build_path(td, td.short, root, "Shortcut", road_mat, barrier_mat, under_mat, neon_mat, false)
-		if td.short_lift_start or td.short_lift_end:
+		if (td.short_lift_start or td.short_lift_end) and not td.space_road:
 			_pillars(td, root, barrier_mat)
 	_build_ramps(td, root)
 	_build_tubes(td, root, neon)
@@ -284,7 +290,9 @@ static func _build_path(td: TrackData, path: TrackPath, root: Node3D, prefix: St
 		if seg_gap.call(i) or short_ends.call(i):
 			return false
 		return not open_side.call(i, 1 if e < 2 else -1)
-	sweep(bar, path, bar_edges, bar_inc, white, 0.25, hw)
+	var space := td.space_road
+	if not space:
+		sweep(bar, path, bar_edges, bar_inc, white, 0.25, hw)
 	if not bar.empty():
 		mesh_node(root, bar.commit(barrier_mat), prefix + "Barrier")
 	var top := MeshBuf.new()
@@ -296,7 +304,8 @@ static func _build_path(td: TrackData, path: TrackPath, root: Node3D, prefix: St
 		if seg_gap.call(i) or short_ends.call(i):
 			return false
 		return not open_side.call(i, 1 if e == 0 else -1)
-	sweep(top, path, top_edges, top_inc, white, 0.25, hw)
+	if not space:
+		sweep(top, path, top_edges, top_inc, white, 0.25, hw)
 	if not top.empty():
 		mesh_node(root, top.commit(neon_mat), prefix + "Neon")
 	# Underside + skirts where barriers are open.
@@ -309,13 +318,15 @@ static func _build_path(td: TrackData, path: TrackPath, root: Node3D, prefix: St
 	var under_inc := func(i: int, e: int) -> bool:
 		if seg_gap.call(i):
 			return false
-		if e == 0:
-			return true
+		if e == 0 or space:
+			return true   # the space road shows its deck edge everywhere
 		return open_side.call(i, 1 if e == 1 else -1) or short_ends.call(i)
 	sweep(under, path, under_edges, under_inc, white, 0.1, hw)
 	if is_main:
 		_gap_caps(td, under)
 	mesh_node(root, under.commit(under_mat), prefix + "Under")
+	if space:
+		_space_edges(td, path, root, prefix, seg_gap, open_side, short_ends, hw, is_main)
 	# Collision.
 	var surf_meta := -1 if is_main else td.short_surface
 	var ground_inc := func(i: int) -> bool: return not seg_gap.call(i)
@@ -337,6 +348,44 @@ static func _build_path(td: TrackData, path: TrackPath, root: Node3D, prefix: St
 		walls.append_array(wall_faces(path, wall_inc, float(side), heights))
 	if not walls.is_empty():
 		static_body(root, walls, LAYER_WALLS, prefix + "Walls")
+
+
+## Space road edges: glowing lines along the top and bottom of the deck's
+## sides (so the road reads as a floating ribbon), and over every stretch with
+## a guard rail a faint light wall: the rail itself (the collision walls built
+## above) stays invisible.
+static func _space_edges(td: TrackData, path: TrackPath, root: Node3D, prefix: String, seg_gap: Callable,
+		open_side: Callable, short_ends: Callable, hw: Callable, is_main: bool) -> void:
+	var theme := Themes.get_theme(td.theme)
+	var neon: Color = theme.neon
+	var white := func(_i: int) -> Color: return Color.WHITE
+	var lines := MeshBuf.new()
+	var line_edges := [
+		[Vector2(1, 0.0), Vector2(1, -0.14), 0.0, 1.0, Vector2(0.02, 0.02)],
+		[Vector2(-1, -0.14), Vector2(-1, 0.0), 0.0, 1.0, Vector2(0.02, 0.02)],
+		[Vector2(1, -SLAB + 0.12), Vector2(1, -SLAB), 0.0, 1.0, Vector2(0.02, 0.02)],
+		[Vector2(-1, -SLAB), Vector2(-1, -SLAB + 0.12), 0.0, 1.0, Vector2(0.02, 0.02)],
+	]
+	var line_inc := func(i: int, _e: int) -> bool: return not seg_gap.call(i)
+	sweep(lines, path, line_edges, line_inc, white, 0.1, hw)
+	if not lines.empty():
+		mesh_node(root, lines.commit(glow(neon, 2.4)), prefix + "EdgeLights")
+	var rail := MeshBuf.new()
+	var rail_edges := [
+		[Vector2(1, 0.0), Vector2(1, RAIL_H), 0.0, 1.0, Vector2(0.25, 0.25)],
+		[Vector2(-1, 0.0), Vector2(-1, RAIL_H), 0.0, 1.0, Vector2(0.25, 0.25)],
+	]
+	var rail_inc := func(i: int, e: int) -> bool:
+		if seg_gap.call(i) or short_ends.call(i):
+			return false
+		return not open_side.call(i, 1 if e == 0 else -1)
+	sweep(rail, path, rail_edges, rail_inc, white, 0.25, hw)
+	if not rail.empty():
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://shaders/light_rail.gdshader")
+		m.set_shader_parameter("neon", neon)
+		var mi := mesh_node(root, rail.commit(m), prefix + "LightRail")
+		mi.set_meta("space_rail", true)
 
 
 static func _gap_caps(td: TrackData, buf: MeshBuf) -> void:

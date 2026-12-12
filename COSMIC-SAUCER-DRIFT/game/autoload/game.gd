@@ -31,6 +31,7 @@ const TIPS := [
 	"Phase Cloak makes you untouchable for 5 s: nothing locks on, and traps pass right through.",
 	"Overcharge burns 60% of your core: the fuller it is, the longer the boost.",
 	"Scraping a wall costs little speed now; only a head-on hit really bites.",
+	"On the space road the guard rail is invisible but solid: it flashes where you touch it.",
 ]
 
 signal orientation_changed

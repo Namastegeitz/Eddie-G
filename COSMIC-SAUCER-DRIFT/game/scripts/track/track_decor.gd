@@ -34,6 +34,7 @@ static func build(td: TrackData, root: Node3D) -> void:
 	var hi_detail := int(Gfx.q().detail) > 0
 	if not td.skyway.is_empty():
 		_skyway(td, holder, rng, theme)
+	var space := td.space_road
 	for x in theme.get("extras", []):
 		match String(x):
 			"belt":
@@ -43,13 +44,20 @@ static func build(td: TrackData, root: Node3D) -> void:
 			"gates":
 				_gates(td, holder, rng, theme.neon)
 			"lamps":
-				_lamps(td, holder, rng, theme.neon)
+				if not space:   # posts would stand beside an invisible rail
+					_lamps(td, holder, rng, theme.neon)
 			"signs":
 				_signs(td, holder, rng, theme.neon)
 			"comet":
 				if hi_detail:
 					_comet(td, holder, rng)
 	var gy := low - 50.0
+	# Space road: a world normally raced on its surface is seen far below
+	# instead, with floating debris in its colours; nothing stands on ground.
+	if space and String(theme.get("ground", "")) != "":
+		_space_world(td, holder, rng, theme, low, hi_detail)
+		if not String(theme.get("decor", "")) in SPACE_DECOR:
+			return
 	# A volcanic biome replaces the theme's ground scenery (sky, planets and
 	# the extras above stay).
 	var biome := BiomeBuilder.pick(td)
@@ -59,7 +67,7 @@ static func build(td: TrackData, root: Node3D) -> void:
 		BiomeBuilder.build(td, biome, holder, gy)
 		return
 	var g: String = theme.get("ground", "")
-	if GROUNDS.has(g):
+	if GROUNDS.has(g) and not space:
 		var gd: Array = GROUNDS[g]
 		_ground(holder, gy, gd[0], gd[1], gd[2], gd[3])
 	match String(theme.get("decor", "")):
@@ -108,6 +116,51 @@ static func build(td: TrackData, root: Node3D) -> void:
 			_spires(td, holder, rng, gy, Color(0.3, 0.12, 0.08), 120, Vector2(25.0, 70.0), Vector2(6.0, 16.0))
 
 
+## Scenery sets that already float in space (kept on the space road).
+const SPACE_DECOR := ["asteroids", "rings", "station", "twinsuns", "storm", "gas"]
+
+
+## Space road over a surface world: the world itself as a planet far below
+## (its limb about 35 degrees under the horizon, so it fills only the bottom
+## of the view), plus floating rocks and crystals in its colours.
+static func _space_world(td: TrackData, parent: Node3D, rng: RandomNumberGenerator, theme: Dictionary,
+		low: float, hi_detail: bool) -> void:
+	var ground := String(theme.get("ground", ""))
+	var gd: Array = GROUNDS.get(ground, [Color(0.4, 0.35, 0.3), Color(0.9, 0.6, 0.4), 0, 0.5])
+	var base: Color = gd[0]
+	var glow_c: Color = gd[1]
+	var c := Vector3.ZERO
+	for p in td.main.pts:
+		c += p
+	c /= float(td.main.n)
+	var r := 3000.0
+	var world := {"pos": Vector3(c.x, low - 700.0 - r, c.z), "r": r,
+		"a": base.lightened(0.15), "b": base.darkened(0.35).lerp(glow_c, 0.2),
+		"rim": Color(theme.fog).lerp(glow_c, 0.4),
+		"bands": 14.0 if ground == "clouds" else 7.0}
+	_planet(parent, world, theme).name = "WorldBelow"
+	var rock_c := base.lightened(0.1)
+	match String(theme.get("decor", "")):
+		"gas":
+			pass   # its cloud banks below stay
+		"ice":
+			_crystals(td, parent, rng, 0.0, Color(0.6, 0.85, 1.0, 0.85), Color(0.3, 0.6, 1.0), true)
+			_rocks(td, parent, rng, 120, Color(0.7, 0.85, 1.0), Vector2(2.0, 10.0), Vector2(-60.0, 60.0), 260.0)
+		"twilight":
+			_crystals(td, parent, rng, 0.0, Color(0.4, 0.25, 0.3, 0.9), Color(1.0, 0.3, 0.25), true)
+			_rocks(td, parent, rng, 140, Color(0.3, 0.22, 0.24), Vector2(2.0, 10.0), Vector2(-60.0, 70.0), 260.0)
+		"diamond":
+			_crystals(td, parent, rng, 0.0, Color(0.95, 0.95, 1.0, 0.85), Color(0.9, 0.9, 1.0), true)
+			_rocks(td, parent, rng, 160, Color(0.12, 0.1, 0.12), Vector2(2.0, 12.0), Vector2(-70.0, 80.0), 280.0)
+		"jungle":
+			_crystals(td, parent, rng, 0.0, Color(0.3, 0.9, 0.55, 0.8), Color(0.2, 1.0, 0.6), true)
+			_rocks(td, parent, rng, 140, rock_c, Vector2(2.0, 10.0), Vector2(-60.0, 70.0), 260.0)
+		_:
+			_rocks(td, parent, rng, 240, rock_c, Vector2(2.0, 14.0), Vector2(-80.0, 100.0), 280.0)
+	if hi_detail:
+		_rocks(td, parent, rng, 160, rock_c.lightened(0.15), Vector2(0.5, 2.2), Vector2(-14.0, 18.0), 45.0)
+
+
 static func _lowest(td: TrackData) -> float:
 	var y := INF
 	for p in td.main.pts:
@@ -115,7 +168,7 @@ static func _lowest(td: TrackData) -> float:
 	return y
 
 
-static func _planet(parent: Node3D, p: Dictionary, theme: Dictionary) -> void:
+static func _planet(parent: Node3D, p: Dictionary, theme: Dictionary) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	var sm := SphereMesh.new()
 	sm.radius = p.r
@@ -168,6 +221,7 @@ static func _planet(parent: Node3D, p: Dictionary, theme: Dictionary) -> void:
 		ring.rotation_degrees = Vector3(16, 0, -12)
 		ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		parent.add_child(ring)
+	return mi
 
 
 ## The glide corridor: a trail of faint floating shards along the flight
@@ -200,7 +254,11 @@ static func _skyway(td: TrackData, parent: Node3D, rng: RandomNumberGenerator, t
 	mat.vertex_color_use_as_albedo = true
 	mat.albedo_color = Color(1, 1, 1, 0.55)
 	_multimesh(parent, sm, shards, mat, "SkywayShards", cols)
-	# Pillars either side of the corridor, leaning in, lower near the landing.
+	# Pillars either side of the corridor, leaning in, lower near the landing
+	# (they stand on the ground, so not on the space road).
+	if td.space_road:
+		_skyway_ring(td, parent, sw, neon)
+		return
 	var pillars: Array[Transform3D] = []
 	var gy := _lowest(td) - 50.0
 	for k in 7:
@@ -213,7 +271,15 @@ static func _skyway(td: TrackData, parent: Node3D, rng: RandomNumberGenerator, t
 			var b := Basis.from_euler(Vector3(0.0, rng.randf() * TAU, -sx * 0.06)).scaled(Vector3(w, h, w))
 			pillars.append(Transform3D(b, base + Vector3.UP * h * 0.5))
 	_multimesh(parent, spire_mesh(), pillars, rock_mat(Color(theme.barrier).lightened(0.15), 0.8), "SkywayPillars")
-	# Landing ring.
+	_skyway_ring(td, parent, sw, neon)
+
+
+## The soft ring over the skyway's landing strip.
+static func _skyway_ring(_td: TrackData, parent: Node3D, sw: Dictionary, neon: Color) -> void:
+	var to: Vector3 = sw.to
+	var dir: Vector3 = sw.dir
+	var up: Vector3 = sw.up
+	var side := dir.cross(up).normalized()
 	var ring := MeshInstance3D.new()
 	var tm := TorusMesh.new()
 	tm.inner_radius = 0.92
@@ -568,6 +634,7 @@ static func _ground(parent: Node3D, y: float, base: Color, glow_c: Color, mode: 
 	mi.material_override = mat
 	mi.position = Vector3(150, y, 0)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.name = "Ground"
 	parent.add_child(mi)
 
 

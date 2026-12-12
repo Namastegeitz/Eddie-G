@@ -10,6 +10,9 @@ uniform float glow = 1.6;
 uniform float detail = 1.0;
 uniform float quality = 1.0;
 uniform float metal_k = 1.0;   // lower without sky reflections
+// Space road (12 Dec 2026): no kerbs; a dark surface with a faint light grid
+// and bright double edge lines with pulses running along them (Tron style).
+uniform float space = 0.0;
 
 varying float sid;
 varying vec3 wpos;
@@ -142,13 +145,33 @@ void fragment() {
 		rough = 0.85; metal = 0.1; spec = 0.3;
 	}
 	// Kerbs: striped bands just inside the neon edges (not on rails).
-	if (s != 3) {
+	if (s != 3 && space < 0.5) {
 		float kerb = step(min(u, 1.0 - u), 0.045) * (1.0 - edge);
 		float stripe = step(0.5, fract(v * 4.0));
 		vec3 kc = mix(vec3(0.92, 0.92, 0.96), neon * 0.85, stripe);
 		col = mix(col, kc, kerb * 0.85);
 		em += neon * kerb * stripe * 0.25;
 		rough = mix(rough, 0.4, kerb);
+	}
+	if (space > 0.5) {
+		// Darker deck so the light lines carry the shape of the road.
+		// (Ice and lava keep more of their own look; dust and moss go dark.)
+		col *= (s == 0 || s == 3) ? 0.5 : ((s == 2 || s == 5) ? 0.8 : 0.5);
+		// Light grid: 2 units across, 4 m along, anti-aliased by screen size.
+		vec2 gq = vec2(rp.x / 2.0, along / 4.0);
+		vec2 gw = max(fwidth(gq), vec2(1e-4));
+		vec2 gd = 0.5 - abs(fract(gq) - 0.5);
+		vec2 gl = 1.0 - smoothstep(vec2(0.0), gw * 1.5, gd);
+		float grid = max(gl.x, gl.y) * ((s == 0 || s == 2) ? 1.0 : ((s == 3) ? 0.4 : 0.75));
+		// Bright outer edge line and a thin inner one, with pulses running along.
+		float eu = min(u, 1.0 - u);
+		float ew = max(fwidth(u), 1e-4);
+		float outer = 1.0 - smoothstep(0.012, 0.012 + ew * 1.5, eu);
+		float inner = (1.0 - smoothstep(0.0, ew * 1.5, abs(eu - 0.034))) * 0.8;
+		float pp = fract(along / 40.0 - TIME * 0.9);
+		float pulse = smoothstep(0.8, 0.97, pp) * (1.0 - smoothstep(0.97, 1.0, pp));
+		em = em * 0.6 + neon * glow * (grid * 0.16 + outer * (1.6 + pulse * 2.6) + inner * (0.7 + pulse * 1.2));
+		col = mix(col, neon * 0.4, outer * 0.6);
 	}
 	// Bump detail with a derivative-based tangent frame (no mesh tangents needed).
 	if (detail > 0.75) {
