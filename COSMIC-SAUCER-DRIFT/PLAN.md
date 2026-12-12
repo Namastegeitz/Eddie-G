@@ -192,3 +192,18 @@ the levels with this new ferature".
   and crystals in its colours, a darker sky with more nebula and stars, thinner fog.
 - Worlds that were already in space (Ceres, Saturn's Rings, Alpha Centauri, HD 189733 b) keep
   their own sky and scenery; they only get the new road.
+
+### Speed, old (`cf7b788`) vs new, Mars (a space road now)
+Bench `tests/bench.tscn -- --quality=X --track=mars --frames=600`, `--fixed-fps 60`, software
+renderer, old and new alternated, 3 runs each, medians.
+
+| Tier | Old | New | Change |
+|---|---|---|---|
+| Low | 36.4 ms | 37.3 ms | 2.5 % slower |
+| Medium | 73.1 ms | 75.5 ms | 3.3 % slower |
+| High | 236.3 ms | 200.2 ms | 15 % faster (no ground haze or ground plane) |
+
+More triangles on screen (floating rocks all round the road instead of the canyon walls), all in a
+few batches. Io (still classic) old vs new, `--quality=medium`, no fixed fps: 92.9 vs 90.3 ms,
+the same. `tools/perf_check.py` on Io fails the frame-time budget for old and new alike today
+(92 ms vs a 70.5 ms baseline): this machine is slower than when the baseline was taken.
