@@ -648,6 +648,7 @@ func _races() -> void:
 		pk._update_lod()
 		var why := ""
 		var near_any := false
+		var headless := DisplayServer.get_name() == "headless"
 		var eye: Vector3 = race.cams[0].global_position if not race.cams.is_empty() else Vector3.INF
 		for kind: String in ["pods", "crates"]:
 			var draw: Dictionary = pk._pod_draw if kind == "pods" else pk._crate_draw
@@ -660,10 +661,13 @@ func _races() -> void:
 					why += "%s group shown=%s near=%s; " % [kind, g.mmi.visible, g.near]
 				if d < pk._lod - 6.0 and not g.near:
 					why += "%s group %.0f m away not detailed (detail to %.0f m); " % [kind, d, pk._lod]
-				for k: int in g.members:
-					var far_scale: float = draw.far.get_instance_transform(k).basis.get_scale().x
-					if g.near and far_scale > 0.01:
-						why += "%s %d shown twice; " % [kind, k]
+				# Headless (run_tests.sh) has no renderer to keep MultiMesh data:
+				# reading it back gives the identity, so only check this with one.
+				if not headless:
+					for k: int in g.members:
+						var far_scale: float = draw.far.get_instance_transform(k).basis.get_scale().x
+						if g.near and far_scale > 0.01:
+							why += "%s %d shown twice; " % [kind, k]
 		check("pickups: detailed near the camera, one light batch far off", why == "", "near now: %s; %s" % [near_any, why])
 		check("crate core is part of the crate (no extra nodes)", not pk.crates.is_empty() and not pk.crates[0].has("core"))
 		var pod_arr: Array = pk.pod_mesh.surface_get_arrays(0)
