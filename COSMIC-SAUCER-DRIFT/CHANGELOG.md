@@ -56,7 +56,7 @@ behaviour, and old saves load unchanged.
 - Metal and glass reflect each track's own sky and sun (worked out in the shader, so Low and
   Medium look the same as High). The crate's core is now part of its model: fewer draw calls.
 - Pods and crates are drawn as one group per row or line on the track: groups off screen are skipped, and
-  past the detail distance (Low 48 m, Medium 66 m, High 96 m, Ultra 144 m) a lighter model
+  past the detail distance (Low 40 m, Medium 55 m, High 80 m, Ultra 120 m) a lighter model
   with the same look takes over.
 - **Pilot faces (near pilots, cockpit portrait, Pilots screen):** irises with fibres, a warm
   ring round the pupil and a dark outer ring; pupils narrow in shock and widen in a grin; wet

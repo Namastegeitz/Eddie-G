@@ -59,12 +59,16 @@ class Parts:
 
 	## A flat quad facing `normal`, UV (0,0) at its top left seen from outside.
 	func quad(center: Vector3, right: Vector3, up: Vector3, half: float, part: float) -> void:
+		rect(center, right, up, half, half, part)
+
+	## A rectangle facing right x up, `half_r` by `half_u` from its centre.
+	func rect(center: Vector3, right: Vector3, up: Vector3, half_r: float, half_u: float, part: float) -> void:
 		var normal := right.cross(up).normalized()
 		var base := v.size()
 		var corners := [Vector2(-1, -1), Vector2(-1, 1), Vector2(1, 1), Vector2(1, -1)]
 		for k in 4:
 			var q: Vector2 = corners[k]
-			v.append(center + (right * q.x + up * q.y) * half)
+			v.append(center + right * q.x * half_r + up * q.y * half_u)
 			n.append(normal)
 			col.append(Color(part, 0.5, 0.0, 1.0))
 			uv.append(Vector2(0.5 + 0.5 * q.x, 0.5 - 0.5 * q.y))
@@ -256,22 +260,19 @@ static func crate_far_mesh(solid: Material, glass: Material) -> ArrayMesh:
 	var t := 0.13
 	var e := h - t * 0.5
 	var p := Parts.new()
+	# The frame's 12 beams, only their two outward faces (seen from afar).
+	var axes := [Vector3.RIGHT, Vector3.UP, Vector3.BACK]
+	var side1 := [Vector3.UP, Vector3.RIGHT, Vector3.RIGHT]
+	var side2 := [Vector3.BACK, Vector3.BACK, Vector3.UP]
 	for a in 3:
+		var ax: Vector3 = axes[a]
 		for s1: float in [-1.0, 1.0]:
 			for s2: float in [-1.0, 1.0]:
-				var beam := BoxMesh.new()
-				var pos := Vector3.ZERO
-				match a:
-					0:
-						beam.size = Vector3(2.0 * h, t, t)
-						pos = Vector3(0, s1 * e, s2 * e)
-					1:
-						beam.size = Vector3(t, 2.0 * h, t)
-						pos = Vector3(s1 * e, 0, s2 * e)
-					_:
-						beam.size = Vector3(t, t, 2.0 * h)
-						pos = Vector3(s1 * e, s2 * e, 0)
-				p.add(beam, Transform3D(Basis(), pos), ACCENT)
+				var o1: Vector3 = side1[a] * s1
+				var o2: Vector3 = side2[a] * s2
+				var c := (o1 + o2) * e
+				for nrm: Vector3 in [o1, o2]:
+					p.rect(c + nrm * t * 0.5, ax, nrm.cross(ax), h, t * 0.5, ACCENT)
 	p.add(MeshKit.faceted(_ball(0.34, 6)), Transform3D.IDENTITY, CORE, -0.6)
 	var mesh := ArrayMesh.new()
 	p.commit_to(mesh, solid)
@@ -294,7 +295,7 @@ static func pod_far_mesh(mat: Material) -> ArrayMesh:
 	var p := Parts.new()
 	p.add(MeshKit.faceted(MeshKit.lathe(PackedVector2Array([
 		Vector2(0, 0.85), Vector2(0.42, 0.0), Vector2(0, -0.85)]), 6, PackedInt32Array([1]))), Transform3D.IDENTITY, CRYSTAL)
-	p.add(_torus(0.68, 0.05, 14, 3), Transform3D(Basis(Vector3(0, 0, 1), deg_to_rad(24.0)), Vector3.ZERO), ACCENT, 1.0)
+	p.add(_torus(0.68, 0.05, 10, 3), Transform3D(Basis(Vector3(0, 0, 1), deg_to_rad(24.0)), Vector3.ZERO), ACCENT, 1.0)
 	var mesh := ArrayMesh.new()
 	p.commit_to(mesh, mat)
 	return mesh

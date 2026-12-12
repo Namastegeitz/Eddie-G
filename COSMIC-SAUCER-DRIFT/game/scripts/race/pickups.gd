@@ -91,7 +91,7 @@ func _build_visuals() -> void:
 	# pods as crystals in gyro rings, shards as gold stars in a halo.
 	var mats := PickupArt.materials(Themes.get_theme(td.theme))
 	var lite := String(Game.quality()) == "low"
-	_lod = float(Gfx.q().get("lod", 55.0)) * 1.2
+	_lod = float(Gfx.q().get("lod", 55.0))
 	pod_mesh = PickupArt.pod_mesh(mats.pod, lite)
 	crate_mesh = PickupArt.crate_mesh(mats.solid, mats.glass, lite)
 	_pod_draw = _drawn(pods, pod_mesh, PickupArt.pod_far_mesh(mats.pod), "Pods")
