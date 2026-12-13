@@ -29,7 +29,7 @@ come from the chat.
 |---|---|
 | `android-play-release` | Every Android build for Google Play: release setup for a new game, version codes, signing, native debug symbols, R8 map, 16 KB check (`scripts/check_aab.py`). |
 | `store-launch-copilot` | Filling in Play Console, App Store Connect, AdMob and other consoles page by page. |
-| `live-ops-crew` | Once an app is live: live checks, crash and review triage, fix, verify, patch builds, lessons. Agents in `.claude/agents/live-*.md`; each live app has a `live-ops/` folder. |
+| `live-ops-crew` | Once an app is live: live checks, crash and review triage, fix, verify, patch builds, lessons. Agents in `.claude/agents/live-*.md`; each live app has a `live-ops/` folder. Plain-words guide: `.claude/skills/live-ops-crew/README.md`. |
 
 ## Working across devices
 

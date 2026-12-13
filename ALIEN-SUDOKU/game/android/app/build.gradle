@@ -16,7 +16,7 @@ android {
         applicationId "com.eddieg.aliensudoku"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode((project.findProperty('versionCode') ?: '7') as Integer)
+        versionCode((project.findProperty('versionCode') ?: '8') as Integer)
         versionName(project.findProperty('versionName') ?: '1.5.0')
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {

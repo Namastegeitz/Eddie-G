@@ -17,6 +17,9 @@ export default defineConfig({
     url: 'http://localhost:4174/',
     reuseExistingServer: false,
     timeout: 120_000,
+    // Tests never talk to Sentry: the test build leaves the DSN out even when .env.local has it
+    // (an existing VITE_ variable wins over .env files). tools/sentry-check.mjs checks Sentry.
+    env: { VITE_SENTRY_DSN: '' },
   },
   projects: [
     { name: 'phone', use: { ...devices['Pixel 7'] } },

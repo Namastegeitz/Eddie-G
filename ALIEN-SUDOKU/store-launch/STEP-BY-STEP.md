@@ -52,6 +52,11 @@ Do these any time; Claude turns them on in the next build.
 
 ### C1. Sentry (crash reports from every version: phone, web and desktop)
 
+> **Done by Claude (Dec 13, 2026)** through the Sentry connector: project `aethertek/alien-sudoku`, DSN in
+> `game/.env.local` and `codemagic.yaml`, on from Android versionCode 8 and the web build of that day.
+> **Your one step:** step 4 below (Prevent Storing of IP Addresses):
+> https://aethertek.sentry.io/settings/projects/alien-sudoku/security-and-privacy/
+
 1. Go to **sentry.io → Sign up** (use your main Google account or the support Gmail).
    Plan: **Developer (free)**.
 2. **Create project** → platform **Capacitor** (or **Browser JavaScript**) → name `alien-sudoku`.

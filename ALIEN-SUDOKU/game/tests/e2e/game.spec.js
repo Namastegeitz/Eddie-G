@@ -618,7 +618,7 @@ test('feedback: Settings opens the support page (no email set yet), crash switch
   await page.locator('.icon-tile:has-text("Settings")').first().click();
   await page.locator('.settings-feedback').click();
   expect(await page.evaluate(() => window.__opened)).toEqual(['https://namastegeitz.github.io/Eddie-G/alien-sudoku/support.html']);
-  // No Sentry DSN or Firebase files in this build, so there is nothing to switch.
+  // The test build has no Sentry DSN (playwright.config.js) and no Firebase files, so there is nothing to switch.
   await expect(page.locator('label:has-text("Send crash reports")')).toHaveCount(0);
   expect(errors).toEqual([]);
 });

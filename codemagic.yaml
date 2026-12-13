@@ -9,7 +9,7 @@
 #   3. Later, in the app's Environment variables, in a group named "alien-sudoku", then turn
 #      on the two "groups" lines below:
 #        ADMOB_IOS_APP_ID            ca-app-pub-...~...   (until then: Google's test ads)
-#        VITE_SENTRY_DSN             https://...ingest.sentry.io/...   (crash reports, Sentry)
+#        (VITE_SENTRY_DSN is set below: Sentry is on since Dec 13, 2026)
 #        FIREBASE_IOS_PLIST_BASE64   GoogleService-Info.plist as base64 (Crashlytics, Remote Config)
 #        VITE_REVENUECAT_IOS_KEY     appl_...   (hint packs; RevenueCat public SDK key, iap-setup.md)
 #        VITE_ADMOB_IOS_BANNER / _INTERSTITIAL / _REWARDED   real ad units (until then: test ads)
@@ -35,6 +35,8 @@ workflows:
       xcode: latest
       vars:
         APP_DIR: ALIEN-SUDOKU/game
+        # Sentry project aethertek/alien-sudoku. A DSN is public (it ships inside the game), so it lives here.
+        VITE_SENTRY_DSN: https://d2f53c310d9ce5c176707f321731a951@o4512596403486720.ingest.us.sentry.io/4512596804567041
         # Builds 1-99 were reserved for earlier pipelines; Codemagic's counter is added on top.
         BUILD_OFFSET: 100
     triggering:
@@ -86,7 +88,7 @@ workflows:
   # alien-protocol-upload.jks (the upload key since Dec 13, 2026; alias "upload", password from the chat)
   # with reference name "alien-protocol-upload". The old alien-sudoku-upload.jks is retired: Play refuses it.
   # Optional variables (group "alien-sudoku"): FIREBASE_ANDROID_JSON_BASE64 (google-services.json
-  # as base64), VITE_SENTRY_DSN, ADMOB_ANDROID_APP_ID, VITE_ADMOB_ANDROID_BANNER/_INTERSTITIAL/_REWARDED,
+  # as base64), ADMOB_ANDROID_APP_ID, VITE_ADMOB_ANDROID_BANNER/_INTERSTITIAL/_REWARDED,
   # VITE_REVENUECAT_ANDROID_KEY (goog_..., hint packs; store-launch/iap-setup.md).
   alien-sudoku-android:
     name: Alien Sudoku Android (Play upload file)
@@ -101,6 +103,8 @@ workflows:
       java: 21
       vars:
         APP_DIR: ALIEN-SUDOKU/game
+        # Sentry project aethertek/alien-sudoku. A DSN is public (it ships inside the game), so it lives here.
+        VITE_SENTRY_DSN: https://d2f53c310d9ce5c176707f321731a951@o4512596403486720.ingest.us.sentry.io/4512596804567041
         BUILD_OFFSET: 100
     triggering:
       events: []

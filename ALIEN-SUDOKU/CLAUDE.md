@@ -37,13 +37,16 @@ cd desktop && npm run dist:win && npm run dist:linux   # mac: npx electron-build
 - Android signing: `game/android/keystore.properties` (git-ignored) pointing at the owner's
   `alien-protocol-upload.jks` (new on Dec 13, 2026; `builds/android/README.md`). The owner keeps the key and
   password; ask for them. Never commit either. Version codes used on Play: 6 (Dec 13, 2026).
-  Version 7 is built (Dec 13, Alien Protocol name, symbols inside) but not uploaded; the build default is 7.
-  Raise it for every new build after that (8 = the one with the real AdMob ids).
+  7 was built without Sentry and skipped. 8 is built (Dec 13: Alien Protocol name, symbols inside, Sentry on)
+  but not uploaded; the build default is 8. Raise it for every new build after that (9 = real AdMob ids).
 - iOS: no Mac. `codemagic.yaml` (repo root) builds, signs through an App Store Connect API key
   and uploads to TestFlight. Codemagic also has an Android workflow.
 - Firebase files (`android/app/google-services.json`, `ios/App/App/GoogleService-Info.plist`)
   are git-ignored. When present, the build turns Crashlytics and Remote Config on (`__FIREBASE__`).
-  Sentry turns on with `VITE_SENTRY_DSN`.
+  Sentry is on (Dec 13, 2026): project `aethertek/alien-sudoku`, `VITE_SENTRY_DSN` in `game/.env.local`
+  (git-ignored) and in `codemagic.yaml` (a DSN is public). Crash reports only: no session pings, nothing
+  when the player turns reports off. Check a build with `node tools/sentry-check.mjs [url]`.
+  The browser tests build without the DSN (`playwright.config.js`), so tests never reach Sentry.
 - Living cosmos (1.4.0): `src/scene/deepfield/` (engine), `src/ui/cosmos.js` (which screen shows what,
   Settings > Graphics > Living cosmos, Remote Config `deepfield_enabled`). Preview tools in `tools/preview/`.
 - Hints (1.5.0): `game/hints.js` (which cell, why), `game/hint-manager.js` (free → ad → Hint Bank pots,

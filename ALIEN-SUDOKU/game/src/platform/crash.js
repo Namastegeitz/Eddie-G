@@ -55,6 +55,11 @@ async function startSentry() {
     sendDefaultPii: false,
     // Crash reports only: no tracing, no session replay, no breadcrumbs of what the player typed.
     tracesSampleRate: 0,
+    // No session ping on every launch (release health) and no client reports: the game contacts
+    // Sentry only when an error happens and the player allows it (tools/sentry-check.mjs checks this).
+    enableAutoSessionTracking: false,
+    sendClientReports: false,
+    integrations: (defaults) => defaults.filter((i) => i.name !== 'BrowserSession'),
     maxBreadcrumbs: 20,
     beforeSend: (event) => (allowed() ? event : null),
     initialScope: { tags: { platform: isElectron ? 'desktop' : platform } },

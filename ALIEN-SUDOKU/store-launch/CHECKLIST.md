@@ -54,6 +54,11 @@ Every Google Play update must be signed with the same upload key. Claude sent yo
 
 ### [ ] R3. Crash reports: Sentry (free)
 
+> **Mostly done (Dec 13, 2026):** Claude created project `alien-sudoku` in your Sentry organization
+> (aethertek) through the Sentry connector and turned crash reports on in the builds. **Left for you:**
+> the last box below (Prevent Storing of IP Addresses), at
+> https://aethertek.sentry.io/settings/projects/alien-sudoku/security-and-privacy/
+
 *10 min · phone or computer · optional* · [Open R3 on the Go Live page](https://claude.ai/artifact/UCgq13s1wsroUotYYzM4hQ#r3)
 
 Tells you when the game crashes on someone's phone, PC or browser. Optional, do it any time.

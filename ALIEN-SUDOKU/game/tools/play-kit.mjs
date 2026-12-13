@@ -98,7 +98,7 @@ const STEPS = [
     ],
   },
   {
-    id: 'settings', title: 'Store settings', where: 'Grow users → Store presence → Store settings',
+    id: 'settings', title: 'Select an app category and provide contact details (Store settings)', where: 'Grow users → Store presence → Store settings',
     items: [
       { type: 'answers', rows: [['App category', 'Game → Puzzle'], ['Tags', 'Up to 5 that are offered and fit: Puzzle, Logic, Brain games, Casual, Board']] },
       { type: 'copy', label: 'Contact email', value: EMAIL },
@@ -107,7 +107,7 @@ const STEPS = [
     ],
   },
   {
-    id: 'listing', title: 'Main store listing', where: 'Grow users → Store presence → Store listings → your default listing',
+    id: 'listing', title: 'Set up your store listing', where: 'Grow users → Store presence → Store listings → your default listing',
     items: [
       { type: 'copy', label: 'App name', value: val('appName'), limit: 30 },
       { type: 'copy', label: 'Short description', value: val('googleShortDescription'), limit: 80 },
@@ -121,20 +121,17 @@ const STEPS = [
     ],
   },
   {
-    id: 'content', title: 'App content (the policy forms)', where: 'Monitor and improve → Policy and programs → App content (or Dashboard → "Set up your app")',
+    id: 'content', title: 'Finish setting up your game (App content forms)', where: 'Dashboard → "Finish setting up your game" (or Monitor and improve → Policy and programs → App content)',
     items: [
-      { type: 'copy', label: 'Privacy policy URL', value: val('privacyPolicyUrl') },
-      { type: 'answers', title: 'Short forms', rows: [
-        ['App access', 'All functionality in my app is available without any access restrictions'],
-        ['Ads', 'Yes, my app contains ads'],
-        ['Government apps', 'No'],
-        ['Financial features', 'My app doesn\'t provide any financial features'],
-        ['Health', 'My app does not have any health features'],
-        ['News apps', 'No'],
-        ['Advertising ID', 'Yes. Purposes: Advertising or marketing · Analytics · Fraud prevention, security, and compliance'],
+      { type: 'do', text: 'Same order as Google\'s list. Items 1 to 10 are below. The last two are earlier on this page: "Select an app category and provide contact details" is step 5 (Store settings), and "Set up your store listing" is step 6.' },
+      { type: 'copy', label: '1. Set privacy policy: privacy policy URL', value: val('privacyPolicyUrl') },
+      { type: 'answers', title: '2. Sign in details (App access)', rows: [
+        ['Choose', 'All functionality in my app is available without any access restrictions'],
+        ['Why', 'There is no account or login, so Google\'s reviewers need no username or password'],
       ] },
-      { type: 'copy', label: 'Content rating: email for the certificate', value: EMAIL },
-      { type: 'answers', title: 'Content rating questionnaire (category: Game)', rows: [
+      { type: 'answers', title: '3. Ads', rows: [['Does your app contain ads?', 'Yes, my app contains ads']] },
+      { type: 'copy', label: '4. Content rating: email address', value: EMAIL },
+      { type: 'answers', title: '4. Content rating: questionnaire (category: Game)', rows: [
         ['Violence', 'No'],
         ['Scary or frightening content', 'Yes, the mildest option: non-realistic cartoon monsters (the Gnarly Horde, the visitors\' ship)'],
         ['Sexual content or nudity', 'No'],
@@ -147,25 +144,26 @@ const STEPS = [
         ['Unrestricted web access or search', 'No'],
         ['Expected rating', 'Everyone / PEGI 3 or 7 / IARC 3+ or 7+'],
       ] },
-      { type: 'answers', title: 'Target audience and content', rows: [
+      { type: 'do', text: 'Content rating: Save → Next → Submit. The rating shows up straight away.' },
+      { type: 'answers', title: '5. Target audience and content', rows: [
         ['Target age groups', 'Tick 13–15, 16–17 and 18 and over ONLY (no under-13 groups)'],
         ['Could the store listing unintentionally appeal to children?', 'Yes (cute cartoon art). Accept a "Not designed for children" label if offered'],
       ] },
-      { type: 'answers', title: 'Data safety: first screen', rows: [
+      { type: 'answers', title: '6. Data safety: first screen', rows: [
         ['Does your app collect or share any of the required user data types?', 'Yes'],
         ['Is all of the user data collected by your app encrypted in transit?', 'Yes'],
         ['Account creation', 'My app does not allow users to create an account'],
         ['A way to request data deletion', 'No (no accounts; players can reset their advertising ID in Android settings)'],
       ] },
-      { type: 'answers', title: 'Data safety: data types to tick', rows: [
+      { type: 'answers', title: '6. Data safety: data types to tick', rows: [
         ['Location', 'Approximate location'],
         ['App activity', 'App interactions'],
-        ['App info and performance', 'Crash logs · Diagnostics'],
+        ['App info and performance', 'Crash logs · Diagnostics (crash reports go to Sentry; players can turn them off in Settings)'],
         ['Device or other IDs', 'Device or other IDs'],
         ['Financial info', 'Purchase history (the hint packs)'],
         ['Everything else', 'Leave unticked'],
       ] },
-      { type: 'answers', title: 'Data safety: for EACH ticked type', rows: [
+      { type: 'answers', title: '6. Data safety: for EACH ticked type', rows: [
         ['Collected / Shared', 'Tick both, except Purchase history: Collected only (not shared)'],
         ['Processed ephemerally?', 'No'],
         ['Required or optional?', 'Collection is required'],
@@ -174,7 +172,21 @@ const STEPS = [
         ['Purposes: crash logs, diagnostics', 'App functionality · Analytics · Fraud prevention, security, and compliance'],
         ['Purposes: purchase history', 'App functionality · Analytics'],
       ] },
-      { type: 'do', text: 'Data safety ends on a preview: check it, then Save. Each form shows a green tick on the App content page when done.' },
+      { type: 'do', text: 'Data safety ends on a preview: check it, then Save.' },
+      { type: 'answers', title: '7. Government apps', rows: [['Is your app developed by or on behalf of a government?', 'No']] },
+      { type: 'answers', title: '8. Financial features', rows: [['Choose', 'My app doesn\'t provide any financial features']] },
+      { type: 'answers', title: '9. Health', rows: [['Choose', 'My app does not have any health features']] },
+      { type: 'answers', title: '10. Trader status', rows: [
+        ['Are you a trader?', 'I\'m a trader (the game earns money from ads and hint packs)'],
+        ['What players see', 'In the EU (and UK), your name, address, phone number and email show on the listing. A PO box or a second phone number keeps your home private'],
+        ['Not ready yet?', 'Leave it and come back later (Google\'s deadline: Feb 1, 2027)'],
+      ] },
+      { type: 'copy', label: '10. Trader status: email shown to players', value: EMAIL },
+      { type: 'answers', title: 'If Google also asks', rows: [
+        ['News apps', 'No'],
+        ['Advertising ID', 'Yes. Purposes: Advertising or marketing · Analytics · Fraud prevention, security, and compliance'],
+      ] },
+      { type: 'do', text: 'Each form gets a green tick when it is done. Then do steps 5 and 6 if you haven\'t yet.' },
     ],
   },
   {
