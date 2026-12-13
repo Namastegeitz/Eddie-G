@@ -436,6 +436,53 @@ function E_ok(score) { return score >= 90; }
   await ctx.close();
 }
 
+// ---------- Run G: Resonara Studio bridge (FLOW MUSIC prompts import/export, Song Briefs) ----------
+{
+  const { flowPromptsZip } = await import("../assets/js/resonara.js");
+  const { unzip } = await import("../assets/js/stems.js");
+  const { writeFileSync } = await import("node:fs");
+  const fixture = join(OUT, "flow-prompts-fixture.zip");
+  writeFileSync(fixture, Buffer.from(await flowPromptsZip([{ group: "Boom bap", title: "Last Train", text: "boom bap prompt one" }, { group: "Boom bap", title: "Rain", text: "boom bap prompt two" }, { group: "Afrobeats", title: "Lagos", text: "afrobeats prompt" }]).arrayBuffer()));
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, acceptDownloads: true });
+  await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
+  const page = await ctx.newPage(); watch(page, "G");
+  const grab = async (selector) => { const [dl] = await Promise.all([page.waitForEvent("download"), page.click(selector)]); return { name: dl.suggestedFilename(), buf: readFileSync(await dl.path()) }; };
+  await page.goto(BASE + "#library");
+  await page.click('.cat:has-text("My snippets")');
+  await page.setInputFiles("#promptFiles", fixture);
+  await page.waitForSelector('h2:has-text("02 Boom bap (2)")');
+  ok((await page.textContent("#libbody")).includes("01 Afrobeats (1)") && (await page.textContent("#libbody")).includes("boom bap prompt two"), "FLOW MUSIC prompts zip imports as grouped presets");
+  await page.setInputFiles("#promptFiles", fixture);
+  await page.waitForTimeout(300);
+  ok(await page.locator('#libbody h2:has-text("02 Boom bap (2)")').count() === 1, "importing the same folder twice doesn't duplicate");
+  // a saved song exports a Song Brief
+  await page.goto(BASE + "#studio"); await page.waitForSelector(".pad");
+  await page.fill("#ask", "boom bap 88 bpm in F minor, rhodes, nostalgic"); await page.press("#ask", "Enter");
+  await page.waitForSelector("#readout textarea");
+  await page.fill('input[aria-label="Song title"]', "Last Train");
+  await page.click('button:has-text("Save as new song")'); await page.waitForTimeout(400);
+  await page.goto(BASE + "#songs"); await page.waitForSelector(".folder"); await page.click(".folder"); await page.waitForSelector(".vbtn");
+  await page.click('summary:has-text("Folder tools")');
+  const brief = await grab('button:has-text("for Resonara (brief.json)")');
+  const bj = JSON.parse(brief.buf.toString("utf8"));
+  ok(brief.name === "Last Train.brief.json" && bj.title === "Last Train" && bj.genre === "Boom bap" && bj.bpm === 88 && bj.key === "F minor" && Array.isArray(bj.structure) && bj.structure.length > 3, "song exports a Resonara Song Brief");
+  // whole library as a FLOW MUSIC prompts folder
+  await page.goto(BASE + "#setup"); await page.waitForSelector('h2:has-text("Your songs and backup")');
+  const fp = await grab('button:has-text("Export as a FLOW MUSIC prompts folder")');
+  const fpe = await unzip(new Uint8Array(fp.buf));
+  ok(fp.name === "FLOW MUSIC prompts.zip" && fpe.some((e) => /^FLOW MUSIC prompts\/01 [^/]+\/Last Train\.txt$/.test(e.name)), "library exports as a numbered FLOW MUSIC prompts folder: " + fpe.map((e) => e.name).join(", "));
+  // an album exports in Resonara's library layout
+  await page.goto(BASE + "#studio"); await page.waitForSelector(".pad");
+  await page.click('.seg button:has-text("Album (1–20 songs)")');
+  await page.fill('input[aria-label="How many songs"]', "3"); await page.press('input[aria-label="How many songs"]', "Tab");
+  await page.click('button:has-text("Plan it")'); await page.waitForSelector(".track");
+  await page.locator('input[aria-label="Album title"]').fill("Night Bus");
+  const az = await grab('button:has-text("Export for Resonara (.zip)")');
+  const aze = await unzip(new Uint8Array(az.buf));
+  ok(az.name === "Night Bus (Resonara).zip" && ["01", "02", "03"].every((n) => aze.some((e) => e.name.startsWith(`Night Bus/${n} `) && e.name.endsWith("/brief.json"))) && aze.filter((e) => e.name.endsWith("prompt.txt")).length === 3, "album exports one Resonara folder per song");
+  await ctx.close();
+}
+
 // ---------- Run E: stem player with real AAC stems zipped like Flow's download ----------
 {
   const FX = join(root, "tests", "fixtures");

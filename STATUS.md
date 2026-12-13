@@ -43,8 +43,13 @@
   Copy / Open in Studio, Copy all, Save album (folder per song). Flow makes one song per prompt (no
   documented album-in-one-prompt), so every song gets its own self-contained prompt. Tests: 163 engine,
   105 browser checks.
+- 2026-12-13: Resonara Studio build prompt saved (`prompts/claude/resonara-studio.md`, not started: its
+  Phase 0 needs a Gemini API key and spends on Lyria). FLOWSMITH bridge (v1.6.0): Song Brief JSON export
+  per song, Resonara library-layout zips for albums and the whole library, FLOW MUSIC prompts folder
+  import (folder, .zip or .txt; read-only) and export; snippets split across documents. Drum limiter
+  ceiling made exact. Tests: 22 bridge checks, 110 browser checks.
 - Not done / next: Supabase sync migration written but not applied (`supabase/migrations/`); not tested
-  inside the real Claude app on a phone yet (audio included); no MCP server.
+  inside the real Claude app on a phone yet (audio included); no MCP server; Resonara Studio Phase 0.
 - Next: open the artifact link, allow Claude, write a first song, paste it into flowmusic.app.
 
 ## Off-Grid Survival Kit (`apps/off-grid-survival-kit`)

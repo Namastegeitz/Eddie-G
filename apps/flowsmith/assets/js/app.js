@@ -1,11 +1,12 @@
 // FLOWSMITH app: Studio, Songs (folders + versions), Next (additive prompts), Library, Learn, Setup.
 import * as E from "./engine.js";
 import { AGENTS, API_MODELS, runAgent, statusLight, buildRequest } from "./ai.js";
-import { openStore, newId, exportAll, importAll } from "./store.js";
+import { openStore, newId, exportAll, importAll, putList, getList } from "./store.js";
 import { BeatPlayer, defaultBpm, bpmRange, beatsPerBar } from "./drums.js";
 import { StemPlayer, collectAudio, STEM_TYPES, fmtTime, zipStore } from "./stems.js";
+import { toSongBrief, libraryZip, flowPromptsZip, readPromptFiles } from "./resonara.js";
 
-const VERSION = "1.5.0";
+const VERSION = "1.6.0";
 export const PUBLIC_URL = "https://namastegeitz.github.io/Eddie-G/flowsmith/";
 const ARTIFACT_URL = "https://claude.ai/artifact/EWvVq4N26pJoT8vtwFJC3D";
 const VIEWS = ["studio", "songs", "next", "library", "learn", "setup", "stems"];
@@ -118,7 +119,7 @@ async function boot() {
     S.settings = { ...DEFAULT_SETTINGS, ...(await store.getDoc("settings", {})) };
     S.lessons = await store.getDoc("lessons", { items: [] });
     S.traces = await store.getDoc("traces", { days: {}, recent: [] });
-    S.snippets = await store.getDoc("snippets", { items: [] });
+    S.snippets = await getList(store, "snippets");
     store.watchSongs((songs) => { S.songs = songs; S.songsLoaded = true; S.songsNote = ""; softRender(); }, (e) => { S.songsNote = e.code === "slow" ? "Your saved songs are taking a while to load." : "Couldn't load your songs right now."; softRender(); });
     updateChrome();
     return store;
@@ -543,7 +544,8 @@ function AlbumReadout() {
     h("div", { class: "row" },
       h("button", { class: "btn primary", type: "button", onclick: () => copy(E.albumAsText(A), `All ${n} prompts copied`) }, `Copy all ${n} prompts`),
       h("a", { class: "btn soft", href: E.FLOW_URL, target: "_blank", rel: "noopener" }, "Open Flow Music"),
-      h("button", { class: "btn soft", type: "button", onclick: saveAlbum }, `Save album (${n} folder${n > 1 ? "s" : ""})`)),
+      h("button", { class: "btn soft", type: "button", onclick: saveAlbum }, `Save album (${n} folder${n > 1 ? "s" : ""})`),
+      h("button", { class: "btn ghost", type: "button", title: "One folder per song with prompt.txt and brief.json, Resonara Studio's library layout", onclick: () => saveFile(`${fileSafe(A.title || "Album")} (Resonara).zip`, libraryZip(A.tracks.map((t) => ({ folder: `${String(t.n).padStart(2, "0")} ${t.title}`, prompt: t.prompt, lyrics: "", brief: briefFor(t.title, { prompt: t.prompt, state: t.state, chips: t.state?.chips }) })), A.title || "Album")) }, "Export for Resonara (.zip)")),
     h("p", { class: "small muted", text: "Flow makes one song per prompt (two takes each), so paste these one at a time; every prompt works on its own. Keep the best take of each, then use Extend for any segues." }),
     h("div", { class: "card" }, h("b", { text: `Album check: ${chk.checks.filter((c) => c.ok).length}/${chk.checks.length}` }),
       h("ul", { class: "checks" }, chk.checks.map((c) => h("li", {}, h("span", { class: c.ok ? "y" : "n", text: c.ok ? "✓" : "!" }), h("span", {}, c.label, c.detail ? h("span", { class: "muted", text: ` (${c.detail})` }) : null))))),
@@ -823,6 +825,7 @@ function SongDetail(song) {
         h("button", { class: "btn sm soft", onclick: async () => { const r = await E.verifyChain(vs); dialog({ title: r.ok ? "History intact" : "History changed", body: h("p", { text: r.ok ? `All ${vs.length} versions link up: each one's fingerprint matches the one before it, so nothing was edited after saving.` : `The chain breaks at v${r.brokenAt}: that version was changed after it was saved.` }) }); } }, "Check history"),
         h("button", { class: "btn sm soft", onclick: () => branchSong(song, v) }, `Copy v${v.n} to a new folder`),
         h("button", { class: "btn sm soft", onclick: () => copy(JSON.stringify({ ...song, versions: vs }, null, 2), "Song copied as JSON") }, "Copy as JSON"),
+        h("button", { class: "btn sm soft", title: "Resonara Studio's Song Brief format", onclick: () => saveFile(`${fileSafe(song.title)}.brief.json`, JSON.stringify(briefFor(song.title, v, { parentId: song.parentId, songId: song.id }), null, 2)) }, `Export v${v.n} for Resonara (brief.json)`),
         h("button", { class: "btn sm danger", onclick: async () => { if (await confirmBox("Delete this song?", `“${song.title}” and all ${vs.length} versions will be deleted. This can't be undone.`, "Delete", true)) { await S.store.deleteSong(song.id); S.vUnsub?.(); S.vUnsub = null; S.openId = null; if (S.edit?.songId === song.id) S.edit = null; toast("Deleted"); render(); } } }, "Delete song"))));
 }
 
@@ -1088,20 +1091,81 @@ function libItems() {
       ...modes.filter((m) => list.some((e) => e.mode === m)).flatMap((m) => [h("h2", { style: "margin:16px 0 8px", text: m[0].toUpperCase() + m.slice(1) }), h("div", { class: "cards" }, list.filter((e) => e.mode === m).map((e) => { const t = E.fillTemplate(e.template, ctx); return h("article", { class: "lcard" }, h("h3", { text: e.label }), h("p", { class: "small muted", text: e.when }), h("div", { class: "snip", text: t }), h("p", { class: "small" }, "Example: ", h("i", { text: e.example })), h("div", { class: "row" }, h("button", { class: "btn sm soft", onclick: () => copy(t) }, "Copy"), h("button", { class: "btn sm soft", onclick: () => copy(e.example) }, "Copy example"))); }))])];
   }
   // mine
-  const items = (S.snippets.items || []).filter((s) => matches(q, s.title, s.text));
+  const items = (S.snippets.items || []).filter((s) => matches(q, s.title, s.text, s.group || ""));
+  const folderIn = h("input", { type: "file", id: "promptFolder", webkitdirectory: true, multiple: true, class: "sr", onchange: (e) => importPrompts(e.target.files) });
+  const filesIn = h("input", { type: "file", id: "promptFiles", multiple: true, accept: ".zip,.txt,text/plain", class: "sr", onchange: (e) => importPrompts(e.target.files) });
+  const importCard = h("div", { class: "card", style: "margin-bottom:12px" }, h("h3", { text: "Import your FLOW MUSIC prompts folder" }),
+    h("p", { class: "small muted", text: "Pick the folder itself (each numbered subfolder becomes a group, each .txt a prompt), or a .zip of it, or some .txt files. Your originals are only read, never changed." }),
+    folderIn, filesIn,
+    h("div", { class: "row" }, h("label", { class: "btn sm primary", for: "promptFolder" }, "Choose the folder"), h("label", { class: "btn sm soft", for: "promptFiles" }, "Choose a .zip or .txt files"),
+      h("button", { class: "btn sm soft", type: "button", onclick: exportFlowPrompts }, "Export my songs as a FLOW MUSIC prompts folder")));
+  const groups = new Map();
+  for (const it of items) { const g = it.group || "My snippets"; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(it); }
+  const groupKeys = [...groups.keys()].sort((a, b) => (a === "My snippets" ? -1 : b === "My snippets" ? 1 : a.localeCompare(b, undefined, { numeric: true })));
   const t = h("input", { type: "text", placeholder: "Name (e.g. My signature drums)" });
   const x = h("textarea", { rows: 3, placeholder: "The prompt text you want to reuse" });
   return [h("div", { class: "card", style: "margin-bottom:12px" }, h("h3", { text: "Save a snippet" }), t, h("div", { style: "height:8px" }), x,
     h("div", { class: "row", style: "margin-top:8px" }, h("button", { class: "btn sm primary", onclick: async () => { if (!x.value.trim()) return toast("Write the snippet first"); await addSnippet(t.value.trim() || "Snippet", x.value.trim()); rerender(); } }, "Save snippet"), S.out.prompt ? h("button", { class: "btn sm soft", onclick: async () => { await addSnippet(S.out.title || "Studio prompt", S.out.prompt); rerender(); } }, "Save the current Studio prompt") : null)),
-    items.length ? h("div", { class: "cards" }, items.map((s) => h("article", { class: "lcard" }, h("h3", { text: s.title }), h("div", { class: "snip", text: s.text }),
+    importCard,
+    items.length ? groupKeys.map((g) => [h("h2", { style: "margin:16px 0 8px", text: `${g} (${groups.get(g).length})` }), h("div", { class: "cards" }, groups.get(g).slice(0, S.lib.limit).map((s) => h("article", { class: "lcard" }, h("h3", { text: s.title }), h("div", { class: "snip", style: "white-space:pre-wrap;max-height:220px;overflow:auto", text: s.text }),
       h("div", { class: "row" }, h("button", { class: "btn sm soft", onclick: () => copy(s.text) }, "Copy"), h("button", { class: "btn sm soft", onclick: () => { S.st.notes = [S.st.notes, s.text].filter(Boolean).join(". "); studioChanged(); toast("Added to the Studio notes"); } }, "Add to Studio"),
-        h("button", { class: "btn sm ghost", onclick: async () => { S.snippets.items = S.snippets.items.filter((y) => y.id !== s.id); await S.store.putDoc("snippets", S.snippets); rerender(); } }, "Delete"))))) : h("div", { class: "empty" }, "Your own reusable snippets land here.")];
+        h("button", { class: "btn sm ghost", onclick: async () => { S.snippets.items = S.snippets.items.filter((y) => y.id !== s.id); await putList(S.store, "snippets", S.snippets.items); rerender(); } }, "Delete")))))]) : h("div", { class: "empty" }, "Your own reusable snippets land here.")];
 }
 
 async function addSnippet(title, text) {
   await S.storeReady;
-  S.snippets.items = [{ id: newId("p"), title: title.slice(0, 80), text, createdAt: new Date().toISOString() }, ...(S.snippets.items || [])].slice(0, 300);
-  await S.store.putDoc("snippets", S.snippets); toast("Snippet saved");
+  S.snippets.items = [{ id: newId("p"), title: title.slice(0, 80), text, createdAt: new Date().toISOString() }, ...(S.snippets.items || [])].slice(0, 3000);
+  await putList(S.store, "snippets", S.snippets.items); toast("Snippet saved");
+}
+
+/** Import Eddie's "FLOW MUSIC prompts" folder (or a .zip / .txt files): read-only, grouped by subfolder. */
+async function importPrompts(files) {
+  if (!files || !files.length) return;
+  try {
+    await S.storeReady;
+    const found = await readPromptFiles([...files]);
+    const have = new Set((S.snippets.items || []).map((x) => `${x.group || ""}|${x.title}|${x.text}`));
+    const fresh = found.filter((x) => !have.has(`${x.group}|${x.title}|${x.text}`)).map((x) => ({ id: newId("p"), group: x.group.slice(0, 80), title: x.title.slice(0, 120), text: x.text, source: "flow-prompts", createdAt: new Date().toISOString() }));
+    if (!found.length) { toast("No .txt prompts found there"); return; }
+    S.snippets.items = [...(S.snippets.items || []), ...fresh].slice(0, 3000);
+    await putList(S.store, "snippets", S.snippets.items);
+    const groups = new Set(found.map((x) => x.group)).size;
+    toast(fresh.length ? `Imported ${fresh.length} prompt${fresh.length > 1 ? "s" : ""} in ${groups} group${groups > 1 ? "s" : ""}` : "Those prompts are already here");
+    S.lib.tab = "mine"; render();
+  } catch (e) { toast(e.message || "Couldn't read those files"); }
+}
+
+/** Save a generated file: a normal download in the app; Claude's save dialog in the artifact. */
+async function saveFile(filename, data) {
+  const blob = data instanceof Blob ? data : new Blob([data]);
+  if (IN_ARTIFACT) {
+    if (!S.ai.downloads) { toast("Saving files isn't available in this view. Open the public link (Share button) to download."); return false; }
+    try { await S.ai.downloads.save({ filename, data: blob }); toast("Saved"); return true; }
+    catch (e) { if (e?.code !== "declined") toast(e?.message || "Couldn't save the file"); return false; }
+  }
+  const a = h("a", { href: URL.createObjectURL(blob), download: filename });
+  document.body.append(a); a.click(); a.remove(); toast(`Downloaded ${filename}`); return true;
+}
+const briefFor = (title, v, extra = {}) => toSongBrief({ title, prompt: v.prompt, lyrics: v.lyrics || "", state: { ...(v.state || {}), chips: v.chips || v.state?.chips || [] }, ...extra }, S.cat, S.blend);
+const fileSafe = (t) => String(t || "song").replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 80) || "song";
+
+async function latestVersions(songs) {
+  const out = [];
+  for (const s of songs) { const vs = await S.store.listVersions(s.id); const v = vs[vs.length - 1]; if (v) out.push({ song: s, v }); }
+  return out;
+}
+async function exportFlowPrompts() {
+  await S.storeReady;
+  const rows = await latestVersions(sortedSongs());
+  if (!rows.length) { toast("Save a song first"); return; }
+  const zip = flowPromptsZip(rows.map(({ song, v }) => ({ group: song.albumTitle || song.tags?.[0] || "Other", title: song.title, text: v.lyrics ? `${v.prompt}\n\n${v.lyrics}` : v.prompt })));
+  await saveFile("FLOW MUSIC prompts.zip", zip);
+}
+async function exportResonaraLibrary() {
+  await S.storeReady;
+  const rows = await latestVersions(sortedSongs());
+  if (!rows.length) { toast("Save a song first"); return; }
+  await saveFile("Resonara Library.zip", libraryZip(rows.map(({ song, v }) => ({ folder: song.title, prompt: v.prompt, lyrics: v.lyrics, brief: briefFor(song.title, v, { parentId: song.parentId, songId: song.id }) })), "Resonara Library"));
 }
 
 /** Studio state for a ready-made journey (tempos, transitions, glue, key). */
@@ -1449,6 +1513,9 @@ function Setup() {
           h("button", { class: "btn sm soft", onclick: async () => copy(JSON.stringify(await exportAll(S.store, S.songs)), "Backup copied") }, "Copy backup"),
           !IN_ARTIFACT ? h("button", { class: "btn sm soft", onclick: downloadBackup }, "Download backup") : null,
           h("button", { class: "btn sm soft", onclick: importDialog }, "Restore / import")),
+        h("div", { class: "row", style: "margin-top:8px" },
+          h("button", { class: "btn sm soft", onclick: exportFlowPrompts }, "Export as a FLOW MUSIC prompts folder"),
+          h("button", { class: "btn sm soft", onclick: exportResonaraLibrary }, "Export for Resonara Studio")),
         h("p", { class: "small muted", text: "Use a backup to move songs between the Claude version and the standalone app. The API key is never included." })),
 
       h("section", { class: "card" }, h("h2", { text: "Install" }),
@@ -1459,6 +1526,7 @@ function Setup() {
         h("p", { class: "small", text: `FLOWSMITH ${VERSION}. A prompt studio for Google Flow Music. Not made by or affiliated with Google.` }),
         h("p", { class: "small" }, "Public link: ", h("a", { href: PUBLIC_URL, target: "_blank", rel: "noopener" }, "namastegeitz.github.io/Eddie-G/flowsmith"), " · Claude version: ", h("a", { href: ARTIFACT_URL, target: "_blank", rel: "noopener" }, "open in Claude")),
         h("p", { class: "small muted", text: "No ads, no tracking. Nothing you type leaves your device except what you send to Claude." }),
+        h("p", { class: "small muted", text: "Works with Resonara Studio: songs and albums export as its Song Brief JSON and library folders (prompt.txt + brief.json), and your FLOW MUSIC prompts folder imports into Library → My snippets." }),
         h("p", { class: "small" }, "Flow Music: ", h("a", { href: E.FLOW_URL, target: "_blank", rel: "noopener" }, "flowmusic.app"), " · Google Labs: ", h("a", { href: E.LABS_URL, target: "_blank", rel: "noopener" }, "labs.google")),
         h("p", { class: "small muted", text: `${S.cat.chips.length} sound buttons · ${(S.beats.patterns || []).length} beats · ${(S.recipes.recipes || []).length} recipes · ${[...(S.flow.sections || []), ...(S.learn.sections || [])].reduce((n, s) => n + (s.articles || []).length, 0)} lessons` }))));
 }

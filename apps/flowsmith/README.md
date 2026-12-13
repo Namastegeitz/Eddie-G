@@ -33,6 +33,10 @@ anyone who can view but not save keeps their songs in their browser).
   share a sound and a recurring motif, and each has its own role (opener, lead single, slow one, peak,
   closer...), featured instrument, mood, tempo and key. Copy all, copy one, open one in the Studio, or
   save the album as a folder per song.
+- **Works with Resonara Studio** (`prompts/claude/resonara-studio.md`): any song exports as Resonara's
+  Song Brief JSON (Songs → Folder tools), albums and the whole library export in its folder layout
+  (prompt.txt + brief.json per song), and your "FLOW MUSIC prompts" folder (numbered subfolders, one .txt
+  per prompt) imports into Library → My snippets and exports back out (Setup). Import only reads files.
 - **Mix genres**: pick two or more genres and the Studio's Genres panel appears. *Blend them* makes a
   fusion (the first genre leads; give the others a job: drums, chords, bass, vocals or texture).
   *Take turns* makes a journey: a timed section per genre with tempos that line up (same, half or double

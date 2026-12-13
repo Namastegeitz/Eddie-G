@@ -61,6 +61,9 @@ Usable on my computer, iPhone and Android. Six tabs:
    (spelled from the key) used differently per role (opener, lead single, title track, deep cuts,
    interludes, slow one, peak, closer), its own featured sound, mood, tempo and key. Copy all, copy one,
    Save album (a folder per song tagged with the album). An "Album producer" agent writes it with Claude.
+   RESONARA BRIDGE: songs/albums export as Resonara Studio Song Brief JSON and library folders
+   (prompt.txt + brief.json), see prompts/claude/resonara-studio.md; import/export Eddie's "FLOW MUSIC
+   prompts" folder (numbered subfolders, one .txt per prompt) as Library presets (read-only import).
 2. SONGS: every prompt saves in ITS OWN FOLDER. Every change is a new version in that folder
    (v1, v2, v3...). Tune, change, add, subtract from any version: quick tweaks (BPM ±5, key up/down,
    relative key, darker, brighter, strip back, half/double time, instrumental/vocals, longer/shorter)

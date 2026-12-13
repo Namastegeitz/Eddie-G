@@ -25,6 +25,10 @@ Stack: vanilla HTML/CSS/JS ES modules, no build step. Runs two ways from the sam
 - `assets/js/ai.js` the five agents, backends (claude / api / bridge / offline), daily cap, loop guard,
   traces, status light.
 - `assets/js/store.js` cloud (artifact db) and device (IndexedDB) storage, export/import.
+- `assets/js/resonara.js` Resonara Studio bridge: `toSongBrief` (its section 4 Song Brief contract; extras
+  under `x_flowsmith`), `libraryZip` (folder per song: prompt.txt, brief.json, lyrics.txt), `flowPromptsZip`
+  / `readPromptFiles` (Eddie's "FLOW MUSIC prompts" folder: numbered subfolders, one .txt per prompt).
+  Snippets are stored with `putList`/`getList` (split across documents to stay under the 256 KB limit).
 - `assets/js/stems.js` stem player: zip reader (central directory + DecompressionStream), stem detection,
   `StemPlayer` (one shared start time, stems padded to equal length, mute/solo/volume, loop, seek,
   mixdown to WAV), store-only zip writer (artifact downloads allow .zip, not .wav). Fixture:
