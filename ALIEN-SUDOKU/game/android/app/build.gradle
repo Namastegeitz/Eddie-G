@@ -10,11 +10,13 @@ def releaseStoreFile = signingValue('storeFile', 'ANDROID_KEYSTORE_PATH')
 android {
     namespace = "com.eddieg.aliensudoku"
     compileSdk = rootProject.ext.compileSdkVersion
+    // NDK r28c: used only to pull the native symbol tables into the bundle (debugSymbolLevel below).
+    ndkVersion = "28.2.13676358"
     defaultConfig {
         applicationId "com.eddieg.aliensudoku"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode((project.findProperty('versionCode') ?: '6') as Integer)
+        versionCode((project.findProperty('versionCode') ?: '7') as Integer)
         versionName(project.findProperty('versionName') ?: '1.5.0')
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
@@ -40,6 +42,9 @@ android {
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            // Put the native libraries' symbol tables inside the app bundle (BUNDLE-METADATA), so Play Console
+            // reads native crashes without a separate "native debug symbols" upload. Needs the Android NDK.
+            ndk { debugSymbolLevel 'SYMBOL_TABLE' }
         }
     }
 }
@@ -75,4 +80,23 @@ try {
     }
 } catch(Exception e) {
     logger.info("google-services.json not found: Firebase plugins not applied (Crashlytics and Remote Config stay off)")
+}
+
+// Native debug symbols for prebuilt libraries. Sentry and AndroidX ship their .so files already stripped,
+// and AGP leaves stripped libraries out of the symbols it bundles ("native debug metadata has already been
+// stripped"), so Play would keep asking for a symbols upload. Copy each one in as its own symbol file:
+// same file, same build ID, and Play reads its symbol table. Libraries AGP did extract are left alone.
+tasks.matching { it.name == 'extractReleaseNativeSymbolTables' }.configureEach { task ->
+    def libsDir = task.inputDir
+    def symbolsDir = task.outputDir
+    task.doLast {
+        libsDir.get().asFile.eachFileRecurse(groovy.io.FileType.FILES) { so ->
+            if (!so.name.endsWith('.so')) return
+            def sym = new File(symbolsDir.get().asFile, "${so.parentFile.name}/${so.name}.sym")
+            if (!sym.exists()) {
+                sym.parentFile.mkdirs()
+                sym.bytes = so.bytes
+            }
+        }
+    }
 }

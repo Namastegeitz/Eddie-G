@@ -64,6 +64,8 @@ Use what this chat has, in this order:
 - First release: "Use Google-generated key" (Play App Signing). The upload key (`.jks` + password)
   signs every bundle. The owner keeps it; never commit it. A lost key needs an upload key reset.
 - Every upload needs a higher version code than any earlier upload, on every track.
+- Building the bundle, or any Play warning about it (native debug symbols, mapping file, wrong key,
+  target API, 16 KB): follow the `android-play-release` skill and run its `check_aab.py` first.
 - New personal accounts: a closed test with at least 12 testers opted in for 14 days in a row, then
   Apply for production.
 - Testers CSV: one email per line, no commas, no header, UTF-8 without BOM. Uploading it replaces the

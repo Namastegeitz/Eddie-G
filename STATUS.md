@@ -15,8 +15,13 @@
   https://claude.ai/artifact/Gmpx6M1Qb9WmCn1BY1Qbh4
 - Next: real art/audio, Google Play AAB (needs Android SDK locally), iOS signing via a
   Mac or Codemagic (`docs/ci/codemagic.yaml`), playtesting and tuning.
+- For its Google Play AAB: follow the `android-play-release` skill (Godot: Use Gradle Build, symbols
+  setup in `android/build/build.gradle`, `check_aab.py` before upload).
 
 ## ALIEN SUDOKU (`ALIEN-SUDOKU/`)
+- Dec 13, 2026: renamed **Alien Protocol**; version code 6 is on Play (internal test). Version 7 built
+  with the new name and native debug symbols inside; the v6 symbols zip is in `builds/android/files/`.
+  New skill `android-play-release` (repo `.claude/skills/`) for every game's Play build.
 - Everything for the game now lives in `ALIEN-SUDOKU/`: `game/` (source), `builds/<platform>/`,
   `store-launch/` (store guides, listing text, screenshots and art, privacy policy), `checklist/`,
   `feedback/`, `prompts/`. On claude.ai, the **ALIEN SUDOKU** artifacts folder holds the game,

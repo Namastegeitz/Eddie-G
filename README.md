@@ -20,6 +20,16 @@ STATUS.md        running log of what's done and what's next
 | [Bug's-Eye View](apps/bugs-eye-view/) | Action-stealth survival game (Godot 4.7) as a tiny bug in a giant house. Android, iOS, Windows, macOS, Linux, Web. | All 6 phases built and tested; placeholder art. |
 | [**ALIEN SUDOKU**](ALIEN-SUDOKU/) | Sudoku with alien glyphs: 54-level campaign, daily puzzles, zen mode, Alien Duel, the Star Cadets, a theme song per difficulty, high-definition space maps, graphics setting, crash reporting. Version 1.3.0. Free with AdMob ads on phones. Android, iOS, Windows, macOS, Linux, Web. Everything for it (game, builds per platform, store launch kit, live checklist) is in `ALIEN-SUDOKU/`. | Game complete; store launch in progress: [Launch Control](https://claude.ai/artifact/LzbsCTPkTUsxyLLCUWCgRM) |
 
+## Claude skills (`.claude/skills/`)
+
+Used in every Claude session in this repo, for every app. Zips for claude.ai (Settings → Capabilities → Skills)
+come from the chat.
+
+| Skill | Use |
+|---|---|
+| `android-play-release` | Every Android build for Google Play: release setup for a new game, version codes, signing, native debug symbols, R8 map, 16 KB check (`scripts/check_aab.py`). |
+| `store-launch-copilot` | Filling in Play Console, App Store Connect, AdMob and other consoles page by page. |
+
 ## Working across devices
 
 Work happens on the `claude/nifty-lamport-bfm2ub` branch and is pushed after

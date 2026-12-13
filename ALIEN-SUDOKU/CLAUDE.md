@@ -27,10 +27,18 @@ npx cap sync android && (cd android && ./gradlew bundleRelease assembleRelease)
 cd desktop && npm run dist:win && npm run dist:linux   # mac: npx electron-builder --mac zip --x64 / --arm64
 ```
 - Android SDK: the "eddie-g" cloud environment allows dl.google.com; install cmdline-tools,
-  `platforms;android-36`, `build-tools;36.0.0` into /opt/android-sdk.
+  `platforms;android-36`, `build-tools;36.0.0` and `ndk;28.2.13676358` into /opt/android-sdk.
+  The NDK puts the native debug symbols inside the AAB (`debugSymbolLevel 'SYMBOL_TABLE'`, plus the copy
+  step at the end of `app/build.gradle` for the prebuilt Sentry/AndroidX libraries that come stripped).
+  Without them the build passes but Play warns "not uploaded debug symbols".
+- Before any Play upload: `python3 ../../.claude/skills/android-play-release/scripts/check_aab.py
+  android/app/build/outputs/bundle/release/app-release.aab` must say "ready for Play"
+  (skill `android-play-release`, for every game in this repo).
 - Android signing: `game/android/keystore.properties` (git-ignored) pointing at the owner's
   `alien-protocol-upload.jks` (new on Dec 13, 2026; `builds/android/README.md`). The owner keeps the key and
-  password; ask for them. Never commit either. The next Play upload needs versionCode 7 or higher.
+  password; ask for them. Never commit either. Version codes used on Play: 6 (Dec 13, 2026).
+  Version 7 is built (Dec 13, Alien Protocol name, symbols inside) but not uploaded; the build default is 7.
+  Raise it for every new build after that (8 = the one with the real AdMob ids).
 - iOS: no Mac. `codemagic.yaml` (repo root) builds, signs through an App Store Connect API key
   and uploads to TestFlight. Codemagic also has an Android workflow.
 - Firebase files (`android/app/google-services.json`, `ios/App/App/GoogleService-Info.plist`)

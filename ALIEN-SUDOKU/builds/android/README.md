@@ -1,6 +1,18 @@
-# Android (Google Play): ✅ 1.5.0 (versionCode 6) signed with the new upload key, Dec 13, 2026
+# Android (Google Play): ✅ 1.5.0 versionCode 7 built Dec 13, 2026 (Alien Protocol name, native symbols inside)
 
 ## What's here
+- **Dec 13, 2026, versionCode 7:** `files/AlienProtocol-1.5.0-v7-play.aab` (signed with the new upload key,
+  SHA-256 69:41:…:80:B6). Shows **Alien Protocol** on the phone. Carries the native debug symbols for all
+  12 native libraries (`BUNDLE-METADATA/com.android.tools.build.debugsymbols`), so Play no longer asks
+  for a symbols upload; R8 map inside too. Still Google's **test** ads and no RevenueCat key (same as
+  version 6). Not uploaded yet: fine for the closed test; build versionCode 8 with the real AdMob ids
+  before production.
+- `files/AlienProtocol-1.5.0-v6-native-debug-symbols.zip`: the symbols for version 6 (already on Play).
+  Upload: App bundle explorer → version code 6 → Downloads → Native debug symbols.
+- Native symbols, how: `ndk { debugSymbolLevel 'SYMBOL_TABLE' }` plus NDK 28.2.13676358, and a step at the
+  end of `app/build.gradle` that copies the prebuilt libraries in (Sentry and AndroidX ship them stripped,
+  and AGP skips stripped libraries). Check any bundle with
+  `python3 .claude/skills/android-play-release/scripts/check_aab.py <aab>`.
 - **Dec 13, 2026: the game is now called Alien Protocol.** Maven Central answered 429 Too Many Requests,
   so the renamed build could not be made that day. For the first upload, the Dec 8 bundle below was signed
   with the new upload key as `AlienProtocol-1.5.0-play.aab` (1.5.0, versionCode 6). On the phone it still
