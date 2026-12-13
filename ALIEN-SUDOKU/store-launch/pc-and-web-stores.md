@@ -1,4 +1,4 @@
-# Alien Sudoku on PC and web stores (Steam, itch.io, Microsoft Store, Epic, GOG, web portals)
+# Alien Protocol on PC and web stores (Steam, itch.io, Microsoft Store, Epic, GOG, web portals)
 
 *Researched November 17, 2026. Paths are written as `game/...` (today: `apps/alien-sudoku/...`).*
 
@@ -90,7 +90,7 @@
 
 | Store | Upload format | From this repo |
 |---|---|---|
-| Steam | Plain folders per OS via SteamPipe depots | `desktop/out/win-unpacked`, `desktop/out/linux-unpacked` (add `dir` target), `Alien Sudoku.app` (notarized) |
+| Steam | Plain folders per OS via SteamPipe depots | `desktop/out/win-unpacked`, `desktop/out/linux-unpacked` (add `dir` target), `Alien Protocol.app` (notarized) |
 | Epic | Plain folder via BuildPatchTool | `desktop/out/win-unpacked` |
 | GOG | Plain folder via Build Creator (GUI) or Pipeline Builder (CLI); GOG builds the installers | `win-unpacked` (+ Linux/Mac if offered) |
 | Microsoft Store | MSIX/APPX (recommended) **or** a signed EXE/MSI installer at a versioned HTTPS URL | add `appx` target (build on Windows) |
@@ -119,7 +119,7 @@ an existing IARC certificate ID; keep the certificate e-mail. Steam and GOG don'
 own content survey). Epic treats an unrated product as the highest maturity everywhere, so do get one.
 South Korea is not covered by IARC.
 
-| IARC topic | Answer for Alien Sudoku |
+| IARC topic | Answer for Alien Protocol |
 |---|---|
 | Violence | None. No fighting, no injury, no blood |
 | Fear / horror | Honest answer: **mild**. Optional "gnarly" alien sets show cartoon monsters with fangs, many eyes and slime; an alien ship "asks who you are" after a loss. Not realistic, no gore |
@@ -260,7 +260,7 @@ Options (late 2026):
 
 | Requirement | Game today | Status |
 |---|---|---|
-| 64-bit Windows build, folder upload | `win-unpacked`, x64, `Alien Sudoku.exe` | **OK** |
+| 64-bit Windows build, folder upload | `win-unpacked`, x64, `Alien Protocol.exe` | **OK** |
 | Launch option per OS | none yet | **Needs change** (configure in Steamworks → Installation) |
 | SteamPipe depots/builds | none yet | **Needs change** (scripts below) |
 | Linux build | AppImage/deb only, not built | **Needs change**: add `dir` target, `executableName`, test |
@@ -269,7 +269,7 @@ Options (late 2026):
 | Steam overlay | not hooked | **OK** (optional) |
 | Controller support | none | **Needs change** for a Deck badge |
 | Window fits 1280x800 (Deck) | opens 1280x860 | **Needs change** (fullscreen flag / fit to screen) |
-| Saves | localStorage in Electron's userData (`%APPDATA%/Alien Sudoku`) | **OK** (survive updates; Steam Cloud optional and not recommended for LevelDB folders) |
+| Saves | localStorage in Electron's userData (`%APPDATA%/Alien Protocol`) | **OK** (survive updates; Steam Cloud optional and not recommended for LevelDB folders) |
 
 **SteamPipe (uploads).** Download the Steamworks SDK (ContentBuilder) from the partner site, or use steamcmd.
 Example scripts (`game/desktop/steam/`):
@@ -278,7 +278,7 @@ Example scripts (`game/desktop/steam/`):
 "AppBuild"
 {
   "AppID" "<APP_ID>"
-  "Desc" "Alien Sudoku 1.0.0"
+  "Desc" "Alien Protocol 1.0.0"
   "ContentRoot" "../out/"
   "BuildOutput" "./output/"
   "SetLive" "beta"            // never "default": default can't be set automatically
@@ -301,9 +301,9 @@ content-server builds (from Sept 2026); not needed for normal uploads.
 
 | OS | Executable | Arguments |
 |---|---|---|
-| Windows (64-bit) | `Alien Sudoku.exe` | none |
+| Windows (64-bit) | `Alien Protocol.exe` | none |
 | Linux | `alien-sudoku` (set `linux.executableName`) | `--no-sandbox` (test first) |
-| macOS | `Alien Sudoku.app` (bundle preferred) | none |
+| macOS | `Alien Protocol.app` (bundle preferred) | none |
 
 Linux: choose a **Steam Linux Runtime** under Installation → Linux Runtime (sniper/3.0 is the current
 generation; confirm in Steamworks). Electron's setuid `chrome-sandbox` can't work inside Steam's container
@@ -371,7 +371,7 @@ only in temporary **Artwork Overrides** (max 14 days per the English page).
 
 **Text and settings (answers for this game):**
 
-- Name: *Alien Sudoku*. Developer/Publisher: *Eddie G*.
+- Name: *Alien Protocol*. Developer/Publisher: *Eddie G*.
 - Short description (≤ 300 characters), e.g.: *"Classic Sudoku with glowing alien glyphs instead of numbers.
   Decode 54 transmissions across 6 sectors, keep a daily streak, race a computer rival in Alien Duel, or relax
   in Zen mode, all over real space photography and a synthesized soundtrack."*
@@ -539,7 +539,7 @@ users).
 ### 5.2 Accounts
 
 Partner Center → Individual → ID + selfie → tax profile (W-9) → payout account → **Apps and games → New
-product → MSIX or PWA app** → reserve "Alien Sudoku". Copy **Product identity**: Package/Identity/Name,
+product → MSIX or PWA app** → reserve "Alien Protocol". Copy **Product identity**: Package/Identity/Name,
 Package/Identity/Publisher (`CN=...`) and Publisher display name.
 
 ### 5.3 Technical requirements
@@ -563,7 +563,7 @@ Example config (fill in from Partner Center):
   "publisher": "CN=<from Partner Center>",
   "publisherDisplayName": "Eddie G",
   "applicationId": "AlienSudoku",
-  "displayName": "Alien Sudoku",
+  "displayName": "Alien Protocol",
   "languages": ["en-US"]
 }
 ```
@@ -635,7 +635,7 @@ payouts → pay the $100 fee.
 
 **BuildPatchTool** (CLI; a GUI "BuildPatch Tool Interface" exists): get its own Client ID/Secret from
 Product Settings, then `-mode=UploadBinary` with organization, product, artifact, client ID, secret env var,
-`-BuildRoot` = `win-unpacked`, cloud dir, build version, `-AppLaunch "Alien Sudoku.exe"`, `-AppArgs ""`.
+`-BuildRoot` = `win-unpacked`, cloud dir, build version, `-AppLaunch "Alien Protocol.exe"`, `-AppArgs ""`.
 Then set the binary **active** in Artifacts and add the Windows platform in the portal (self-service orgs
 can't label via BPT). Docs mention BPT 1.7.3.1 and 1.8.6; use the newest listed.
 
@@ -845,5 +845,5 @@ Host `/play` (the demo or full web build), `/privacy`, `/press` and `/app-ads.tx
 - Microsoft: whether EXE/MSI apps can be paid in the Store; ID-verification turnaround.
 - itch.io: whether a paid HTML project shows the browser embed to non-buyers; payout hold times.
 - CrazyGames and Poki revenue splits and exclusivity bonuses; Poki exclusivity length.
-- No exact-name "Alien Sudoku" game showed up on Steam, itch or Google Play in a quick search (not a
+- No exact-name "Alien Protocol" game showed up on Steam, itch or Google Play in a quick search (not a
   trademark search).

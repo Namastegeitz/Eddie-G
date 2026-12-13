@@ -1,4 +1,4 @@
-# Google Play + AdMob (+ other Android stores): Alien Sudoku launch guide
+# Google Play + AdMob (+ other Android stores): Alien Protocol launch guide
 
 Researched 17 November 2026. Store keys: `google` (Google Play), `admob` (AdMob),
 `android-other` (Amazon, Samsung, Huawei). Paths refer to the new layout:
@@ -166,7 +166,7 @@ Google's help page was not reachable here):
   Indonesia, Singapore and Thailand** only install apps from verified developers when
   the install comes from participating stores (Google Play, Samsung Galaxy Store,
   Xiaomi GetApps, OPPO, vivo, HONOR, Transsion). Enforcement goes **global in 2027**.
-- What it means for Alien Sudoku: **almost nothing extra if you ship on Google Play.**
+- What it means for Alien Protocol: **almost nothing extra if you ship on Google Play.**
   Your Play Console identity check is your developer verification. When you create the
   app in Play Console, Google **automatically registers the package name**
   `com.eddieg.aliensudoku` to your account (it tells you if someone else already uses
@@ -269,9 +269,9 @@ Google's help page was not reachable here):
 Listing text drafts already exist in `store-launch/listing/listing.json`
 (`listing.md` shows the character counts).
 
-| Field | Limit / spec | Alien Sudoku |
+| Field | Limit / spec | Alien Protocol |
 |---|---|---|
-| App name | **30 characters** max. No emoji, no ALL CAPS, no "best/#1/free/sale" or ranking claims. | "Alien Sudoku" (12) |
+| App name | **30 characters** max. No emoji, no ALL CAPS, no "best/#1/free/sale" or ranking claims. | "Alien Protocol" (12) |
 | Short description | **80 characters** | Draft: "Sudoku with alien glyphs: 54-level campaign, daily puzzles and AI rival duels." (78) |
 | Full description | **4,000 characters** | Draft is 1,390 + the ads line. Avoid fake testimonials, keyword stuffing, and claims of store rank. |
 | What's new | 500 characters | Draft (55) |
@@ -301,7 +301,7 @@ Listing text drafts already exist in `store-launch/listing/listing.json`
 
 ---
 
-## 5. Forms & questionnaires (with Alien Sudoku's answers)
+## 5. Forms & questionnaires (with Alien Protocol's answers)
 
 All are under **Play Console → your app → Policy and programs → App content**
 (older menus: "Policy → App content").
@@ -336,7 +336,7 @@ login.) Note that the campaign is unlocked by play, not by credentials. That's f
   - Users interact or exchange content: **No.** The name typed for the aliens stays
     on the device and is never shown to other people.
   - Shares the user's location with other users: **No.**
-  - Digital purchases: **No** (no in-app purchases).
+  - Digital purchases: **Yes** (optional hint packs, from 1.5.0).
   - Unrestricted internet / web browser: **No.** (Tapping an ad opens the browser.
     That isn't an in-app browser feature.)
 - Expected result (could not verify the exact mapping): ESRB **Everyone**,
@@ -558,7 +558,7 @@ review of "up to seven days or longer in exceptional cases".
 
 ## 9. Other Android stores (brief)
 
-| Store | Status (Nov 2026) | Worth it for Alien Sudoku? |
+| Store | Status (Nov 2026) | Worth it for Alien Protocol? |
 |---|---|---|
 | **Amazon Appstore** | **Shut down on Android phones and non-Amazon tablets on 20 Aug 2025.** New submissions for Android mobile devices stopped 20 Feb 2025. Still runs on **Fire tablets and Fire TV** (Fire OS; Vega OS on new Fire TV). | **Skip for now.** Fire tablets have no Google Play services, so AdMob fill and consent behavior on Fire OS are uncertain (could not verify). It would need its own ad setup to earn anything. |
 | **Samsung Galaxy Store** | Active. Registration free. You need a Samsung account, Seller Portal, and **commercial seller status (required even for free apps)**. You can import listing data from Play. Official review target is 2-5 business days; forum reports describe much longer waits. A **participating store for Android developer verification**. | **Optional, low effort later.** Samsung phones have Google Play services, so AdMob works. Upload the **Play-signed universal APK** from App bundle explorer, or register your own signing key in Play Console's developer verification page. Add the Galaxy Store app ID in AdMob too, for app-ads.txt/readiness (AdMob mainly supports Play/App Store linking; verify). |

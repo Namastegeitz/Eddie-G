@@ -1,4 +1,4 @@
-# Apple: App Store (iPhone/iPad) and macOS distribution for Alien Sudoku
+# Apple: App Store (iPhone/iPad) and macOS distribution for Alien Protocol
 
 Researched November 17, 2026 against developer.apple.com (news, App Store Connect Help,
 App Review Guidelines, upcoming requirements). Google, GitHub Docs, Codemagic, AWS, Electron
@@ -173,7 +173,7 @@ After the first archive, open Xcode's privacy report (Organizer > archive > Gene
 Report) or read the upload email to confirm nothing else is flagged.
 
 ### 3.3 Capacitor/web-view apps and App Review 4.2 / 4.3
-- 4.2 rejects apps that are "a repackaged website". Alien Sudoku is a full offline game with all
+- 4.2 rejects apps that are "a repackaged website". Alien Protocol is a full offline game with all
   assets bundled, native haptics, splash screen, rewarded/interstitial ads, 5 modes, 54 levels and
   achievements: **low risk.** Make sure nothing looks web-like on device (no browser-style
   scrollbars, text selection, pull-to-refresh bounce, "install app"/PWA prompts, or links to the
@@ -211,10 +211,10 @@ consent form, banner placement, rewarded videos.
 ## 4. Store listing & assets (exact specs)
 
 ### 4.1 App record (App Store Connect > Apps > + > New App)
-| Field | Value for Alien Sudoku | Rule |
+| Field | Value for Alien Protocol | Rule |
 |---|---|---|
 | Platform | iOS | |
-| Name | **Alien Sudoku** | 2-30 characters, must be unique on the store (no App Store listing with this name found on Nov 17, 2026). Creating the record reserves it |
+| Name | **Alien Protocol** | 2-30 characters, must be unique on the store (no App Store listing with this name found on Nov 17, 2026). Creating the record reserves it |
 | Primary language | English (U.S.) | changeable later |
 | Bundle ID | `com.eddieg.aliensudoku` | must match Xcode; **cannot change after a build is uploaded**. Register it first under Certificates, Identifiers & Profiles (no capabilities needed) |
 | SKU | `alien-sudoku-ios` | letters, numbers, `-` `.` `_`; can't start with `-` `.` `_`; can't change |
@@ -223,7 +223,7 @@ consent form, banner placement, rewarded videos.
 ### 4.2 Text fields (limits from App Store Connect Help)
 | Field | Limit | Suggested text |
 |---|---|---|
-| Name | 30 chars | Alien Sudoku |
+| Name | 30 chars | Alien Protocol |
 | Subtitle | 30 chars | Decode glyph logic puzzles (26) |
 | Promotional text | 170 chars, editable any time without review | Race a rival alien in Alien Duel, play the Daily Transmission, and keep your streak alive across 54 campaign levels. |
 | Description | 4000 chars, plain text | Use `docs/STORE_CHECKLIST.md` section 5 text. Keep "Plays offline" but don't mention other platforms |
@@ -388,7 +388,7 @@ tracking (it does). Don't reward users for allowing tracking (5.1.2(i)).
 ## 7. Submission & review
 
 ### 7.1 Guidelines most likely to bite this game
-| Guideline | Risk for Alien Sudoku | Fix |
+| Guideline | Risk for Alien Protocol | Fix |
 |---|---|---|
 | 2.1 completeness | Crash, blank screen while splash waits (`launchAutoHide: false`), test-ad banners | Test release build via TestFlight; real ad ids |
 | 2.3.3 / 2.3.7 / 2.3.8 / 2.3.10 metadata | Scary screenshots, keyword stuffing, "for kids", mentions of Android/web | Section 4 |
@@ -401,7 +401,7 @@ tracking (it does). Don't reward users for allowing tracking (5.1.2(i)).
 | 2.5.19 | Hidden/dormant features | None found |
 
 ### 7.2 App Review notes (draft)
-"Alien Sudoku is an offline Sudoku game with alien glyph symbols. No account or login. All
+"Alien Protocol is an offline Sudoku game with alien glyph symbols. No account or login. All
 progress is stored on the device. Ads: Google AdMob banner, interstitial between finished games
 (never in the first 3 minutes, at most every 2 games), and optional rewarded videos for an extra
 hint or a second chance. On first launch the Google consent message appears where required, then

@@ -65,7 +65,7 @@ const guard = `<script>
     box.id = 'boot-error';
     box.setAttribute('role', 'alert');
     box.style.cssText = 'position:fixed;left:12px;right:12px;bottom:12px;z-index:200;padding:12px 14px;border:1px solid #ff4d6d;border-radius:12px;background:#1a0614;color:#ffd6de;font:13px/1.45 system-ui,sans-serif;white-space:pre-wrap;word-break:break-word';
-    box.textContent = 'Alien Sudoku could not start.\\n' + msg;
+    box.textContent = 'Alien Protocol could not start.\\n' + msg;
     (document.body || document.documentElement).appendChild(box);
   }
   window.__alienBootError = show;
@@ -76,7 +76,7 @@ const guard = `<script>
   }, 8000);
 })();
 </script>`;
-const page = `<title>Alien Sudoku</title>
+const page = `<title>Alien Protocol</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="theme-color" content="#05010f">
 <meta name="color-scheme" content="dark">

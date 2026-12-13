@@ -1,4 +1,4 @@
-/* Alien Sudoku on Google Play: the simplest path, 12 steps from today to live.
+/* Alien Protocol on Google Play: the simplest path, 12 steps from today to live.
    Plain words on purpose. The Go Live page (../go-live) has the long version of each step with every
    form answer and copy button; each step here links to its screen there (go: 'g3' …).
    Keep in step with ../go-live/steps.mjs (same order, same facts). Build: node build.mjs */
@@ -45,11 +45,11 @@ export const STEPS = [
     do: [
       'Find alien-sudoku-upload.jks and its password. Claude sent both to you in the chat on Dec 3.',
       'Open your Claude chat, attach the .jks file and type its password there. Never on any web page.',
-      'Claude sends back AlienSudoku-1.5.0-play.aab. Save it to your phone or Google Drive.',
+      'Claude sends back AlienProtocol-1.5.0-play.aab. Save it to your phone or Google Drive.',
       'Can\'t find the key? Say so in the chat. Nothing is uploaded yet, so a new key costs nothing.',
     ],
     links: [{ t: 'Open your Claude chat', u: CHAT }],
-    tell: 'Here is my Alien Sudoku upload key (attached). Its password is: ',
+    tell: 'Here is my Alien Protocol upload key (attached). Its password is: ',
   },
   {
     id: 's3', go: 'g1', phase: 1, t: 'Open your Google Play developer account', time: '20 min, then a few days', where: 'Phone', cost: '$25 once',
@@ -70,11 +70,12 @@ export const STEPS = [
   },
   {
     id: 's4', go: 'g2', phase: 2, t: 'Create the app', time: '5 min', where: 'Phone or computer',
-    why: 'Reserves the name Alien Sudoku in your account.',
+    why: 'Reserves the name Alien Protocol in your account.',
     do: [
       'Play Console → Create app.',
-      'Name: Alien Sudoku. Language: English (United States). Game. Free.',
-      'Tick the two declarations → Create app.',
+      'Name: Alien Protocol: Sudoku. Language: English (United States). Game. Free.',
+      'Package name, if asked: com.eddieg.aliensudoku',
+      'Tick all three declarations → Create app.',
     ],
     links: [{ t: 'Open Play Console', u: PLAY }],
   },
@@ -84,10 +85,10 @@ export const STEPS = [
     do: [
       'Test and release → Testing → Internal testing → Create new release.',
       'If asked about signing: "Use Google-generated key".',
-      'Upload AlienSudoku-1.5.0-play.aab (from step 2). Release name: 1.5.0.',
+      'Upload AlienProtocol-1.5.0-play.aab (from step 2). Release name: 1.5.0.',
       'Save → Review release → Start rollout.',
       'Testers tab: make a list with your own Gmail → Save.',
-      'Copy the join link, open it on your phone, install Alien Sudoku from Play.',
+      'Copy the join link, open it on your phone, install Alien Protocol from Play.',
     ],
     links: [{ t: 'Open Play Console', u: PLAY }],
     tell: 'Go Live G3 done. Installed from Play on my phone. Notes: ',
@@ -124,7 +125,7 @@ export const STEPS = [
     why: 'Until this is done the game shows Google\'s test ads, which pay nothing.',
     do: [
       'Sign up at AdMob as an Individual.',
-      'Apps → Add app → Android → not listed yet → Alien Sudoku.',
+      'Apps → Add app → Android → not listed yet → Alien Protocol.',
       'Make 3 ad units: Banner, Interstitial, Rewarded.',
       'Privacy & messaging: publish the GDPR message and the US states message.',
       'Send Claude the app ID and the 3 ad unit IDs. Claude builds the next version with your real ads.',
@@ -174,7 +175,7 @@ export const STEPS = [
     id: 's12', go: 'g9', phase: 4, t: 'You\'re live! Two last clicks', time: '15 min', where: 'Computer',
     why: 'Connect the ads to the store listing so they earn the most.',
     do: [
-      'AdMob → Alien Sudoku → App settings → Link to app store → pick the Play listing.',
+      'AdMob → Alien Protocol → App settings → Link to app store → pick the Play listing.',
       'Send Claude your AdMob publisher ID (pub-…). Claude sets up app-ads.txt.',
     ],
     links: [{ t: 'Open AdMob', u: 'https://admob.google.com/home/' }],

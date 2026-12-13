@@ -120,7 +120,7 @@ export const menuScreen = {
           h('div', { class: 'hero-glyph hero-side hero-left', html: lineup.svgs[(heroIdx + 3) % 9] }),
           h('div', { class: 'hero-glyph hero-main', html: lineup.svgs[heroIdx] }),
           h('div', { class: 'hero-glyph hero-side hero-right', html: lineup.svgs[(heroIdx + 6) % 9] })),
-        h('h1', { class: 'game-title' }, h('span', { class: 'title-glow' }, 'ALIEN'), ' ', h('span', { class: 'title-accent' }, 'SUDOKU')),
+        h('h1', { class: 'game-title' }, h('span', { class: 'title-glow' }, 'ALIEN'), ' ', h('span', { class: 'title-accent' }, 'PROTOCOL')),
         h('p', { class: 'subtitle' }, 'Decode the hieroglyphs of the lost UFO archive'),
         playerName() ? h('p', { class: 'greeting' }, `The visitors remember you, ${playerName()}.`) : null,
         h('button', { class: 'lineup-chip', type: 'button', onclick: () => { sfx.tap(); nav.go('settings'); } },

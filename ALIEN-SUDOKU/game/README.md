@@ -1,4 +1,4 @@
-# Alien Sudoku
+# Alien Protocol
 
 Sudoku with alien glyphs instead of numbers. You decode transmissions from a lost
 UFO archive over space photography, with synthesized sci-fi music. Built from the

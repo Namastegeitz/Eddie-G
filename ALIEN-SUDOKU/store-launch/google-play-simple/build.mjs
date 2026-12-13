@@ -30,7 +30,7 @@ const PAGE_URL = process.env.SIMPLE_URL || '';
 const o = [];
 o.push('<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>');
 o.push('<body style="margin:0;padding:0;background:#05010f"><div style="max-width:640px;margin:0 auto;padding:20px 14px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.5;color:#f3efff;background:#05010f">');
-o.push('<h1 style="font-size:26px;line-height:1.15;margin:0 0 6px;color:#39ff9c">Alien Sudoku on Google Play</h1>');
+o.push('<h1 style="font-size:26px;line-height:1.15;margin:0 0 6px;color:#39ff9c">Alien Protocol on Google Play</h1>');
 o.push('<p style="margin:0 0 14px;color:#bdb4d8">12 steps from today to live. About 3 to 4 weeks, mostly waiting on Google.</p>');
 if (PAGE_URL) o.push(`<p style="margin:0 0 6px">${btn(PAGE_URL, 'Open the checklist (tick boxes)', '#39ff9c', '#03140b')}</p>`);
 o.push(`<p style="margin:0 0 6px">${btn(CHAT, 'Open your Claude chat')}${btn(GO, 'Open the Go Live page')}</p>`);

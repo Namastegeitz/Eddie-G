@@ -1,4 +1,4 @@
-# Alien Sudoku: notes for Claude
+# Alien Protocol (formerly Alien Sudoku): notes for Claude
 
 Read first: `UPGRADE_LEDGER.md` (what earlier upgrade runs finished; skip those), then
 `UPGRADE_REPORT.md` (latest run), `store-launch/STEP-BY-STEP.md` (where the store launch stands).
@@ -6,6 +6,10 @@ Read first: `UPGRADE_LEDGER.md` (what earlier upgrade runs finished; skip those)
 ## The project
 - Game in `game/`: vanilla JS + Vite 8, Capacitor 8 (iOS, Android), Electron 45 (desktop), PWA (web).
 - Bundle / package id `com.eddieg.aliensudoku`: never change it.
+- Name: **Alien Protocol** (renamed from Alien Sudoku on Dec 13, 2026; Play title "Alien Protocol: Sudoku").
+  Only the name players see changed. Keep `alien-sudoku` in storage keys, URLs, folder and file names,
+  and the upload key (`alien-sudoku-upload.jks`, CN=Alien Sudoku): saves and links depend on them.
+  Desktop pins its save folder to `Alien Sudoku` (`desktop/main.cjs`).
 - No backend. Saves live in localStorage / Capacitor Preferences (`core/profile.js`, `core/storage.js`).
   New settings get defaults through `DEFAULT_SETTINGS` merging, so old saves keep loading.
 - Owner choices on record: personal/individual store accounts; Sentry + Firebase Crashlytics

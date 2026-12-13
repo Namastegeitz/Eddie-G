@@ -1,8 +1,8 @@
 {
   "name": "alien-sudoku-desktop",
-  "productName": "Alien Sudoku",
+  "productName": "Alien Protocol",
   "version": "1.5.0",
-  "description": "Alien Sudoku for Windows, macOS and Linux.",
+  "description": "Alien Protocol for Windows, macOS and Linux.",
   "author": "Eddie G",
   "license": "UNLICENSED",
   "private": true,
@@ -22,7 +22,7 @@
   },
   "build": {
     "appId": "com.eddieg.aliensudoku",
-    "productName": "Alien Sudoku",
+    "productName": "Alien Protocol",
     "copyright": "Copyright © 2026 Eddie G",
     "directories": {
       "output": "out",
@@ -59,7 +59,7 @@
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
-      "shortcutName": "Alien Sudoku"
+      "shortcutName": "Alien Protocol"
     },
     "mac": {
       "target": [

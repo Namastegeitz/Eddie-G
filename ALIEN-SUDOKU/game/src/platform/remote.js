@@ -62,10 +62,10 @@ export function compareVersions(a, b) {
 export function updateNotice(v = values, current = appVersion()) {
   if (!/^\d/.test(current)) return null; // dev builds
   if (v.force_below_version && compareVersions(current, v.force_below_version) < 0) {
-    return { force: true, message: v.update_message || 'This version of Alien Sudoku is too old. Please update to keep playing.' };
+    return { force: true, message: v.update_message || 'This version of Alien Protocol is too old. Please update to keep playing.' };
   }
   if (v.min_version && compareVersions(current, v.min_version) < 0) {
-    return { force: false, message: v.update_message || 'A new version of Alien Sudoku is available, with fixes and new features.' };
+    return { force: false, message: v.update_message || 'A new version of Alien Protocol is available, with fixes and new features.' };
   }
   return null;
 }

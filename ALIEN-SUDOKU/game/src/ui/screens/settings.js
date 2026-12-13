@@ -191,12 +191,12 @@ export const settingsScreen = {
       const body = [
         'What happened, or what would you like to see?', '', '', '',
         '---',
-        `Alien Sudoku ${appVersion()} · ${where} · graphics ${gfx().tier}`,
+        `Alien Protocol ${appVersion()} · ${where} · graphics ${gfx().tier}`,
         `Screen ${window.innerWidth}x${window.innerHeight} @${window.devicePixelRatio || 1}x · ${navigator.userAgent}`,
         ...(errors.length ? ['Recent errors:', ...errors] : []),
       ].join('\n');
       if (PUBLISHER.supportEmail) {
-        window.location.href = `mailto:${PUBLISHER.supportEmail}?subject=${encodeURIComponent('Alien Sudoku feedback')}&body=${encodeURIComponent(body)}`;
+        window.location.href = `mailto:${PUBLISHER.supportEmail}?subject=${encodeURIComponent('Alien Protocol feedback')}&body=${encodeURIComponent(body)}`;
       } else if (PUBLISHER.website) {
         window.open(`${PUBLISHER.website}support.html`, '_blank', 'noopener');
       }
@@ -238,13 +238,13 @@ export const settingsScreen = {
         ]),
         graphicsGroup,
         group('Privacy & data', [
-          adsSupported ? h('p', { class: 'set-note' }, 'Alien Sudoku is free and shows ads from Google AdMob. Rewarded videos are always optional.') : null,
+          adsSupported ? h('p', { class: 'set-note' }, 'Alien Protocol is free and shows ads from Google AdMob. Rewarded videos are always optional.') : null,
           h('button', { class: 'btn btn-ghost btn-wide', type: 'button', onclick: () => openPrivacyPolicy() }, 'Privacy policy'),
           privacyOptionsAvailable() ? h('button', { class: 'btn btn-ghost btn-wide', type: 'button', onclick: () => showPrivacyOptions() }, 'Ad privacy choices') : null,
           adsSupported ? h('button', { class: 'btn btn-ghost btn-wide', type: 'button', onclick: () => openReportAd() }, 'Report an ad') : null,
           crashReportingAvailable() ? toggle('crashReports', 'Send crash reports', 'If the game crashes, a report with no personal data helps us fix it') : null,
           (PUBLISHER.supportEmail || PUBLISHER.website) ? h('button', { class: 'btn btn-ghost btn-wide settings-feedback', type: 'button', onclick: () => sendFeedback() }, 'Send feedback or report a bug') : null,
-          isNative && canOpenStorePage() ? h('button', { class: 'btn btn-ghost btn-wide', type: 'button', onclick: () => openStorePage() }, 'Rate Alien Sudoku') : null,
+          isNative && canOpenStorePage() ? h('button', { class: 'btn btn-ghost btn-wide', type: 'button', onclick: () => openStorePage() }, 'Rate Alien Protocol') : null,
           h('button', {
             class: 'btn btn-danger btn-wide', type: 'button',
             onclick: async () => {
@@ -257,7 +257,7 @@ export const settingsScreen = {
           }, 'Reset all progress'),
         ]),
         h('div', { class: 'about' },
-          h('b', {}, 'Alien Sudoku'),
+          h('b', {}, 'Alien Protocol'),
           h('small', {}, `Version ${appVersion()}${isElectron ? ' · desktop' : isNative ? '' : ' · web'}`),
           h('small', {}, 'Space photography, glyph art and synthesized music from the original Alien Glyph Sudoku. Fonts: Orbitron and Space Grotesk (SIL Open Font License).'))));
     return { el, destroy: () => { offMusic(); offGfx(); offTilt(); } };

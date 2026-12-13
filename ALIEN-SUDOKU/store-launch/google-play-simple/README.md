@@ -1,4 +1,4 @@
-# Alien Sudoku on Google Play: the simple checklist
+# Alien Protocol on Google Play: the simple checklist
 
 12 steps in plain words, from a support Gmail to the app live on Google Play. Each step
 links to its long version on the Go Live page (`../go-live/`), where every form answer is.

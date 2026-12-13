@@ -18,7 +18,7 @@ const LABEL = {
 // Stores count characters (Unicode code points), not bytes.
 const len = (s) => [...s].length;
 let problems = 0;
-let md = '# Store listing text: Alien Sudoku\n\nGenerated from `listing.json` by `check-listing.mjs`. Edit the JSON, then run the script again.\n\n';
+let md = '# Store listing text: Alien Protocol\n\nGenerated from `listing.json` by `check-listing.mjs`. Edit the JSON, then run the script again.\n\n';
 for (const [key, f] of Object.entries(listing)) {
   if (key.startsWith('_')) continue;
   md += `## ${LABEL[key] || key}\n\n`;

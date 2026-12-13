@@ -1,9 +1,13 @@
-/* Alien Sudoku — Electron main process.
+/* Alien Protocol — Electron main process.
    Serves the web build from a private app:// scheme (stable origin, so saves
    in localStorage persist, and ES modules load without file:// CORS issues). */
 const { app, BrowserWindow, protocol, net, shell, Menu, ipcMain } = require('electron');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
+
+// The game was called "Alien Sudoku" before 1.5.0. Electron names the save folder after the product,
+// so keep the old folder: renaming the app must not lose anyone's progress.
+app.setPath('userData', path.join(app.getPath('appData'), 'Alien Sudoku'));
 
 const SMOKE = process.argv.includes('--smoke-test');
 const APP_DIR = path.join(__dirname, 'app');
@@ -23,7 +27,7 @@ function createWindow() {
     minWidth: 420,
     minHeight: 640,
     backgroundColor: '#05010f',
-    title: 'Alien Sudoku',
+    title: 'Alien Protocol',
     icon: path.join(__dirname, 'build', 'icon.png'),
     autoHideMenuBar: true,
     show: false,

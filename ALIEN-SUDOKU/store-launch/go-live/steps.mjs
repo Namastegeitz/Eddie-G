@@ -1,4 +1,4 @@
-/* Go Live: every step from "nothing set up" to Alien Sudoku live on Google Play, the App Store,
+/* Go Live: every step from "nothing set up" to Alien Protocol live on Google Play, the App Store,
    then the PC stores. One step = one screen of the Go Live page.
 
    Fields
@@ -42,7 +42,7 @@ export const TRACKS = [
 ];
 
 const fullGoogle = `${val('fullDescription')}\n\n${val('mobileAdsLine')}`;
-const reviewNotes = 'Alien Sudoku is an offline Sudoku game that uses alien glyph symbols. No account or login; all progress is stored on the device. Ads: Google AdMob banner, an interstitial between finished games (never in the first 3 minutes, at most every 2 games), and optional rewarded videos for an extra hint or a second chance. In-app purchases: three optional consumable hint packs (3, 5 and 10 hints) in the Supply Drop. To see it, start any puzzle and tap the + on the Hint button (or use the 3 free hints; the Supply Drop opens by itself). Purchases are never needed to finish a puzzle. On first launch the Google consent message appears where required, then the App Tracking Transparency prompt. Settings has the privacy policy, Ad privacy choices and Report an ad. Not designed for children; rated 9+ for mild cartoon monster imagery.';
+const reviewNotes = 'Alien Protocol is an offline Sudoku game that uses alien glyph symbols. No account or login; all progress is stored on the device. Ads: Google AdMob banner, an interstitial between finished games (never in the first 3 minutes, at most every 2 games), and optional rewarded videos for an extra hint or a second chance. In-app purchases: three optional consumable hint packs (3, 5 and 10 hints) in the Supply Drop. To see it, start any puzzle and tap the + on the Hint button (or use the 3 free hints; the Supply Drop opens by itself). Purchases are never needed to finish a puzzle. On first launch the Google consent message appears where required, then the App Tracking Transparency prompt. Settings has the privacy policy, Ad privacy choices and Report an ad. Not designed for children; rated 9+ for mild cartoon monster imagery.';
 const aiDisclosure = 'Pre-generated content: The alien glyph artwork and the visual themes were created with the help of AI tools (Anthropic\'s Claude) and then selected and edited by the developer. The music and sound effects are synthesized live by the game\'s own code; that code was written with AI assistance, but no AI audio model and no AI-generated recordings are used. Some in-game text and some store artwork were drafted with AI assistance and edited by the developer.\n\nLive-generated content: None. The game does not use AI while you play. Puzzles come from a pre-built, algorithmically checked set, and the Alien Duel rival is a scripted computer opponent.';
 
 export const STEPS = [
@@ -71,7 +71,7 @@ export const STEPS = [
       'In your Claude chat, find AlienSudoku-1.4.0-play.aab (sent Dec 3) and save it to your phone\'s Downloads or Google Drive.',
       'Find alien-sudoku-upload.jks and its password note. Save both in a password manager or a private cloud folder.',
       'Can\'t find the key? Tell Claude now. Nothing is uploaded yet, so a new key is still fine.',
-      'For 1.5.0: attach alien-sudoku-upload.jks in your Claude chat and type its password there (not on this page). Claude signs AlienSudoku-1.5.0-play.aab and sends it back.',
+      'For 1.5.0: attach alien-sudoku-upload.jks in your Claude chat and type its password there (not on this page). Claude signs AlienProtocol-1.5.0-play.aab and sends it back.',
     ],
     claude: { did: 'Built and signed the 1.4.0 upload file (versionCode 5) with this key. Built 1.5.0 (versionCode 6): the Hint system and the Supply Drop shop.', next: 'Signs 1.5.0 as soon as the key is back in the chat, and every later update the same way.' },
     send: 'Go Live R2: I have the upload key saved and attached it in the chat for 1.5.0. (Or: I can\'t find the key.)',
@@ -96,13 +96,13 @@ export const STEPS = [
     why: 'Crashlytics on phones, and Remote Config switches that can turn ads or the new sky off without an update. Optional.',
     links: [{ t: 'Open Firebase', u: 'https://console.firebase.google.com/', k: 'web' }],
     todo: [
-      'Create a project named Alien Sudoku. Google Analytics: off. Free Spark plan.',
+      'Create a project named Alien Protocol. Google Analytics: off. Free Spark plan.',
       'Add app → Android → package com.eddieg.aliensudoku → Register → download google-services.json.',
       'Add app → iOS → bundle ID com.eddieg.aliensudoku → Register → download GoogleService-Info.plist.',
       'Left menu → Crashlytics → Enable.',
       'Attach both downloaded files in your Claude chat (not here).',
     ],
-    copy: [{ l: 'Package / bundle ID', v: 'com.eddieg.aliensudoku' }, { l: 'Project name', v: 'Alien Sudoku' }],
+    copy: [{ l: 'Package / bundle ID', v: 'com.eddieg.aliensudoku' }, { l: 'Project name', v: 'Alien Protocol' }],
     claude: { did: 'Crashlytics and Remote Config are built in, switched off until these files exist.', next: 'Keeps the files out of the public repository and turns both on in the next build.' },
     send: 'Go Live R4 done. I attached google-services.json and GoogleService-Info.plist in the chat.',
   },
@@ -131,15 +131,16 @@ export const STEPS = [
   },
   {
     id: 'g2', code: 'G2', track: 'google', title: 'Create the app', time: '5 min', where: 'either', needs: ['g1'],
-    why: 'Reserves Alien Sudoku and the package name com.eddieg.aliensudoku in your account.',
+    why: 'Reserves Alien Protocol and the package name com.eddieg.aliensudoku in your account.',
     links: [{ t: 'Open Play Console', u: '{playDev}/app-list', fb: 'https://play.google.com/console/', k: 'web', m: 'Home → All apps → Create app' }],
     todo: [
       'Tap Create app.',
-      'App name: Alien Sudoku · Default language: English (United States) · App or game: Game · Free.',
-      'Tick both declarations → Create app.',
+      'App name: Alien Protocol: Sudoku · Default language: English (United States) · App or game: Game · Free.',
+      'Package name (if asked): com.eddieg.aliensudoku. It must match the app file and can never change.',
+      'Tick all three declarations (Developer Program Policies, Play App Signing, US export laws) → Create app.',
       'You land on the app\'s Dashboard. Copy that page\'s address from the browser bar and paste it below. Every later Google step then opens the exact page.',
     ],
-    copy: [{ l: 'App name', v: val('appName') }],
+    copy: [{ l: 'App name', v: val('appName') }, { l: 'Package name', v: 'com.eddieg.aliensudoku' }],
     inputs: [{ k: 'playUrl', l: 'Address of your app\'s Dashboard', ph: 'https://play.google.com/console/u/0/developers/…/app/…/app-dashboard', parse: 'play' }],
     claude: { next: 'Uses the address only to build your links here. It is not a password.' },
   },
@@ -153,7 +154,7 @@ export const STEPS = [
     todo: [
       'Create new release.',
       'If asked about app signing: Use Google-generated key (Play App Signing).',
-      'Upload AlienSudoku-1.5.0-play.aab from your chat (see R2). Not there yet? 1.4.0 works for a first look; upload 1.5.0 later the same way.',
+      'Upload AlienProtocol-1.5.0-play.aab from your chat (see R2). Not there yet? 1.4.0 works for a first look; upload 1.5.0 later the same way.',
       'Release name 1.5.0. Release notes: First internal test.',
       'Save → Review release → Start rollout to Internal testing.',
       'Testers tab: create an email list with your own Google account → Save.',
@@ -209,7 +210,7 @@ export const STEPS = [
     links: [{ t: 'Open AdMob', u: 'https://admob.google.com/home/', k: 'web' }],
     todo: [
       'Sign up with your main Google account as an Individual (can\'t change later).',
-      'Apps → Add app → Android → listed on a store? No → name Alien Sudoku → Add.',
+      'Apps → Add app → Android → listed on a store? No → name Alien Protocol → Add.',
       'Create 3 ad units: Banner, Interstitial, Rewarded (defaults are fine).',
       'Privacy & messaging → GDPR → Create message (default options) → Publish.',
       'Then US states regulations message, with All current and future supported US states.',
@@ -243,7 +244,7 @@ export const STEPS = [
       'Settings → License testing: add your own Gmail (RESPOND_NORMALLY). Your test buys then cost nothing.',
       'Google Cloud: turn on the Google Play Android Developer API, make a service account, download its JSON key. Keep the JSON private.',
       'Play Console → Users and permissions → invite the service account email: View app information, View financial data, Manage orders and subscriptions.',
-      'RevenueCat: sign up (free) → project Alien Sudoku → add a Google Play app com.eddieg.aliensudoku → upload the JSON.',
+      'RevenueCat: sign up (free) → project Alien Protocol → add a Google Play app com.eddieg.aliensudoku → upload the JSON.',
       'RevenueCat → Products: add hints_3, hints_5, hints_10, type Consumable (important).',
       'RevenueCat → API keys: copy the public Android key (starts goog_) below. Never the secret sk_ key.',
     ],
@@ -271,7 +272,7 @@ export const STEPS = [
       'Send testers the join link and the message below.',
       'Tap "Start the 14-day clock" below on the day 12 or more have joined.',
     ],
-    copy: [{ l: 'Message for testers', v: 'Hi! I\'m testing my game Alien Sudoku on Google Play before it goes public, and Google needs testers for 14 days. 1) Join the test group: [group link] 2) Open this link on your Android phone and tap "Become a tester": [join link] 3) Install it from Play and play a few times over the two weeks. Please stay in the test for 14 days. Thank you!' }],
+    copy: [{ l: 'Message for testers', v: 'Hi! I\'m testing my game Alien Protocol on Google Play before it goes public, and Google needs testers for 14 days. 1) Join the test group: [group link] 2) Open this link on your Android phone and tap "Become a tester": [join link] 3) Install it from Play and play a few times over the two weeks. Please stay in the test for 14 days. Thank you!' }],
     clock: { d: 14, l: 'Closed test' },
     claude: { next: 'Ships an update during the test from your testers\' notes (Google likes to see that).' },
     send: 'Go Live G7: closed test started. Tester notes so far: ',
@@ -300,7 +301,7 @@ export const STEPS = [
       { t: 'Developer page images', u: `${GH}/store-launch/developer-profile`, k: 'folder' },
     ],
     todo: [
-      'AdMob → Alien Sudoku → App settings → Link to app store → pick the Play listing.',
+      'AdMob → Alien Protocol → App settings → Link to app store → pick the Play listing.',
       'Send Claude your AdMob publisher ID (pub-…) for app-ads.txt.',
       'Optional: Play Console → Manage account → Play developer profile: icon, header and text from the folder above.',
     ],
@@ -331,10 +332,10 @@ export const STEPS = [
     links: [{ t: 'New identifier', u: 'https://developer.apple.com/account/resources/identifiers/add/bundleId', k: 'web', m: 'Certificates, Identifiers & Profiles → Identifiers → +' }],
     todo: [
       'App IDs → App → Continue.',
-      'Description: Alien Sudoku. Bundle ID: Explicit, com.eddieg.aliensudoku.',
+      'Description: Alien Protocol. Bundle ID: Explicit, com.eddieg.aliensudoku.',
       'No extra capabilities → Continue → Register.',
     ],
-    copy: [{ l: 'Description', v: 'Alien Sudoku' }, { l: 'Bundle ID', v: 'com.eddieg.aliensudoku' }],
+    copy: [{ l: 'Description', v: 'Alien Protocol' }, { l: 'Bundle ID', v: 'com.eddieg.aliensudoku' }],
   },
   {
     id: 'a3', code: 'A3', track: 'apple', title: 'Create the app in App Store Connect', time: '5 min', where: 'either', needs: ['a2'],
@@ -342,7 +343,7 @@ export const STEPS = [
     links: [{ t: 'App Store Connect → Apps', u: 'https://appstoreconnect.apple.com/apps', k: 'web', m: 'Apps → + → New App' }],
     todo: [
       'Tap + → New App.',
-      'Platform iOS · Name Alien Sudoku · English (U.S.) · Bundle ID com.eddieg.aliensudoku · SKU alien-sudoku-ios · Full access → Create.',
+      'Platform iOS · Name Alien Protocol · English (U.S.) · Bundle ID com.eddieg.aliensudoku · SKU alien-sudoku-ios · Full access → Create.',
       'If the name is taken, use Alien Glyph Sudoku.',
       'Copy the new app page\'s address from the browser bar and paste it below. Later Apple steps then open the exact page.',
     ],
@@ -376,9 +377,9 @@ export const STEPS = [
       'Wait about 15 minutes for green. The build shows in TestFlight a few minutes later.',
     ],
     copy: [
-      { l: 'Integration name', v: 'Alien Sudoku ASC key' },
+      { l: 'Integration name', v: 'Alien Protocol ASC key' },
       { l: 'Branch', v: 'claude/peaceful-carson-qmcyku' },
-      { l: 'Workflow', v: 'Alien Sudoku iOS (TestFlight)' },
+      { l: 'Workflow', v: 'Alien Protocol iOS (TestFlight)' },
     ],
     claude: { did: 'Wrote codemagic.yaml: tests, build, signing and TestFlight upload.', next: 'Fixes the build if it fails. Send the error text.' },
     send: 'Go Live A5: Codemagic build is green. (Or the error text: …)',
@@ -392,7 +393,7 @@ export const STEPS = [
     ],
     todo: [
       'TestFlight → Internal Testing → + group Me → add yourself.',
-      'Install TestFlight on your iPhone, accept the invite, install Alien Sudoku.',
+      'Install TestFlight on your iPhone, accept the invite, install Alien Protocol.',
       'Check: the tracking question shows on first launch, ads never cover the board, music plays, Settings links work.',
     ],
     claude: { next: 'Fixes anything you spot. Describe it, or send a screenshot through Ask Claude.' },
@@ -403,7 +404,7 @@ export const STEPS = [
     why: 'The iPhone app needs its own AdMob app and ad units.',
     links: [{ t: 'Open AdMob', u: 'https://admob.google.com/home/', k: 'web' }],
     todo: [
-      'Apps → Add app → iOS → not listed yet → Alien Sudoku.',
+      'Apps → Add app → iOS → not listed yet → Alien Protocol.',
       'Three ad units again: Banner, Interstitial, Rewarded.',
       'Add the iOS app to the GDPR and US states messages from G6 (edit each message → apps).',
       'Type the 4 IDs below and send them to Claude.',
@@ -432,7 +433,7 @@ export const STEPS = [
       'In-App Purchases → +: Consumable, reference name 3 hints, product ID hints_3, price $1.99, all countries, display name and description below, a Supply Drop screenshot for review.',
       'Same for hints_5 ($2.99) and hints_10 ($4.99).',
       'Users and Access → Integrations → In-App Purchase: generate a key, download the .p8 once, note Key ID and Issuer ID. Keep the .p8 private.',
-      'RevenueCat → Alien Sudoku → add an App Store app com.eddieg.aliensudoku → upload the .p8 with its IDs.',
+      'RevenueCat → Alien Protocol → add an App Store app com.eddieg.aliensudoku → upload the .p8 with its IDs.',
       'RevenueCat → Products: add the three iOS products, type Consumable.',
       'RevenueCat → API keys: copy the public iOS key (starts appl_) below.',
       'Later, on the version page (A9): tick all three under In-App Purchases before you submit.',
@@ -541,7 +542,7 @@ export const STEPS = [
       { l: 'AI disclosure', v: aiDisclosure },
     ],
     claude: { did: 'Built the browser version as a ready-to-upload zip (2.0 MB).', next: 'Makes the downloadable PC builds for itch too, if you want them.' },
-    send: 'Go Live P2: Alien Sudoku is on itch.io: ',
+    send: 'Go Live P2: Alien Protocol is on itch.io: ',
   },
   {
     id: 'm3', code: 'P3', track: 'more', title: 'Microsoft Store', time: '30 min + a Windows PC', cost: 'free for individuals', where: 'computer',
@@ -552,7 +553,7 @@ export const STEPS = [
     ],
     todo: [
       'Register as an Individual: ID and a selfie, tax profile (W-9), payout account.',
-      'Apps and games → New product → MSIX or PWA app → reserve Alien Sudoku.',
+      'Apps and games → New product → MSIX or PWA app → reserve Alien Protocol.',
       'Open Product identity and copy the three lines (Package/Identity/Name, Package/Identity/Publisher, Publisher display name) into the box below.',
     ],
     inputs: [{ k: 'msIdentity', l: 'Product identity (3 lines)', ph: 'Name … · Publisher CN=… · Display name …' }],

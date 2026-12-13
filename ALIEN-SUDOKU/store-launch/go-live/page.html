@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Alien Sudoku: Go Live</title>
+<title>Alien Protocol: Go Live</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Audiowide&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
@@ -79,7 +79,7 @@ input[type=file]{font-size:14px;min-height:44px}
 <body>
 <div class="wrap">
   <section id="home">
-    <h1>Alien Sudoku: Go Live</h1>
+    <h1>Alien Protocol: Go Live</h1>
     <p class="lede">One step at a time, from no accounts to live on Google Play and the App Store, then the PC stores. Each step opens the right page for you. Your progress is saved to your Claude account, so any phone picks up where you left off.</p>
     <div class="path" id="path" aria-label="Your progress per store"></div>
     <button class="go" id="go" type="button"><strong>Start</strong><span><small id="go-sub">Step R1 · Make the support Gmail</small></span></button>
@@ -285,7 +285,7 @@ async function ask(s) {
   const out = {set textContent(t) { askState.a = t; const el = $('#answer'); if (el && view === s.id) el.textContent = t; }, get textContent() { return askState.a; }};
   if (!sample) { out.textContent = 'Asking Claude isn\'t available here. Open your Claude chat and ask there.'; return; }
   if (!q && !file) { out.textContent = 'Type a question or add a screenshot first.'; return; }
-  const brief = `You help Eddie publish his game Alien Sudoku (package com.eddieg.aliensudoku, personal accounts, no Mac; the iPhone app builds on Codemagic). He is on step ${s.code} "${s.title}" of his Go Live guide.\nWhy: ${s.why}\nThe step's checklist:\n- ${s.todo.join('\n- ')}\n${s.copy?.length ? `Ready-made text he has: ${s.copy.map((c) => c.l).join(', ')}.\n` : ''}\nHis question: ${q || '(see the screenshot)'}\n${file ? 'A screenshot of his screen is attached: read it and say exactly what to tap or choose next.\n' : ''}Answer in short, plain numbered steps (at most 8), no headings, no markdown symbols. If a store page has moved, say where it usually is now. Never ask for passwords, key files or card numbers.`;
+  const brief = `You help Eddie publish his game Alien Protocol (package com.eddieg.aliensudoku, personal accounts, no Mac; the iPhone app builds on Codemagic). He is on step ${s.code} "${s.title}" of his Go Live guide.\nWhy: ${s.why}\nThe step's checklist:\n- ${s.todo.join('\n- ')}\n${s.copy?.length ? `Ready-made text he has: ${s.copy.map((c) => c.l).join(', ')}.\n` : ''}\nHis question: ${q || '(see the screenshot)'}\n${file ? 'A screenshot of his screen is attached: read it and say exactly what to tap or choose next.\n' : ''}Answer in short, plain numbered steps (at most 8), no headings, no markdown symbols. If a store page has moved, say where it usually is now. Never ask for passwords, key files or card numbers.`;
   const opts = {modelTier: 'default', cache: false, onText: ({text}) => { out.textContent = text; }};
   try {
     if (file) { const lim = await sample.limits?.().catch(() => null); if (lim?.images) opts.images = [file]; }

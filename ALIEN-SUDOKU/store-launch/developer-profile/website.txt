@@ -6,6 +6,6 @@ That page is live: it has the game, the privacy policy and support.
 Privacy policy: https://namastegeitz.github.io/Eddie-G/alien-sudoku/privacy.html
 
 Want your own domain instead? Put https://aethertek.org here once that site is live,
-and make sure it links to Alien Sudoku.
+and make sure it links to Alien Protocol.
 
-FEATURED APP (optional): Alien Sudoku (com.eddieg.aliensudoku)
+FEATURED APP (optional): Alien Protocol (com.eddieg.aliensudoku)

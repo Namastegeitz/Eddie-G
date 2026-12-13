@@ -17,10 +17,10 @@ DO IT IN THIS ORDER
 1. Upload the app (file 5) first. Google only opens the developer profile once you
    have at least one app published on Google Play. A new personal account must run
    a closed test with 12 testers for 14 days, then apply for production.
-2. When Alien Sudoku is live, open Play Console:
+2. When Alien Protocol is live, open Play Console:
    Manage account > Account details > Play developer profile
 3. Add the icon, the header image, the promotional text and the website.
-   Featured app: Alien Sudoku. Save.
+   Featured app: Alien Protocol. Save.
 4. Google says the page can take up to 1 hour to preview and up to 24 hours to show.
 
 ON YOUR PHONE
@@ -31,7 +31,7 @@ ON YOUR PHONE
 
 THE APP FILE
 - Package: com.eddieg.aliensudoku. Version 1.3.0 (version code 4). Targets Android 16 (API 36).
-- Signed with your upload key (CN=Alien Sudoku). Google's Play App Signing does the rest.
+- Signed with your upload key (CN=Alien Protocol). Google's Play App Signing does the rest.
 - Keep alien-sudoku-upload.jks and its password safe and private. Every future update
   must be signed with that same key.
 - The .aab is for Google Play only. To try the game on your own phone, use the .apk

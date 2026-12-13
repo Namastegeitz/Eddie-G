@@ -613,7 +613,7 @@ No Play Console app exists; com.eddieg.aliensudoku is not yet registered.
 **Steps**
 
 1. Play Console > Create app
-2. Name: Alien Sudoku; language English (US)
+2. Name: Alien Protocol; language English (US)
 3. Type: Game; Free
 4. Enter package name com.eddieg.aliensudoku if asked
 5. Accept the policy and export law declarations
@@ -817,7 +817,7 @@ No Partner Center account yet.
 1. Sign in to Partner Center with a personal Microsoft account.
 2. Choose Individual developer; verify with government ID and a selfie.
 3. Fill in the tax profile (W-9) and payout account.
-4. Apps and games > New product > MSIX or PWA app; reserve 'Alien Sudoku'.
+4. Apps and games > New product > MSIX or PWA app; reserve 'Alien Protocol'.
 5. Copy Package/Identity/Name, Publisher (CN=...) and display name from Product identity.
 
 **Tips and watch-outs**
@@ -985,7 +985,7 @@ Needs the developer account; the id already matches the Xcode project.
 **Steps**
 
 1. developer.apple.com > Certificates, Identifiers & Profiles > Identifiers > +.
-2. Choose App IDs > App, explicit id com.eddieg.aliensudoku, description Alien Sudoku.
+2. Choose App IDs > App, explicit id com.eddieg.aliensudoku, description Alien Protocol.
 3. Leave all capabilities off (no push, no Game Center).
 
 **Tips and watch-outs**
@@ -1005,7 +1005,7 @@ No App Store Connect account or app record exists yet.
 **Steps**
 
 1. App Store Connect > Apps > + > New App.
-2. Platform iOS, name Alien Sudoku, language English (U.S.).
+2. Platform iOS, name Alien Protocol, language English (U.S.).
 3. Bundle id com.eddieg.aliensudoku, SKU alien-sudoku-ios, Full Access.
 4. Create it now to reserve the name.
 
@@ -1044,7 +1044,7 @@ Repo docs say 'App Manager', but cloud signing via xcodebuild with an API key on
 
 <details><summary>⬜ <b>Add Apple secrets and fix CI signing docs</b> · 👤🤖 Both · App Store · 30 min</summary>
 
-Codemagic signs automatically with an Admin App Store Connect API key added as the integration "Alien Sudoku ASC key". Steps A4-A5 in store-launch/STEP-BY-STEP.md.
+Codemagic signs automatically with an Admin App Store Connect API key added as the integration "Alien Protocol ASC key". Steps A4-A5 in store-launch/STEP-BY-STEP.md.
 
 **Steps**
 
@@ -1320,7 +1320,7 @@ No Steam App ID or depot IDs exist yet.
 2. Windows content: out/win-unpacked; Linux: out/linux-unpacked.
 3. Set SetLive to a password-protected beta branch, never default.
 4. Document: steamcmd +login <user> +run_app_build <path>/app_build.vdf +quit.
-5. Set launch options: 'Alien Sudoku.exe' (Windows), 'alien-sudoku --no-sandbox' (Linux).
+5. Set launch options: 'Alien Protocol.exe' (Windows), 'alien-sudoku --no-sandbox' (Linux).
 
 **Tips and watch-outs**
 
@@ -1390,7 +1390,7 @@ There is no appx target, and electron-builder can't build MSIX on Linux, so it n
 **Steps**
 
 1. Add an 'appx' target with identityName, publisher (CN=...), publisherDisplayName from Partner Center.
-2. Set applicationId 'AlienSudoku', displayName 'Alien Sudoku', languages en-US.
+2. Set applicationId 'AlienSudoku', displayName 'Alien Protocol', languages en-US.
 3. Add tile PNGs in desktop/build/appx (StoreLogo, Square44x44Logo, Square150x150Logo, Wide310x150Logo).
 4. On Windows with the Windows SDK: npm run dist:win.
 5. Install the package locally (Developer Mode) and play a full game.
@@ -1556,7 +1556,7 @@ Text drafts exist in store-launch/listing/listing.json; support email/URL are st
 
 **Steps**
 
-1. Name: Alien Sudoku (30 max)
+1. Name: Alien Protocol (30 max)
 2. Short description (80 max) and full description (4000 max)
 3. Append the mobile ads line to the full description
 4. Upload icon, feature graphic, phone and tablet shots
@@ -1676,7 +1676,7 @@ Done: every Steam capsule, library image and icon size in store-launch/assets/gr
 
 **Steps**
 
-1. Make layered key art: aliens, glyph grid, 'Alien Sudoku' logo.
+1. Make layered key art: aliens, glyph grid, 'Alien Protocol' logo.
 2. Store: header 920x430, small 462x174, main 1232x706, vertical 748x896.
 3. Library: capsule 600x900, header 920x430, hero 3840x1240 (no text, key art in central 860x380).
 4. Library logo PNG 1280 wide and/or 720 tall, transparent background.
@@ -2033,7 +2033,7 @@ No Steam app or depots yet.
 **Tips and watch-outs**
 
 - 'Invalid content configuration' means no build is live on that branch or the launch option is wrong.
-- Saves live in %APPDATA%/Alien Sudoku and survive updates.
+- Saves live in %APPDATA%/Alien Protocol and survive updates.
 
 **Do these first:** ⬜ Write SteamPipe depot scripts and upload steps
 
@@ -2270,7 +2270,7 @@ No Epic organization or product yet.
 **Steps**
 
 1. Get the BuildPatchTool client ID and secret from Product Settings.
-2. Upload out/win-unpacked with -mode=UploadBinary; app launch 'Alien Sudoku.exe'.
+2. Upload out/win-unpacked with -mode=UploadBinary; app launch 'Alien Protocol.exe'.
 3. Set the binary active and add the Windows platform in Artifacts.
 4. Submit the offer and binary for review.
 
@@ -2362,7 +2362,7 @@ AdMob can only link after the app is public on Play.
 
 **Steps**
 
-1. AdMob > Apps > Alien Sudoku > App settings
+1. AdMob > Apps > Alien Protocol > App settings
 2. Add app store details; search the Play listing
 3. Wait for the app readiness review email
 
@@ -2632,7 +2632,7 @@ Starts after release.
 
 </details>
 
-<details><summary>⬜ <b>Submit Alien Sudoku to GOG after the Steam launch</b> · 👤 You · GOG · 30 min form; reply in weeks or never</summary>
+<details><summary>⬜ <b>Submit Alien Protocol to GOG after the Steam launch</b> · 👤 You · GOG · 30 min form; reply in weeks or never</summary>
 
 Nothing submitted; GOG only reviews near-final or released games.
 
@@ -2671,7 +2671,7 @@ Nothing submitted; GOG only reviews near-final or released games.
 - GOG builds the offline installers on its servers.
 - The Galaxy SDK (achievements, cloud) is optional.
 
-**Do these first:** ⬜ Submit Alien Sudoku to GOG after the Steam launch
+**Do these first:** ⬜ Submit Alien Protocol to GOG after the Steam launch
 
 **Links:** [Build delivery](https://docs.gog.com/build-delivery/) · [Release flow](https://docs.gog.com/release-flow/) · [Essentials checklist](https://docs.gog.com/basic-game-assets/)
 

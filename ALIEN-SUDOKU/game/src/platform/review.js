@@ -1,4 +1,4 @@
-/* The store's own rating card ("Enjoying Alien Sudoku?"), asked at a happy moment.
+/* The store's own rating card ("Enjoying Alien Protocol?"), asked at a happy moment.
 
    Store rules this follows:
    - Apple shows the card at most 3 times in 365 days, and only the system card is allowed.
@@ -48,10 +48,10 @@ export async function maybeAskForReview() {
   } catch { return false; }
 }
 
-/** Can "Rate Alien Sudoku" open the store page here? (iOS needs the App Store id first.) */
+/** Can "Rate Alien Protocol" open the store page here? (iOS needs the App Store id first.) */
 export const canOpenStorePage = () => platform === 'android' || (platform === 'ios' && !!PUBLISHER.appStoreId);
 
-/** Opens the game's store page (Settings → Rate Alien Sudoku, and update notices). */
+/** Opens the game's store page (Settings → Rate Alien Protocol, and update notices). */
 export async function openStorePage() {
   try {
     const { AppReview } = await import('@capawesome/capacitor-app-review');

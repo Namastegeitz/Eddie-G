@@ -1,5 +1,5 @@
 {
-  "title": "Alien Sudoku on Google Play",
+  "title": "Alien Protocol on Google Play",
   "slug": "a402888e-14b4-4641-a652-620844f128a0",
   "url": "https://claude.ai/artifact/MFetL1xxJZZUkWACgAGukB",
   "capabilities": { "db": { "rules": [{ "path": "ticks", "read": "admin", "write": "admin" }] } },

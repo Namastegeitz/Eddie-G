@@ -1,6 +1,6 @@
-# Alien Sudoku: launch checklist
+# Alien Protocol: launch checklist
 
-Made Dec 10, 2026 from the Go Live steps (`go-live/steps.mjs`, rebuild with `node go-live/checklist.mjs`).
+Made 2026-12-13 from the Go Live steps (`go-live/steps.mjs`, rebuild with `node go-live/checklist.mjs`).
 
 ## Start here (Android phone)
 
@@ -12,7 +12,7 @@ Made Dec 10, 2026 from the Go Live steps (`go-live/steps.mjs`, rebuild with `nod
 ## Waiting on you now
 
 - [ ] **R1** Make the support Gmail and send it to Claude (you are on this step). [Open R1](https://claude.ai/artifact/UCgq13s1wsroUotYYzM4hQ#r1)
-- [ ] **R2** Attach alien-sudoku-upload.jks in the Claude chat and type its password there. Claude signs Alien Sudoku 1.5.0 (versionCode 6) and sends you the Google Play upload file. [Open R2](https://claude.ai/artifact/UCgq13s1wsroUotYYzM4hQ#r2)
+- [ ] **R2** Attach alien-sudoku-upload.jks in the Claude chat and type its password there. Claude signs Alien Protocol 1.5.0 (versionCode 6) and sends you the Google Play upload file. [Open R2](https://claude.ai/artifact/UCgq13s1wsroUotYYzM4hQ#r2)
 - [ ] **G1** Start the Play Console account ($25). Google's ID check takes a few days. [Open G1](https://claude.ai/artifact/UCgq13s1wsroUotYYzM4hQ#g1)
 - [ ] **A1** Start the Apple Developer Program ($99 a year). Apple's check takes 1 to 2 days. Both stores can run side by side. [Open A1](https://claude.ai/artifact/UCgq13s1wsroUotYYzM4hQ#a1)
 
@@ -46,7 +46,7 @@ Every Google Play update must be signed with the same upload key. Claude sent yo
 - [ ] In your Claude chat, find AlienSudoku-1.4.0-play.aab (sent Dec 3) and save it to your phone's Downloads or Google Drive.
 - [ ] Find alien-sudoku-upload.jks and its password note. Save both in a password manager or a private cloud folder.
 - [ ] Can't find the key? Tell Claude now. Nothing is uploaded yet, so a new key is still fine.
-- [ ] For 1.5.0: attach alien-sudoku-upload.jks in your Claude chat and type its password there (not on this page). Claude signs AlienSudoku-1.5.0-play.aab and sends it back.
+- [ ] For 1.5.0: attach alien-sudoku-upload.jks in your Claude chat and type its password there (not on this page). Claude signs AlienProtocol-1.5.0-play.aab and sends it back.
 
 **Send Claude:** "Go Live R2: I have the upload key saved and attached it in the chat for 1.5.0. (Or: I can't find the key.)"
 
@@ -77,7 +77,7 @@ Crashlytics on phones, and Remote Config switches that can turn ads or the new s
 
 - Open Firebase: https://console.firebase.google.com/
 
-- [ ] Create a project named Alien Sudoku. Google Analytics: off. Free Spark plan.
+- [ ] Create a project named Alien Protocol. Google Analytics: off. Free Spark plan.
 - [ ] Add app → Android → package com.eddieg.aliensudoku → Register → download google-services.json.
 - [ ] Add app → iOS → bundle ID com.eddieg.aliensudoku → Register → download GoogleService-Info.plist.
 - [ ] Left menu → Crashlytics → Enable.
@@ -116,13 +116,14 @@ Your developer account. Google checks your ID, which takes a few days, so start 
 
 *5 min · phone or computer* · after G1 · [Open G2 on the Go Live page](https://claude.ai/artifact/UCgq13s1wsroUotYYzM4hQ#g2)
 
-Reserves Alien Sudoku and the package name com.eddieg.aliensudoku in your account.
+Reserves Alien Protocol and the package name com.eddieg.aliensudoku in your account.
 
 - Open Play Console: https://play.google.com/console/ (Home → All apps → Create app)
 
 - [ ] Tap Create app.
-- [ ] App name: Alien Sudoku · Default language: English (United States) · App or game: Game · Free.
-- [ ] Tick both declarations → Create app.
+- [ ] App name: Alien Protocol: Sudoku · Default language: English (United States) · App or game: Game · Free.
+- [ ] Package name (if asked): com.eddieg.aliensudoku. It must match the app file and can never change.
+- [ ] Tick all three declarations (Developer Program Policies, Play App Signing, US export laws) → Create app.
 - [ ] You land on the app's Dashboard. Copy that page's address from the browser bar and paste it below. Every later Google step then opens the exact page.
 
 **Claude then:** Uses the address only to build your links here. It is not a password.
@@ -138,7 +139,7 @@ Puts the real game on your own phone through Google Play before anyone else sees
 
 - [ ] Create new release.
 - [ ] If asked about app signing: Use Google-generated key (Play App Signing).
-- [ ] Upload AlienSudoku-1.5.0-play.aab from your chat (see R2). Not there yet? 1.4.0 works for a first look; upload 1.5.0 later the same way.
+- [ ] Upload AlienProtocol-1.5.0-play.aab from your chat (see R2). Not there yet? 1.4.0 works for a first look; upload 1.5.0 later the same way.
 - [ ] Release name 1.5.0. Release notes: First internal test.
 - [ ] Save → Review release → Start rollout to Internal testing.
 - [ ] Testers tab: create an email list with your own Google account → Save.
@@ -192,7 +193,7 @@ Until this is done the game shows Google's test ads, which pay nothing.
 - Open AdMob: https://admob.google.com/home/
 
 - [ ] Sign up with your main Google account as an Individual (can't change later).
-- [ ] Apps → Add app → Android → listed on a store? No → name Alien Sudoku → Add.
+- [ ] Apps → Add app → Android → listed on a store? No → name Alien Protocol → Add.
 - [ ] Create 3 ad units: Banner, Interstitial, Rewarded (defaults are fine).
 - [ ] Privacy & messaging → GDPR → Create message (default options) → Publish.
 - [ ] Then US states regulations message, with All current and future supported US states.
@@ -222,7 +223,7 @@ Lets players buy 3, 5 or 10 hints ($1.99, $2.99, $4.99). Optional: until it is d
 - [ ] Settings → License testing: add your own Gmail (RESPOND_NORMALLY). Your test buys then cost nothing.
 - [ ] Google Cloud: turn on the Google Play Android Developer API, make a service account, download its JSON key. Keep the JSON private.
 - [ ] Play Console → Users and permissions → invite the service account email: View app information, View financial data, Manage orders and subscriptions.
-- [ ] RevenueCat: sign up (free) → project Alien Sudoku → add a Google Play app com.eddieg.aliensudoku → upload the JSON.
+- [ ] RevenueCat: sign up (free) → project Alien Protocol → add a Google Play app com.eddieg.aliensudoku → upload the JSON.
 - [ ] RevenueCat → Products: add hints_3, hints_5, hints_10, type Consumable (important).
 - [ ] RevenueCat → API keys: copy the public Android key (starts goog_) below. Never the secret sk_ key.
 
@@ -279,7 +280,7 @@ Connects the ads to the store and sets up your developer page.
 - Open AdMob: https://admob.google.com/home/
 - Developer page images: https://github.com/Namastegeitz/Eddie-G/tree/claude/peaceful-carson-qmcyku/ALIEN-SUDOKU/store-launch/developer-profile
 
-- [ ] AdMob → Alien Sudoku → App settings → Link to app store → pick the Play listing.
+- [ ] AdMob → Alien Protocol → App settings → Link to app store → pick the Play listing.
 - [ ] Send Claude your AdMob publisher ID (pub-…) for app-ads.txt.
 - [ ] Optional: Play Console → Manage account → Play developer profile: icon, header and text from the folder above.
 
@@ -315,7 +316,7 @@ Reserves com.eddieg.aliensudoku for your account.
 - New identifier: https://developer.apple.com/account/resources/identifiers/add/bundleId (Certificates, Identifiers & Profiles → Identifiers → +)
 
 - [ ] App IDs → App → Continue.
-- [ ] Description: Alien Sudoku. Bundle ID: Explicit, com.eddieg.aliensudoku.
+- [ ] Description: Alien Protocol. Bundle ID: Explicit, com.eddieg.aliensudoku.
 - [ ] No extra capabilities → Continue → Register.
 
 ### [ ] A3. Create the app in App Store Connect
@@ -327,7 +328,7 @@ The app's home at Apple: builds, the store page and review all live here.
 - App Store Connect → Apps: https://appstoreconnect.apple.com/apps (Apps → + → New App)
 
 - [ ] Tap + → New App.
-- [ ] Platform iOS · Name Alien Sudoku · English (U.S.) · Bundle ID com.eddieg.aliensudoku · SKU alien-sudoku-ios · Full access → Create.
+- [ ] Platform iOS · Name Alien Protocol · English (U.S.) · Bundle ID com.eddieg.aliensudoku · SKU alien-sudoku-ios · Full access → Create.
 - [ ] If the name is taken, use Alien Glyph Sudoku.
 - [ ] Copy the new app page's address from the browser bar and paste it below. Later Apple steps then open the exact page.
 
@@ -373,7 +374,7 @@ The real build on your own iPhone before review.
 - TestFlight app: https://apps.apple.com/app/testflight/id899247664
 
 - [ ] TestFlight → Internal Testing → + group Me → add yourself.
-- [ ] Install TestFlight on your iPhone, accept the invite, install Alien Sudoku.
+- [ ] Install TestFlight on your iPhone, accept the invite, install Alien Protocol.
 - [ ] Check: the tracking question shows on first launch, ads never cover the board, music plays, Settings links work.
 
 **Send Claude:** "Go Live A6: tested on my iPhone. Notes: "
@@ -388,7 +389,7 @@ The iPhone app needs its own AdMob app and ad units.
 
 - Open AdMob: https://admob.google.com/home/
 
-- [ ] Apps → Add app → iOS → not listed yet → Alien Sudoku.
+- [ ] Apps → Add app → iOS → not listed yet → Alien Protocol.
 - [ ] Three ad units again: Banner, Interstitial, Rewarded.
 - [ ] Add the iOS app to the GDPR and US states messages from G6 (edit each message → apps).
 - [ ] Type the 4 IDs below and send them to Claude.
@@ -413,7 +414,7 @@ The same three hint packs on iPhone and iPad. Optional: without it the iPhone ap
 - [ ] In-App Purchases → +: Consumable, reference name 3 hints, product ID hints_3, price $1.99, all countries, display name and description below, a Supply Drop screenshot for review.
 - [ ] Same for hints_5 ($2.99) and hints_10 ($4.99).
 - [ ] Users and Access → Integrations → In-App Purchase: generate a key, download the .p8 once, note Key ID and Issuer ID. Keep the .p8 private.
-- [ ] RevenueCat → Alien Sudoku → add an App Store app com.eddieg.aliensudoku → upload the .p8 with its IDs.
+- [ ] RevenueCat → Alien Protocol → add an App Store app com.eddieg.aliensudoku → upload the .p8 with its IDs.
 - [ ] RevenueCat → Products: add the three iOS products, type Consumable.
 - [ ] RevenueCat → API keys: copy the public iOS key (starts appl_) below.
 - [ ] Later, on the version page (A9): tick all three under In-App Purchases before you submit.
@@ -511,7 +512,7 @@ The quickest store: live in a day or two, good for first players and feedback.
 - [ ] Genre Puzzle, tags below. AI disclosure: copy below.
 - [ ] Price from P1 → Save → Public.
 
-**Send Claude:** "Go Live P2: Alien Sudoku is on itch.io: "
+**Send Claude:** "Go Live P2: Alien Protocol is on itch.io: "
 
 **Claude then:** Makes the downloadable PC builds for itch too, if you want them.
 
@@ -525,7 +526,7 @@ Windows players, a 12% store cut, and free code signing for the Store package.
 - Partner Center: https://partner.microsoft.com/dashboard/apps-and-games/overview
 
 - [ ] Register as an Individual: ID and a selfie, tax profile (W-9), payout account.
-- [ ] Apps and games → New product → MSIX or PWA app → reserve Alien Sudoku.
+- [ ] Apps and games → New product → MSIX or PWA app → reserve Alien Protocol.
 - [ ] Open Product identity and copy the three lines (Package/Identity/Name, Package/Identity/Publisher, Publisher display name) into the box below.
 
 **Send Claude:** "Go Live P3: Microsoft Store name reserved. Product identity: [Product identity (3 lines)]"

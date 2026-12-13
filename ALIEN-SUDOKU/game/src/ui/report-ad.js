@@ -6,7 +6,7 @@ import { PUBLISHER } from '../data/publisher.js';
 
 export function openReportAd() {
   const mail = PUBLISHER.supportEmail
-    ? `mailto:${PUBLISHER.supportEmail}?subject=${encodeURIComponent('Alien Sudoku: inappropriate ad')}&body=${encodeURIComponent('What did the ad show, and when did you see it (date, time, which screen)?\n\n')}`
+    ? `mailto:${PUBLISHER.supportEmail}?subject=${encodeURIComponent('Alien Protocol: inappropriate ad')}&body=${encodeURIComponent('What did the ad show, and when did you see it (date, time, which screen)?\n\n')}`
     : null;
   openModal({
     eyebrow: 'Ads',

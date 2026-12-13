@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* ============================================================
    Google Play kit: every step, every field and every file for putting
-   Alien Sudoku on Google Play, made to be done from an Android phone.
+   Alien Protocol on Google Play, made to be done from an Android phone.
 
    node tools/play-kit.mjs [siteDir=../builds/site]
      <siteDir>/play-kit/index.html   phone page: Copy buttons, downloads, progress
@@ -54,7 +54,7 @@ const STEPS = [
       { type: 'do', text: 'You need: your Android phone, a photo ID, a payment card in your name, and $25 (paid once).' },
       { type: 'do', text: 'Open this page in Chrome and keep it in its own tab. Open Play Console in a second tab. Copy here, switch tabs, paste there.' },
       { type: 'do', text: 'If a Play Console page looks cramped: Chrome menu ⋮ → tick "Desktop site". Untick it again for this page.' },
-      { type: 'do', text: `Save the app file to your phone: in your Claude chat, open AlienSudoku-${VERSION}-play.aab and save it to Downloads. (Ask Claude to send it again any time.)` },
+      { type: 'do', text: `Save the app file to your phone: in your Claude chat, open AlienProtocol-${VERSION}-play.aab and save it to Downloads. (Ask Claude to send it again any time.)` },
       { type: 'link', label: `Download all store images in one zip (${mb(0)})`, href: `files/${ZIP}`, zip: true },
       { type: 'do', text: 'Or download each image in steps 5 and 6. Downloads land in your phone\'s Downloads folder, which is where Play Console\'s upload buttons look. A zip must be opened in the Files app first ("Extract").' },
     ],
@@ -91,8 +91,10 @@ const STEPS = [
     id: 'create', title: 'Create the app', where: 'Play Console → Home → Create app',
     items: [
       { type: 'copy', label: 'App name', value: val('appName'), limit: 30 },
-      { type: 'answers', rows: [['Default language', 'English (United States) – en-US'], ['App or game', 'Game'], ['Free or paid', 'Free'], ['Declarations', 'Tick both: Developer Program Policies and US export laws']] },
-      { type: 'do', text: 'Tap "Create app". This also reserves the package name com.eddieg.aliensudoku for your account.' },
+      { type: 'answers', rows: [['Default language', 'English (United States) – en-US'], ['App or game', 'Game'], ['Free or paid', 'Free']] },
+      { type: 'copy', label: 'Package name (if asked; it can never change)', value: 'com.eddieg.aliensudoku' },
+      { type: 'answers', title: 'Declarations', rows: [['Developer Program Policies', 'Tick'], ['Play App Signing Terms of Service', 'Tick'], ['US export laws', 'Tick (the game only uses standard HTTPS)']] },
+      { type: 'do', text: 'Tap "Create app". The package name must match the app file exactly, so type it as shown; players never see it. The name players see is Alien Protocol.' },
     ],
   },
   {
@@ -141,7 +143,7 @@ const STEPS = [
         ['Gambling or simulated gambling', 'No'],
         ['Users interact or share content', 'No (the name you type stays on the phone)'],
         ['Shares location with other users', 'No'],
-        ['Digital purchases', 'No'],
+        ['Digital purchases', 'Yes: in-app purchases (optional hint packs). The rating stays the same; the listing adds "In-app purchases"'],
         ['Unrestricted web access or search', 'No'],
         ['Expected rating', 'Everyone / PEGI 3 or 7 / IARC 3+ or 7+'],
       ] },
@@ -160,14 +162,17 @@ const STEPS = [
         ['App activity', 'App interactions'],
         ['App info and performance', 'Crash logs · Diagnostics'],
         ['Device or other IDs', 'Device or other IDs'],
+        ['Financial info', 'Purchase history (the hint packs)'],
         ['Everything else', 'Leave unticked'],
       ] },
       { type: 'answers', title: 'Data safety: for EACH ticked type', rows: [
-        ['Collected / Shared', 'Tick both'],
+        ['Collected / Shared', 'Tick both, except Purchase history: Collected only (not shared)'],
         ['Processed ephemerally?', 'No'],
         ['Required or optional?', 'Collection is required'],
-        ['Purposes: location, app interactions, device IDs', 'Advertising or marketing · Analytics · Fraud prevention, security, and compliance'],
+        ['Purposes: location, app interactions', 'Advertising or marketing · Analytics · Fraud prevention, security, and compliance'],
+        ['Purposes: device IDs', 'App functionality · Advertising or marketing · Analytics · Fraud prevention, security, and compliance'],
         ['Purposes: crash logs, diagnostics', 'App functionality · Analytics · Fraud prevention, security, and compliance'],
+        ['Purposes: purchase history', 'App functionality · Analytics'],
       ] },
       { type: 'do', text: 'Data safety ends on a preview: check it, then Save. Each form shows a green tick on the App content page when done.' },
     ],
@@ -176,11 +181,11 @@ const STEPS = [
     id: 'internal', title: 'Internal test: install it from Google Play', where: 'Test and release → Testing → Internal testing',
     items: [
       { type: 'do', text: 'Tap "Create new release". If asked about app signing: "Use Google-generated key" (Play App Signing), Continue.' },
-      { type: 'do', text: `Upload: tap Upload and pick AlienSudoku-${VERSION}-play.aab from Downloads.` },
+      { type: 'do', text: `Upload: tap Upload and pick AlienProtocol-${VERSION}-play.aab from Downloads.` },
       { type: 'copy', label: 'Release name', value: `${VERSION} (${CODE})`, limit: 50 },
       { type: 'copy', label: 'Release notes', value: notes('First test build: the full game. Ads are test ads for now.'), limit: 500 },
       { type: 'do', text: 'Next → Save → "Start rollout to Internal testing". Then the Testers tab: Create email list, name it "Me", add your own Gmail, Save, and tick the list.' },
-      { type: 'do', text: 'On the Testers tab, under "How testers join your test", tap Copy link. Open that link on this phone, accept the invite, then install Alien Sudoku from Google Play. The link can take a few hours to start working the first time. (Delete any copy you installed from a file first.)' },
+      { type: 'do', text: 'On the Testers tab, under "How testers join your test", tap Copy link. Open that link on this phone, accept the invite, then install Alien Protocol from Google Play. The link can take a few hours to start working the first time. (Delete any copy you installed from a file first.)' },
     ],
   },
   {
@@ -188,11 +193,11 @@ const STEPS = [
     items: [
       { type: 'do', text: 'New personal accounts must run this before going public: at least 12 testers stay opted in for 14 days in a row. Invite 15–20 in case some drop out.' },
       { type: 'do', text: 'Use the "Alpha" track (or Create track). Countries / regions: Add countries → select all.' },
-      { type: 'do', text: 'Testers: Create email list "Alien Sudoku testers" and paste their Gmail addresses, separated by commas.' },
+      { type: 'do', text: 'Testers: Create email list "Alien Protocol testers" and paste their Gmail addresses, separated by commas.' },
       { type: 'copy', label: 'Feedback email for testers', value: EMAIL },
       { type: 'do', text: 'Create new release → "Add from library" → pick the same build → release notes below → Start rollout. Google reviews closed tests first (usually a day or two).' },
       { type: 'copy', label: 'Release notes', value: notes('Thanks for testing! Please play a few puzzles every couple of days for two weeks. Try the campaign, the daily puzzle and Alien Duel. Report anything odd in Settings > Send feedback.'), limit: 500 },
-      { type: 'copy', label: 'Message to send your testers', value: 'Hi! I made a game called Alien Sudoku (Sudoku with alien glyphs) and need testers on Android before it goes public. It takes 2 minutes:\n1. Open this link on your Android phone: PASTE THE JOIN LINK HERE\n2. Tap "Become a tester", then "download it on Google Play".\n3. Please keep it installed for 14 days and play a few puzzles now and then. Google counts testers who stay.\nFeedback is welcome: Settings > Send feedback in the game. Thank you!', long: true },
+      { type: 'copy', label: 'Message to send your testers', value: 'Hi! I made a game called Alien Protocol (Sudoku with alien glyphs) and need testers on Android before it goes public. It takes 2 minutes:\n1. Open this link on your Android phone: PASTE THE JOIN LINK HERE\n2. Tap "Become a tester", then "download it on Google Play".\n3. Please keep it installed for 14 days and play a few puzzles now and then. Google counts testers who stay.\nFeedback is welcome: Settings > Send feedback in the game. Thank you!', long: true },
     ],
   },
   {
@@ -200,11 +205,11 @@ const STEPS = [
     items: [
       { type: 'do', text: 'Sign up with your MAIN Google account as an Individual (can\'t be changed later). Add payment details so the account can be verified.' },
       { type: 'do', text: 'Apps → Add app → Android → "Is the app listed on a supported app store?" No →' },
-      { type: 'copy', label: 'App name in AdMob', value: val('appName') },
+      { type: 'copy', label: 'App name in AdMob', value: 'Alien Protocol' },
       { type: 'do', text: 'In the new app, create three ad units with these names (defaults are fine; rewarded: reward amount 1, item "hint"):' },
-      { type: 'copy', label: 'Ad unit 1 (Banner)', value: 'Alien Sudoku banner' },
-      { type: 'copy', label: 'Ad unit 2 (Interstitial)', value: 'Alien Sudoku interstitial' },
-      { type: 'copy', label: 'Ad unit 3 (Rewarded)', value: 'Alien Sudoku rewarded' },
+      { type: 'copy', label: 'Ad unit 1 (Banner)', value: 'Alien Protocol banner' },
+      { type: 'copy', label: 'Ad unit 2 (Interstitial)', value: 'Alien Protocol interstitial' },
+      { type: 'copy', label: 'Ad unit 3 (Rewarded)', value: 'Alien Protocol rewarded' },
       { type: 'do', text: 'Privacy & messaging → GDPR → Create message (pick the app, defaults, Publish). Then US states regulations → Create message with "All current and future supported US states" → Publish.' },
       { type: 'do', text: 'Blocking controls → Content → Maximum ad content rating: PG (or G).' },
       { type: 'do', text: 'Send Claude the App ID (ca-app-pub-…~…) and the three ad unit IDs (ca-app-pub-…/…). Claude sends back a new .aab with real ads. Upload it to the closed test ("Create new release"). Never tap your own live ads.' },
@@ -216,7 +221,7 @@ const STEPS = [
       { type: 'do', text: 'Edit the bracketed parts with your real numbers before pasting.' },
       { type: 'copy', label: 'How did you recruit testers? Describe the engagement', value: 'I invited [number] friends, family members and puzzle fans by email and messaging, and [number] stayed opted in for the full 14 days. Testers played the campaign, daily puzzles, Quick Play and Alien Duel on a range of Android phones, several of them every few days.', long: true },
       { type: 'copy', label: 'Summarize the feedback you received', value: 'Testers liked the alien glyph look, the campaign map and the daily puzzle. They reported [main points, e.g. small text on small phones, an ad placement, a bug]. Feedback came through the in-game Send feedback button and messages.', long: true },
-      { type: 'copy', label: 'Who is the app for, and what value does it give?', value: 'Alien Sudoku is a free Sudoku puzzle game for teens and adults. It replaces numbers with alien glyphs and adds a 54-level campaign, a new puzzle every day, a race against a computer rival, hints that explain the solving technique, and a relaxing Zen mode. It plays offline and needs no account.', long: true },
+      { type: 'copy', label: 'Who is the app for, and what value does it give?', value: 'Alien Protocol is a free Sudoku puzzle game for teens and adults. It replaces numbers with alien glyphs and adds a 54-level campaign, a new puzzle every day, a race against a computer rival, hints that explain the solving technique, and a relaxing Zen mode. It plays offline and needs no account.', long: true },
       { type: 'copy', label: 'What changed after the test, and why is it ready?', value: 'Based on tester feedback I [changes, e.g. adjusted text size and fixed reported bugs], switched to real ads with a PG content limit and Google\'s consent message, and checked Android vitals: [crash and ANR rates, e.g. no crashes reported]. Every release also passes 130 unit tests and 48 automated play-through tests.', long: true },
       { type: 'do', text: 'Google usually answers within 7 days. If it asks for more, Claude can help redraft.' },
     ],
@@ -235,7 +240,7 @@ const STEPS = [
 
 // ---------- the copy-and-paste file ----------
 function markdown() {
-  const out = [`# Alien Sudoku on Google Play: copy and paste\n`,
+  const out = [`# Alien Protocol on Google Play: copy and paste\n`,
     `Version ${VERSION} (version code ${CODE}). Made by \`game/tools/play-kit.mjs\` from \`store-launch/listing/listing.json\`.`,
     `On your phone, the same steps with Copy buttons and image downloads: ${SITE}play-kit/\n`,
     'Replace **[your support Gmail]** with the support address you made in step 2.\n'];
@@ -283,7 +288,7 @@ function page(zipSize) {
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#05010f">
-<title>Alien Sudoku Play Kit</title>
+<title>Alien Protocol Play Kit</title>
 <link rel="icon" href="../img/icon-192.png">
 <style>
 /* VOICE everyday tool for one person on a phone, calm and exact
@@ -354,12 +359,12 @@ footer a{color:var(--dim)}
 </style>
 </head>
 <body>
-<header class="top"><div class="top-in"><img src="../img/icon-192.png" alt=""><h1>Alien Sudoku on Google Play<small>Version ${esc(VERSION)} · <span id="progress-text">0 of ${STEPS.length} steps done</span></small></h1></div><div class="bar"><i id="bar"></i></div></header>
+<header class="top"><div class="top-in"><img src="../img/icon-192.png" alt=""><h1>Alien Protocol on Google Play<small>Version ${esc(VERSION)} · <span id="progress-text">0 of ${STEPS.length} steps done</span></small></h1></div><div class="bar"><i id="bar"></i></div></header>
 <main>
 <p class="intro">Open this page in Chrome on your Android phone, next to Play Console. Tap <b>Copy</b>, switch tabs, paste. Tick each step when it's done; your ticks stay on this phone.</p>
 <div class="email"><label for="support-email">Your support email (from step 2)</label><input id="support-email" type="email" inputmode="email" autocomplete="email" placeholder="aliensudoku.help@gmail.com"><small>Fills every Copy box that needs it. Saved on this phone only.</small></div>
 ${steps}
-<footer>Alien Sudoku · <a href="../privacy.html">Privacy policy</a> · <a href="../support.html">Support</a></footer>
+<footer>Alien Protocol · <a href="../privacy.html">Privacy policy</a> · <a href="../support.html">Support</a></footer>
 </main>
 <div class="toast" id="toast" role="status" aria-live="polite">Copied</div>
 <script>

@@ -1,8 +1,9 @@
-# Alien Sudoku: what's new
+# Alien Protocol: what's new
 
 Written for players. Store "What's new" text comes from `store-launch/listing/listing.json`.
 
 ## 1.5.0 (Dec 8, 2026)
+- **A new name: Alien Protocol.** Same game, same glyphs, and your progress carries over.
 - **Smarter hints, same button in every mode.** A hint now fixes a wrong glyph first, then fills the cell you selected, then the easiest cell on the board, with a golden beam from the mothership and one short line on why it fits. Its glyph also leaves the notes in that row, column and box.
 - **3 free hints every puzzle**, shown on the Hint button. Quitting and coming back never resets them, and replaying a Daily keeps that day's count.
 - **Supply Drop**: tap the **+** next to Hint for a free hint once per puzzle, hints from short videos (up to 10 a game, only when you choose), or, on phones and tablets, hint packs that stay in your **Hint Bank** for every puzzle and never expire.

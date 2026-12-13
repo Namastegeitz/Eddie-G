@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-        <string>Alien Sudoku</string>
+        <string>Alien Protocol</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -79,7 +79,7 @@
 	<key>GADIsAdManagerApp</key>
 	<true/>
 	<key>NSUserTrackingUsageDescription</key>
-	<string>Alien Sudoku is free thanks to ads. Allowing tracking lets Google show ads that are more relevant to you. The game works the same either way.</string>
+	<string>Alien Protocol is free thanks to ads. Allowing tracking lets Google show ads that are more relevant to you. The game works the same either way.</string>
 	<key>SKAdNetworkItems</key>
 	<array>
 		<dict>

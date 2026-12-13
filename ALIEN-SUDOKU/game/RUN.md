@@ -1,4 +1,4 @@
-# Running and building Alien Sudoku
+# Running and building Alien Protocol
 
 Everything runs from `ALIEN-SUDOKU/game` with Node 22 or newer.
 
@@ -90,7 +90,7 @@ artifact.
 > Every job failed in about 2 seconds without a runner, including a plain `echo` job. That
 > points to an account-level block, usually a billing problem or a spending limit. Check
 > GitHub → Settings → Billing and plans (and Settings → Actions → General in the
-> repository), then re-run the "Alien Sudoku" workflow from the Actions tab.
+> repository), then re-run the "Alien Protocol" workflow from the Actions tab.
 
 Every push that changes `ALIEN-SUDOKU/game/` runs `.github/workflows/alien-sudoku.yml`.
 The workflow tests everything, builds every platform, and replaces the

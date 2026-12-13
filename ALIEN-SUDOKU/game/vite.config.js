@@ -39,8 +39,8 @@ export default defineConfig({
       includeAssets: ['favicon.svg', 'icons/*.png', 'space/*.webp', 'opengraph.jpg'],
       manifest: {
         id: './',
-        name: 'Alien Sudoku',
-        short_name: 'Alien Sudoku',
+        name: 'Alien Protocol',
+        short_name: 'Alien Protocol',
         description: 'Decode the hieroglyphs of the lost UFO archive. Sudoku with alien glyphs, a campaign, daily puzzles and space music.',
         start_url: './',
         scope: './',

@@ -4,13 +4,13 @@ Generated from `listing.json` by `check-listing.mjs`. Edit the JSON, then run th
 
 ## App name
 
-> Alien Sudoku
+> Alien Protocol: Sudoku
 
-✅ apple 12/30 · ✅ google 12/30
+✅ apple 22/30 · ✅ google 22/30
 
-Alternates: Alien Glyph Sudoku · Alien Sudoku: Glyph Decoder
+Alternates: Alien Protocol · Alien Protocol Sudoku
 
-_App Store names must be unique. If 'Alien Sudoku' is taken, use 'Alien Glyph Sudoku' (the original project's name)._
+_The game is called Alien Protocol (renamed from Alien Sudoku on Dec 13, 2026; package id com.eddieg.aliensudoku stays). The store title adds ': Sudoku' so people searching for sudoku find it; the home-screen name is 'Alien Protocol'. App Store names must be unique: if taken, use 'Alien Protocol Sudoku'._
 
 ## Subtitle (App Store)
 
@@ -28,11 +28,11 @@ _Can be changed any time without a new build._
 
 ## Keywords (App Store)
 
-> sudoku,puzzle,logic,brain,ufo,space,glyph,daily,offline,zen,duel,casual,mind,classic,number,game
+> puzzle,logic,brain,ufo,space,glyph,cipher,daily,offline,zen,duel,casual,mind,classic,number,game
 
 ✅ apple 96/100
 
-_Comma-separated, no spaces. Do not repeat words already in the name or subtitle (alien, decode)._
+_Comma-separated, no spaces. Do not repeat words already in the name or subtitle (alien, protocol, sudoku, decode)._
 
 ## Short description (Google Play)
 
@@ -51,7 +51,7 @@ _Comma-separated, no spaces. Do not repeat words already in the name or subtitle
 ```text
 Decode the hieroglyphs of the lost UFO archive.
 
-Alien Sudoku is classic sudoku with a cosmic twist. Instead of digits you place nine alien glyphs, and each one must appear exactly once in every row, every column and every 3×3 box. The rules you know, with a whole new look.
+Alien Protocol is classic sudoku with a cosmic twist. Instead of digits you place nine alien glyphs, and each one must appear exactly once in every row, every column and every 3×3 box. The rules you know, with a whole new look.
 
 FEATURES
 • 54-level campaign across 6 sectors, from the Lunar Outpost to the Cluster Core, with stars to earn and new glyph lineups to unlock
@@ -71,7 +71,7 @@ FEATURES
 Easy to learn, hard to master, and out of this world.
 ```
 
-✅ apple 1514/4000 · ✅ google 1514/4000 · ✅ steam 1514/8000 · ✅ microsoft 1514/10000 · ✅ itch 1514/10000
+✅ apple 1516/4000 · ✅ google 1516/4000 · ✅ steam 1516/8000 · ✅ microsoft 1516/10000 · ✅ itch 1516/10000
 
 _Wording is kept neutral (no 'cuddly', 'baby'): Google Play's Families policy looks at whether a listing appeals to children, and this game is rated 13+ with ads._
 
@@ -107,7 +107,7 @@ _Add to the end of the description on Steam, GOG, itch.io, Epic and Microsoft St
 
 ## Support email
 
-> TODO: the new Gmail for Alien Sudoku (step 1)
+> TODO: the new Gmail for Alien Protocol (step 1)
 
 ⬜ to fill in
 

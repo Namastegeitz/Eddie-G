@@ -33,7 +33,7 @@ const needs = (s) => (s.needs || []).map((n) => byId[n]?.code || n).join(', ');
 // What is waiting on the owner right now (Dec 2026): the first steps of each track.
 const NOW = [
   { code: 'R1', t: 'Make the support Gmail and send it to Claude (you are on this step).' },
-  { code: 'R2', t: 'Attach alien-sudoku-upload.jks in the Claude chat and type its password there. Claude signs Alien Sudoku 1.5.0 (versionCode 6) and sends you the Google Play upload file.' },
+  { code: 'R2', t: 'Attach alien-sudoku-upload.jks in the Claude chat and type its password there. Claude signs Alien Protocol 1.5.0 (versionCode 6) and sends you the Google Play upload file.' },
   { code: 'G1', t: 'Start the Play Console account ($25). Google\'s ID check takes a few days.' },
   { code: 'A1', t: 'Start the Apple Developer Program ($99 a year). Apple\'s check takes 1 to 2 days. Both stores can run side by side.' },
 ];
@@ -48,7 +48,7 @@ const HOW = [
 // ---------------- Markdown ----------------
 function md() {
   const o = [];
-  o.push('# Alien Sudoku: launch checklist', '');
+  o.push('# Alien Protocol: launch checklist', '');
   o.push(`Made ${DATE} from the Go Live steps (\`go-live/steps.mjs\`, rebuild with \`node go-live/checklist.mjs\`).`, '');
   o.push('## Start here (Android phone)', '');
   HOW.forEach((h, i) => o.push(`${i + 1}. ${h}`));
@@ -81,7 +81,7 @@ function html() {
   const o = [];
   o.push('<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>');
   o.push('<body style="margin:0;padding:0;background:#f4f1fb"><div style="max-width:640px;margin:0 auto;padding:20px 16px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5;color:#1d1530">');
-  o.push('<h1 style="font-size:22px;margin:0 0 4px">Alien Sudoku: your launch checklist</h1>');
+  o.push('<h1 style="font-size:22px;margin:0 0 4px">Alien Protocol: your launch checklist</h1>');
   o.push(`<p style="margin:0 0 16px;color:#5b5370">Google Play, the App Store, then the PC stores · ${esc(DATE)}</p>`);
   o.push(`<p style="margin:0 0 20px"><a href="${esc(GO)}" style="display:inline-block;background:#7c4dff;color:#fff;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:10px">Open Go Live in the Claude app</a></p>`);
   o.push('<h2 style="font-size:18px;margin:24px 0 8px">Start here (Android phone)</h2><ol style="margin:0;padding-left:20px">');

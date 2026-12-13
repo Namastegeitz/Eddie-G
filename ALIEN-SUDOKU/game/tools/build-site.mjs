@@ -108,13 +108,13 @@ ${description ? `<meta name="description" content="${esc(description)}">` : ''}
 </head>
 <body>
 <header class="site">
-  <a class="brand" href="./"><img src="img/icon-192.png" alt="">Alien Sudoku</a>
+  <a class="brand" href="./"><img src="img/icon-192.png" alt="">Alien Protocol</a>
   <nav>${nav}</nav>
 </header>
 <main>
 ${body}
 </main>
-<footer>© ${new Date().getFullYear()} ${esc(p.name)} · Alien Sudoku ${pkg.version} · <a href="privacy.html">Privacy policy</a> · <a href="support.html">Support</a></footer>
+<footer>© ${new Date().getFullYear()} ${esc(p.name)} · Alien Protocol ${pkg.version} · <a href="privacy.html">Privacy policy</a> · <a href="support.html">Support</a></footer>
 </body>
 </html>
 `;
@@ -131,7 +131,7 @@ const SHOTS = ['01-menu', '03-play-cadets', '06-campaign', '04-duel'];
 for (const s of SHOTS) cpSync(join(shotDir, `${s}.jpg`), join(out, 'img', `${s}.jpg`));
 
 const storeBtn = (url, label) => (url ? `<a class="btn" href="${url}">${label}</a>` : `<span class="btn soon">${label}: coming soon</span>`);
-page('index.html', 'Alien Sudoku: decode the lost UFO archive', `
+page('index.html', 'Alien Protocol: decode the lost UFO archive', `
 <section class="hero">
   <h1><b>Alien</b> <i>Sudoku</i></h1>
   <p>Sudoku with alien glyphs instead of numbers. Decode transmissions across a 54-level campaign, take on a new signal every day, race a computer rival in Alien Duel, or relax in Zen mode, with a theme song for every difficulty.</p>
@@ -148,13 +148,13 @@ page('index.html', 'Alien Sudoku: decode the lost UFO archive', `
   <div class="card"><h3>Alien Duel</h3><p>Race a computer rival you can tune: speed, accuracy and style.</p></div>
   <div class="card"><h3>Four difficulties</h3><p>From friendly Alien Creatures to the Gnarly Horde, each with its own look and music.</p></div>
 </section>
-`, { home: true, description: 'Alien Sudoku: Sudoku with alien glyphs. A 54-level campaign, daily puzzles, Alien Duel and Zen mode.' });
+`, { home: true, description: 'Alien Protocol: Sudoku with alien glyphs. A 54-level campaign, daily puzzles, Alien Duel and Zen mode.' });
 
-page('privacy.html', 'Alien Sudoku: Privacy Policy', `<article class="doc">${md(policy)}</article>`);
+page('privacy.html', 'Alien Protocol: Privacy Policy', `<article class="doc">${md(policy)}</article>`);
 
 const email = p.supportEmail;
-page('support.html', 'Alien Sudoku: Support', `<article class="doc">
-<h1>Alien Sudoku: Support</h1>
+page('support.html', 'Alien Protocol: Support', `<article class="doc">
+<h1>Alien Protocol: Support</h1>
 ${email ? `<p>Questions, bugs or ideas? Email <a href="mailto:${email}">${email}</a>. We read every message and usually answer within a few days.</p>` : '<p>Questions, bugs or ideas? Use the contact details on the game\'s store page.</p>'}
 <h2>How do I play?</h2>
 <p>Fill the grid so every row, every column and every 3×3 box holds each of the nine alien glyphs exactly once. Tap a cell, then a glyph. Turn on Notes to pencil in candidates. Settings → How to play has a full guide.</p>

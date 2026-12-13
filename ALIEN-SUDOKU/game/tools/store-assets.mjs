@@ -220,7 +220,7 @@ function artHtml({ w, h, kind }) {
     flex-direction: ${layout === 'col' ? 'column' : 'row'}; padding: ${short * 0.06}px; box-sizing: border-box; }
   .title { font-family: Orbitron; font-weight: 900; line-height: 0.95; letter-spacing: 0.04em; text-align: ${layout === 'row' ? 'left' : 'center'}; }
   .title .a { display: block; font-size: ${titleSize}px; color: #39ff9c; text-shadow: 0 0 ${titleSize * 0.18}px rgba(57,255,156,0.85), 0 0 ${titleSize * 0.5}px rgba(57,255,156,0.4); }
-  .title .b { display: block; font-size: ${titleSize * 0.82}px; color: #ff5cd6; text-shadow: 0 0 ${titleSize * 0.18}px rgba(255,92,214,0.85), 0 0 ${titleSize * 0.5}px rgba(255,92,214,0.4); }
+  .title .b { display: block; font-size: ${titleSize * 0.64}px; color: #ff5cd6; text-shadow: 0 0 ${titleSize * 0.15}px rgba(255,92,214,0.85), 0 0 ${titleSize * 0.5}px rgba(255,92,214,0.4); }
   .tag { margin-top: ${titleSize * 0.22}px; font-family: Grotesk; font-weight: 500; font-size: ${Math.max(14, titleSize * 0.2)}px; color: #e9e2ff; letter-spacing: 0.06em; }
   .board { flex: none; width: ${boardSize}px; height: ${boardSize}px; display: grid; grid-template-columns: repeat(3, 1fr); gap: ${boardSize * 0.025}px;
     padding: ${boardSize * 0.035}px; box-sizing: border-box; border-radius: ${boardSize * 0.06}px; background: rgba(12,4,32,0.72);
@@ -231,7 +231,7 @@ function artHtml({ w, h, kind }) {
   <div id="sprite" style="position:absolute;width:0;height:0;overflow:hidden">${spriteMarkup()}</div>
   ${kind === 'logo' ? '' : '<div class="bg"></div><div class="shade"></div>'}
   <div class="stage">
-    ${showTitle ? `<div class="title"><span class="a">ALIEN</span><span class="b">SUDOKU</span>${kind === 'logo' || h < 260 ? '' : '<div class="tag">Decode the UFO glyph puzzles</div>'}</div>` : ''}
+    ${showTitle ? `<div class="title"><span class="a">ALIEN</span><span class="b">PROTOCOL</span>${kind === 'logo' || h < 260 ? '' : '<div class="tag">Sudoku with alien glyphs</div>'}</div>` : ''}
     ${showBoard ? `<div class="board">${HERO_GLYPHS.map((g) => `<div>${use(g)}</div>`).join('')}</div>` : ''}
   </div></body></html>`;
 }
@@ -289,5 +289,5 @@ if (!only || only.includes('graphics')) {
 
 await browser.close();
 server.close();
-writeFileSync(join(out, 'MANIFEST.md'), `# Store assets: Alien Sudoku\n\nMade by \`game/tools/store-assets.mjs\` from the current build. Run it again after the game changes.\n\n## Screenshot sets\n\n${DEVICES.map((d) => `- \`screenshots/${d.id}/\`: ${d.note}`).join('\n')}\n\nScenes (JPEG, quality 92): ${SCENES.map((s, k) => `${k + 1}. ${s.id}`).join(' · ')}\n\n## Graphics\n\n${GRAPHICS.map((g) => `- \`graphics/${g.store}-${g.name}-${g.w}x${g.h}.${g.icon || g.kind === 'logo' ? 'png' : 'jpg'}\``).join('\n')}\n`);
+writeFileSync(join(out, 'MANIFEST.md'), `# Store assets: Alien Protocol\n\nMade by \`game/tools/store-assets.mjs\` from the current build. Run it again after the game changes.\n\n## Screenshot sets\n\n${DEVICES.map((d) => `- \`screenshots/${d.id}/\`: ${d.note}`).join('\n')}\n\nScenes (JPEG, quality 92): ${SCENES.map((s, k) => `${k + 1}. ${s.id}`).join(' · ')}\n\n## Graphics\n\n${GRAPHICS.map((g) => `- \`graphics/${g.store}-${g.name}-${g.w}x${g.h}.${g.icon || g.kind === 'logo' ? 'png' : 'jpg'}\``).join('\n')}\n`);
 console.log(`wrote ${written.length} files to ${out}`);

@@ -1,8 +1,8 @@
-# Alien Sudoku: Privacy Policy
+# Alien Protocol: Privacy Policy
 
 *Last updated: December 8, 2026*
 
-Alien Sudoku ("the game") is made by Eddie G. This policy explains what information the game handles.
+Alien Protocol ("the game") is made by Eddie G. This policy explains what information the game handles.
 
 ## Information the game stores on your device
 

@@ -1,6 +1,6 @@
 # Hint packs: in-app purchase setup (1.5.0)
 
-Alien Sudoku 1.5.0 sells three **consumable** hint packs in the Supply Drop (the "+" next to Hint).
+Alien Protocol 1.5.0 sells three **consumable** hint packs in the Supply Drop (the "+" next to Hint).
 The game reads prices from the store, so the amounts below are what you type into Google Play and
 App Store Connect; players see their own currency.
 
@@ -44,7 +44,7 @@ Do the steps in this order: **1 Google Play → 2 App Store → 3 RevenueCat →
    Google Cloud console (same project as Play) → enable **Google Play Android Developer API** →
    IAM → Service accounts → create one (no roles) → Keys → Add key → JSON (download it; it is a
    secret: keep it out of the repository). Play Console → Users and permissions → Invite new users →
-   the service account's email → App permissions: Alien Sudoku → **View app information**,
+   the service account's email → App permissions: Alien Protocol → **View app information**,
    **View financial data**, **Manage orders and subscriptions**. Upload the JSON in RevenueCat (step 3).
    Google can take up to 36 hours to accept new credentials: do this a day before testing.
 
@@ -52,7 +52,7 @@ Do the steps in this order: **1 Google Play → 2 App Store → 3 RevenueCat →
 
 1. **Paid Apps agreement.** Business → Agreements: accept **Paid Apps**, fill in banking and tax.
    Until it is active, products show "Missing metadata" and can't be bought, not even in sandbox.
-2. **Create the products.** Apps → Alien Sudoku → Monetization → **In-App Purchases** → "+":
+2. **Create the products.** Apps → Alien Protocol → Monetization → **In-App Purchases** → "+":
    - Type **Consumable**, Reference name "3 hints", Product ID `hints_3`.
    - Price schedule: **$1.99** (USD base; Apple fills in the other storefronts).
    - Availability: all countries. App Store localization (English): display name "3 hints",
@@ -79,7 +79,7 @@ Do the steps in this order: **1 Google Play → 2 App Store → 3 RevenueCat →
 The free plan covers a game this size (RevenueCat is free up to a monthly revenue threshold; check
 their pricing page). No backend of ours is involved.
 
-1. Sign up → create project **Alien Sudoku**.
+1. Sign up → create project **Alien Protocol**.
 2. **Apps** → add **Google Play** app: package `com.eddieg.aliensudoku`, upload the service-account JSON
    from step 1.5. Add **App Store** app: bundle ID `com.eddieg.aliensudoku`, upload the In-App Purchase
    key (`.p8`, Key ID, Issuer ID) from step 2.6.
