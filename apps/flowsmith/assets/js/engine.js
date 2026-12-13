@@ -111,19 +111,29 @@ export function parseQuery(q, catalog) {
   const phrases = Object.entries(ALIASES).filter(([, id]) => !catalog || catalog.byId.has(id)).map(([l, id]) => ({ id, l }));
   if (catalog) phrases.push(...catalog.chips.filter((c) => !NO_TEXT_MATCH.test(c.id)).map((c) => ({ id: c.id, l: norm(c.label) })).filter((x) => x.l.length >= 3));
   phrases.sort((a, b) => b.l.length - a.l.length);
+  const pos = new Map();
   for (const { id, l } of phrases) {
     if (!lower.includes(" " + l + " ")) continue;
     found.add(id);
-    lower = lower.replace(" " + l + " ", "  ");
+    pos.set(id, lower.indexOf(" " + l + " "));
+    lower = lower.replace(" " + l + " ", " " + "_".repeat(l.length) + " "); // keep positions for ordering
     rest = rest.replace(new RegExp(`(^|[^a-z0-9])${esc(l)}(?=$|[^a-z0-9])`, "i"), "$1 ");
   }
   out.chipIds = [...found];
+  // Several genres: "X into Y", "X then Y", "from X to Y", "X -> Y" = take turns; "X meets Y", "X x Y", "fusion" = blend.
+  out.genreOrder = catalog ? out.chipIds.filter((id) => catalog.byId.get(id)?.cat === "genre").sort((a, b) => pos.get(a) - pos.get(b)) : [];
+  out.mode = null;
+  if (out.genreOrder.length >= 2) {
+    if (/\b(into|then|switch(es|ing)?\s+(in)?to|turns?\s+into|flows?\s+into|morph(s|ing)?\s+into|transition(s|ing)?\s+(in)?to|followed by|journey|genre[- ]?(shift|switch)\w*)\b|->|→|=>|\bfrom\b[\s\S]+\bto\b/i.test(text)) out.mode = "journey";
+    else if (/\b(meets|fused? with|fusion|blend(ed|ing)?|mix(ed)? with|mash-?up|hybrid|crossed with|crossover|x)\b|\s\+\s/i.test(text)) out.mode = "fusion";
+  }
   out.rest = tidyRest(rest);
   return out;
 }
 
 // Little words left dangling once BPM, keys and buttons are pulled out ("in", "with", "and"...).
-const GLUE = new Set(["in", "with", "and", "at", "a", "an", "the", "of", "on", "for", "plus", "&", "some", "using", "featuring", "feat", "w/", "to", "by", "around", "about"]);
+const GLUE = new Set(["in", "with", "and", "at", "a", "an", "the", "of", "on", "for", "plus", "&", "some", "using", "featuring", "feat", "w/", "to", "by", "around", "about",
+  "into", "then", "meets", "x", "+", "->", "→", "=>", "from", "fusion", "fused", "blend", "blended", "mixed", "hybrid", "followed", "switches", "switching", "flows", "turns", "morphs", "crossed", "mashup", "mash-up", "start", "starts", "starting", "begin", "begins", "end", "ends", "ending", "finish", "finishes", "switch"]);
 export function tidyRest(text) {
   return String(text || "").split(/[,;]+/).map((seg) => {
     let w = seg.trim().split(/\s+/).filter(Boolean);
@@ -160,6 +170,7 @@ export function blankState() {
   return {
     query: "", brief: null, chips: [], bpm: null, key: "", length: "2m", vocals: "auto", language: "English",
     lyricsMode: "theme", lyricTheme: "", lyrics: "", format: "prose", timestamps: false, notes: "",
+    mode: "single", journey: [], glue: [], roles: {},
   };
 }
 
@@ -189,26 +200,33 @@ export function vocalIntent(state) {
 }
 
 /** Build the Flow Music prompt (and a separate lyrics block) from a Studio state. */
-export function buildPrompt(state, catalog) {
+export function buildPrompt(state, catalog, blend = null) {
   const { by, cats } = slotFragments(state, catalog);
+  const mode = blendMode(state, catalog);
+  const fusion = mode === "fusion" ? fusionText(state, catalog, blend) : null;
+  const journey = mode === "journey" ? journeyText(state, catalog, blend) : null;
   // `brief` = the typed words left after BPM/key/buttons were pulled out; Claude still gets `query`.
   const brief = String(state.brief ?? state.query ?? "").trim();
   const voc = vocalIntent(state);
   const len = LENGTHS.find((l) => l.id === state.length);
   const parts = {};
 
-  // 1 genre & style (+ era, use case)
-  const genre = [...cats.genre, ...cats.era, ...cats.usecase];
+  // 1 genre & style (+ era, use case). Blends lead with the primary genre, as Google's guide advises.
+  const lead = fusion ? [fusion.head] : journey ? [journey.concept] : cats.genre;
+  const genre = [...lead, ...cats.era, ...cats.usecase];
   parts.genre = genre.length ? genre.join(", ") : "";
+  parts.fusion = fusion ? fusion.rest.join("; ") : "";
+  parts.glue = journey ? glueText(state, blend).join("; ") : "";
   // 2 mood
   parts.mood = by.mood.join(", ");
   // 3 instrumentation
   parts.instruments = by.instruments.length ? by.instruments.join("; ") : "";
   // 4 tempo & rhythm
   const tempoBits = [];
-  if (state.bpm) tempoBits.push(`${state.bpm} BPM`);
+  if (fusion && fusion.bpm) tempoBits.push(`${fusion.bpm} BPM${fusion.riders.length ? `, with ${joinList(fusion.riders)}` : ""}`);
+  else if (state.bpm && !journey) tempoBits.push(`${state.bpm} BPM`);
   tempoBits.push(...cats.groove);
-  if (state.key) tempoBits.push(`in ${state.key}`);
+  if (state.key && !(journey && (state.glue || []).includes("gl-same-key"))) tempoBits.push(`in ${state.key}`);
   tempoBits.push(...cats.key);
   parts.tempo = tempoBits.join(", ");
   // 5 vocals & language
@@ -229,15 +247,17 @@ export function buildPrompt(state, catalog) {
 
   let lines;
   if (state.format === "labeled") {
-    const L = { genre: "Genre & style", mood: "Mood", instruments: "Instruments", tempo: "Tempo & rhythm", vocals: "Vocals", structure: "Structure", production: "Production" };
+    const L = { genre: "Genre & style", fusion: "Blend", glue: "Glue", mood: "Mood", instruments: "Instruments", tempo: "Tempo & rhythm", vocals: "Vocals", structure: "Structure", production: "Production" };
     lines = [];
     if (brief) lines.push(end(cap(brief)));
-    for (const s of SLOTS) if (parts[s]) lines.push(`${L[s]}: ${end(parts[s])}`);
+    for (const s of ["genre", "fusion", "glue", ...SLOTS.slice(1)]) if (parts[s]) lines.push(`${L[s]}: ${end(cap(parts[s]))}`);
   } else {
     lines = [];
     if (brief && parts.genre) lines.push(end(`${cap(parts.genre)}, inspired by: ${brief}`));
     else if (brief) lines.push(end(cap(brief)));
     else if (parts.genre) lines.push(end(cap(parts.genre)));
+    if (parts.fusion) lines.push(end(cap(parts.fusion)));
+    if (parts.glue) lines.push(end(`Holding it together: ${parts.glue}`));
     if (parts.mood) lines.push(end(`The mood is ${parts.mood}`));
     if (parts.instruments) lines.push(end(`Featuring ${parts.instruments}`));
     if (parts.tempo) lines.push(end(cap(parts.tempo)));
@@ -245,16 +265,15 @@ export function buildPrompt(state, catalog) {
     if (parts.structure) lines.push(end(cap(parts.structure)));
     if (parts.production) lines.push(end(`Production: ${parts.production}`));
   }
-  if (state.timestamps) {
-    const tl = timeline(state, catalog);
-    if (tl) lines.push(tl);
-  }
   if (state.notes) lines.push(end(cap(state.notes.trim())));
-  const prompt = lines.join(state.format === "labeled" ? "\n" : " ").replace(/\s+\./g, ".").trim();
+  // timelines go on their own lines at the end: a journey always has one; a single genre on request
+  const block = journey ? `Timeline:\n${journey.timeline}` : state.timestamps ? timeline(state, catalog) : "";
+  const body = lines.join(state.format === "labeled" ? "\n" : " ").replace(/\s+\./g, ".").trim();
+  const prompt = block ? `${body}\n${block}` : body;
 
   let lyrics = "";
   if (voc !== "instrumental" && state.lyricsMode === "mine" && state.lyrics.trim()) lyrics = formatLyrics(state.lyrics);
-  return { prompt, lyrics, parts };
+  return { prompt, lyrics, parts, mode, legs: journey ? journey.legs : null };
 }
 
 /** Make sure pasted lyrics sit under a "Lyrics:" header with [Section] tags. */
@@ -284,14 +303,180 @@ export function timeline(state, catalog) {
   const total = plan.reduce((s, [, b]) => s + b, 0) * barSec;
   const scale = total > len.seconds * 1.25 ? len.seconds / total : 1; // squeeze slow songs into the target length
   let t = 0;
-  const fmt = (s) => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(Math.round(s % 60)).padStart(2, "0")}`;
   const lines = [];
   for (const [name, bars] of plan) {
     const what = /intro/i.test(name) ? "sparse intro, main motif enters" : /verse/i.test(name) ? "verse, groove settles, room for the vocal" : /pre/i.test(name) ? "pre-chorus lift, tension builds" : /chorus|hook/i.test(name) ? "full chorus, biggest energy and the hook" : /bridge/i.test(name) ? "bridge, new chords and a change of texture" : "outro, elements drop away to a clean ending";
-    lines.push(`[${fmt(t)}] ${name}: ${what}`);
-    t += bars * barSec * scale;
+    const next = t + bars * barSec * scale;
+    lines.push(`[${mmss(t)} - ${mmss(next)}] ${name}: ${what}`);
+    t = next;
   }
   return lines.join("\n");
+}
+export const mmss = (s) => { const r = Math.round(s); return `${String(Math.floor(r / 60)).padStart(2, "0")}:${String(r % 60).padStart(2, "0")}`; };
+
+// ---------- blending genres (fusion and journeys) ----------
+// Fusion: several genres at once, each with a job. Journey: genres take turns, joined by transitions,
+// timed with [mm:ss - mm:ss] ranges (Google's timestamp prompting for genre shifts).
+
+export const BLEND_MODES = [
+  { id: "fusion", label: "Blend them", hint: "All genres at once: one leads, the others add drums, chords, bass, vocals or texture." },
+  { id: "journey", label: "Take turns", hint: "One genre after another, each flowing into the next at a set point." },
+];
+
+/** Genre buttons in the order the user arranged them (journey order first, then any new ones). */
+export function genreOrder(state, catalog) {
+  const picked = (state.chips || []).filter((id) => catalog.byId.get(id)?.cat === "genre");
+  const set = new Set(picked);
+  const ordered = (state.journey || []).map((l) => l.id).filter((id) => set.has(id));
+  for (const id of picked) if (!ordered.includes(id)) ordered.push(id);
+  return ordered;
+}
+/** Keep the journey list in step with the genre buttons (keeps per-section settings). */
+export function syncJourney(state, catalog) {
+  const old = new Map((state.journey || []).map((l) => [l.id, l]));
+  return genreOrder(state, catalog).map((id) => old.get(id) || { id, bpm: null, trans: "", mood: "", note: "" });
+}
+/** "single" with fewer than two genres; otherwise the chosen blend (fusion by default). */
+export function blendMode(state, catalog) {
+  if (genreOrder(state, catalog).length < 2) return "single";
+  return state.mode === "journey" ? "journey" : "fusion";
+}
+
+/** Producer tempo math: keep it, halve or double it, ramp small moves, reset big unrelated jumps. */
+export function relateTempo(prev, range) {
+  const [lo, hi] = range || [prev, prev];
+  const inR = (b) => b >= lo && b <= hi;
+  if (inR(prev)) return { bpm: prev, rel: "same" };
+  if (inR(prev * 2)) return { bpm: prev * 2, rel: "double" };
+  if (inR(Math.round(prev / 2))) return { bpm: Math.round(prev / 2), rel: "half" };
+  const near = Math.min(hi, Math.max(lo, prev));
+  if (Math.abs(near - prev) <= 12) return { bpm: near, rel: "ramp" };
+  return { bpm: Math.round((lo + hi) / 2), rel: "reset" };
+}
+export function tempoRelation(a, b) {
+  if (!a || !b) return "same";
+  const r = b / a;
+  if (Math.abs(r - 1) <= 0.035) return "same";
+  if (Math.abs(r - 2) <= 0.12) return "double";
+  if (Math.abs(r - 0.5) <= 0.03) return "half";
+  if (Math.abs(b - a) <= 12) return "ramp";
+  return "reset";
+}
+const REL_WORDS = { same: "same tempo", double: "double-time", half: "half-time", ramp: "tempo ramp", reset: "new tempo" };
+const DEFAULT_TRANS = { same: "tr-blend", double: "tr-double-time", half: "tr-half-time", ramp: "tr-tempo-ramp", reset: "tr-breakdown" };
+const gname = (c) => (c ? c.label.replace(/\s*\/\s*/g, " / ") : "");
+// "modern trap: booming 808 bass..." -> "booming 808 bass..." (the genre is already named)
+const sound = (frag) => { const f = String(frag || "").replace(/\.$/, ""); const m = f.match(/^[^:]{2,40}:\s+(.+)$/); return m ? m[1] : f; };
+const lowerName = (c) => { const n = gname(c); return /^[A-Z0-9]{2,}|^[A-Z]-/.test(n) ? n : n.charAt(0).toLowerCase() + n.slice(1); };
+
+/** Section plan for a journey: tempo, timing and the transition into the next section. */
+export function planJourney(state, catalog, blend = null) {
+  const legsIn = syncJourney(state, catalog);
+  const lenSec = (LENGTHS.find((l) => l.id === state.length) || LENGTHS[3]).seconds;
+  const trans = new Map(((blend && blend.transitions) || []).map((t) => [t.id, t]));
+  const legs = [];
+  let prev = null;
+  const rangeOf = (id) => catalog.byId.get(id)?.bpm || [90, 120];
+  // Pick the opening tempo that lines up the most sections (87 so drum & bass lands on 174),
+  // unless the user set one. Score: resets cost most, ramps a little, distance from the middle least.
+  let firstBpm = null;
+  const r0 = legsIn.length ? rangeOf(legsIn[0].id) : [90, 120];
+  if (legsIn[0]?.bpm) firstBpm = legsIn[0].bpm;
+  else if (state.bpm && state.bpm >= r0[0] - 15 && state.bpm <= r0[1] + 15) firstBpm = state.bpm;
+  else if (legsIn.length) {
+    const mid = (r0[0] + r0[1]) / 2;
+    let best = Infinity;
+    for (let b = r0[0]; b <= r0[1]; b++) {
+      let p = b, cost = Math.abs(b - mid) * 0.05;
+      for (const L of legsIn.slice(1)) { const r = L.bpm ? { bpm: L.bpm, rel: tempoRelation(p, L.bpm) } : relateTempo(p, rangeOf(L.id)); cost += r.rel === "reset" ? 10 : r.rel === "ramp" ? 2 : 0; p = r.bpm; }
+      if (cost < best) { best = cost; firstBpm = b; }
+    }
+  }
+  for (const [i, L] of legsIn.entries()) {
+    const chip = catalog.byId.get(L.id);
+    const range = rangeOf(L.id);
+    let bpm, rel;
+    if (i === 0) { bpm = firstBpm; rel = "same"; }
+    else if (L.bpm) { bpm = L.bpm; rel = tempoRelation(prev, bpm); }
+    else ({ bpm, rel } = relateTempo(prev, range));
+    legs.push({ ...L, chip, label: gname(chip), name: lowerName(chip), bpm, rel, mood: L.mood ? catalog.byId.get(L.mood) : null });
+    prev = bpm;
+  }
+  // time: equal shares rounded to whole 4-bar phrases at each section's tempo; transitions sit at the end
+  const share = lenSec / Math.max(1, legs.length);
+  let t = 0;
+  for (const [i, L] of legs.entries()) {
+    const barSec = 240 / L.bpm;
+    const bars = Math.max(8, Math.round(share / barSec / 4) * 4);
+    L.start = t;
+    L.end = i === legs.length - 1 ? Math.max(t + bars * barSec, lenSec) : t + bars * barSec;
+    if (i < legs.length - 1) {
+      const next = legs[i + 1];
+      const tid = legsIn[i].trans || DEFAULT_TRANS[next.rel] || "tr-filter-riser";
+      const tr = trans.get(tid);
+      const tBars = Math.min(tr?.bars || 4, Math.max(1, Math.floor(bars / 3)));
+      L.transition = { id: tid, label: tr?.label || "Transition", start: L.end - tBars * barSec, end: L.end,
+        text: fillTemplate(tr?.prompt || "{from} flows into {to}", { from: L.name, to: next.name, fromBpm: L.bpm, toBpm: next.bpm }) };
+    }
+    t = L.end;
+  }
+  const total = legs.length ? legs[legs.length - 1].end : 0;
+  // squeeze slow plans into the chosen length (timing is approximate in Lyria anyway)
+  if (total > lenSec * 1.2) {
+    const k = lenSec / total;
+    for (const L of legs) { L.start *= k; L.end *= k; if (L.transition) { L.transition.start *= k; L.transition.end *= k; } }
+  }
+  return legs;
+}
+
+/** Glue lines (what stays the same in every section). */
+function glueText(state, blend) {
+  const g = new Map(((blend && blend.glue) || []).map((x) => [x.id, x]));
+  return (state.glue || []).map((id) => g.get(id)).filter(Boolean).map((x) => fillTemplate(x.prompt, { key: state.key || "one key" }));
+}
+
+/** Fusion sentence: the lead genre first (Google: lead with the primary genre), then each genre's job. */
+export function fusionText(state, catalog, blend = null) {
+  const ids = genreOrder(state, catalog);
+  const roles = new Map(((blend && blend.roles) || []).map((r) => [r.id, r]));
+  const order = ["harmony", "rhythm", "vocals", "texture", "bass"];
+  const used = new Set(["lead"]);
+  const parts = ids.map((id, i) => {
+    const chip = catalog.byId.get(id);
+    let role = state.roles?.[id] || (i === 0 ? "lead" : order.find((r) => !used.has(r)) || "texture");
+    if (i === 0) role = "lead";
+    used.add(role);
+    return { id, chip, role };
+  });
+  const lead = parts[0];
+  const names = parts.map((p) => lowerName(p.chip));
+  const head = `A ${joinList(names)} fusion, led by ${names[0]}: ${sound(lead.chip.prompt)}`;
+  const rest = parts.slice(1).map((p) => {
+    const phrase = (roles.get(p.role)?.phrase || "{genre} adds its character").replace("{genre}", lowerName(p.chip));
+    return `${phrase} (${sound(p.chip.prompt)})`;
+  });
+  // tempo note: other genres riding in half/double time over the shared pulse
+  const bpm = state.bpm || Math.round((lead.chip.bpm?.[0] + lead.chip.bpm?.[1]) / 2) || null;
+  const riders = bpm ? parts.slice(1).map((p) => { const r = p.chip.bpm; if (!r || (bpm >= r[0] && bpm <= r[1])) return null; if (bpm * 2 >= r[0] && bpm * 2 <= r[1]) return `${lowerName(p.chip)} elements in double-time`; if (bpm / 2 >= r[0] && bpm / 2 <= r[1]) return `${lowerName(p.chip)} elements in half-time`; return null; }).filter(Boolean) : [];
+  return { head, rest, riders, bpm };
+}
+
+/** Journey lines: concept sentence, then a timeline with one range per section and per transition. */
+export function journeyText(state, catalog, blend = null) {
+  const legs = planJourney(state, catalog, blend);
+  const route = legs.map((l) => l.name);
+  const concept = `A genre-shifting track that journeys from ${route.length > 2 ? `${route[0]} through ${route.slice(1, -1).join(" and ")} into ${route[route.length - 1]}` : `${route[0]} into ${route[1]}`}, each style flowing into the next`;
+  const lines = [];
+  for (const [i, L] of legs.entries()) {
+    const sectEnd = L.transition ? L.transition.start : L.end;
+    const rel = i && L.rel !== "same" ? ` (${REL_WORDS[L.rel]})` : "";
+    const bits = [sound(L.chip.prompt)];
+    if (L.mood) bits.push(L.mood.prompt.replace(/\.$/, ""));
+    if (L.note) bits.push(String(L.note).trim().replace(/\.$/, ""));
+    lines.push(`[${mmss(L.start)} - ${mmss(sectEnd)}] ${cap(L.label)} at ${L.bpm} BPM${rel}: ${bits.join("; ")}.`);
+    if (L.transition) lines.push(`[${mmss(L.transition.start)} - ${mmss(L.transition.end)}] Transition: ${L.transition.text}.`);
+  }
+  return { concept, timeline: lines.join("\n"), legs };
 }
 
 // ---------- critic (deterministic rubric) ----------
@@ -324,6 +509,7 @@ export function critique(prompt, lyrics = "", state = null, catalog = null) {
   const instruments = new Set((body.match(INSTRUMENT_WORDS) || []).map((w) => w.toLowerCase().replace(/s$/, "")));
   const checks = [];
   const add = (id, ok, detail = "") => { const r = RUBRIC.find((x) => x.id === id); checks.push({ id, label: r.label, ok: !!ok, weight: r.weight, fix: ok ? "" : r.fix, detail }); };
+  const addX = (id, label, weight, ok, detail, fix) => checks.push({ id, label, ok: !!ok, weight, fix: ok ? "" : fix, detail });
 
   add("genre", hasCat("genre") || GENRE_WORDS.test(body));
   add("mood", hasCat("mood") || MOOD_WORDS.test(body));
@@ -335,17 +521,43 @@ export function critique(prompt, lyrics = "", state = null, catalog = null) {
   const art = body.match(ARTISTS) || (body.match(ARTIST_HINT_RE) && !/\b(TR|SP|MPC|DX|Juno|Moog|Prophet|Rhodes|Hammond|Roland|Yamaha|Korg)\b/.test(body.match(ARTIST_HINT_RE)[2]) ? body.match(ARTIST_HINT_RE) : null);
   add("artists", !art, art ? `found "${(art[2] || art[0]).trim()}"` : "");
   add("lyricsApart", !/\[(verse|chorus|bridge|hook|pre-chorus)[^\]]*\]/i.test(body) || /^\s*\[\d{1,2}:\d{2}\]/m.test(body));
-  add("length", words >= 25 && words <= 220, `${words} words`);
+  const isJourney = !!(state && catalog && blendMode(state, catalog) === "journey");
+  add("length", words >= 25 && words <= (isJourney ? 320 : 220), `${words} words`);
   // conflicts
   const conflicts = [];
   const bpms = [...new Set((body.match(/\b(\d{2,3})\s*bpm/gi) || []).map((s) => parseInt(s, 10)))];
-  if (bpms.length > 1) conflicts.push(`${bpms.length} different BPMs (${bpms.join(", ")})`);
+  if (bpms.length > 1 && !isJourney) conflicts.push(`${bpms.length} different BPMs (${bpms.join(", ")})`);
   const keys = [...new Set((body.match(/\bin [A-G](?:#|b)? (?:major|minor)\b/g) || []))];
-  if (keys.length > 1) conflicts.push(`${keys.length} keys`);
+  if (keys.length > 1 && !isJourney) conflicts.push(`${keys.length} keys`);
   if (/\binstrumental\b/i.test(body) && (/\b(sung in|singer|rapper|vocals? (?:are|with)|female vocal|male vocal)\b/i.test(body) || String(lyrics).trim())) conflicts.push("instrumental plus a singer");
   add("conflicts", !conflicts.length, conflicts.join("; "));
 
-  const total = RUBRIC.reduce((s, r) => s + r.weight, 0);
+  // blends: every genre named; journeys also need timed sections, transitions, musical tempo moves
+  const mode = state && catalog ? blendMode(state, catalog) : "single";
+  if (mode !== "single") {
+    const gs = genreOrder(state, catalog).map((id) => catalog.byId.get(id));
+    const lowerBody = body.toLowerCase();
+    const missing = gs.filter((c) => !lowerBody.includes(c.label.toLowerCase().split(/[\s/(]/)[0].replace(/[^a-z0-9&-]/g, "")));
+    addX("blendNamed", "Names every genre in the blend", 10, !missing.length, missing.length ? `missing ${missing.map((c) => c.label).join(", ")}` : "", "Name each genre you picked so Lyria knows what to mix.");
+    if (mode === "journey") {
+      const ranges = (String(prompt).match(/\[\d{1,2}:\d{2}\s*[-–]\s*\d{1,2}:\d{2}\]/g) || []).length;
+      addX("blendTimeline", "Gives each genre a timed section", 14, ranges >= gs.length, `${ranges} timed ranges`, "Add [mm:ss - mm:ss] ranges, one per genre: Google's guide uses timestamps for genre shifts.");
+      const moves = (String(prompt).match(/transition|flows? into|switch|drops? in|builds? (back )?in|blend|hand-off|takes over|fades|slams in|hits on the downbeat|accelerates into/gi) || []).length;
+      addX("blendTransitions", "Says how each genre flows into the next", 12, moves >= gs.length - 1, `${moves} transition cues`, "Describe each switch: a riser, drum fill, breakdown, beat switch, half-time pivot or tape stop.");
+      const bpmSeq = (String(prompt).match(/\b(\d{2,3})\s*BPM/gi) || []).map((x) => parseInt(x, 10));
+      const resetWords = /breakdown|silence|tape[- ]stop|ramp|beat switch|impact|a cappella|riser/i.test(prompt);
+      const bad = bpmSeq.slice(1).map((b, i) => tempoRelation(bpmSeq[i], b)).filter((r) => r === "reset");
+      addX("blendTempo", "Tempo changes are musical", 8, !bad.length || resetWords, bad.length ? `${bad.length} unrelated tempo jump(s)` : "", "Keep the tempo, use half or double time, ramp small changes, or reset through a breakdown, silence or tape stop.");
+      const lenSec = (LENGTHS.find((l) => l.id === state.length) || LENGTHS[3]).seconds;
+      const room = Math.max(2, Math.floor(lenSec / 40));
+      addX("blendCount", "Leaves each genre room to breathe", 6, gs.length <= room, `${gs.length} genres in ${Math.round(lenSec / 60 * 10) / 10} min`, `Aim for about one genre per 40 seconds (${room} here), or make the song longer.`);
+    } else {
+      const roles = /led by|come[s]? from|from the|drums|groove|chords|bass line|vocal style|textures/i.test(body);
+      addX("blendRoles", "Gives each genre a job in the blend", 10, roles, "", "Say what each genre brings: which one leads, which supplies drums, chords, bass, vocals or texture.");
+    }
+  }
+
+  const total = checks.reduce((s, c) => s + c.weight, 0);
   let score = Math.round((checks.reduce((s, c) => s + (c.ok ? c.weight : 0), 0) / total) * 100);
   if (conflicts.length) score = Math.max(0, score - 10 * conflicts.length);
   const grade = score >= 90 ? "A" : score >= 75 ? "B" : score >= 60 ? "C" : score >= 40 ? "D" : "E";
@@ -462,9 +674,43 @@ export function offlineNextSteps(version, catalog, recipes) {
   items.push({ kind: "next-song", label: "Next track, same world, more energy", prompt: `Companion track to the last song: ${genre} with ${inst}, same sonic palette and mix character, pushed to ${bpm + 8} BPM${rel ? ` in ${rel}` : ""} with a bigger, more driving chorus and a hookier lead melody.`, why: "Keeps the sound of the series while the energy rises, like track 2 of an EP." });
   items.push({ kind: "next-song", label: "Next track, the slow one", prompt: `Slow companion piece in the same world: ${genre} textures with ${inst}, around ${Math.max(60, bpm - 25)} BPM, sparse arrangement, more space and reverb, intimate and reflective, building gently to one emotional peak.`, why: "Every EP needs a breather; reusing the palette keeps it cohesive." });
   items.push({ kind: "next-song", label: "Interlude / intro track", prompt: `Short 30-second interlude built from the same palette: ${inst}, free-time ambient intro that hints at the main melody, field-recording texture, ending on a sustained chord.`, why: "Ties the songs together and gives Flow a short, cheap generation to test the palette." });
+  const gens = (st.chips || []).map((id) => catalog.byId.get(id)).filter((c) => c && c.cat === "genre");
+  if (gens.length) {
+    const last = gens[gens.length - 1];
+    // a suggested pairing first, else the genre whose tempo relates best (same group preferred)
+    const nextGenre = (last.pairs || []).map((id) => catalog.byId.get(id)).find((c) => c && c.cat === "genre" && !gens.includes(c))
+      || (catalog.byCat.get("genre") || []).filter((c) => !gens.includes(c) && c.bpm)
+        .map((c) => ({ c, score: (c.group === last.group ? 0 : 1) + ({ same: 0, double: 0.5, half: 0.5, ramp: 1, reset: 3 })[relateTempo(bpm, c.bpm).rel] }))
+        .sort((a, b) => a.score - b.score)[0]?.c;
+    if (nextGenre) {
+      const rel = relateTempo(bpm, nextGenre.bpm || [bpm, bpm]);
+      items.push({ kind: "extend", label: `Extend into ${nextGenre.label}`, prompt: `Extend the song into a new ${nextGenre.label.toLowerCase()} section at ${rel.bpm} BPM${rel.rel !== "same" ? ` (${REL_WORDS[rel.rel]})` : ""}: keep the same key and main hook, ${rel.rel === "reset" ? "let the beat fall away to a short breakdown first" : "build with a riser"}, then ${sound(nextGenre.prompt)}.`, why: "Extend is the cleanest way to add a genre switch to a song you already like." });
+      items.push({ kind: "replace", label: `Turn the bridge into ${nextGenre.label}`, prompt: `Replace the bridge with a ${nextGenre.label.toLowerCase()} section: ${sound(nextGenre.prompt)}, same key and melody, then return to the original style for the final chorus.`, why: "A genre detour in the bridge adds surprise without losing the song." });
+    }
+  }
   if (base) items.push({ kind: "variation", label: "Same prompt, different era", prompt: base.replace(/\b(19\d0s|20\d0s|modern|futuristic)\b/i, "1980s") + (/(1980s)/.test(base) ? "" : " Reimagined with 1980s analog synths and gated reverb drums."), why: "Era swaps keep the song idea but change every sound choice." });
   return items;
 }
+
+// ---------- producer playbooks for Claude ----------
+export const PRODUCER_PLAYBOOK = [
+  "Decide the song's identity in one line (genre, era, mood, signature sound) and make every choice serve it.",
+  "Give every part a job and a space: one owner of the low end (kick plus bass or 808, tuned to the key), one lead voice or instrument, a harmony bed, and texture. Name the lead first.",
+  "Arrangement is contrast: sparse verses, full choruses, a drop or breakdown before the last chorus. Say where the energy rises and falls.",
+  "Land the hook early (within about 20 seconds for short-form) and bring it back.",
+  "Use sonic adjectives a producer would use (dusty, glassy, saturated, wide, punchy, side-chained, tape-warm) instead of generic ones (nice, good, cool).",
+  "Match tempo, groove and key to the genre's real conventions, and state BPM and key.",
+];
+export const BLEND_PLAYBOOK = [
+  "Fusion (genres at the same time): lead with the primary genre, then say exactly what each other genre contributes: drums and groove, chords and instruments, bass, vocals and melody, or texture. Two or three genres at most.",
+  "Journey (genres one after another): open with one sentence naming the route ('journeys from lo-fi hip-hop through trap into ambient'), then a timeline with one [mm:ss - mm:ss] range per section, each naming its genre, BPM and signature sounds, plus a short transition range at every boundary. Google's Lyria guide recommends timestamp prompting for genre shifts.",
+  "Give each section at least about 30 seconds: two to four genres fit a 3-minute song. Timing in Lyria is approximate, so make transitions musical rather than split-second.",
+  "Tempo math: keep the tempo, or switch by half or double time (80 and 160, 87 and 174, 70 and 140). Ramp small changes of about 10 BPM. Unrelated jumps need a reset: a breakdown, a beat of silence, a tape stop or a beat switch.",
+  "Key: stay in one key, move to the relative major or minor, or lift a whole step for the final section.",
+  "Glue: carry at least one constant through every section, such as the same key, a recurring hook, the same chords re-voiced, the same singer, or a shared texture.",
+  "Name the transition device at each boundary: filter sweep and riser, drum fill, breakdown, beat switch, half-time or double-time pivot, tape stop, reverse swell, 8-bar blend, melody hand-off, or impact hit.",
+  "In Flow Music, if one prompt can't land a big switch, generate the first style, then use Extend to continue into the next genre or Replace section to restyle one part.",
+];
 
 // ---------- house rules for Claude ----------
 

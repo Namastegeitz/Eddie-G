@@ -11,6 +11,7 @@ import { buildRequest, parseLooseJson } from "../../assets/js/ai.js";
 const here = new URL(".", import.meta.url);
 const data = (f) => JSON.parse(readFileSync(new URL("../../data/" + f, here)));
 const cat = E.makeCatalog(["chips-sound.json", "chips-instruments.json", "chips-voice-mix.json"].map(data));
+const blend = data("transitions.json");
 const { cases, minScore } = JSON.parse(readFileSync(new URL("cases.json", here)));
 const model = process.argv[2] || "claude-opus-5-5";
 const baselineFile = new URL("claude-baseline.json", here);
@@ -19,8 +20,8 @@ const client = new Anthropic();
 let total = 0, failed = 0;
 for (const c of cases) {
   const p = E.parseQuery(c.query, cat);
-  const st = { ...E.blankState(), query: c.query, brief: p.rest, bpm: p.bpm, key: p.key || "", length: p.length || "2m", language: p.language || "English", vocals: p.vocals || "auto", chips: [...new Set([...p.chipIds, ...c.chips.filter((id) => cat.byId.has(id))])] };
-  const req = buildRequest("composer", { state: st, draft: E.buildPrompt(st, cat).prompt, catalog: cat, lessons: [] });
+  const st = { ...E.blankState(), query: c.query, brief: p.rest, bpm: p.bpm, key: p.key || "", length: p.length || "2m", language: p.language || "English", vocals: p.vocals || "auto", chips: [...new Set([...p.chipIds, ...c.chips.filter((id) => cat.byId.has(id))])], mode: p.mode || "fusion", journey: p.genreOrder.map((id) => ({ id, bpm: null, trans: "", mood: "", note: "" })), glue: p.genreOrder.length > 1 ? ["gl-same-key"] : [] };
+  const req = buildRequest("composer", { state: st, draft: E.buildPrompt(st, cat, blend).prompt, catalog: cat, lessons: [], blend });
   const params = { model, max_tokens: 16000, system: req.system, messages: [{ role: "user", content: req.task }], output_config: { effort: "medium", format: { type: "json_schema", schema: req.schema } } };
   try {
     const res = model.startsWith("claude-haiku")

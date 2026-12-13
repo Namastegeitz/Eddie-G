@@ -79,7 +79,7 @@ eq(E.ALL_KEYS.length, 24, "24 keys");
 {
   const st = { ...E.blankState(), chips: ["g-boom-bap"], bpm: 120, length: "1m", timestamps: true };
   const { prompt } = E.buildPrompt(st, cat);
-  ok(/\[00:00\] Intro/.test(prompt) && /\[00:08\] Verse/.test(prompt), "timeline at 120 BPM: 4 bars = 8 s");
+  ok(/\[00:00 - 00:08\] Intro/.test(prompt) && /\[00:08 - 00:24\] Verse/.test(prompt), "timeline ranges at 120 BPM: 4 bars = 8 s");
 }
 
 // critic catches problems
@@ -150,6 +150,58 @@ eq(parseLooseJson('Here you go: {"a":[1,2]} hope it helps'), { a: [1, 2] }, "jso
 eq(statusLight({ recent: [], days: {} }).color, "idle", "idle light");
 eq(statusLight({ recent: Array(10).fill({ ok: true, ms: 2000 }), days: {} }).color, "green", "green light");
 eq(statusLight({ recent: Array(10).fill({ ok: false, ms: 2000 }), days: {} }).color, "red", "red light");
+
+// ---------- blends: fusion and journeys (real catalog + transitions data) ----------
+{
+  const { readFileSync } = await import("node:fs");
+  const load = (f) => JSON.parse(readFileSync(new URL("../data/" + f, import.meta.url)));
+  const C = E.makeCatalog(["chips-sound.json", "chips-instruments.json", "chips-voice-mix.json"].map(load));
+  const B = load("transitions.json");
+  eq(E.relateTempo(80, [130, 160]), { bpm: 160, rel: "double" }, "80 -> trap doubles to 160");
+  eq(E.relateTempo(160, [50, 80]), { bpm: 80, rel: "half" }, "160 -> ambient halves to 80");
+  eq(E.relateTempo(121, [125, 140]), { bpm: 125, rel: "ramp" }, "small move ramps");
+  eq(E.relateTempo(100, [170, 176]).rel, "reset", "unrelated jump resets");
+  eq([E.tempoRelation(87, 174), E.tempoRelation(140, 70), E.tempoRelation(96, 104), E.tempoRelation(90, 150)], ["double", "half", "ramp", "reset"], "tempo relations");
+
+  const st = { ...E.blankState(), chips: ["g-boom-bap", "g-dnb", "kb-rhodes"], mode: "journey", length: "2m", key: "D minor", glue: ["gl-same-key", "gl-hook"] };
+  const legs = E.planJourney(st, C, B);
+  ok(legs.length === 2 && legs[1].bpm === legs[0].bpm * 2 && legs[1].rel === "double", `boom bap -> drum & bass lines up as double time (${legs.map((l) => l.bpm)})`);
+  ok(legs[0].transition && legs[0].transition.id === "tr-double-time" && legs[0].transition.end === legs[1].start, "transition sits at the boundary");
+  const j = E.buildPrompt(st, C, B);
+  ok(j.mode === "journey" && /^A genre-shifting track that journeys from boom bap into drum & bass/.test(j.prompt), "journey opens with the route: " + j.prompt.slice(0, 80));
+  ok((j.prompt.match(/\[\d\d:\d\d - \d\d:\d\d\]/g) || []).length === 3, "two sections + one transition range");
+  ok(/Holding it together: every section stays in D minor; one catchy hook returns/.test(j.prompt), "glue sentence");
+  ok(!/Boom bap at \d+ BPM: boom bap/i.test(j.prompt), "genre name isn't repeated in its own section");
+  ok(E.critique(j.prompt, "", st, C).score >= 95, "built journey passes the blend checks");
+  const moved = { ...st, journey: [{ id: "g-dnb", bpm: null, trans: "tr-tape-stop", mood: "", note: "" }, { id: "g-boom-bap", bpm: null, trans: "", mood: "", note: "" }] };
+  ok(/journeys from drum & bass into boom bap/.test(E.buildPrompt(moved, C, B).prompt), "reordering sections changes the route");
+  ok(/winds down in a tape-stop/.test(E.buildPrompt(moved, C, B).prompt), "chosen transition is used");
+  eq(E.syncJourney({ ...moved, chips: ["g-boom-bap", "g-trap"] }, C).map((l) => [l.id, l.trans]), [["g-boom-bap", ""], ["g-trap", ""]], "sync keeps settings, drops removed, appends new");
+
+  const f = E.buildPrompt({ ...st, mode: "fusion", chips: ["g-trap", "g-bossa-nova"], glue: ["gl-hook"] }, C, B);
+  ok(f.mode === "fusion" && /^A trap and bossa nova fusion, led by trap: booming 808/.test(f.prompt) && /chords and instruments come from bossa nova/.test(f.prompt), "fusion: lead genre + roles: " + f.prompt.slice(0, 90));
+  ok(!/Holding it together/.test(f.prompt) && !/\[\d\d:\d\d/.test(f.prompt), "fusion has no journey glue or timeline");
+  const fr = E.buildPrompt({ ...st, mode: "fusion", chips: ["g-trap", "g-bossa-nova"], roles: { "g-bossa-nova": "rhythm" } }, C, B);
+  ok(/drums and groove come from bossa nova/.test(fr.prompt), "fusion role can be changed");
+  ok(E.buildPrompt({ ...st, chips: ["g-trap"] }, C, B).mode === "single", "one genre stays single");
+
+  const p1 = E.parseQuery("start with lo-fi then switch to trap and end in ambient, rainy night", C);
+  ok(p1.mode === "journey" && p1.genreOrder.join() === "g-lofi-hiphop,g-trap,g-ambient" && p1.rest === "rainy night", "parses a typed journey in order: " + JSON.stringify(p1.rest));
+  const p2 = E.parseQuery("trap meets bossa nova", C);
+  ok(p2.mode === "fusion" && p2.genreOrder.join() === "g-trap,g-bossa-nova", "parses a typed fusion");
+  eq(E.parseQuery("from boom bap to drum and bass", C).mode, "journey", "from X to Y is a journey");
+
+  const weak = E.critique("Lo-fi hip-hop at 85 BPM with dusty drums and Rhodes, then trap at 140 BPM with 808s and hats, warm mood, instrumental, about a minute.", "", { ...E.blankState(), chips: ["g-lofi-hiphop", "g-trap", "g-ambient"], mode: "journey", length: "1m" }, C);
+  ok(weak.score < 70 && ["blendNamed", "blendTimeline", "blendTransitions", "blendTempo", "blendCount"].every((id) => weak.checks.find((c) => c.id === id && !c.ok)), `weak journey flagged on all blend checks (${weak.score})`);
+
+  const nx = E.offlineNextSteps({ prompt: f.prompt, state: { ...st, chips: ["g-boom-bap"], bpm: 90 } }, C, { edits: [] });
+  ok(nx.some((i) => i.kind === "extend" && /^Extend into /.test(i.label)), "offline next steps offer extending into a new genre");
+
+  const r = buildRequest("composer", { state: st, draft: j.prompt, catalog: C, lessons: [] });
+  ok(r.full.includes("Producer playbook") && r.full.includes("Blending playbook") && r.full.includes("Genre plan: take turns"), "Claude gets the producer and blending playbooks plus the genre plan");
+  const r1 = buildRequest("composer", { state: { ...st, chips: ["g-trap"] }, draft: "", catalog: C, lessons: [] });
+  ok(r1.full.includes("Producer playbook") && !r1.full.includes("Blending playbook"), "blending playbook only when blending");
+}
 
 console.log(`engine: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

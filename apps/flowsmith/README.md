@@ -28,6 +28,12 @@ anyone who can view but not save keeps their songs in their browser).
 
 - **Studio**: search bar + mic, BPM / key / length / vocals / language, 600+ sound pads in 18 groups,
   Write it (Claude) or Build (instant). Score card checks the prompt against Google's guidance.
+- **Mix genres**: pick two or more genres and the Studio's Genres panel appears. *Blend them* makes a
+  fusion (the first genre leads; give the others a job: drums, chords, bass, vocals or texture).
+  *Take turns* makes a journey: a timed section per genre with tempos that line up (same, half or double
+  time), a transition at each boundary (riser, beat switch, half-time pivot, tape stop...) and glue that
+  stays the same (key, hook, chords, singer). Typing "lo-fi into trap" or "trap meets bossa nova" sets it
+  up for you. Library → Genre journeys has 12 ready-made routes; Transitions lists every device.
 - **Songs**: one folder per song; versions v1, v2, v3...; quick tweaks; "what should change?";
   compare two versions; rate what Flow made; history check (each version is fingerprinted).
 - **Next**: additive prompts per song: Compose / Extend / Cover / Replace moves for Flow, and the

@@ -219,9 +219,10 @@ const MOCK = ({ canWrite = true } = {}) => {
     Librarian: { lesson: "Keep intros under 8 bars for boom bap.", scope: "boom bap", evidence: "Said the intro was too long." },
   };
   const sample = async () => ({ text: "x", truncated: false });
+  window.__inputs = [];
   sample.json = async (input) => {
     const role = (input.match(/Role: ([A-Za-z-]+)/) || [])[1];
-    calls.push(role);
+    calls.push(role); window.__inputs.push(input);
     await new Promise((r) => setTimeout(r, 120));
     return JSON.parse(JSON.stringify(answers[role] || {}));
   };
@@ -309,6 +310,70 @@ const MOCK = ({ canWrite = true } = {}) => {
   await noSideScroll(page, "shared view on a phone");
   await ctx.close();
 }
+
+// ---------- Run D: blending genres (inside the mocked Claude artifact) ----------
+{
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
+  await ctx.addInitScript(MOCK);
+  const page = await ctx.newPage(); watch(page, "D");
+  await page.goto(BASE + "#studio");
+  await page.waitForSelector(".pad");
+  const ro = () => page.inputValue('textarea[aria-label="Flow Music prompt"]');
+  await page.fill("#ask", "lo-fi into trap, rainy night");
+  await page.press("#ask", "Enter");
+  await page.waitForSelector(".blend .legs");
+  ok((await page.getAttribute('.blend .seg button:has-text("Take turns")', "aria-pressed")) === "true", "typing 'lo-fi into trap' picks Take turns");
+  ok(await page.locator(".blend .leg").count() === 2, "two sections listed");
+  let pr = await ro();
+  ok(/^A genre-shifting track that journeys from lo-fi hip-hop into trap/.test(pr) && /\[00:00 - \d\d:\d\d\] Lo-fi hip-hop at 80 BPM/.test(pr) && /Trap at 160 BPM \(double-time\)/.test(pr), "journey prompt: route, timeline, double-time trap");
+  await page.selectOption('select[aria-label="Transition after Lo-fi hip-hop"]', "tr-tape-stop");
+  await page.waitForTimeout(150);
+  ok(/Transition: the lo-fi hip-hop section winds down in a tape-stop/.test(await ro()), "chosen transition goes into the prompt");
+  await page.click('.blend .chipbtn:has-text("Recurring hook")');
+  await page.waitForTimeout(100);
+  ok(/Holding it together: one catchy hook returns/.test(await ro()), "glue goes into the prompt");
+  await page.click('button[aria-label="Move Lo-fi hip-hop later"]');
+  await page.waitForTimeout(150);
+  ok(/journeys from trap into lo-fi hip-hop/.test(await ro()), "reordering sections changes the route");
+  await page.fill('input[aria-label="Trap note"]', "dark choir");
+  await page.waitForTimeout(150);
+  ok((await ro()).includes("dark choir") && (await page.evaluate(() => document.activeElement?.getAttribute("aria-label"))) === "Trap note", "typing a section note keeps focus and updates the prompt");
+  await page.click('.blend .seg button:has-text("Blend them")');
+  await page.waitForTimeout(150);
+  ok(/^A trap and lo-fi hip-hop fusion, led by trap/.test(await ro()), "Blend them makes a fusion led by the first genre");
+  ok(E_ok(await page.evaluate(() => window.__flowsmith.E.critique(window.__flowsmith.S.out.prompt, "", window.__flowsmith.S.st, window.__flowsmith.S.cat).score)), "fusion prompt scores well");
+  // Claude gets the blending playbook and the plan
+  await page.waitForFunction(() => document.querySelector("#aiBadge")?.textContent.includes("your account"));
+  await page.click('button:has-text("Write it")');
+  await page.waitForFunction(() => window.__inputs.length > 0);
+  const sent = await page.evaluate(() => window.__inputs[window.__inputs.length - 1]);
+  ok(sent.includes("Producer playbook") && sent.includes("Blending playbook") && sent.includes("Genre plan: blend them (fusion)"), "Claude's request carries the producer + blending playbooks and the genre plan: " + (sent.includes("Producer playbook") ? "" : sent.slice(0, 200)) + " | role=" + (sent.match(/Role: \w+/) || [""])[0] + " | plan=" + (sent.match(/Genre plan[^\n]*/) || ["none"])[0]);
+  await page.waitForFunction(() => !document.querySelector("[data-busy]:not([hidden])"));
+  // Library journeys
+  await page.goto(BASE + "#library");
+  await page.click('.cat:has-text("Genre journeys")');
+  await page.waitForSelector(".lcard");
+  ok(await page.locator(".lcard").count() === 12, "12 genre journeys in the Library");
+  await page.locator('.lcard:has-text("Boom bap into drum & bass") button:has-text("Load in Studio")').click();
+  await page.waitForSelector(".blend .legs");
+  pr = await ro();
+  ok(/journeys from boom bap into drum & bass/.test(pr) && /87 BPM/.test(pr) && /174 BPM \(double-time\)/.test(pr), "loaded journey keeps its tempos (87 -> 174)");
+  await page.click('.cat:has-text("Transitions")').catch(() => {});
+  await page.goto(BASE + "#library"); await page.click('.cat:has-text("Transitions")');
+  await page.waitForSelector(".lcard");
+  ok(await page.locator(".lcard").count() === 24, "16 transitions + 8 glue cards");
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.goto(BASE + "#studio"); await page.waitForTimeout(300);
+  await noSideScroll(page, "phone genres panel");
+  await page.locator(".blend").scrollIntoViewIfNeeded();
+  await page.screenshot({ path: join(OUT, "d-phone-genres.png") });
+  await page.setViewportSize({ width: 1280, height: 900 }); await page.waitForTimeout(200);
+  await page.locator(".blend").scrollIntoViewIfNeeded();
+  await page.screenshot({ path: join(OUT, "d-genres.png") });
+  await ctx.close();
+}
+function E_ok(score) { return score >= 90; }
 
 await browser.close();
 server.kill();

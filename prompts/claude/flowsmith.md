@@ -49,6 +49,13 @@ Usable on my computer, iPhone and Android. Six tabs:
    prose vs labeled layout, timestamps toggle, extra notes. "Write it" = Claude writes the prompt;
    "Build" = instant offline build. Show a score card checking the prompt against Google's rules.
    Copy prompt (+ lyrics), Open Flow Music, Save.
+   MIX GENRES: with 2+ genres, a Genres panel offers "Blend them" (fusion: first genre leads, others
+   get a job: drums, chords, bass, vocals, texture) or "Take turns" (journey: concept sentence + a
+   [mm:ss - mm:ss] timeline, one range per genre and per transition, as Google's Lyria guide advises for
+   genre shifts). Producer tempo math (same / half / double time, ramp small moves, reset big jumps
+   through a breakdown, tape stop or beat switch), key moves, glue (same key, hook, chords, singer,
+   texture) and 16 named transitions. Typing "X into Y" / "X then Y" = journey, "X meets Y" = fusion.
+   Claude gets a producer playbook on every call and a blending playbook + the genre plan when mixing.
 2. SONGS: every prompt saves in ITS OWN FOLDER. Every change is a new version in that folder
    (v1, v2, v3...). Tune, change, add, subtract from any version: quick tweaks (BPM ±5, key up/down,
    relative key, darker, brighter, strip back, half/double time, instrumental/vocals, longer/shorter)

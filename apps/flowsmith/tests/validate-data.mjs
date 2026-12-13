@@ -149,6 +149,39 @@ if (targets.includes("recipes.json")) {
   }
 }
 
+// ---- transitions (genre blending) ----
+if (targets.includes("transitions.json")) {
+  const j = load("transitions.json");
+  if (j) {
+    console.log(`transitions.json: ${(j.transitions || []).length} transitions, ${(j.glue || []).length} glue, ${(j.roles || []).length} roles, ${(j.journeys || []).length} journeys`);
+    const tids = new Set(), gids = new Set();
+    for (const t of j.transitions || []) {
+      if (!/^tr-[a-z0-9-]+$/.test(t.id || "") || tids.has(t.id)) err("transitions.json", `bad or duplicate transition id ${t.id}`); tids.add(t.id);
+      if (!isStr(t.label) || !isStr(t.desc)) err("transitions.json", `${t.id}: missing label/desc`);
+      if (!Number.isInteger(t.bars) || t.bars < 1 || t.bars > 16) err("transitions.json", `${t.id}: bars 1-16`);
+      if (!["any", "same", "half", "double", "ramp", "reset"].includes(t.best)) err("transitions.json", `${t.id}: bad best`);
+      if (!String(t.prompt).includes("{to}")) err("transitions.json", `${t.id}: prompt needs {to}`);
+      checkText("transitions.json", `${t.id}.prompt`, t.prompt, { min: 6, max: 40, prompt: true });
+    }
+    for (const g of j.glue || []) {
+      if (!/^gl-[a-z0-9-]+$/.test(g.id || "") || gids.has(g.id)) err("transitions.json", `bad or duplicate glue id ${g.id}`); gids.add(g.id);
+      checkText("transitions.json", `${g.id}.prompt`, g.prompt, { min: 3, max: 25, prompt: true });
+    }
+    const roles = new Set((j.roles || []).map((r) => r.id));
+    if (!roles.has("lead")) err("transitions.json", "roles need a lead");
+    for (const r of j.roles || []) if (!String(r.phrase).includes("{genre}")) err("transitions.json", `role ${r.id}: phrase needs {genre}`);
+    for (const jr of j.journeys || []) {
+      if (!/^jr-[a-z0-9-]+$/.test(jr.id || "")) err("transitions.json", `bad journey id ${jr.id}`);
+      if (!Array.isArray(jr.legs) || jr.legs.length < 2) err("transitions.json", `${jr.id}: needs 2+ legs`);
+      for (const l of jr.legs || []) if (!allChipIds.has(l.genre)) err("transitions.json", `${jr.id}: unknown genre ${l.genre}`);
+      if ((jr.transitions || []).length !== (jr.legs || []).length - 1) err("transitions.json", `${jr.id}: needs one transition per boundary`);
+      for (const t of jr.transitions || []) if (!tids.has(t)) err("transitions.json", `${jr.id}: unknown transition ${t}`);
+      for (const g of jr.glue || []) if (!gids.has(g)) err("transitions.json", `${jr.id}: unknown glue ${g}`);
+      checkText("transitions.json", `${jr.id}.why`, jr.why, { min: 6, max: 60 });
+    }
+  }
+}
+
 // ---- learn (and flow-guide, same shape) ----
 for (const lf of ["learn.json", "flow-guide.json"]) {
   if (!targets.includes(lf)) continue;

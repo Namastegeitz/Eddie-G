@@ -32,6 +32,13 @@ Stack: vanilla HTML/CSS/JS ES modules, no build step. Runs two ways from the sam
 - `data/*.json` all content, schema in `data/SCHEMA.md`; check with `node tests/validate-data.mjs`.
 - Tests: `npm test` (data + engine + drum timing + evals), `npm run smoke` (Chromium, standalone + mocked artifact, every drum lane rendered and measured).
 
+## Genre blending
+- `data/transitions.json`: 16 transitions, 8 glue options, 6 fusion roles, 12 journeys (validated).
+- Engine: `blendMode` (single / fusion / journey), `planJourney` (tempo planner picks the opening tempo
+  that lines up the most sections; `relateTempo` = same / double / half / ramp / reset), `fusionText`,
+  `journeyText` (concept sentence + `[mm:ss - mm:ss]` timeline). Critic adds blend checks.
+- Claude gets `PRODUCER_PLAYBOOK` on every request and `BLEND_PLAYBOOK` + the genre plan when blending.
+
 ## Rules for prompt content
 - Google's order: genre & style, mood, instruments, tempo & rhythm (BPM, key), vocals & language, lyrics.
 - No negative prompts (Lyria has none). No artist/band/producer/song names; gear names are fine.
