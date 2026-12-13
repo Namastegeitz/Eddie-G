@@ -1,1 +1,0 @@
-import{i as e}from"./index-Bhap91wm.js";var t=class extends e{constructor(){super(),this.registerWindowListener(`devicemotion`,`accel`),this.registerWindowListener(`deviceorientation`,`orientation`)}};export{t as MotionWeb};
