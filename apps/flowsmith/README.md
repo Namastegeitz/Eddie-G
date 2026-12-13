@@ -28,6 +28,11 @@ anyone who can view but not save keeps their songs in their browser).
 
 - **Studio**: search bar + mic, BPM / key / length / vocals / language, 600+ sound pads in 18 groups,
   Write it (Claude) or Build (instant). Score card checks the prompt against Google's guidance.
+- **Albums (1–20 songs)**: switch the Studio to Album, set how many songs with the bar, describe the
+  sound once, and get one copy-paste Flow prompt per song (Flow makes one song per prompt). The songs
+  share a sound and a recurring motif, and each has its own role (opener, lead single, slow one, peak,
+  closer...), featured instrument, mood, tempo and key. Copy all, copy one, open one in the Studio, or
+  save the album as a folder per song.
 - **Mix genres**: pick two or more genres and the Studio's Genres panel appears. *Blend them* makes a
   fusion (the first genre leads; give the others a job: drums, chords, bass, vocals or texture).
   *Take turns* makes a journey: a timed section per genre with tempos that line up (same, half or double

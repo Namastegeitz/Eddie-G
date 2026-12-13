@@ -36,6 +36,13 @@ Stack: vanilla HTML/CSS/JS ES modules, no build step. Runs two ways from the sam
 - `data/*.json` all content, schema in `data/SCHEMA.md`; check with `node tests/validate-data.mjs`.
 - Tests: `npm test` (data + engine + drum timing + evals), `npm run smoke` (Chromium, standalone + mocked artifact, every drum lane rendered and measured).
 
+## Albums
+- Flow makes one song per prompt (two takes), so albums are N self-contained prompts. Engine:
+  `albumRoles` (opener, lead single, title track, deep cuts, interludes, slow one, peak, closer),
+  `albumMotif` (root-fifth-octave from the key), `planAlbum` (genres shared out, the faster genre takes
+  the singles and peak; keys walk to close relatives; per-song featured sound and mood), `albumChecks`,
+  `albumAsText`. Studio: One song / Album switch, 1-20 bar, track cards, Copy all, Save album.
+
 ## Genre blending
 - `data/transitions.json`: 16 transitions, 8 glue options, 6 fusion roles, 12 journeys (validated).
 - Engine: `blendMode` (single / fusion / journey), `planJourney` (tempo planner picks the opening tempo
@@ -74,6 +81,14 @@ Stack: vanilla HTML/CSS/JS ES modules, no build step. Runs two ways from the sam
 - Tools: none. Reads: prompt, rating, notes, approved lessons. Writes: a lesson with status `pending`
   (quarantine). **Approval: the user approves or rejects every lesson in Setup**; only approved lessons
   reach the Composer/Tweaker instructions.
+
+**Album producer.** Writes a 1-20 song album: one self-contained Flow prompt per song, sharing a sonic
+DNA and a recurring motif, each with its own role, featured sound, mood, tempo and key.
+- Tools: none. Reads: Studio state, song count, the offline album plan (`planAlbum`), approved lessons,
+  `ALBUM_PLAYBOOK`. Writes: nothing until the user presses Save album (one folder per song).
+- Stop: one call; exactly N tracks; missing tracks are filled from the plan; answers are cleaned
+  (no lyrics blocks, BPM clamped, unknown keys replaced). Album checks: count, motif in every song,
+  distinctness, tempo/key variety, every prompt passing the prompt check.
 
 Crew pattern (step 2): **hand-off chain**, Composer or Tweaker → deterministic rubric critic → user
 save; Librarian → quarantine → user. Five agents but no LLM router: each button maps to exactly one

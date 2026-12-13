@@ -171,6 +171,7 @@ export function blankState() {
     query: "", brief: null, chips: [], bpm: null, key: "", length: "2m", vocals: "auto", language: "English",
     lyricsMode: "theme", lyricTheme: "", lyrics: "", format: "prose", timestamps: false, notes: "",
     mode: "single", journey: [], glue: [], roles: {},
+    albumOn: false, albumCount: 8, albumTitle: "",
   };
 }
 
@@ -692,6 +693,151 @@ export function offlineNextSteps(version, catalog, recipes) {
   return items;
 }
 
+// ---------- albums: 1 to 20 songs from one brief ----------
+// Flow Music makes one song per prompt, so an album is a set of self-contained prompts that share a
+// sonic DNA and a recurring motif, each with its own role, featured sound, mood, tempo and key.
+
+export const MAX_ALBUM = 20;
+export const ALBUM_ROLES = {
+  single:    { label: "Single", energy: 0.8, motif: "is the main hook", mood: ["mo-euphoric", "mo-swagger", "mo-hopeful"] },
+  opener:    { label: "Opener", energy: 0.6, motif: "is stated in full here and sets the sonic world", mood: ["mo-mysterious", "mo-hopeful", "mo-cinematic-awe"] },
+  lead:      { label: "Lead single", energy: 0.85, motif: "becomes the chorus hook, the catchiest moment of the album", mood: ["mo-euphoric", "mo-swagger", "mo-joyful"] },
+  title:     { label: "Title track", energy: 0.75, motif: "appears in its boldest, most complete form", mood: ["mo-triumphant", "mo-determined", "mo-defiant"] },
+  deep:      { label: "Deep cut", energy: 0.65, motif: "hides in the bassline or a counter-melody", mood: ["mo-brooding", "mo-nostalgic", "mo-dreamy", "mo-sensual", "mo-mysterious", "mo-wistful"] },
+  second:    { label: "Second single", energy: 0.8, motif: "flips into a new rhythm for a second hook", mood: ["mo-playful", "mo-carefree", "mo-swagger"] },
+  interlude: { label: "Interlude", energy: 0.3, motif: "is slowed down on a single instrument, like a memory", mood: ["mo-dreamy", "mo-meditative", "mo-otherworldly"] },
+  slow:      { label: "The slow one", energy: 0.35, motif: "becomes a slow, exposed melody", mood: ["mo-melancholic", "mo-tender", "mo-yearning"] },
+  peak:      { label: "Peak", energy: 1, motif: "returns at full power, a whole step higher, over the biggest drums of the album", mood: ["mo-triumphant", "mo-euphoric", "mo-urgent"] },
+  closer:    { label: "Closer", energy: 0.45, motif: "comes back as it was in the opener and resolves on the home chord", mood: ["mo-bittersweet", "mo-peaceful", "mo-hopeful"] },
+};
+
+/** Track roles for an album of n songs, sequenced like a real record. */
+export function albumRoles(n) {
+  n = Math.max(1, Math.min(MAX_ALBUM, Math.round(n || 1)));
+  if (n === 1) return ["single"];
+  if (n === 2) return ["lead", "closer"];
+  if (n === 3) return ["opener", "lead", "closer"];
+  if (n === 4) return ["opener", "lead", "slow", "closer"];
+  if (n === 5) return ["opener", "lead", "deep", "slow", "closer"];
+  const roles = Array(n).fill(null);
+  const at = (frac) => Math.min(n - 2, Math.max(1, Math.round(frac * (n - 1))));
+  const place = (i, r) => { let k = i; while (roles[k] && k < n - 1) k++; if (!roles[k]) roles[k] = r; };
+  roles[0] = "opener"; roles[1] = "lead"; roles[n - 1] = "closer"; roles[n - 2] = "peak";
+  if (n >= 7) place(at(0.3), "title");
+  place(at(0.55), "slow");
+  if (n >= 8) place(at(0.42), "interlude");
+  if (n >= 9) place(at(0.66), "second");
+  if (n >= 14) place(at(0.8), "interlude");
+  if (n >= 17) place(at(0.18), "interlude");
+  return roles.map((r) => r || "deep");
+}
+
+/** The recurring motif, spelled from the album's key: root, fifth, octave. */
+export function albumMotif(key) {
+  const p = parseKey(key) || { root: "A", minor: true };
+  const i = NOTE_INDEX[p.root] ?? 9;
+  const n = (k) => NOTE_NAMES[(i + k) % 12];
+  return { notes: [n(0), n(7), n(0)], text: `a rising three-note motif (${n(0)}, ${n(7)}, then ${n(0)} an octave up)` };
+}
+
+/** Plan an album: shared DNA plus one self-contained Flow prompt per track. */
+export function planAlbum(state, catalog, blend = null, count = 8, opts = {}) {
+  const n = Math.max(1, Math.min(MAX_ALBUM, Math.round(count || 1)));
+  const roles = albumRoles(n);
+  const chipsOf = (cat) => (state.chips || []).filter((id) => catalog.byId.get(id)?.cat === cat);
+  const genres = genreOrder(state, catalog);
+  const home = genres[0] ? catalog.byId.get(genres[0]) : null;
+  const homeRange = home?.bpm || [85, 110];
+  const base = state.bpm || Math.round((homeRange[0] + homeRange[1]) / 2);
+  const homeKey = state.key || (home && /trap|drill|phonk|dubstep|techno|metal|lofi|lo-fi|ambient|trip|dark/i.test(home.label + home.id) ? "A minor" : "C major");
+  const motif = albumMotif(homeKey);
+  // Shared DNA: everything except genres and moods (those vary per track); first melodic instrument is the signature
+  const melodic = (state.chips || []).filter((id) => ["synths", "keys", "guitars", "orchestral", "world"].includes(catalog.byId.get(id)?.cat));
+  const signature = melodic[0] || null;
+  const dnaIds = (state.chips || []).filter((id) => { const c = catalog.byId.get(id)?.cat; return c && !["genre", "mood", "energy", "structure", "usecase"].includes(c) && !(c !== "drums" && c !== "bass" && melodic.includes(id) && id !== signature); });
+  // Featured sounds rotate: the user's other melodic picks first, then the genres' suggested pairings
+  const pool = [...melodic.filter((id) => id !== signature)];
+  for (const g of genres.map((id) => catalog.byId.get(id))) for (const p of g?.pairs || []) { const c = catalog.byId.get(p); if (c && ["synths", "keys", "guitars", "orchestral", "world"].includes(c.cat) && !pool.includes(p) && p !== signature) pool.push(p); }
+  for (const cat of ["keys", "synths", "guitars", "orchestral"]) for (const c of (catalog.byCat.get(cat) || []).slice(0, 4)) if (pool.length < n && !pool.includes(c.id) && c.id !== signature) pool.push(c.id);
+  // Genres: the home genre carries the album; the others each get at least one track (deep cuts, singles, peak first)
+  // Genres: the home genre opens, closes and carries the interludes; the others share the rest fairly,
+  // and a more energetic genre (faster tempo range) lands on the peak and singles first.
+  const trackGenre = roles.map(() => genres[0] || null);
+  const free = roles.map((r, i) => i).filter((i) => !["opener", "closer", "interlude"].includes(roles[i]));
+  const mid = (id) => { const r = catalog.byId.get(id)?.bpm || homeRange; return (r[0] + r[1]) / 2; };
+  const share = genres.length > 1 ? Math.max(1, Math.floor(free.length / genres.length)) : 0;
+  for (const g of genres.slice(1)) {
+    const hot = mid(g) > mid(genres[0]) * 1.2;
+    const pref = hot ? { peak: 0, second: 1, lead: 2, title: 3, deep: 4, slow: 9 } : { deep: 0, slow: 1, title: 2, second: 3, lead: 4, peak: 9 };
+    const avail = free.filter((i) => trackGenre[i] === genres[0]).sort((a, b) => (pref[roles[a]] ?? 5) - (pref[roles[b]] ?? 5) || a - b);
+    for (const i of avail.slice(0, share)) trackGenre[i] = g;
+  }
+  const userMoods = chipsOf("mood");
+  let deepN = 0, fi = 0;
+  const tracks = roles.map((role, i) => {
+    const R = ALBUM_ROLES[role];
+    const gid = trackGenre[i];
+    const g = gid ? catalog.byId.get(gid) : null;
+    const range = g?.bpm || homeRange;
+    // tempo by role, kept inside the track's genre (half/double time when that lines up)
+    let bpm = base;
+    if (role === "lead" || role === "second") bpm = base + 4;
+    else if (role === "deep") bpm = base + ((deepN % 2) ? -6 : 6);
+    else if (role === "slow") bpm = Math.round(base / 2) >= range[0] ? Math.round(base / 2) : base - 18;
+    else if (role === "peak") bpm = base * 2 <= range[1] && base * 2 >= range[0] ? base * 2 : base + 8;
+    else if (role === "closer") bpm = base - 8;
+    if (gid && gid !== genres[0]) bpm = relateTempo(bpm, range).bpm;
+    bpm = Math.max(40, Math.min(220, Math.round(bpm)));
+    // keys walk through close relatives of home
+    const keyBy = { single: homeKey, opener: homeKey, lead: relativeKey(homeKey), title: homeKey, slow: relativeKey(homeKey), peak: transposeKey(homeKey, 2), closer: homeKey, second: transposeKey(homeKey, 7), interlude: homeKey };
+    const key = role === "deep" ? transposeKey(homeKey, deepN % 2 ? 5 : 7) : keyBy[role];
+    if (role === "deep") deepN++;
+    const moodId = userMoods.length && (role === "opener" || role === "title" || role === "single") ? userMoods[0] : (R.mood.find((m) => catalog.byId.has(m) && !userMoods.includes(m)) && R.mood[(i + deepN) % R.mood.length]);
+    const mood = moodId && catalog.byId.has(moodId) ? moodId : null;
+    const featured = role === "interlude" ? (signature || pool[0] || null) : pool.length ? pool[fi++ % pool.length] : null;
+    const instrumental = role === "interlude" || state.vocals === "instrumental" || (state.chips || []).includes("vo-instrumental");
+    const length = role === "interlude" ? "clip" : state.length === "clip" ? "1m" : state.length || "full";
+    const chips = [...new Set([...(gid ? [gid] : []), ...dnaIds.filter((id) => !(instrumental && id.startsWith("vo-"))), ...(featured ? [featured] : []), ...(mood ? [mood] : []), ...(instrumental ? ["vo-instrumental"].filter((id) => catalog.byId.has(id)) : [])])];
+    const theme = state.lyricTheme ? `${state.lyricTheme.trim()}, ${({ opener: "the opening scene", lead: "the main feeling, said simply", title: "the album's big statement", deep: "a side of the story told up close", second: "a lighter angle", interlude: "", slow: "the lowest moment", peak: "the turning point", closer: "how it resolves", single: "the whole story in one song" })[role]}` : "";
+    const ts = { ...blankState(), chips, bpm, key, length, vocals: instrumental ? "instrumental" : state.vocals, language: state.language, lyricsMode: "theme", lyricTheme: theme, format: state.format,
+      notes: `The album's recurring motif, ${motif.text}, ${R.motif}` };
+    const built = buildPrompt(ts, catalog, blend);
+    return { n: i + 1, role, roleLabel: R.label, title: `${R.label}${roles.filter((r) => r === role).length > 1 ? ` ${roles.slice(0, i + 1).filter((r) => r === role).length}` : ""}`,
+      genre: g?.label || "", featured: featured ? catalog.byId.get(featured)?.label : "", mood: mood ? catalog.byId.get(mood)?.label : "", bpm, key, length, instrumental, lyricTheme: theme,
+      prompt: built.prompt, state: ts };
+  });
+  const dna = [home ? lowerName(home) : "", ...dnaIds.map((id) => catalog.byId.get(id)?.label).filter(Boolean)].filter(Boolean);
+  return { count: n, title: opts.title || "", homeKey, base, motif, dna, signature: signature ? catalog.byId.get(signature)?.label : "", tracks };
+}
+
+/** Album-level checks: every track self-contained and distinct, the set cohesive and varied. */
+export function albumChecks(album, catalog) {
+  const words = (s) => new Set(String(s).toLowerCase().match(/[a-z0-9#]+/g) || []);
+  const sets = album.tracks.map((t) => words(t.prompt));
+  let maxSim = 0;
+  for (let i = 0; i < sets.length; i++) for (let j = i + 1; j < sets.length; j++) {
+    const a = sets[i], b = sets[j]; let inter = 0; for (const w of a) if (b.has(w)) inter++;
+    maxSim = Math.max(maxSim, inter / (a.size + b.size - inter || 1));
+  }
+  const motifCount = album.tracks.filter((t) => /motif/i.test(t.prompt)).length;
+  const bpms = new Set(album.tracks.map((t) => t.bpm)), keys = new Set(album.tracks.map((t) => t.key));
+  const lowGrades = album.tracks.filter((t) => critique(t.prompt, "", t.state || null, t.state ? catalog : null).score < 70).map((t) => t.n);
+  const checks = [
+    { id: "count", label: `${album.tracks.length} songs, one prompt each`, ok: album.tracks.length === album.count },
+    { id: "motif", label: "Every song carries the album motif", ok: motifCount === album.tracks.length, detail: `${motifCount} of ${album.tracks.length}` },
+    { id: "distinct", label: "Songs are different enough from each other", ok: album.tracks.length < 2 || maxSim < 0.85, detail: `closest pair ${Math.round(maxSim * 100)}% alike` },
+    { id: "variety", label: "Tempos and keys move across the album", ok: album.tracks.length < 3 || (bpms.size >= Math.min(3, album.tracks.length) && keys.size >= 2), detail: `${bpms.size} tempos, ${keys.size} keys` },
+    { id: "quality", label: "Every prompt passes the prompt check", ok: !lowGrades.length, detail: lowGrades.length ? `check tracks ${lowGrades.join(", ")}` : "" },
+  ];
+  return { ok: checks.every((c) => c.ok), checks };
+}
+
+/** Numbered list of every track prompt, ready to paste into Flow one at a time. */
+export function albumAsText(album) {
+  const head = album.title ? `${album.title}\n` : "";
+  return head + album.tracks.map((t) => `${String(t.n).padStart(2, "0")}. ${t.title}${t.genre ? ` (${t.genre}, ${t.bpm} BPM, ${t.key})` : ""}\n${t.prompt}${t.lyrics ? `\n\n${t.lyrics}` : ""}`).join("\n\n");
+}
+
 // ---------- producer playbooks for Claude ----------
 export const PRODUCER_PLAYBOOK = [
   "Decide the song's identity in one line (genre, era, mood, signature sound) and make every choice serve it.",
@@ -710,6 +856,15 @@ export const BLEND_PLAYBOOK = [
   "Glue: carry at least one constant through every section, such as the same key, a recurring hook, the same chords re-voiced, the same singer, or a shared texture.",
   "Name the transition device at each boundary: filter sweep and riser, drum fill, breakdown, beat switch, half-time or double-time pivot, tape stop, reverse swell, 8-bar blend, melody hand-off, or impact hit.",
   "In Flow Music, if one prompt can't land a big switch, generate the first style, then use Extend to continue into the next genre or Replace section to restyle one part.",
+];
+
+export const ALBUM_PLAYBOOK = [
+  "Flow Music makes one song per prompt, so write one complete, self-contained prompt per track: each restates the album's sonic DNA (genre, era, core drums, signature instrument, voice, mix) so it works pasted on its own.",
+  "Give the album one recurring motif (a short melody or lyric phrase) and say in every prompt how that track uses it: stated in the opener, as the hook in the singles, hidden in the bass in deep cuts, slowed in interludes, lifted at the peak, resolved in the closer.",
+  "Each track gets its own reason to exist: a featured sound, a mood, a tempo and a key that differ from its neighbours. Change one or two things per track, never everything.",
+  "Sequence like a record: strong opener, lead single at track 2, a breather near the middle, interludes on longer albums, the biggest moment second to last, a closer that resolves.",
+  "Keys move to close relatives (relative major or minor, the fifth, the fourth, a whole step up for the peak) and return home for the closer. Tempos vary with the energy curve.",
+  "Titles: short, evocative and consistent with the album's world. Lyrics are original; each song tells one chapter of the concept.",
 ];
 
 // ---------- house rules for Claude ----------

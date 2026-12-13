@@ -38,6 +38,11 @@
   quick mixes, WAV export (zip-wrapped in the artifact via the downloads capability), help panel and a
   Flow guide lesson on why stems don't play (inside the zip, one-at-a-time players, .m4a support).
   Offline cache now fetches fresh files on each new version. Tests: 22 stem checks, 94 browser checks.
+- 2026-12-13: Albums (v1.5.0): One song / Album switch, 1-20 songs bar; planner (roles, motif, shared
+  sound, genres shared out, keys and tempos sequenced) and an Album producer agent; track cards with
+  Copy / Open in Studio, Copy all, Save album (folder per song). Flow makes one song per prompt (no
+  documented album-in-one-prompt), so every song gets its own self-contained prompt. Tests: 163 engine,
+  105 browser checks.
 - Not done / next: Supabase sync migration written but not applied (`supabase/migrations/`); not tested
   inside the real Claude app on a phone yet (audio included); no MCP server.
 - Next: open the artifact link, allow Claude, write a first song, paste it into flowmusic.app.

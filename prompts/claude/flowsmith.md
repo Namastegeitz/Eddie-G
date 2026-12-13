@@ -56,6 +56,11 @@ Usable on my computer, iPhone and Android. Six tabs:
    through a breakdown, tape stop or beat switch), key moves, glue (same key, hook, chords, singer,
    texture) and 16 named transitions. Typing "X into Y" / "X then Y" = journey, "X meets Y" = fusion.
    Claude gets a producer playbook on every call and a blending playbook + the genre plan when mixing.
+   ALBUMS: a "One song / Album (1-20 songs)" switch and a bar for how many songs. Flow makes one song
+   per prompt, so generate one self-contained prompt per song: shared sonic DNA, one recurring motif
+   (spelled from the key) used differently per role (opener, lead single, title track, deep cuts,
+   interludes, slow one, peak, closer), its own featured sound, mood, tempo and key. Copy all, copy one,
+   Save album (a folder per song tagged with the album). An "Album producer" agent writes it with Claude.
 2. SONGS: every prompt saves in ITS OWN FOLDER. Every change is a new version in that folder
    (v1, v2, v3...). Tune, change, add, subtract from any version: quick tweaks (BPM ±5, key up/down,
    relative key, darker, brighter, strip back, half/double time, instrumental/vocals, longer/shorter)

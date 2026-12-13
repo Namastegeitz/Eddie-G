@@ -139,6 +139,16 @@ input[type=range]{width:100%;accent-color:var(--red);min-height:32px}
 .vars{display:grid;gap:8px}
 .var{border:1px solid var(--line);border-radius:10px;padding:10px;font-size:14px;background:var(--panel)}
 
+/* ---------- album ---------- */
+.albumcount{display:grid;grid-template-columns:auto minmax(0,1fr) 90px auto;gap:10px;align-items:center}
+@media(max-width:600px){.albumcount{grid-template-columns:auto 90px minmax(0,1fr)}.albumcount input[type=range]{grid-column:1/-1;order:9}}
+.tracks{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:10px}
+.track{background:var(--panel2);border:1.5px solid var(--line);border-radius:12px;padding:12px}
+.track textarea{min-height:120px;font-size:15px}
+.tno{font:800 20px/1 var(--disp);color:var(--red);flex:none;min-width:30px}
+.ttitle{border:0!important;background:transparent!important;padding:0 4px!important;min-height:34px!important;font:800 17px/1.2 var(--disp)!important;flex:1 1 auto}
+.grade.sm{width:32px;height:32px;font-size:16px;border-radius:8px;flex:none}
+
 /* ---------- genres panel ---------- */
 .blend{margin-top:14px;display:flex;flex-direction:column;gap:8px}
 .blend h3{margin:0}

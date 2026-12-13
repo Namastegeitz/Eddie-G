@@ -215,6 +215,7 @@ const MOCK = ({ canWrite = true } = {}) => {
     Composer: { title: "Rain Train", prompt: "1990s East Coast boom bap hip-hop, smoky and nostalgic, rainy late-night mood. Featuring dusty SP-1200 drums with a cracking snare, warm Rhodes chords and a walking upright bass. 88 BPM with lazy swung hi-hats, in F minor. Laid-back male baritone rap with a conversational flow, sung in English, lyrics about riding the last train home. About 2 minutes long, with vinyl crackle and warm tape saturation.", lyrics: "", bpm: 88, key: "F minor", length: "2m", vocals: "vocals", chips: ["g-boom-bap", "not-a-real-chip"], why: "Google's order, named drum machine and keys, BPM and key stated.", variations: [{ label: "Darker", prompt: "Darker boom bap at 84 BPM in F minor with heavy SP-1200 drums and brooding Rhodes, instrumental." }] },
     Tweaker: { title: "Rain Train", prompt: "1990s boom bap at 92 BPM in F minor with harder SP-1200 drums, Rhodes chords and upright bass; laid-back baritone rap in English about the last train home. About 2 minutes.", lyrics: "", bpm: 92, key: "F minor", length: "2m", vocals: "vocals", chips: ["g-boom-bap"], why: "Harder drums as asked.", variations: [], changeNote: "Harder drums and 92 BPM." },
     Critic: { score: 88, issues: ["Name the hi-hat pattern"], improved: "Improved prompt text here with boom bap, Rhodes and drums at 88 BPM, instrumental." },
+    Album: (input) => { const n = +((input.match(/Number of songs: (\d+)/) || [])[1] || 1); return { albumTitle: "Night Bus", concept: "A night ride across the city.", dna: "Lo-fi drums, Rhodes, tape warmth.", motif: "A rising three-note figure.", tracks: Array.from({ length: n }, (_, i) => ({ n: i + 1, title: `Stop ${i + 1}`, role: i === 0 ? "Opener" : "Deep cut", bpm: 80 + i, key: "F minor", prompt: `Lo-fi hip-hop with TR-808 drums and warm Rhodes, recurring motif returns, ${80 + i} BPM, in F minor, nostalgic mood, instrumental, track ${i + 1}.`, why: "Adds a new colour." })) }; },
     "Next-step": { items: [{ kind: "extend", label: "Add an outro", prompt: "Extend with a 16-bar instrumental outro.", why: "Clean ending." }, { kind: "next-song", label: "Track two, faster", prompt: "Companion boom bap at 96 BPM in Ab major, same SP-1200 drums and Rhodes, brighter.", why: "Same DNA." }] },
     Librarian: { lesson: "Keep intros under 8 bars for boom bap.", scope: "boom bap", evidence: "Said the intro was too long." },
   };
@@ -224,7 +225,8 @@ const MOCK = ({ canWrite = true } = {}) => {
     const role = (input.match(/Role: ([A-Za-z-]+)/) || [])[1];
     calls.push(role); window.__inputs.push(input);
     await new Promise((r) => setTimeout(r, 120));
-    return JSON.parse(JSON.stringify(answers[role] || {}));
+    const a = answers[role];
+    return JSON.parse(JSON.stringify(typeof a === "function" ? a(input) : a || {}));
   };
   sample.limits = async () => ({ maxPromptBytes: 262144 });
   const caps = { sample, db, user, dictation: null, desktop: null };
@@ -374,6 +376,65 @@ const MOCK = ({ canWrite = true } = {}) => {
   await ctx.close();
 }
 function E_ok(score) { return score >= 90; }
+
+// ---------- Run F: albums (1 to 20 songs) ----------
+{
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, permissions: ["clipboard-read", "clipboard-write"] });
+  await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
+  const page = await ctx.newPage(); watch(page, "F");
+  const clip = () => page.evaluate(() => navigator.clipboard.readText());
+  await page.goto(BASE + "#studio");
+  await page.waitForSelector(".pad");
+  await page.click('.seg button:has-text("Album (1–20 songs)")');
+  await page.waitForSelector('input[aria-label="How many songs"]');
+  ok((await page.textContent("h1")).includes("album"), "Album mode switches the Studio");
+  await page.fill("#ask", "lo-fi and trap, rainy night city, 808, rhodes, F minor");
+  await page.fill('input[aria-label="How many songs"]', "6"); await page.press('input[aria-label="How many songs"]', "Tab");
+  await page.click('button:has-text("Plan it")');
+  await page.waitForSelector(".track");
+  ok(await page.locator(".track").count() === 6, "6 songs planned");
+  ok((await page.textContent(".readout")).includes("Album check: 5/5"), "album check passes");
+  await page.click('button:has-text("Copy all 6 prompts")');
+  const all = await clip();
+  ok(/^01\. Opener/m.test(all) && /^06\. Closer/m.test(all) && (all.match(/^\d\d\. /gm) || []).length === 6, "Copy all copies 6 numbered prompts");
+  const t3 = page.locator(".track").nth(2);
+  await t3.locator('button:has-text("Copy")').first().click();
+  ok((await clip()) === (await t3.locator("textarea").inputValue()).trim(), "a song's Copy copies just that prompt");
+  await page.locator(".track").nth(1).locator("textarea").fill("My own lead single prompt, 90 BPM, boom bap drums, Rhodes, female vocal, motif hook.");
+  await page.click('button:has-text("Copy all 6 prompts")');
+  ok((await clip()).includes("My own lead single prompt"), "edits to a song go into Copy all");
+  await page.locator('input[aria-label="How many songs (slider)"]').fill("12");
+  await page.waitForTimeout(200);
+  ok(await page.locator(".track").count() === 12 && (await page.textContent(".readout")).includes("Copy all 12 prompts"), "the bar changes the album to 12 songs");
+  await page.locator('input[aria-label="Album title"]').fill("Night Bus");
+  await page.click('button:has-text("Save album (12 folders)")');
+  await page.waitForSelector(".folder");
+  await page.waitForFunction(() => document.querySelectorAll(".folder").length === 12);
+  ok((await page.textContent(".folder")).includes("Album: Night Bus · 1/12") && (await page.locator(".folder b").first().textContent()).startsWith("01 · "), "Save album makes 12 folders in track order");
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.goto(BASE + "#studio"); await page.waitForTimeout(300);
+  await noSideScroll(page, "phone album");
+  await page.screenshot({ path: join(OUT, "f-phone-album.png") });
+  await ctx.close();
+}
+{
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
+  await ctx.addInitScript(MOCK);
+  const page = await ctx.newPage(); watch(page, "F2");
+  await page.goto(BASE + "#studio"); await page.waitForSelector(".pad");
+  await page.waitForFunction(() => document.querySelector("#aiBadge")?.textContent.includes("your account"));
+  await page.click('.seg button:has-text("Album (1–20 songs)")');
+  await page.fill("#ask", "lo-fi rainy night, rhodes");
+  await page.fill('input[aria-label="How many songs"]', "5"); await page.press('input[aria-label="How many songs"]', "Tab");
+  await page.click('button:has-text("Write the album")');
+  await page.waitForFunction(() => document.querySelectorAll(".track").length === 5 && /written by Claude/.test(document.querySelector(".readout")?.textContent || ""));
+  const sent = await page.evaluate(() => window.__inputs[window.__inputs.length - 1]);
+  ok(sent.includes("Role: Album producer") && sent.includes("Number of songs: 5") && sent.includes("Album playbook"), "Claude gets the album request with the count and playbook");
+  ok((await page.inputValue('input[aria-label="Album title"]')) === "Night Bus" && (await page.locator(".ttitle").first().inputValue()) === "Stop 1", "Claude's album title and song titles shown");
+  await page.screenshot({ path: join(OUT, "f-album.png") });
+  await ctx.close();
+}
 
 // ---------- Run E: stem player with real AAC stems zipped like Flow's download ----------
 {

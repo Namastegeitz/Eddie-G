@@ -203,5 +203,45 @@ eq(statusLight({ recent: Array(10).fill({ ok: false, ms: 2000 }), days: {} }).co
   ok(r1.full.includes("Producer playbook") && !r1.full.includes("Blending playbook"), "blending playbook only when blending");
 }
 
+// ---------- albums: 1 to 20 songs ----------
+{
+  const { readFileSync } = await import("node:fs");
+  const { runAgent } = await import("../assets/js/ai.js");
+  const load = (f) => JSON.parse(readFileSync(new URL("../data/" + f, import.meta.url)));
+  const C = E.makeCatalog(["chips-sound.json", "chips-instruments.json", "chips-voice-mix.json"].map(load));
+  const B = load("transitions.json");
+  for (let n = 1; n <= 20; n++) {
+    const r = E.albumRoles(n);
+    ok(r.length === n && r.every((x) => E.ALBUM_ROLES[x]), `album of ${n} has ${n} known roles`);
+    if (n >= 3) ok(r[0] === "opener" && r[n - 1] === "closer", `album of ${n} opens and closes`);
+    if (n >= 6) ok(r[1] === "lead" && r[n - 2] === "peak" && r.includes("slow"), `album of ${n}: lead single 2nd, peak 2nd-to-last, a slow one`);
+    if (n >= 8) ok(r.includes("interlude"), `album of ${n} has an interlude`);
+  }
+  eq(E.albumRoles(1), ["single"], "one song is a single");
+  eq(E.albumMotif("F minor").notes, ["F", "C", "F"], "motif spelled from the key");
+  const st = { ...E.blankState(), chips: ["g-lofi-hiphop", "g-trap", "dr-tr808", "kb-rhodes", "sy-juno-pad", "vo-female-breathy", "mo-nostalgic"], key: "F minor", lyricTheme: "a city that never sleeps", length: "full" };
+  const a = E.planAlbum(st, C, B, 8, { title: "Night Bus" });
+  ok(a.tracks.length === 8 && a.tracks.every((t, i) => t.n === i + 1), "8 numbered tracks");
+  ok(a.tracks.every((t) => /recurring motif, a rising three-note motif \(F, C, then F/.test(t.prompt)), "every track spells out the motif");
+  ok(a.tracks.every((t) => /TR-808/.test(t.prompt) && /Rhodes|Juno/.test(t.prompt)), "every track restates the shared sound (self-contained)");
+  const peak = a.tracks.find((t) => t.role === "peak"), inter = a.tracks.find((t) => t.role === "interlude"), lead = a.tracks.find((t) => t.role === "lead");
+  ok(peak.genre === "Trap" && peak.bpm === 160 && lead.genre === "Trap", `the faster genre takes the peak (double time ${peak.bpm}) and lead single`);
+  ok(inter.instrumental && inter.length === "clip" && /Instrumental/.test(inter.prompt), "interlude is a 30-second instrumental");
+  ok(a.tracks[0].key === "F minor" && a.tracks[7].key === "F minor" && peak.key === "G minor", "home key at both ends, a whole step up for the peak");
+  ok(E.albumChecks(a, C).ok, "album checks pass: " + JSON.stringify(E.albumChecks(a, C).checks.filter((c) => !c.ok)));
+  ok(/^Night Bus\n01\. Opener \(Lo-fi hip-hop, 80 BPM, F minor\)\n/.test(E.albumAsText({ ...a, title: "Night Bus" })), "copy-all text is numbered with details");
+  eq([E.planAlbum(st, C, B, 0).tracks.length, E.planAlbum(st, C, B, 25).tracks.length], [1, 20], "song count is kept between 1 and 20");
+  const big = E.planAlbum({ ...E.blankState(), chips: ["g-house", "sy-supersaw"] }, C, B, 20);
+  ok(big.tracks.length === 20 && E.albumChecks(big, C).ok, "a 20-song album plans and passes its checks");
+
+  const req = buildRequest("album", { state: { ...st, albumTitle: "Night Bus" }, count: 8, plan: a, catalog: C, lessons: [] });
+  ok(req.full.includes("Album playbook") && req.full.includes("Number of songs: 8") && req.full.includes("Album title (keep it): Night Bus") && req.full.includes("1. Opener [Opener] Lo-fi hip-hop 80 BPM, F minor"), "album request: playbook, count, title, plan");
+  ok(!req.full.includes("Blending playbook"), "album request skips the blending playbook");
+  const reply = JSON.stringify({ albumTitle: "Night Bus", concept: "c", dna: "d", motif: "m", tracks: [{ n: 1, title: "Last Stop", role: "Opener", bpm: 82, key: "F minor", prompt: "Lo-fi hip-hop opener with TR-808 drums, Rhodes, recurring motif, 82 BPM, in F minor, breathy female vocal.\nLyrics:\n[Verse 1]\nshould be cut", why: "w" }, { n: 2, title: "Neon", role: "Lead single", bpm: 999, key: "H major", prompt: "Trap lead single, motif as hook, 145 BPM.", why: "w" }] });
+  const got = await runAgent("album", { state: st, count: 8, plan: a, catalog: C, lessons: [] }, { backend: "bridge", bridge: async () => reply, settings: {} });
+  ok(got.tracks.length === 8 && got.missing === 6 && got.tracks[0].title === "Last Stop" && got.tracks[0].source === "claude" && got.tracks[2].source === "engine", "short Claude answers are filled from the plan");
+  ok(!/Lyrics:/.test(got.tracks[0].prompt) && got.tracks[1].bpm === 220 && got.tracks[1].key === a.tracks[1].key, "album answers are cleaned (no lyrics block, BPM clamped, bad key replaced)");
+}
+
 console.log(`engine: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
