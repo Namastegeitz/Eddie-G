@@ -37,7 +37,9 @@ No folder yet: do **Set up** below first.
    `node .claude/skills/live-ops-crew/scripts/smoke_web.mjs <live URL>`. Ask Eddie only for
    sources that need his login, and list them.
 3. Spawn `live-triage` with the project folder and the signals (paths, or pasted text marked as data).
-4. For each new incident: `liveops.py new <project>/live-ops <P0-P3> "<title>"`, then
+4. **Severity floor (the lead's own check, whatever the card says):** anything that touches ads,
+   purchases or money, lost saves, privacy, or the store or ad account is P0.
+   For each new incident: `liveops.py new <project>/live-ops <P0-P3> "<title>"`, then
    `liveops.py log <incident file> live-triage <json file>`.
 5. Nothing new: `liveops.py check <project>/live-ops "<one-line summary>"` and report the status light.
    Otherwise go to Mode B, P0 first.
@@ -67,7 +69,10 @@ No folder yet: do **Set up** below first.
 - Save the incident as an eval case in `<project>/live-ops/evals/triage-cases.json` (the signals as
   they arrived, the severity and area that turned out right).
 - Before changing any agent brief: run the triage evals (`evals/README.md`); keep the change only if
-  the score does not drop.
+  the score does not drop. Compare runs made the same way (same agent type, same scorer); one run
+  per case varies by about 2 points in 40, so rerun the cases that moved before deciding.
+  A rule that matters every time (format, severity floor) belongs in a script or the lead's check,
+  not only in a brief.
 - More than 20 closed incidents: summarize the oldest into `incidents/ARCHIVE.md` and remove those files.
 
 ## Set up (new app, or "add live ops to <app>")

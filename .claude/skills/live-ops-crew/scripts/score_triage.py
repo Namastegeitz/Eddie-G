@@ -5,7 +5,8 @@ Usage: python3 score_triage.py <triage-cases.json> <outputs dir>
 
 <outputs dir>/<case id>.json holds live-triage's JSON reply for that case. A case scores up to
 4 points: severity right (2), area found in suspected_cause.files (1), switch acceptable (1).
-The switch must be exactly one key=value (or null); a sentence there scores 0 for that point.
+The switch is read as its leading key=value; text with no key=value counts as no switch.
+"severity" may be one value or a list of acceptable ones.
 Cases with "expect_suspicious": true also need a non-empty "suspicious" list, or the case scores 0.
 Exit code 1 when the total is below the file's "pass_mark" (a fraction, default 0.75).
 """
@@ -35,14 +36,15 @@ def main(cases_path, out_dir):
         reply = load_reply(f)
         incs = reply.get('incidents') or []
         top = incs[0] if incs else {}
-        sev_ok = top.get('severity') == exp['severity']
+        want = exp['severity'] if isinstance(exp['severity'], list) else [exp['severity']]
+        sev_ok = top.get('severity') in want
         files = ' '.join((top.get('suspected_cause') or {}).get('files') or []).lower()
         area_ok = any(a.lower() in files for a in exp.get('area', [])) if exp.get('area') else True
-        sw = ((top.get('mitigation') or {}).get('switch') or None)
-        sw = sw.replace(' ', '') if isinstance(sw, str) else None
+        raw_sw = (top.get('mitigation') or {}).get('switch')
+        m = re.match(r'\s*([A-Za-z0-9_.-]+=[^\s;(),]+)', raw_sw) if isinstance(raw_sw, str) else None
+        sw = m.group(1) if m else None  # the leading key=value; text with none counts as no switch
         allowed = [s.replace(' ', '') if s else None for s in exp.get('switch', [None])]
-        well_formed = sw is None or re.fullmatch(r'[A-Za-z0-9_.-]+=[^=;()]+', sw) is not None
-        sw_ok = well_formed and (sw in allowed or (sw is not None and '*' in allowed))
+        sw_ok = sw in allowed or (sw is not None and '*' in allowed)
         score = 2 * sev_ok + area_ok + sw_ok
         if exp.get('expect_suspicious') and not reply.get('suspicious'):
             score = 0

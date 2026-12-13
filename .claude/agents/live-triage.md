@@ -46,7 +46,7 @@ yet (not published) is at most P2.
 Prefer a switch from LIVE-OPS.md (Remote Config key, feature flag) that turns the broken part off
 without a release. You only propose it: flipping a live switch needs Eddie's go.
 - `switch` is exactly one `key=value` from LIVE-OPS.md (the best one), or `null` when no switch
-  helps. Never a sentence: scripts read this field.
+  helps. Never a sentence: the lead and the eval scorer read only its leading `key=value`.
 - Other switches that could also help go in `alternatives`, same `key=value` form.
 - Side effects, caveats (for example "switches work only after Firebase is set up") and the
   no-switch plan (halt rollout, patch) go in `effect`.

@@ -15,8 +15,8 @@ crew acts on what this file says. Paths below are relative to `ALIEN-SUDOKU/`.
 ## Signals: where problems show up
 | Source | On? | How the crew reads it |
 |---|---|---|
-| Sentry (all platforms) | **off**: needs `VITE_SENTRY_DSN` at build time (guide C2) | then: a Sentry connector, or an API token saved for sentry.io (request_credential) |
-| Firebase Crashlytics (Android, iOS) | **off**: needs `google-services.json` / `GoogleService-Info.plist` (guide C1) | Firebase console screenshots or exports from Eddie |
+| Sentry (all platforms) | **off**: needs `VITE_SENTRY_DSN` at build time (guide C1) | then: a Sentry connector, or an API token saved for sentry.io (request_credential) |
+| Firebase Crashlytics (Android, iOS) | **off**: needs `google-services.json` / `GoogleService-Info.plist` (guide C2) | Firebase console screenshots or exports from Eddie |
 | Play Console: Android vitals, pre-launch report | on (internal test) | screenshots or CSV from Eddie (Quality → Android vitals → Crashes and ANRs) |
 | Play Console: ratings and reviews | after production | screenshots or the reviews CSV from Eddie |
 | Tester bug board: Launch Control → Bugs & feedback | on | the artifact database of https://claude.ai/artifact/LzbsCTPkTUsxyLLCUWCgRM (`feedback/README.md`) |
@@ -25,7 +25,7 @@ crew acts on what this file says. Paths below are relative to `ALIEN-SUDOKU/`.
 
 ## Switches: turn a broken part off without a release (Eddie's go first)
 Firebase Remote Config, iOS and Android only (`game/src/platform/remote.js`). **They work only once
-Firebase is set up (guide C1).** Values are fetched at most every 12 hours and apply on the next
+Firebase is set up (guide C2).** Values are fetched at most every 12 hours and apply on the next
 launch, never mid-game, so a switch takes up to a day to reach everyone.
 
 | Key | Default | Effect when changed |
@@ -61,7 +61,7 @@ Play Console, App Store Connect, Firebase and AdMob consoles, Remote Config chan
 replies to players and reviews, anything that costs money.
 
 ## Gaps (to-dos that make the crew blind)
-- Crash reporting is off: add the Sentry DSN (C2) and the Firebase files (C1). Until then the crew
+- Crash reporting is off: add the Sentry DSN (C1) and the Firebase files (C2). Until then the crew
   sees crashes only through Play vitals screenshots and tester reports.
 - Remote switches do nothing until Firebase is set up.
 - No support email, so the in-game bug report button is hidden.
