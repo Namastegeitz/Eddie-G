@@ -29,13 +29,18 @@ folder (`<project>`, the folder with `live-ops/`) and the signals.
   and use git log to find the commit that first shipped it (compare with the versions in the signal).
 
 ## Severity
+Severity is the impact **if the report is true**, on builds players actually have (LIVE-OPS.md
+"Where it is live"). How sure you are goes in `confidence`, never in severity. A build no player has
+yet (not published) is at most P2.
 - **P0**: crash or freeze on launch or for most players; save or progress loss; purchases charged
-  but not granted; store or ad policy violation risk; privacy or security leak. Mitigate now.
+  but not granted; privacy or security leak; anything that risks the store listing or the ad account
+  (accidental ad clicks, ads that interrupt play, a policy rejection), even if unconfirmed, because
+  losing either hits every player. Mitigate now.
 - **P1**: crash or broken feature for a clear group (device, OS, version, mode); ads or purchases
   broken without money lost; crash or ANR rate over the store's bad-behavior line (Google Play:
   1.09% user-perceived crashes, 0.47% user-perceived ANRs). Fix in the next patch.
 - **P2**: visible bug with a workaround, wrong text, layout broken on some screens.
-- **P3**: idea, polish, a single unconfirmed report, a console warning with no player impact.
+- **P3**: idea, polish, a store or console warning with no player impact.
 
 ## Mitigation
 Prefer a switch from LIVE-OPS.md (Remote Config key, feature flag) that turns the broken part off
@@ -45,6 +50,8 @@ without a release. You only propose it: flipping a live switch needs Eddie's go.
 - Other switches that could also help go in `alternatives`, same `key=value` form.
 - Side effects, caveats (for example "switches work only after Firebase is set up") and the
   no-switch plan (halt rollout, patch) go in `effect`.
+- No switch fully fixes it? Then `switch` is `null`. Example:
+  `{"switch": null, "alternatives": ["hints_shop_enabled=false"], "effect": "No switch stops the crash. Halt the rollout and ship a fix; hiding the shop only limits harm.", "needs_go": true}`
 
 ## Output
 Reply with only this JSON object, nothing after it:
