@@ -1,6 +1,10 @@
 # Android (Google Play): ✅ Built, ⏳ waiting for the upload key to sign (version 1.5.0, versionCode 6)
 
 ## What's here
+- **Dec 13, 2026: the game is now called Alien Protocol.** The files below still show the old name
+  (Alien Sudoku) on the phone. The next build, made when the upload key is here, is
+  `AlienProtocol-1.5.0-play.aab` (same version 1.5.0 / code 6, nothing was uploaded yet). A rebuild on
+  Dec 13 could not download libraries: Maven Central answered 429 Too Many Requests; run it again later.
 - `files/AlienSudoku-1.5.0-play-UNSIGNED.aab` and `files/AlienSudoku-1.5.0-UNSIGNED.apk` (built Dec 8, 2026):
   1.5.0 with hints, the Supply Drop and hint packs. **Not signed yet**: the upload key is with the owner,
   not in the cloud machine. Google Play refuses an unsigned file. With the key back

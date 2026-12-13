@@ -193,7 +193,7 @@ const STEPS = [
     items: [
       { type: 'do', text: 'New personal accounts must run this before going public: at least 12 testers stay opted in for 14 days in a row. Invite 15–20 in case some drop out.' },
       { type: 'do', text: 'Use the "Alpha" track (or Create track). Countries / regions: Add countries → select all.' },
-      { type: 'do', text: 'Testers: Create email list "Alien Protocol testers" and paste their Gmail addresses, separated by commas.' },
+      { type: 'do', text: 'Testers: Create email list "Alien Protocol testers" and paste their Gmail addresses, separated by commas. Or tap Upload CSV file: a plain text file with one address per line, no commas, no header (uploading replaces the addresses already typed).' },
       { type: 'copy', label: 'Feedback email for testers', value: EMAIL },
       { type: 'do', text: 'Create new release → "Add from library" → pick the same build → release notes below → Start rollout. Google reviews closed tests first (usually a day or two).' },
       { type: 'copy', label: 'Release notes', value: notes('Thanks for testing! Please play a few puzzles every couple of days for two weeks. Try the campaign, the daily puzzle and Alien Duel. Report anything odd in Settings > Send feedback.'), limit: 500 },
@@ -222,7 +222,7 @@ const STEPS = [
       { type: 'copy', label: 'How did you recruit testers? Describe the engagement', value: 'I invited [number] friends, family members and puzzle fans by email and messaging, and [number] stayed opted in for the full 14 days. Testers played the campaign, daily puzzles, Quick Play and Alien Duel on a range of Android phones, several of them every few days.', long: true },
       { type: 'copy', label: 'Summarize the feedback you received', value: 'Testers liked the alien glyph look, the campaign map and the daily puzzle. They reported [main points, e.g. small text on small phones, an ad placement, a bug]. Feedback came through the in-game Send feedback button and messages.', long: true },
       { type: 'copy', label: 'Who is the app for, and what value does it give?', value: 'Alien Protocol is a free Sudoku puzzle game for teens and adults. It replaces numbers with alien glyphs and adds a 54-level campaign, a new puzzle every day, a race against a computer rival, hints that explain the solving technique, and a relaxing Zen mode. It plays offline and needs no account.', long: true },
-      { type: 'copy', label: 'What changed after the test, and why is it ready?', value: 'Based on tester feedback I [changes, e.g. adjusted text size and fixed reported bugs], switched to real ads with a PG content limit and Google\'s consent message, and checked Android vitals: [crash and ANR rates, e.g. no crashes reported]. Every release also passes 130 unit tests and 48 automated play-through tests.', long: true },
+      { type: 'copy', label: 'What changed after the test, and why is it ready?', value: 'Based on tester feedback I [changes, e.g. adjusted text size and fixed reported bugs], switched to real ads with a PG content limit and Google\'s consent message, and checked Android vitals: [crash and ANR rates, e.g. no crashes reported]. Every release also passes 171 unit tests and 95 automated play-through tests.', long: true },
       { type: 'do', text: 'Google usually answers within 7 days. If it asks for more, Claude can help redraft.' },
     ],
   },

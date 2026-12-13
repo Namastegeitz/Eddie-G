@@ -1,4 +1,4 @@
-# Alien Sudoku on Google Play: copy and paste
+# Alien Protocol on Google Play: copy and paste
 
 Version 1.5.0 (version code 6). Made by `game/tools/play-kit.mjs` from `store-launch/listing/listing.json`.
 On your phone, the same steps with Copy buttons and image downloads: https://namastegeitz.github.io/Eddie-G/alien-sudoku/play-kit/
@@ -12,7 +12,7 @@ Replace **[your support Gmail]** with the support address you made in step 2.
 - You need: your Android phone, a photo ID, a payment card in your name, and $25 (paid once).
 - Open this page in Chrome and keep it in its own tab. Open Play Console in a second tab. Copy here, switch tabs, paste there.
 - If a Play Console page looks cramped: Chrome menu ⋮ → tick "Desktop site". Untick it again for this page.
-- Save the app file to your phone: in your Claude chat, open AlienSudoku-1.5.0-play.aab and save it to Downloads. (Ask Claude to send it again any time.)
+- Save the app file to your phone: in your Claude chat, open AlienProtocol-1.5.0-play.aab and save it to Downloads. (Ask Claude to send it again any time.)
 - Download all store images in one zip (zip): https://namastegeitz.github.io/Eddie-G/alien-sudoku/play-kit/files/alien-sudoku-google-play-images.zip
 - Or download each image in steps 5 and 6. Downloads land in your phone's Downloads folder, which is where Play Console's upload buttons look. A zip must be opened in the Files app first ("Extract").
 
@@ -67,10 +67,10 @@ https://namastegeitz.github.io/Eddie-G/alien-sudoku/
 *Where:* Play Console → Home → Create app
 
 
-**App name** (12/30)
+**App name** (22/30)
 
 ```text
-Alien Sudoku
+Alien Protocol: Sudoku
 ```
 
 
@@ -79,9 +79,24 @@ Alien Sudoku
 | Default language | English (United States) – en-US |
 | App or game | Game |
 | Free or paid | Free |
-| Declarations | Tick both: Developer Program Policies and US export laws |
 
-- Tap "Create app". This also reserves the package name com.eddieg.aliensudoku for your account.
+
+**Package name (if asked; it can never change)**
+
+```text
+com.eddieg.aliensudoku
+```
+
+
+**Declarations**
+
+| Question | Answer |
+|---|---|
+| Developer Program Policies | Tick |
+| Play App Signing Terms of Service | Tick |
+| US export laws | Tick (the game only uses standard HTTPS) |
+
+- Tap "Create app". The package name must match the app file exactly, so type it as shown; players never see it. The name players see is Alien Protocol.
 
 ## 5. Store settings
 
@@ -114,10 +129,10 @@ https://namastegeitz.github.io/Eddie-G/alien-sudoku/
 *Where:* Grow users → Store presence → Store listings → your default listing
 
 
-**App name** (12/30)
+**App name** (22/30)
 
 ```text
-Alien Sudoku
+Alien Protocol: Sudoku
 ```
 
 
@@ -128,12 +143,12 @@ Sudoku with alien glyphs: 54-level campaign, daily puzzles and rival duels.
 ```
 
 
-**Full description** (1683/4000)
+**Full description** (1685/4000)
 
 ```text
 Decode the hieroglyphs of the lost UFO archive.
 
-Alien Sudoku is classic sudoku with a cosmic twist. Instead of digits you place nine alien glyphs, and each one must appear exactly once in every row, every column and every 3×3 box. The rules you know, with a whole new look.
+Alien Protocol is classic sudoku with a cosmic twist. Instead of digits you place nine alien glyphs, and each one must appear exactly once in every row, every column and every 3×3 box. The rules you know, with a whole new look.
 
 FEATURES
 • 54-level campaign across 6 sectors, from the Lunar Outpost to the Cluster Core, with stars to earn and new glyph lineups to unlock
@@ -159,21 +174,21 @@ Free to play with ads. Every puzzle has 3 free hints. Extra hints from a short v
 - File: `app-icon-512.png` (512 × 512 PNG, 125 KB), from `ALIEN-SUDOKU/store-launch/assets/graphics/google-icon-512x512.png`
 - File: `feature-graphic-1024x500.jpg` (1024 × 500 JPG, 83 KB), from `ALIEN-SUDOKU/store-launch/assets/graphics/google-feature-graphic-1024x500.jpg`
 - Phone screenshots: upload all 7 in this order (1 to 7).
-- File: `phone-01-menu.jpg` (1080 × 1920, 322 KB), from `ALIEN-SUDOKU/store-launch/assets/screenshots/google-phone/01-menu.jpg`
-- File: `phone-02-play-easy.jpg` (1080 × 1920, 484 KB), from `ALIEN-SUDOKU/store-launch/assets/screenshots/google-phone/02-play-easy.jpg`
+- File: `phone-01-menu.jpg` (1080 × 1920, 316 KB), from `ALIEN-SUDOKU/store-launch/assets/screenshots/google-phone/01-menu.jpg`
+- File: `phone-02-play-easy.jpg` (1080 × 1920, 470 KB), from `ALIEN-SUDOKU/store-launch/assets/screenshots/google-phone/02-play-easy.jpg`
 - File: `phone-03-play-cadets.jpg` (1080 × 1920, 535 KB), from `ALIEN-SUDOKU/store-launch/assets/screenshots/google-phone/03-play-cadets.jpg`
-- File: `phone-04-duel.jpg` (1080 × 1920, 445 KB), from `ALIEN-SUDOKU/store-launch/assets/screenshots/google-phone/04-duel.jpg`
-- File: `phone-05-play-alien.jpg` (1080 × 1920, 462 KB), from `ALIEN-SUDOKU/store-launch/assets/screenshots/google-phone/05-play-alien.jpg`
-- File: `phone-06-campaign.jpg` (1080 × 1920, 408 KB), from `ALIEN-SUDOKU/store-launch/assets/screenshots/google-phone/06-campaign.jpg`
-- File: `phone-07-win.jpg` (1080 × 1920, 232 KB), from `ALIEN-SUDOKU/store-launch/assets/screenshots/google-phone/07-win.jpg`
+- File: `phone-04-duel.jpg` (1080 × 1920, 470 KB), from `ALIEN-SUDOKU/store-launch/assets/screenshots/google-phone/04-duel.jpg`
+- File: `phone-05-play-alien.jpg` (1080 × 1920, 452 KB), from `ALIEN-SUDOKU/store-launch/assets/screenshots/google-phone/05-play-alien.jpg`
+- File: `phone-06-campaign.jpg` (1080 × 1920, 407 KB), from `ALIEN-SUDOKU/store-launch/assets/screenshots/google-phone/06-campaign.jpg`
+- File: `phone-07-win.jpg` (1080 × 1920, 231 KB), from `ALIEN-SUDOKU/store-launch/assets/screenshots/google-phone/07-win.jpg`
 - 7-inch tablet screenshots AND 10-inch tablet screenshots: upload these same 7 tablet images to both. Chromebook: leave empty. Save.
-- File: `tablet-01-menu.jpg` (1600 × 2560, 485 KB), from `ALIEN-SUDOKU/store-launch/assets/screenshots/google-tablet-10in/01-menu.jpg`
-- File: `tablet-02-play-easy.jpg` (1600 × 2560, 809 KB), from `ALIEN-SUDOKU/store-launch/assets/screenshots/google-tablet-10in/02-play-easy.jpg`
-- File: `tablet-03-play-cadets.jpg` (1600 × 2560, 874 KB), from `ALIEN-SUDOKU/store-launch/assets/screenshots/google-tablet-10in/03-play-cadets.jpg`
-- File: `tablet-04-duel.jpg` (1600 × 2560, 699 KB), from `ALIEN-SUDOKU/store-launch/assets/screenshots/google-tablet-10in/04-duel.jpg`
-- File: `tablet-05-play-alien.jpg` (1600 × 2560, 763 KB), from `ALIEN-SUDOKU/store-launch/assets/screenshots/google-tablet-10in/05-play-alien.jpg`
-- File: `tablet-06-campaign.jpg` (1600 × 2560, 447 KB), from `ALIEN-SUDOKU/store-launch/assets/screenshots/google-tablet-10in/06-campaign.jpg`
-- File: `tablet-07-win.jpg` (1600 × 2560, 512 KB), from `ALIEN-SUDOKU/store-launch/assets/screenshots/google-tablet-10in/07-win.jpg`
+- File: `tablet-01-menu.jpg` (1600 × 2560, 490 KB), from `ALIEN-SUDOKU/store-launch/assets/screenshots/google-tablet-10in/01-menu.jpg`
+- File: `tablet-02-play-easy.jpg` (1600 × 2560, 836 KB), from `ALIEN-SUDOKU/store-launch/assets/screenshots/google-tablet-10in/02-play-easy.jpg`
+- File: `tablet-03-play-cadets.jpg` (1600 × 2560, 884 KB), from `ALIEN-SUDOKU/store-launch/assets/screenshots/google-tablet-10in/03-play-cadets.jpg`
+- File: `tablet-04-duel.jpg` (1600 × 2560, 719 KB), from `ALIEN-SUDOKU/store-launch/assets/screenshots/google-tablet-10in/04-duel.jpg`
+- File: `tablet-05-play-alien.jpg` (1600 × 2560, 742 KB), from `ALIEN-SUDOKU/store-launch/assets/screenshots/google-tablet-10in/05-play-alien.jpg`
+- File: `tablet-06-campaign.jpg` (1600 × 2560, 443 KB), from `ALIEN-SUDOKU/store-launch/assets/screenshots/google-tablet-10in/06-campaign.jpg`
+- File: `tablet-07-win.jpg` (1600 × 2560, 507 KB), from `ALIEN-SUDOKU/store-launch/assets/screenshots/google-tablet-10in/07-win.jpg`
 
 ## 7. App content (the policy forms)
 
@@ -219,7 +234,7 @@ https://namastegeitz.github.io/Eddie-G/alien-sudoku/privacy.html
 | Gambling or simulated gambling | No |
 | Users interact or share content | No (the name you type stays on the phone) |
 | Shares location with other users | No |
-| Digital purchases | No |
+| Digital purchases | Yes: in-app purchases (optional hint packs). The rating stays the same; the listing adds "In-app purchases" |
 | Unrestricted web access or search | No |
 | Expected rating | Everyone / PEGI 3 or 7 / IARC 3+ or 7+ |
 
@@ -250,6 +265,7 @@ https://namastegeitz.github.io/Eddie-G/alien-sudoku/privacy.html
 | App activity | App interactions |
 | App info and performance | Crash logs · Diagnostics |
 | Device or other IDs | Device or other IDs |
+| Financial info | Purchase history (the hint packs) |
 | Everything else | Leave unticked |
 
 
@@ -257,11 +273,13 @@ https://namastegeitz.github.io/Eddie-G/alien-sudoku/privacy.html
 
 | Question | Answer |
 |---|---|
-| Collected / Shared | Tick both |
+| Collected / Shared | Tick both, except Purchase history: Collected only (not shared) |
 | Processed ephemerally? | No |
 | Required or optional? | Collection is required |
-| Purposes: location, app interactions, device IDs | Advertising or marketing · Analytics · Fraud prevention, security, and compliance |
+| Purposes: location, app interactions | Advertising or marketing · Analytics · Fraud prevention, security, and compliance |
+| Purposes: device IDs | App functionality · Advertising or marketing · Analytics · Fraud prevention, security, and compliance |
 | Purposes: crash logs, diagnostics | App functionality · Analytics · Fraud prevention, security, and compliance |
+| Purposes: purchase history | App functionality · Analytics |
 
 - Data safety ends on a preview: check it, then Save. Each form shows a green tick on the App content page when done.
 
@@ -270,7 +288,7 @@ https://namastegeitz.github.io/Eddie-G/alien-sudoku/privacy.html
 *Where:* Test and release → Testing → Internal testing
 
 - Tap "Create new release". If asked about app signing: "Use Google-generated key" (Play App Signing), Continue.
-- Upload: tap Upload and pick AlienSudoku-1.5.0-play.aab from Downloads.
+- Upload: tap Upload and pick AlienProtocol-1.5.0-play.aab from Downloads.
 
 **Release name** (9/50)
 
@@ -288,7 +306,7 @@ First test build: the full game. Ads are test ads for now.
 ```
 
 - Next → Save → "Start rollout to Internal testing". Then the Testers tab: Create email list, name it "Me", add your own Gmail, Save, and tick the list.
-- On the Testers tab, under "How testers join your test", tap Copy link. Open that link on this phone, accept the invite, then install Alien Sudoku from Google Play. The link can take a few hours to start working the first time. (Delete any copy you installed from a file first.)
+- On the Testers tab, under "How testers join your test", tap Copy link. Open that link on this phone, accept the invite, then install Alien Protocol from Google Play. The link can take a few hours to start working the first time. (Delete any copy you installed from a file first.)
 
 ## 9. Closed test: 12 testers for 14 days
 
@@ -296,7 +314,7 @@ First test build: the full game. Ads are test ads for now.
 
 - New personal accounts must run this before going public: at least 12 testers stay opted in for 14 days in a row. Invite 15–20 in case some drop out.
 - Use the "Alpha" track (or Create track). Countries / regions: Add countries → select all.
-- Testers: Create email list "Alien Sudoku testers" and paste their Gmail addresses, separated by commas.
+- Testers: Create email list "Alien Protocol testers" and paste their Gmail addresses, separated by commas.
 
 **Feedback email for testers**
 
@@ -318,7 +336,7 @@ Thanks for testing! Please play a few puzzles every couple of days for two weeks
 **Message to send your testers**
 
 ```text
-Hi! I made a game called Alien Sudoku (Sudoku with alien glyphs) and need testers on Android before it goes public. It takes 2 minutes:
+Hi! I made a game called Alien Protocol (Sudoku with alien glyphs) and need testers on Android before it goes public. It takes 2 minutes:
 1. Open this link on your Android phone: PASTE THE JOIN LINK HERE
 2. Tap "Become a tester", then "download it on Google Play".
 3. Please keep it installed for 14 days and play a few puzzles now and then. Google counts testers who stay.
@@ -336,7 +354,7 @@ Feedback is welcome: Settings > Send feedback in the game. Thank you!
 **App name in AdMob**
 
 ```text
-Alien Sudoku
+Alien Protocol
 ```
 
 - In the new app, create three ad units with these names (defaults are fine; rewarded: reward amount 1, item "hint"):
@@ -344,21 +362,21 @@ Alien Sudoku
 **Ad unit 1 (Banner)**
 
 ```text
-Alien Sudoku banner
+Alien Protocol banner
 ```
 
 
 **Ad unit 2 (Interstitial)**
 
 ```text
-Alien Sudoku interstitial
+Alien Protocol interstitial
 ```
 
 
 **Ad unit 3 (Rewarded)**
 
 ```text
-Alien Sudoku rewarded
+Alien Protocol rewarded
 ```
 
 - Privacy & messaging → GDPR → Create message (pick the app, defaults, Publish). Then US states regulations → Create message with "All current and future supported US states" → Publish.
@@ -388,14 +406,14 @@ Testers liked the alien glyph look, the campaign map and the daily puzzle. They 
 **Who is the app for, and what value does it give?**
 
 ```text
-Alien Sudoku is a free Sudoku puzzle game for teens and adults. It replaces numbers with alien glyphs and adds a 54-level campaign, a new puzzle every day, a race against a computer rival, hints that explain the solving technique, and a relaxing Zen mode. It plays offline and needs no account.
+Alien Protocol is a free Sudoku puzzle game for teens and adults. It replaces numbers with alien glyphs and adds a 54-level campaign, a new puzzle every day, a race against a computer rival, hints that explain the solving technique, and a relaxing Zen mode. It plays offline and needs no account.
 ```
 
 
 **What changed after the test, and why is it ready?**
 
 ```text
-Based on tester feedback I [changes, e.g. adjusted text size and fixed reported bugs], switched to real ads with a PG content limit and Google's consent message, and checked Android vitals: [crash and ANR rates, e.g. no crashes reported]. Every release also passes 130 unit tests and 48 automated play-through tests.
+Based on tester feedback I [changes, e.g. adjusted text size and fixed reported bugs], switched to real ads with a PG content limit and Google's consent message, and checked Android vitals: [crash and ANR rates, e.g. no crashes reported]. Every release also passes 171 unit tests and 95 automated play-through tests.
 ```
 
 - Google usually answers within 7 days. If it asks for more, Claude can help redraft.
