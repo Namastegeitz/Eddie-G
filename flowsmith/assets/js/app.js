@@ -5,8 +5,9 @@ import { openStore, newId, exportAll, importAll, putList, getList } from "./stor
 import { BeatPlayer, defaultBpm, bpmRange, beatsPerBar } from "./drums.js";
 import { StemPlayer, collectAudio, STEM_TYPES, fmtTime, zipStore } from "./stems.js";
 import { toSongBrief, libraryZip, flowPromptsZip, readPromptFiles } from "./resonara.js";
+import * as C from "./conductor.js";
 
-const VERSION = "1.6.0";
+const VERSION = "1.7.0";
 export const PUBLIC_URL = "https://namastegeitz.github.io/Eddie-G/flowsmith/";
 const ARTIFACT_URL = "https://claude.ai/artifact/EWvVq4N26pJoT8vtwFJC3D";
 const VIEWS = ["studio", "songs", "next", "library", "learn", "setup", "stems"];
@@ -22,6 +23,7 @@ const S = {
   openId: null, versions: [], vUnsub: null, selN: null, cmpN: null, tweakOps: [], tweakText: "", rate: null,
   lib: { tab: "snippets", q: "", cat: "all", limit: 60 }, learnId: "fl-what", learnQ: "", nextSongId: null,
   ai: { sample: null, sampleBlocked: false, dict: null, desk: null }, installEvt: null, pendingRender: false,
+  agents: { phase: "idle", critic: null, criticFor: null, songwriter: "" }, cond: { present: false, version: "", view: null, pending: new Map() },
 };
 
 // ---------- tiny DOM helpers ----------
@@ -133,6 +135,7 @@ async function boot() {
     navigator.serviceWorker.register("sw.js").catch(() => {});
   }
   window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); S.installEvt = e; });
+  conductorInit();
   updateChrome();
 }
 
@@ -281,7 +284,10 @@ function applyQuery() {
   // (pressing Write it again must not re-add a removed button or undo a Blend/Take turns choice).
   if (q === S.st.appliedQuery) { S.st.query = q; return; }
   S.st.appliedQuery = q;
-  const p = E.parseQuery(q, S.cat);
+  // "6 songs" sets the album size and stays out of the prompts
+  const count = S.st.albumOn ? C.parseCount(q) : null;
+  if (count) S.st.albumCount = count;
+  const p = E.parseQuery(S.st.albumOn ? C.stripCount(q) : q, S.cat);
   S.st.query = q; S.st.brief = p.rest;
   if (p.bpm) S.st.bpm = p.bpm;
   if (p.key) S.st.key = p.key;
@@ -448,18 +454,23 @@ function loadVersionIntoStudio(song, v) {
 
 let foundTimer;
 function Studio() {
-  const ask = h("input", { id: "ask", type: "search", value: S.st.query, placeholder: "A few words: dark trap, 140 bpm, rainy night, 808s, female vocals", "aria-label": "Describe your song", autocomplete: "off", enterkeyhint: "go",
+  const agentsOn = !!(S.st.albumOn && S.st.agentsOn);
+  const mode = agentsOn ? "agents" : S.st.albumOn ? "album" : "single";
+  const ask = h("input", { id: "ask", type: "search", value: S.st.query, placeholder: agentsOn ? "Tell the agents: 6 songs, dark lo-fi into trap, rainy night, 808s" : "A few words: dark trap, 140 bpm, rainy night, 808s, female vocals", "aria-label": agentsOn ? "Tell the agents what to make" : "Describe your song", autocomplete: "off", enterkeyhint: "go",
     oninput: (e) => { clearTimeout(foundTimer); foundTimer = setTimeout(() => showFound(e.target.value), 140); },
-    onkeydown: (e) => { if (e.key === "Enter") { e.preventDefault(); buildOffline(); } } });
+    onkeydown: (e) => { if (e.key === "Enter") { e.preventDefault(); if (agentsOn) runAgents(); else buildOffline(); } } });
   const mic = (S.ai.dict || speechApi()) ? h("button", { class: "mic", id: "mic", type: "button", "aria-label": "Speak your words", title: "Speak your words", onclick: toggleDictation }, "🎙") : null;
   const editing = S.edit && S.songs.find((s) => s.id === S.edit.songId);
   const wrap = h("div", { class: "studio" },
     h("section", { "aria-label": "Describe and pick sounds" },
-      h("div", { class: "seg", role: "group", "aria-label": "What to make", style: "margin-bottom:12px" }, [["single", "One song"], ["album", "Album (1–20 songs)"]].map(([v, t]) => h("button", { type: "button", "aria-pressed": String((v === "album") === !!S.st.albumOn), onclick: () => { S.st.albumOn = v === "album"; studioChanged(); render(); } }, t))),
+      h("div", { class: "seg modes", role: "group", "aria-label": "What to make", style: "margin-bottom:12px" }, [["single", "One song"], ["album", "Album (1–20 songs)"], ["agents", "Agent orchestration"]].map(([v, t]) => h("button", { type: "button", "aria-pressed": String(v === mode), title: v === "agents" ? "Five agents plan the album, write every prompt, check them, then make each song in Flow Music and file the MP3s" : null, onclick: () => { S.st.albumOn = v !== "single"; S.st.agentsOn = v === "agents"; studioChanged(); render(); } }, t))),
       editing && !S.st.albumOn ? h("div", { class: "notice", style: "margin-bottom:12px" }, `Editing “${editing.title}”. Saving makes v${(editing.latestN || 0) + 1} in the same folder. `, h("button", { class: "btn sm soft", onclick: newSong }, "Start a new song")) : null,
-      h("h1", { style: "margin-bottom:12px" }, S.st.albumOn ? "What should the album sound like?" : "What should it sound like?"),
+      h("h1", { style: "margin-bottom:12px" }, agentsOn ? "What should the agents make?" : S.st.albumOn ? "What should the album sound like?" : "What should it sound like?"),
       h("div", { class: "ask" },
         h("div", { class: "askbox" }, ask, mic),
+        agentsOn ? h("div", { class: "askbtns" },
+          h("button", { class: "btn primary", "data-needs-idle": "", onclick: () => runAgents(), disabled: !!S.busy, title: "Producer → Songwriter → Critic, then you start the Flow Music run" }, "Run the agents"),
+          h("button", { class: "btn soft", onclick: () => runAgents({ quick: true }), title: "Plan instantly with the built-in writer (no Claude)" }, "Plan it")) :
         h("div", { class: "askbtns" },
           h("button", { class: "btn primary", "data-needs-idle": "", onclick: writeWithClaude, disabled: !!S.busy, title: S.st.albumOn ? "Claude writes every song's prompt" : "Claude writes the Flow Music prompt" }, S.st.albumOn ? "Write the album" : editing && S.out.source !== "engine" && S.out.prompt ? "Update with Claude" : "Write it"),
           h("button", { class: "btn soft", onclick: buildOffline, title: "Build instantly without Claude" }, S.st.albumOn ? "Plan it" : "Build"))),
@@ -476,8 +487,10 @@ function Studio() {
 
 function showFound(q) {
   const el = $("#found"); if (!el) return;
-  const p = E.parseQuery(q, S.cat);
+  const count = S.st.albumOn ? C.parseCount(q) : null;
+  const p = E.parseQuery(S.st.albumOn ? C.stripCount(q) : q, S.cat);
   const bits = [];
+  if (count) bits.push(`${count} song${count > 1 ? "s" : ""}`);
   if (p.bpm) bits.push(`${p.bpm} BPM`); if (p.key) bits.push(p.key); if (p.length) bits.push(E.LENGTHS.find((l) => l.id === p.length).label);
   if (p.language) bits.push(p.language); if (p.vocals) bits.push(p.vocals);
   bits.push(...p.chipIds.map((id) => S.cat.byId.get(id)?.label).filter(Boolean));
@@ -571,9 +584,197 @@ function TrackCard(A, t) {
 
 function openTrackInStudio(A, t) {
   S.busy?.ctl.abort();
-  S.st = { ...E.blankState(), ...(t.state || {}), albumOn: false, query: `${t.title}`, appliedQuery: `${t.title}`, brief: "" };
+  S.st = { ...E.blankState(), ...(t.state || {}), albumOn: false, agentsOn: false, query: `${t.title}`, appliedQuery: `${t.title}`, brief: "" };
   S.out = { title: t.title, prompt: t.prompt, lyrics: "", source: "manual", why: t.why || "", variations: [], stale: false, critic: null, changeNote: "" };
   S.edit = null; saveDraft(); render(); toast(`Track ${t.n} is in the Studio as a single song. Your album is kept: switch back to Album any time.`);
+}
+
+// ======================================================================
+// AGENT ORCHESTRATION: five agents make the album in Flow Music
+// Producer, Songwriter and Critic run here; Operator and Librarian run in the Resonara Conductor
+// browser extension, which pastes each prompt into flowmusic.app and files both takes as MP3s.
+// ======================================================================
+const CONDUCTOR_ZIP_URL = `${PUBLIC_URL}${C.CONDUCTOR_ZIP}`;
+
+function conductorInit() {
+  window.addEventListener("message", (e) => {
+    if (e.source !== window || e.origin !== location.origin || e.data?.resonara !== "conductor") return;
+    const { type, payload } = e.data;
+    if (type === "ready") { S.cond.present = true; S.cond.version = payload?.version || S.cond.version; postConductor("hello"); conductorChanged(); }
+    else if (type === "state") onConductorState(payload);
+    else if (type === "reply") { const f = S.cond.pending.get(payload?.id); if (f) { S.cond.pending.delete(payload.id); f(payload); } }
+  });
+  const v = document.documentElement.dataset.resonaraConductor;
+  if (v) { S.cond.present = true; S.cond.version = v; postConductor("hello"); }
+}
+function postConductor(type, payload) {
+  const id = Math.random().toString(36).slice(2);
+  window.postMessage({ resonara: "page", type, id, payload }, location.origin);
+  return new Promise((resolve) => {
+    S.cond.pending.set(id, resolve);
+    setTimeout(() => { if (S.cond.pending.delete(id)) resolve({ ok: false, error: "The Conductor didn't answer. Check it's switched on, then reload this page." }); }, 15000);
+  });
+}
+function onConductorState(v) {
+  S.cond.present = true;
+  if (v?.version) S.cond.version = v.version;
+  S.cond.view = v;
+  if (v?.jobId) recordRun(v);
+  conductorChanged();
+}
+/** Live updates touch only the crew strip and the run panel, so typing elsewhere is never interrupted. */
+function conductorChanged() {
+  if (current() === "studio" && S.st.albumOn && S.st.agentsOn) {
+    const crew = $("#crew"); if (crew) put(crew, CrewStrip());
+    const rp = $("#runpanel"); if (rp) put(rp, RunPanel());
+    const cc = $("#condcard"); if (cc) put(cc, ConductorLine());
+    const g = $("#gate"); if (g && S.albumOut?.tracks?.length) put(g, Gate(S.albumOut));
+  }
+  if (current() === "setup") { const el = $("#condstatus"); if (el) put(el, ConductorLine()); }
+}
+function recordRun(v) {
+  const runs = ls.get("flowsmith.runs", []);
+  const i = runs.findIndex((r) => r.jobId === v.jobId);
+  const row = { jobId: v.jobId, title: v.album?.title || "", folder: String(v.album?.path || "").split("/").pop(), status: v.status, filed: (v.songs || []).filter((s) => s.status === "filed").length, total: v.total };
+  if (i >= 0) runs[i] = { ...runs[i], ...row }; else runs.unshift({ ...row, at: new Date().toISOString() });
+  ls.set("flowsmith.runs", runs.slice(0, 60));
+}
+const activeRun = () => { const v = S.cond.view; return v && ["running", "paused"].includes(v.status) ? v : null; };
+
+async function runAgents({ quick = false } = {}) {
+  applyQuery();
+  const hasInput = S.st.chips.length || (S.st.brief || S.st.query || "").trim();
+  if (!hasInput) { toast("Tell the agents what to make, or tap a few sound pads first"); return; }
+  const useClaude = !quick && ["claude", "api"].includes(backendFor());
+  const step = async (phase) => { S.agents.phase = phase; const crew = $("#crew"); if (crew) put(crew, CrewStrip()); await new Promise((r) => setTimeout(r, 120)); };
+  S.agents = { ...S.agents, critic: null, criticFor: null, songwriter: "" };
+  await step("planning"); // Producer: roles, keys, tempos, genres, motif
+  const plan = E.planAlbum(S.st, S.cat, S.blend, S.st.albumCount, { title: S.st.albumTitle });
+  const title = S.st.albumTitle || suggestTitle();
+  await step("writing"); // Songwriter
+  if (useClaude) {
+    S.albumOut = null;
+    await writeAlbumWithClaude();
+    if (S.albumOut?.source === "claude") S.agents.songwriter = "written by Claude";
+    else { S.albumOut = { ...plan, title, source: "engine", stale: false }; S.agents.songwriter = "built-in writer (Claude didn't answer)"; }
+  } else {
+    S.albumOut = { ...plan, title, source: "engine", stale: false };
+    S.agents.songwriter = quick ? "built-in writer" : "built-in writer (connect Claude in Setup for Claude-written prompts)";
+  }
+  if (!S.albumOut.title) S.albumOut.title = title;
+  await step("checking"); // Critic
+  const c = C.criticPass(S.albumOut, S.cat, { state: S.st, blend: S.blend });
+  S.albumOut.tracks = c.tracks;
+  S.agents.critic = c; S.agents.criticFor = S.albumOut;
+  S.agents.phase = "ready";
+  saveDraft(); render();
+  toast(`The agents planned ${c.tracks.length} songs. Check them, then press Start in Flow Music.`);
+}
+
+function currentCritic() {
+  const A = S.albumOut;
+  if (!A?.tracks?.length) return null;
+  if (S.agents.criticFor !== A) { S.agents.critic = C.criticPass(A, S.cat); S.agents.criticFor = A; }
+  return S.agents.critic;
+}
+function makeJob(A) {
+  return C.buildJob(A, { brief: (t) => briefFor(t.title, { prompt: t.prompt, state: t.state, chips: t.state?.chips }), usedFolders: ls.get("flowsmith.runs", []).map((r) => r.folder) });
+}
+async function startFlowRun() {
+  const A = S.albumOut;
+  if (!A?.tracks?.length) return;
+  if (!S.cond.present) { location.hash = "#setup"; toast("Set up the Resonara Conductor first (2 minutes)"); return; }
+  if (activeRun()) { toast("A run is already going. Pause or stop it first."); return; }
+  const job = makeJob(A);
+  const n = job.songs.length;
+  const ok = await confirmBox("Make the album in Flow Music?", `${n} prompt${n > 1 ? "s" : ""} go to Flow Music, one at a time, and Flow makes ${n * job.takes} songs. This uses your Flow Music credits. A Flow Music window opens: log in there if it asks, and keep it visible. Files go to ${C.albumPath(job)}.`, "Start");
+  if (!ok) return;
+  const r = await postConductor("run", { job });
+  if (!r?.ok) { toast(r?.error || "The Conductor couldn't start"); return; }
+  recordRun({ jobId: job.jobId, album: { title: job.album.title, path: `${C.ROOT}/${job.album.folder}` }, status: "running", songs: [], total: n });
+  toast("Started. Watch the Flow Music window.");
+}
+function copyJob() {
+  const A = S.albumOut; if (!A?.tracks?.length) return;
+  const job = makeJob(A);
+  recordRun({ jobId: job.jobId, album: { title: job.album.title, path: `${C.ROOT}/${job.album.folder}` }, status: "copied", songs: [], total: job.songs.length });
+  copy(JSON.stringify(job), "Job copied: paste it into the Conductor (puzzle icon → Resonara Conductor)");
+}
+async function conductorDo(type) { const r = await postConductor(type); if (!r?.ok) toast(r?.error || "The Conductor didn't answer"); }
+
+const LIGHT_TEXT = { idle: "waiting", work: "working", done: "done", you: "needs you", warn: "check this", bad: "problem" };
+function CrewStrip() {
+  const run = S.cond.view && S.cond.view.status !== "idle" ? S.cond.view : null;
+  const ctx = { phase: S.agents.phase, album: S.albumOut, critic: S.albumOut?.tracks?.length ? currentCritic() : null, run, songwriter: S.agents.songwriter };
+  const L = C.crewLights(ctx), N = C.crewNotes(ctx);
+  return h("ol", { class: "crew", "aria-label": "The five agents" }, C.CREW.map((a, i) => h("li", { class: `agent ${L[a.id]}`, title: a.job },
+    h("div", { class: "row", style: "gap:6px;flex-wrap:nowrap" }, h("span", { class: `light ${L[a.id]}`, "aria-hidden": "true" }), h("b", { text: `${i + 1}. ${a.name}` })),
+    h("span", { class: "small muted", text: N[a.id] || LIGHT_TEXT[L[a.id]] }),
+    h("span", { class: "sr", text: `: ${LIGHT_TEXT[L[a.id]]}` }))));
+}
+function ConductorLine() {
+  if (S.cond.present) return h("p", { class: "small" }, h("span", { class: "led green", style: "display:inline-block;margin-right:6px" }), `Resonara Conductor connected (v${S.cond.version || "?"}). The Operator and Librarian are ready.`);
+  if (IN_ARTIFACT) return h("p", { class: "small" }, h("span", { class: "led amber", style: "display:inline-block;margin-right:6px" }), "Inside Claude the Conductor can't connect directly: press Copy job and paste it into the Conductor's menu, or open the ", h("a", { href: `${PUBLIC_URL}#studio`, target: "_blank", rel: "noopener" }, "public link"), " where Start works in one click.");
+  return h("p", { class: "small" }, h("span", { class: "led red", style: "display:inline-block;margin-right:6px" }), "The Resonara Conductor isn't in this browser yet, so the Operator and Librarian can't work. ", h("a", { href: "#setup" }, "Set it up (2 minutes)"), ". You can still copy the prompts by hand.");
+}
+function RunPanel() {
+  const v = S.cond.view;
+  if (!v || v.status === "idle") return null;
+  const done = v.songs.filter((s) => ["filed", "failed", "skipped"].includes(s.status)).length;
+  const icon = { queued: "·", pasting: "⌨", generating: "♪", downloading: "⇩", filed: "✓", failed: "✗", skipped: "–" };
+  const head = v.status === "done" ? `Done: ${v.songs.filter((s) => s.status === "filed").length} of ${v.total} songs filed` : v.status === "stopped" ? "Stopped" : v.status === "paused" ? "Paused" : `Song ${v.i + 1} of ${v.total}`;
+  return h("div", { class: "card run" },
+    h("div", { class: "row", style: "justify-content:space-between" }, h("b", { text: `${v.album.title}: ${head}` }), h("span", { class: "small muted", text: `Downloads › ${v.album.path.replace(/\//g, " › ")}` })),
+    v.message ? h("p", { class: "small", text: v.message }) : null,
+    v.need ? h("p", { class: "ask-you", role: "alert", text: `👉 ${v.need.text}` }) : null,
+    h("div", { class: "meter", role: "progressbar", "aria-valuemin": 0, "aria-valuemax": v.total, "aria-valuenow": done }, h("i", { style: `width:${v.total ? Math.round((done / v.total) * 100) : 0}%` })),
+    h("ol", { class: "runlist" }, v.songs.map((s, i) => h("li", { class: `rs ${s.status}${i === v.i && v.status === "running" ? " now" : ""}` },
+      h("span", { class: "ri", "aria-hidden": "true", text: icon[s.status] || "·" }),
+      h("span", {}, h("b", { text: s.title }), " ", h("span", { class: "small muted", text: s.note || s.status }),
+        s.takes.length ? h("span", { class: "small takes" }, s.takes.map((t) => h("a", { href: safeUrl(t.url) || null, target: "_blank", rel: "noopener", class: t.ok ? "ok" : "", text: `take ${t.k}${t.title ? `: ${t.title}` : ""}${t.ok ? " ✓" : ""}` }))) : null)))),
+    h("div", { class: "row", style: "margin-top:8px" },
+      v.status === "running" ? h("button", { class: "btn sm soft", onclick: () => conductorDo("pause") }, "Pause") : null,
+      v.status === "paused" ? h("button", { class: "btn sm primary", onclick: () => conductorDo("resume") }, "Resume") : null,
+      ["running", "paused"].includes(v.status) ? h("button", { class: "btn sm danger", onclick: async () => { if (await confirmBox("Stop the run?", "Songs already made stay in Flow Music and in your Downloads folder. Nothing else will be sent.", "Stop", true)) conductorDo("stop"); } }, "Stop") : null,
+      ["running", "paused"].includes(v.status) ? h("button", { class: "btn sm ghost", onclick: () => postConductor("open-flow") }, "Show the Flow window") : null,
+      v.status === "done" && S.albumOut?.tracks?.length ? h("button", { class: "btn sm soft", onclick: saveAlbum }, "Save the prompts to my Songs") : null));
+}
+
+function AgentsReadout() {
+  const A = S.albumOut;
+  const crew = h("div", { id: "crew" }, CrewStrip());
+  const cond = h("div", { id: "condcard" }, ConductorLine());
+  if (!A?.tracks?.length) return [crew, cond, h("div", { class: "screen" }, h("h2", { text: "Agent orchestration" }),
+    h("p", { class: "hint", text: "Tell the agents what you want above: genres, mood, tempo and how many songs (\"8 songs\", or use the bar). Tap sound pads to shape it. Press Run the agents: the Producer plans the album, the Songwriter writes one Flow prompt per song, and the Critic checks every prompt. Then press Start in Flow Music: the Operator pastes each prompt into Flow Music for you, and the Librarian downloads both takes as MP3s into Downloads › Flow Music Albums › your album › one folder per song." }))];
+  const n = A.tracks.length;
+  return [crew, cond,
+    A.stale ? h("div", { class: "notice" }, "Your buttons changed since Claude wrote this album. ", h("button", { class: "btn sm primary", "data-needs-idle": "", onclick: () => runAgents() }, "Run the agents again")) : null,
+    h("div", { class: "screen" },
+      h("input", { class: "title", type: "text", value: A.title || "", placeholder: "Album title", "aria-label": "Album title", oninput: (e) => { A.title = e.target.value; S.st.albumTitle = e.target.value; saveDraft(); } }),
+      h("p", { class: "small muted", style: "margin:2px 0 6px", text: `${n} song${n > 1 ? "s" : ""} · home key ${A.homeKey} · around ${A.base} BPM · ${A.source === "claude" ? "prompts by Claude" : "prompts by the built-in writer"}` }),
+      A.concept ? h("p", { text: A.concept }) : null,
+      h("p", { class: "small" }, h("b", { text: "Motif: " }), A.motifText || A.motif?.text || "")),
+    h("div", { id: "gate" }, Gate(A)),
+    h("div", { id: "runpanel" }, RunPanel()),
+    h("h3", { style: "margin:14px 2px 6px", text: "The prompts (edit any before you start)" }),
+    h("ol", { class: "tracks" }, A.tracks.map((t) => TrackCard(A, t))),
+  ];
+}
+/** The approval gate: what will be sent, what it costs, where the files go. */
+function Gate(A) {
+  const critic = currentCritic();
+  const n = A.tracks.length;
+  const folder = C.freshFolder(A.title || "Untitled album", ls.get("flowsmith.runs", []).map((r) => r.folder));
+  const busyRun = activeRun();
+  return h("div", { class: "card gate" },
+      h("h3", { text: "Make it in Flow Music" }),
+      h("p", { class: "small", text: `${n} prompt${n > 1 ? "s" : ""} → ${n * C.TAKES} songs (Flow makes ${C.TAKES} takes per prompt). This uses your Flow Music credits.` }),
+      h("p", { class: "small muted", text: `Files: Downloads › ${C.ROOT} › ${folder} › 01 - ${C.safeSegment(A.tracks[0].title)} › take 1 and take 2 (MP3), prompt.txt, brief.json, links.txt` }),
+      critic?.weak.length ? h("p", { class: "small", text: `The Critic thinks song${critic.weak.length > 1 ? "s" : ""} ${critic.weak.join(", ")} could be stronger. Edit below, or start anyway.` }) : null,
+      h("div", { class: "row" },
+        h("button", { class: "btn primary", type: "button", disabled: !!busyRun, onclick: startFlowRun, title: S.cond.present ? "The Operator and Librarian take it from here" : "Set up the Resonara Conductor first" }, S.cond.present ? (busyRun ? "Run in progress…" : "Start in Flow Music") : "Set up the Conductor to start"),
+        h("button", { class: "btn soft", type: "button", onclick: copyJob, title: "For the Conductor's menu (paste job), e.g. from the Claude version" }, "Copy job"),
+        h("button", { class: "btn ghost", type: "button", onclick: () => copy(E.albumAsText(A), `All ${n} prompts copied`) }, `Copy all ${n} prompts`)));
 }
 
 async function saveAlbum() {
@@ -690,7 +891,7 @@ function refreshStudio(opts = {}) {
       (c.pairs || []).filter((id) => S.cat.byId.has(id)).length ? h("div", {}, h("span", { class: "small muted", text: "Goes well with:" }), h("div", { class: "pairs" }, c.pairs.filter((id) => S.cat.byId.has(id)).map((id) => { const p = S.cat.byId.get(id); return h("button", { class: `chipbtn`, "aria-pressed": String(S.st.chips.includes(id)), onclick: () => toggleChip(id) }, p.label); }))) : null)] : []));
   }
   const ro = $("#readout");
-  if (ro) put(ro, S.st.albumOn ? AlbumReadout() : Readout());
+  if (ro) put(ro, S.st.albumOn && S.st.agentsOn ? AgentsReadout() : S.st.albumOn ? AlbumReadout() : Readout());
 }
 
 function Readout() {
@@ -1472,6 +1673,17 @@ function Setup() {
     h("h1", { style: "margin-bottom:14px", text: "Setup" }),
     h("div", { class: "setup" },
       h("section", { class: "card", style: "grid-column:1/-1" }, h("h2", { text: "Share FLOWSMITH" }), ShareBody()),
+      h("section", { class: "card", id: "conductor-setup", style: "grid-column:1/-1" }, h("h2", { text: "Agent orchestration: the Resonara Conductor" }),
+        h("p", { class: "small", text: "Studio → Agent orchestration plans a whole album and can make it in Flow Music for you: the Resonara Conductor (a small extension for Microsoft Edge or Google Chrome on your computer) pastes each song's prompt into Flow Music, waits for both takes and downloads them as MP3s." }),
+        h("div", { id: "condstatus" }, ConductorLine()),
+        h("ol", { class: "small steps" },
+          h("li", {}, h("a", { href: CONDUCTOR_ZIP_URL, target: "_blank", rel: "noopener" }, "Download the Conductor (zip)"), ", then right-click it and choose Extract All."),
+          h("li", {}, "In Edge open ", h("code", { text: "edge://extensions" }), " (in Chrome ", h("code", { text: "chrome://extensions" }), ") and switch on Developer mode."),
+          h("li", {}, "Press Load unpacked and choose the extracted resonara-conductor folder. Pin it from the puzzle-piece menu so you can see it."),
+          h("li", {}, "Edge Settings → Downloads: switch off “Ask me what to do with each download”, so every MP3 saves straight into its album folder."),
+          h("li", {}, "Open FLOWSMITH's public link → Studio → Agent orchestration. When the Flow Music window opens, log in if it asks. If Edge asks whether Flow Music may download several files, choose Allow.")),
+        h("p", { class: "small muted", text: "Where things land: Downloads › Flow Music Albums › <album> › 01 - <song> (take 1 and take 2 as MP3, prompt.txt, brief.json, links.txt), plus album.txt and receipts.jsonl for each album. If the Conductor can't find a button on Flow Music, it asks you to click it once and remembers it." }),
+        h("p", { class: "small muted", text: "Fair use: automating clicks on Flow Music may go against its terms. The Conductor works one song at a time at a human pace, only while you watch, with a daily limit (40 prompts), and pauses the moment Flow mentions credits or limits. It never touches your sign-in." })),
       h("section", { class: "card" }, h("h2", { text: "Claude connection" }),
         h("p", { class: "small" }, "Now using: ", h("b", { text: BACKEND_LABEL[b] })),
         IN_ARTIFACT ? h("p", { class: "small muted", text: S.ai.sample && !S.ai.sampleBlocked ? "Inside Claude, FLOWSMITH asks Claude with your own Claude account. The first time, Claude asks you to allow it." : "Claude access isn't available in this view. Copy & paste with the Claude app still works." })
