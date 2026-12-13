@@ -6,10 +6,12 @@
   "type": "module",
   "scripts": {
     "vendor": "esbuild scripts/sdk-entry.mjs --bundle --format=esm --platform=browser --minify --outfile=vendor/anthropic-sdk.mjs",
-    "test": "node tests/validate-data.mjs && node tests/engine.test.mjs && node tests/drums.test.mjs && node tests/stems.test.mjs && node tests/resonara.test.mjs && node tests/evals/run-engine-evals.mjs",
+    "test": "node tests/validate-data.mjs && node tests/engine.test.mjs && node tests/drums.test.mjs && node tests/stems.test.mjs && node tests/resonara.test.mjs && node tests/conductor.test.mjs && node tests/evals/run-engine-evals.mjs",
     "smoke": "node tests/smoke.mjs",
     "share-assets": "node scripts/make-share-assets.mjs",
-    "publish": "bash scripts/publish_pages.sh"
+    "publish": "bash scripts/publish_pages.sh",
+    "e2e": "node tests/conductor.e2e.mjs",
+    "conductor-zip": "node scripts/make-conductor-zip.mjs"
   },
   "devDependencies": {
     "@anthropic-ai/sdk": "^1.14.0",

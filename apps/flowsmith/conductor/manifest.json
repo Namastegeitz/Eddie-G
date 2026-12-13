@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "Resonara Conductor",
+  "version": "0.1.0",
+  "description": "Plays FLOWSMITH album plans into Flow Music for you and files every take as an MP3 in Downloads/Flow Music Albums.",
+  "icons": { "16": "icons/icon-16.png", "48": "icons/icon-48.png", "128": "icons/icon-128.png" },
+  "action": { "default_title": "Resonara Conductor", "default_popup": "popup.html", "default_icon": { "16": "icons/icon-16.png", "48": "icons/icon-48.png" } },
+  "background": { "service_worker": "background.js", "type": "module" },
+  "permissions": ["downloads", "storage", "alarms"],
+  "optional_permissions": ["debugger"],
+  "host_permissions": ["https://www.flowmusic.app/*", "https://flowmusic.app/*"],
+  "content_scripts": [
+    { "matches": ["https://www.flowmusic.app/*", "https://flowmusic.app/*"], "js": ["flow.js"], "run_at": "document_idle" },
+    { "matches": ["https://namastegeitz.github.io/Eddie-G/flowsmith/*"], "js": ["bridge.js"], "run_at": "document_start" }
+  ]
+}

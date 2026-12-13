@@ -37,8 +37,14 @@ Stack: vanilla HTML/CSS/JS ES modules, no build step. Runs two ways from the sam
   `LEVEL` table, soft limiter (ceiling 0.95), look-ahead scheduler, swing, accents/ghosts,
   `renderPattern()` for offline tests. Audio starts only from a click; stops off the Beats tab.
 - `assets/js/app.js` UI: Studio, Songs, Next, Library, Learn, Setup (`#setup`, never `#settings`).
+- `assets/js/conductor.js` Agent orchestration, app side (pure): the five-agent `CREW`, `parseCount` /
+  `stripCount` ("6 songs" in the bar), `criticPass`, `buildJob` (the job the Conductor runs), `freshFolder`,
+  `albumPath`, `crewLights` / `crewNotes` (lights computed from state), `safeSegment` (same copy as the extension).
+- `conductor/` the **Resonara Conductor** browser extension (MV3, Edge/Chrome): Operator + Librarian. See below.
 - `data/*.json` all content, schema in `data/SCHEMA.md`; check with `node tests/validate-data.mjs`.
-- Tests: `npm test` (data + engine + drum timing + evals), `npm run smoke` (Chromium, standalone + mocked artifact, every drum lane rendered and measured).
+- Tests: `npm test` (data + engine + drum timing + bridge + Conductor + evals), `npm run smoke` (Chromium,
+  standalone + mocked artifact, every drum lane rendered and measured, Agents tab), `npm run e2e` (the real
+  extension driving a stand-in Flow Music site, `tests/mock-flow/`).
 
 ## Albums
 - Flow makes one song per prompt (two takes), so albums are N self-contained prompts. Engine:
@@ -53,6 +59,77 @@ Stack: vanilla HTML/CSS/JS ES modules, no build step. Runs two ways from the sam
   that lines up the most sections; `relateTempo` = same / double / half / ramp / reset), `fusionText`,
   `journeyText` (concept sentence + `[mm:ss - mm:ss]` timeline). Critic adds blend checks.
 - Claude gets `PRODUCER_PLAYBOOK` on every request and `BLEND_PLAYBOOK` + the genre plan when blending.
+
+## Agent orchestration (Resonara Studio Phase 0)
+Studio's third mode, **Agent orchestration**: the user types into the same bar ("6 songs, dark lo-fi into
+trap"), five agents plan and write the album, and the Resonara Conductor extension pastes each prompt into
+flowmusic.app's "Let's create..." box in the user's own logged-in browser, waits for Flow's two takes,
+downloads both as MP3 (⋯ → Download → MP3) and files them:
+`Downloads/Flow Music Albums/<Album>/<NN - Song>/take 1 - <Flow title>.mp3`, `take 2 ...`, `prompt.txt`,
+`brief.json`, `links.txt`; per album `album.txt` and `receipts.jsonl`. A reused album title gets " (2)".
+This replaces the paid Lyria API of `prompts/claude/resonara-studio.md` Phase 0 (that original prompt is
+kept unchanged); no Gemini key, the user's own Flow credits.
+
+Why an extension: flowmusic.app needs the user's Google login, which Claude never handles, and the sandbox
+can't reach it. The extension only runs on flowmusic.app and the public FLOWSMITH page, never on sign-in
+pages, and asks for `downloads`, `storage`, `alarms` (+ optional `debugger` for "Real clicks").
+Never name the extension "Flow" anything and never use Google logos (Resonara rule).
+
+Bridge: FLOWSMITH ⇄ `bridge.js` content script via `window.postMessage` `{resonara:"page"|"conductor", type,
+id, payload}` ⇄ background port. Inside the Claude artifact the bridge can't load, so **Copy job** puts the
+job JSON on the clipboard to paste into the extension's menu (which asks the credits question itself).
+
+Conductor files (`conductor/`): `manifest.json`, `config.js` (origins; tests swap it), `lib.js` (pure: paths,
+`validateJob`, `classifyBlocker`, receipts), `background.js` (run state machine, downloads routing, needs,
+caps), `flow.js` (finds and presses Flow's controls, click-to-teach, the top-of-page status bar),
+`bridge.js`, `popup.html/js`, `README.txt`, icons. `npm run conductor-zip` builds the zip; `npm run publish`
+puts it at `<public>/conductor.zip`.
+
+Hard-won details (keep):
+- Downloads are renamed in `chrome.downloads.onDeterminingFilename`. Our own text files are data: URLs
+  with a MIME that matches the extension (JSON → application/json, .jsonl → octet-stream), else Chrome
+  renames brief.json to brief.txt, and they need an explicit `suggest({filename})` from our own map.
+- Any DevTools/debugger attached to the downloading tab hijacks downloads (GUID names, no
+  onDeterminingFilename). Playwright `launchPersistentContext` and `connectOverCDP` both do it. So
+  `tests/conductor.e2e.mjs` spawns Chromium itself and uses short page-level DevTools evals. "Real clicks"
+  attaches chrome.debugger only for the click and detaches at once.
+- Chromium ships a component extension whose worker is also `background.js`; find ours by `typeof __conductor`.
+- Browsers block a site's 2nd+ automatic download unless allowed: the Conductor raises an "allow-downloads"
+  need (Flow's address bar → Allow) and retries; the e2e profile pre-allows it.
+- Radix menus open on pointerdown: `press()` sends the full pointer + mouse sequence.
+- Never resubmit a prompt after a restart (`submitting` becomes `generating`); only this run's song links
+  count (links present before submit are ignored).
+
+**Producer.** Turns the bar's words, pads and the song count into an album plan.
+- Tools: none (`planAlbum`, local). Reads: Studio state. Writes: the plan on screen.
+- Stop: one pass; 1-20 songs. Approval: none (nothing leaves the page).
+
+**Songwriter.** Writes one self-contained Flow prompt per song.
+- Tools: the Album producer call (Claude on the artifact or API key), else the built-in engine.
+- Reads: the plan, approved lessons, `ALBUM_PLAYBOOK`. Writes: the track cards (editable).
+- Stop: the Album producer's caps (one call, exactly N tracks, daily cap, loop guard).
+
+**Critic.** Checks every prompt with the rubric before anything is spent.
+- Tools: none (`criticPass`, deterministic). Swaps a weak Claude prompt for a higher-scoring engine version
+  when one exists, else flags it. Bar 75. Writes: the Critic light and the gate's warning.
+
+**Operator** (in the Conductor). Pastes prompt N into Flow's box, presses send, waits for the two takes.
+- Tools: flowmusic.app DOM only (find, fill, press, read). Reads: the job, taught buttons.
+- Stop: daily prompt cap (default 40), step budget (songs × 40), max wait per song (default 8 min), pace
+  between songs (default 8 s), Stop/Pause at any time; Flow's tab closed or browser restarted → paused.
+  Out of credits → pause; captcha → waits for the user; Flow error → that song failed, next song.
+- Approval: **the user's click on "Start in Flow Music" after a confirm that names the credits** (or the
+  popup's confirm for a pasted job). Login, captcha, teaching a button, allowing downloads: the user.
+
+**Librarian** (in the Conductor). Downloads both takes as MP3 and files everything.
+- Tools: Flow's ⋯ → Download → MP3 menu, `chrome.downloads`. Writes: only inside `Downloads/Flow Music
+  Albums/`. Stop: up to 4 takes per song; asks the user to teach the menu after 3 misses or 4 min.
+- Every action is a SHA-256 hash-chained receipt (`receipts.jsonl`, checked by `verifyReceipts`).
+
+Crew pattern: **hand-off chain** with a JSON contract (`resonara.conductor.job`, validated again inside the
+extension: titles rebuilt into safe folders, only prompt/lyrics/brief files, caps). The run panel shows each
+song's phase; lights come from state (`crewLights`), never set by hand. Click-to-teach: when a button can't be
+found, the user clicks it once; its descriptor is stored in the extension (`taught`), "Forget" clears it.
 
 ## Rules for prompt content
 - Google's order: genre & style, mood, instruments, tempo & rhythm (BPM, key), vocals & language, lyrics.
@@ -106,11 +183,11 @@ agent and the user is the router. Every call is logged as a trace.
 | 2 Crew pattern | done | hand-off chain; button = router; traces log every call |
 | 3 Shared memory | done (artifact db / IndexedDB); Supabase Bridge DB optional | `store.js`; `supabase/migrations/0001_flowsmith_bridge.sql` (not applied) |
 | 3a Quarantine → ledger | done | lessons `pending` → `approved` only by the user |
-| 3b Receipts (hash chain) | done | every version is SHA-256 chained (`sealVersion`, Check history) |
+| 3b Receipts (hash chain) | done | every version is SHA-256 chained (`sealVersion`, Check history); every Conductor action too (`receipts.jsonl`) |
 | 3c Traces | done | `_traces` doc: per-day calls/ok/fail/ms/cost + last 40 calls |
 | 4 Context rules | done | user text fenced as data; only approved lessons; heavy work is local code |
-| 5 Safety gates | done | nothing posts, sends, spends or deletes without a click; delete asks first; API key never synced or exported |
+| 5 Safety gates | done | nothing posts, sends, spends or deletes without a click; delete asks first; API key never synced or exported; Flow credits only after the approval gate; the Conductor runs on two domains only, never on sign-in pages, writes only under `Flow Music Albums/` |
 | 6 Quality | done | rubric critic on every output; 20-case eval set (`tests/evals`); Claude eval runner with baseline |
-| 7 Production | done | daily call cap, loop guard, status light computed from traces, smoke test after builds |
+| 7 Production | done | daily call cap, loop guard, status light computed from traces, smoke test after builds; Conductor: daily prompt cap, step budget, max wait, pause on credits/tab closed/restart, e2e against a stand-in Flow site |
 | 7a Fallbacks | partial | API mode: server-side refusal fallback (`fallbacks: "default"`); any failure → copy & paste or offline builder. No local model. |
 | 8 Protocols | missing | no MCP server for FLOWSMITH yet (idea: expose songs/lessons to other Claude sessions) |

@@ -157,4 +157,11 @@ Pick up to three, tell me which and why first:
 - A FLOWSMITH MCP server so my other agents (Resonara, Mountain Lion) can read songs and lessons.
 - Supabase sync for the standalone app (apply the migration after I say yes).
 - Album/EP view: series of linked folders with a shared "sonic DNA" card.
+- Done (v1.7.0): Agent orchestration = Resonara Studio Phase 0 without the paid API. Five agents
+  (Producer, Songwriter, Critic in the app; Operator, Librarian in the "Resonara Conductor" MV3 extension
+  that drives flowmusic.app in my own logged-in browser). One prompt at a time into "Let's create...",
+  both takes downloaded as MP3 via ⋯ → Download → MP3, filed in Downloads/Flow Music Albums/<album>/
+  <NN - song>/. Approval gate before credits, daily prompt cap, step budget, pause on credits, click-to-
+  teach when a button moves, hash-chained receipts. Never log into my Google account for me; never name
+  it "Flow" anything. Test against a stand-in Flow site (tests/mock-flow) with the real extension.
 ````

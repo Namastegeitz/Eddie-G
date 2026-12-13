@@ -24,6 +24,8 @@ rm -rf "$dest"; mkdir -p "$dest/data"
 cp "$here/index.html" "$here/manifest.webmanifest" "$here/sw.js" "$dest/"
 cp -R "$here/assets" "$here/vendor" "$dest/"
 cp "$here"/data/*.json "$dest/data/"
+# The Resonara Conductor browser extension, as a zip people download from Setup.
+node "$here/scripts/make-conductor-zip.mjs" "$dest/conductor.zip"
 git -C "$tmp" add -A flowsmith
 if git -C "$tmp" diff --cached --quiet; then
   echo "The live site already matches this commit: nothing to publish."

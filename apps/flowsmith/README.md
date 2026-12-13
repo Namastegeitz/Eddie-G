@@ -33,6 +33,26 @@ anyone who can view but not save keeps their songs in their browser).
   share a sound and a recurring motif, and each has its own role (opener, lead single, slow one, peak,
   closer...), featured instrument, mood, tempo and key. Copy all, copy one, open one in the Studio, or
   save the album as a folder per song.
+- **Agent orchestration** (Studio's third switch, next to Album): type what you want in the bar
+  ("6 songs, dark lo-fi into trap") and five agents take over. The **Producer** plans the album, the
+  **Songwriter** writes a prompt per song (Claude, or the built-in engine), the **Critic** checks each one,
+  then, after you press Start and say yes to using your Flow Music credits, the **Operator** pastes each
+  prompt into Flow Music's "Let's create..." box one at a time, and the **Librarian** downloads both songs
+  Flow makes (⋯ → Download → MP3) and files them:
+  `Downloads/Flow Music Albums/<album>/01 - <song>/take 1 ... .mp3, take 2 ... .mp3, prompt.txt, brief.json, links.txt`.
+  The Operator and Librarian live in a small browser extension, the **Resonara Conductor**, because they
+  work in your own logged-in Flow Music window (you log in yourself; it never sees your password).
+  Setup → "Agent orchestration" has the download and five install steps:
+  1. Download the Conductor zip and Extract All.
+  2. Edge: `edge://extensions` (Chrome: `chrome://extensions`), turn on Developer mode.
+  3. Load unpacked → pick the extracted `resonara-conductor` folder.
+  4. Browser download settings: turn off "Ask me what to do with each download".
+  5. Open the public link → Studio → Agent orchestration. When Flow Music asks, log in; when the browser
+     asks about multiple downloads from flowmusic.app, press Allow.
+  It shows a status bar on the Flow page (Pause / Stop), pauses when credits run out, waits for you on
+  a captcha, and if it can't find a button it asks you to click it once and remembers it. Inside the Claude
+  version, press **Copy job** and paste it into the Conductor's menu (puzzle icon → Resonara Conductor).
+  Automating your own account may go against Flow Music's terms; keep runs small and personal.
 - **Works with Resonara Studio** (`prompts/claude/resonara-studio.md`): any song exports as Resonara's
   Song Brief JSON (Songs → Folder tools), albums and the whole library export in its folder layout
   (prompt.txt + brief.json per song), and your "FLOW MUSIC prompts" folder (numbered subfolders, one .txt
@@ -63,8 +83,10 @@ anyone who can view but not save keeps their songs in their browser).
 
 ```
 npm install          # SDK + esbuild (only needed to rebuild vendor/ or run the Claude evals)
-npm test             # data validator + engine tests + 20 eval cases (free)
+npm test             # data validator + engine tests + bridge + Conductor + eval cases (free)
 npm run smoke        # Chromium: standalone + mocked Claude artifact, phone widths, screenshots
+npm run e2e          # the Conductor extension driving a stand-in Flow Music site (tests/mock-flow)
+npm run conductor-zip  # build tests/out/conductor.zip (publish puts one on the public site)
 npm run vendor       # rebuild vendor/anthropic-sdk.mjs from @anthropic-ai/sdk
 npm run share-assets # remake the QR code and the 1200x630 link-preview card (assets/share/)
 npm run publish      # copy the committed app to gh-pages/flowsmith/ and push (public site)

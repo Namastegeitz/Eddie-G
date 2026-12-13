@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Flow Music (test stand-in)</title>
+<style>
+  body { margin: 0; font: 15px/1.4 system-ui, sans-serif; display: grid; grid-template-columns: 240px 1fr; min-height: 100vh; }
+  .side { padding: 16px; border-right: 1px solid #ddd; display: grid; align-content: start; gap: 10px; }
+  .side nav { display: grid; gap: 6px; }
+  main { padding: 24px 32px 120px; }
+  .box { border: 1px solid #ccc; border-radius: 14px; padding: 12px; max-width: 720px; position: relative; }
+  .edwrap { position: relative; min-height: 60px; }
+  .ph { position: absolute; color: #999; pointer-events: none; }
+  #ed { min-height: 60px; width: 100%; outline: none; border: 0; font: inherit; }
+  .tools { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+  .tools button { width: 36px; height: 36px; border-radius: 50%; border: 1px solid #ccc; background: #fff; }
+  #send { margin-left: auto; background: #7fd3d8; }
+  svg { width: 18px; height: 18px; }
+  .cards { display: flex; gap: 10px; }
+  .card { display: block; width: 160px; height: 90px; background: #eee; border-radius: 8px; padding: 8px; }
+  .me { background: #f1f1f1; border-radius: 12px; padding: 10px 14px; margin: 12px 0; max-width: 600px; white-space: pre-wrap; }
+  .songcard { padding: 10px; border: 1px solid #ddd; border-radius: 10px; margin: 6px 0; max-width: 420px; }
+  .songpage { display: grid; grid-template-columns: 300px 1fr; gap: 30px; align-items: center; }
+  .art { width: 300px; height: 300px; border-radius: 16px; background: linear-gradient(135deg, #5aa0f0, #7a55e0); }
+  .acts { display: flex; gap: 10px; }
+  .acts button { width: 44px; height: 44px; border-radius: 50%; border: 1px solid #ccc; background: #fff; }
+  [role=menu] { position: absolute; background: #fff; border: 1px solid #ccc; border-radius: 12px; box-shadow: 0 6px 20px #0002; padding: 6px; min-width: 220px; z-index: 10; }
+  [role=menuitem] { padding: 8px 12px; border-radius: 8px; cursor: pointer; display: flex; justify-content: space-between; }
+  [role=menuitem]:hover { background: #f2f2f2; }
+  [role=menuitem][aria-disabled=true] { opacity: .4; }
+  .player { position: fixed; bottom: 0; left: 0; right: 0; height: 72px; background: #fafafa; border-top: 1px solid #ddd; display: flex; align-items: center; gap: 14px; padding: 0 20px; }
+  [role=dialog] { position: fixed; top: 30%; left: 50%; transform: translateX(-50%); background: #fff; border: 1px solid #aaa; padding: 20px; border-radius: 12px; z-index: 20; }
+</style>
+</head>
+<body>
+<aside class="side">
+  <a href="/"><b>Flow Music</b> (test stand-in)</a>
+  <a href="/" class="newsess">New session +</a>
+  <nav><a href="/songs">Songs</a><a href="/playlists">Playlists</a><a href="/projects">Projects</a></nav>
+</aside>
+<main id="main"></main>
+<div class="player">
+  <a href="/song/0b5ad1c2-dec0-4a2b-b4a2-1dc1edb49d8f">Angels in the Drill</a>
+  <button aria-label="Like">👍</button><button aria-label="More options">⋯</button><button aria-label="Play">▶</button>
+</div>
+<script>
+let cfg = {};
+const main = document.getElementById("main");
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+async function boot() { cfg = await (await fetch("/api/config")).json(); route(); addEventListener("popstate", route); }
+function nav(path) { history.pushState({}, "", path); route(); }
+document.addEventListener("click", (e) => { const a = e.target.closest("a[href^='/']"); if (a && !e.defaultPrevented) { e.preventDefault(); nav(a.getAttribute("href")); } });
+function route() {
+  closeMenu();
+  const p = location.pathname;
+  let m;
+  if ((m = /^\/session\/([\w-]+)$/.exec(p))) return session(m[1]);
+  if ((m = /^\/song\/([\w-]+)$/.exec(p))) return song(m[1]);
+  return home();
+}
+function showDialog(msg) {
+  const d = document.createElement("div"); d.setAttribute("role", "dialog");
+  d.innerHTML = `<p>${esc(msg)}</p><button>Upgrade</button> <button class="x">Close</button>`;
+  d.querySelector(".x").onclick = () => d.remove();
+  document.body.append(d);
+}
+
+async function home() {
+  const st = await (await fetch("/api/session-state")).json();
+  if (!st.signedIn) {
+    main.innerHTML = `<h1>Make music with Flow</h1><p>Sign in to start creating.</p><button id="signin">Sign in</button>`;
+    document.getElementById("signin").onclick = async () => { await fetch("/api/login", { method: "POST" }); route(); };
+    const t = setInterval(async () => { const s = await (await fetch("/api/session-state")).json(); if (s.signedIn) { clearInterval(t); route(); } }, 700);
+    return;
+  }
+  const ta = cfg.editor === "textarea";
+  main.innerHTML = `<h1>Welcome back</h1><p>What do you want to make today?</p>
+    <div class="box">${ta ? `<textarea id="ed" rows="3" placeholder="Let's create..."></textarea>` : `<div class="edwrap"><span class="ph">Let's create...</span><div id="ed" contenteditable="true" role="textbox" aria-multiline="true"></div></div>`}
+      <div class="tools"><button aria-label="Add">+</button><button aria-label="Settings">⚙</button><button aria-label="Audio input">∿</button>
+        <button id="send" ${cfg.unlabeledSend ? "" : 'aria-label="Create"'} disabled><svg viewBox="0 0 24 24"><path d="M12 4l-7 7h4v9h6v-9h4z"/></svg></button>
+        ${cfg.unlabeledSend ? `<button class="mic"><svg viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V5a3 3 0 0 1 3-3z"/></svg></button>` : ""}
+      </div></div>
+    <h2>Try something new</h2><div class="cards">${[1, 2, 3].map((i) => `<a class="card" href="/song/public${i}aaaa-bbbb-cccc">Public song ${i}</a>`).join("")}</div>`;
+  const ed = document.getElementById("ed"), send = document.getElementById("send"), ph = main.querySelector(".ph");
+  const text = () => (ta ? ed.value : ed.innerText);
+  const upd = () => { send.disabled = !text().trim(); if (ph) ph.style.display = text().trim() ? "none" : ""; };
+  ed.addEventListener("input", upd);
+  send.addEventListener("click", async () => {
+    const prompt = text().trim(); if (!prompt) return;
+    const r = await fetch("/api/create", { method: "POST", body: JSON.stringify({ prompt }) });
+    const j = await r.json();
+    if (!r.ok) { showDialog(j.error); return; }
+    nav(`/session/${j.sid}`);
+  });
+}
+
+async function session(sid) {
+  main.innerHTML = `<div class="thread"><div class="me"></div><div id="songs"></div></div>`;
+  const draw = async () => {
+    if (location.pathname !== `/session/${sid}`) return;
+    const j = await (await fetch(`/api/session/${sid}`)).json();
+    main.querySelector(".me").textContent = j.prompt;
+    document.getElementById("songs").innerHTML = j.songs.map((s) => (s.ready || cfg.linkEarly)
+      ? `<div class="songcard"><a href="/song/${s.id}">${esc(s.title)}</a> <span>${s.ready ? "2:13" : "Generating…"}</span></div>`
+      : `<div class="songcard"><div role="progressbar" aria-label="Generating"></div> Generating…</div>`).join("");
+    if (j.songs.some((s) => !s.ready)) setTimeout(draw, 400);
+  };
+  draw();
+}
+
+let info = {};
+async function song(id) {
+  info = await (await fetch(`/api/song/${id}`)).json();
+  main.innerHTML = `<div class="songpage"><div class="art"></div><div><p class="by">${esc(info.author)} · 5 hours ago</p><h1>${esc(info.title)}</h1>
+    <div class="acts"><button aria-label="Play">▶</button><button aria-label="Like">👍</button><button aria-label="Dislike">👎</button><button aria-label="Remix">⟳</button><button aria-label="Share">⇪</button><button id="more" aria-label="More options">⋯</button></div>
+    ${info.ready ? "" : "<p>Generating…</p>"}</div></div>`;
+  // like Radix menus: the trigger opens on pointerdown, not on click
+  document.getElementById("more").addEventListener("pointerdown", (e) => { if (e.button !== 0) return; e.preventDefault(); const open = document.querySelector("[role=menu]"); if (open) closeMenu(); else openMenu(id); });
+}
+function closeMenu() { for (const m of document.querySelectorAll("[role=menu]")) m.remove(); }
+function openMenu(id) {
+  closeMenu();
+  const r = document.getElementById("more").getBoundingClientRect();
+  const m = document.createElement("div"); m.setAttribute("role", "menu");
+  m.style.left = `${r.left - 180}px`; m.style.top = `${r.bottom + window.scrollY + 6}px`;
+  const items = ["Remix ›", "Details ›", info.ready ? "Download ›" : "Download ›|disabled", "Share… ›", "Create video", "Add to… ›", "Split stems", "Report ›"];
+  m.innerHTML = items.map((t) => { const [label, dis] = t.split("|"); return `<div role="menuitem" tabindex="-1" ${dis ? 'aria-disabled="true" data-disabled=""' : ""}>${esc(label)}</div>`; }).join("");
+  document.body.append(m);
+  const dl = [...m.children].find((e) => /^Download/.test(e.textContent));
+  const openSub = () => {
+    if (dl.getAttribute("aria-disabled") === "true" || document.querySelector("[role=menu].sub")) return;
+    const s = document.createElement("div"); s.setAttribute("role", "menu"); s.className = "sub";
+    const dr = dl.getBoundingClientRect();
+    s.style.left = `${dr.right + 4}px`; s.style.top = `${dr.top + window.scrollY}px`;
+    s.innerHTML = `<div role="menuitem" tabindex="-1">MP3</div><div role="menuitem" tabindex="-1">WAV</div>`;
+    s.children[0].addEventListener("click", () => { closeMenu(); download(id, info.title, "mp3"); });
+    s.children[1].addEventListener("click", () => { closeMenu(); });
+    document.body.append(s);
+  };
+  dl.addEventListener("pointermove", openSub);
+  dl.addEventListener("click", openSub);
+}
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeMenu(); });
+document.addEventListener("pointerdown", (e) => { if (!e.target.closest("[role=menu]") && e.target.id !== "more") closeMenu(); });
+async function download(id, title, ext) {
+  const r = await fetch(`/audio/${id}.mp3`);
+  const b = await r.blob();
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(b); a.download = `${title}.${ext}`;
+  document.body.append(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 8000);
+}
+boot();
+</script>
+</body>
+</html>

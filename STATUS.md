@@ -48,9 +48,24 @@
   per song, Resonara library-layout zips for albums and the whole library, FLOW MUSIC prompts folder
   import (folder, .zip or .txt; read-only) and export; snippets split across documents. Drum limiter
   ceiling made exact. Tests: 22 bridge checks, 110 browser checks.
+- 2026-12-13: Resonara Studio Phase 0 as Agent orchestration (v1.7.0). Studio's third switch: the bar
+  takes "6 songs, ..."; Producer (planAlbum) → Songwriter (Claude album agent or engine) → Critic
+  (criticPass, bar 75) → approval gate (names the Flow credits) → **Resonara Conductor** browser extension
+  (`apps/flowsmith/conductor/`, MV3, Edge/Chrome, unpacked install from `<public>/conductor.zip`): Operator
+  pastes each prompt into flowmusic.app in Eddie's own logged-in window, Librarian downloads both takes as
+  MP3 into `Downloads/Flow Music Albums/<Album>/<NN - Song>/` with prompt.txt, brief.json, links.txt, plus
+  album.txt and a hash-chained receipts.jsonl. Asks Eddie to log in, solve captchas, allow multiple
+  downloads, or click a button once when it can't find it (remembered). Daily prompt cap 40, step budget,
+  max wait, pause on credits / tab closed / restart; Pause/Stop on the Flow page and in FLOWSMITH. The
+  original `prompts/claude/resonara-studio.md` is unchanged (its paid Lyria API path is not used).
+  Tests: 174 Conductor unit checks; 125 browser checks; `npm run e2e` 49 checks with the real extension in
+  Chromium against a stand-in Flow site (login prompt, 3 songs → 6 MP3s, exact prompts, folders, receipts,
+  teach a button, out-of-credits pause/resume, Real clicks mode, Stop). **Not yet run against the real
+  flowmusic.app** (the sandbox can't reach it and needs Eddie's login): the first real run may ask him to
+  click a button once.
 - Not done / next: Supabase sync migration written but not applied (`supabase/migrations/`); not tested
-  inside the real Claude app on a phone yet (audio included); no MCP server; Resonara Studio Phase 0.
-- Next: open the artifact link, allow Claude, write a first song, paste it into flowmusic.app.
+  inside the real Claude app on a phone yet (audio included); no MCP server; Conductor's first real run.
+- Next: install the Conductor (Setup → Agent orchestration), log in to flowmusic.app, run a 2-song album.
 
 ## Off-Grid Survival Kit (`apps/off-grid-survival-kit`)
 - Built from `prompts/claude/off-grid-survival-kit.md`: hub + map + 8 module folders, PWA (manifest,

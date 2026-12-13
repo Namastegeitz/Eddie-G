@@ -436,6 +436,58 @@ function E_ok(score) { return score >= 90; }
   await ctx.close();
 }
 
+// ---------- Run H: Agent orchestration (no Conductor installed; then inside Claude) ----------
+{
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, permissions: ["clipboard-read", "clipboard-write"] });
+  await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
+  const page = await ctx.newPage(); watch(page, "H");
+  await page.goto(BASE + "#studio"); await page.waitForSelector(".pad");
+  await page.click('.seg.modes button:has-text("Agent orchestration")');
+  ok((await page.textContent("h1")).includes("agents"), "Agent orchestration tab sits next to Album");
+  ok(await page.locator(".crew .agent").count() === 5, "five agents shown");
+  ok(/isn't in this browser yet/.test(await page.textContent("#condcard")), "says the Conductor isn't installed");
+  await page.fill("#ask", "4 songs, dreamy synthwave into house, night drive, juno");
+  await page.waitForTimeout(250);
+  ok(/4 songs/.test(await page.textContent("#found")), "the bar reads the song count");
+  await page.press("#ask", "Enter");
+  await page.waitForSelector(".gate");
+  ok(await page.locator(".tracks .track").count() === 4, "Enter runs the agents: 4 songs planned");
+  ok((await page.locator(".crew .agent.done").count()) + (await page.locator(".crew .agent.warn").count()) === 3, "Producer, Songwriter and Critic finished");
+  ok(/Downloads › Flow Music Albums › .+ › 01 - /.test(await page.textContent(".gate")), "the gate shows where the MP3s will go");
+  await page.click('.gate button:has-text("Copy job")');
+  const job = JSON.parse(await page.evaluate(() => navigator.clipboard.readText()));
+  ok(job.kind === "resonara.conductor.job" && job.songs.length === 4 && job.songs.every((s) => s.prompt && s.files["brief.json"]), "Copy job gives the Conductor a valid 4-song job");
+  await page.setViewportSize({ width: 360, height: 780 }); await page.waitForTimeout(200);
+  await noSideScroll(page, "phone agents");
+  await page.screenshot({ path: join(OUT, "h-phone-agents.png") });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.click('.gate button:has-text("Set up the Conductor")');
+  await page.waitForSelector("#conductor-setup");
+  ok(/conductor\.zip$/.test(await page.getAttribute(`#conductor-setup a:has-text("Download the Conductor")`, "href")), "Setup links the Conductor download");
+  ok(/edge:\/\/extensions/.test(await page.textContent("#conductor-setup")), "Setup explains the Edge install");
+  await ctx.close();
+}
+{
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
+  await ctx.addInitScript(MOCK);
+  const page = await ctx.newPage(); watch(page, "H2");
+  await page.goto(BASE + "#studio"); await page.waitForSelector(".pad");
+  await page.waitForFunction(() => document.querySelector("#aiBadge")?.textContent.includes("your account"));
+  await page.click('.seg.modes button:has-text("Agent orchestration")');
+  ok(/Inside Claude/.test(await page.textContent("#condcard")), "inside Claude it explains Copy job / public link");
+  await page.fill("#ask", "3 songs, lo-fi rainy night, rhodes");
+  await page.click('button:has-text("Run the agents")');
+  await page.waitForFunction(() => document.querySelectorAll(".tracks .track").length === 3 && /written by Claude/.test(document.querySelector(".crew")?.textContent || ""));
+  await page.waitForSelector(".crew .agent:nth-child(3):is(.done,.warn)");
+  ok(await page.locator(".gate").count() === 1, "the approval gate waits for a click after the Critic");
+  const sent = await page.evaluate(() => window.__inputs[window.__inputs.length - 1]);
+  ok(sent.includes("Role: Album producer") && sent.includes("Number of songs: 3"), "the Songwriter asks Claude for 3 songs");
+  ok(!/3 songs/.test(sent.split("Number of songs")[0].slice(-400)), "the count isn't repeated inside the brief");
+  await page.screenshot({ path: join(OUT, "h-agents-claude.png") });
+  await ctx.close();
+}
+
 // ---------- Run G: Resonara Studio bridge (FLOW MUSIC prompts import/export, Song Briefs) ----------
 {
   const { flowPromptsZip } = await import("../assets/js/resonara.js");

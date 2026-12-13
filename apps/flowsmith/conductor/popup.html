@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Resonara Conductor</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; width: 340px; font: 13px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background: #1b1a1f; color: #f4efe6; }
+  header { display: flex; align-items: center; gap: 8px; padding: 12px 14px 8px; }
+  header b { color: #ffb547; letter-spacing: .04em; text-transform: uppercase; font-size: 12px; }
+  header small { color: #a7a2ad; margin-left: auto; }
+  .l { width: 10px; height: 10px; border-radius: 50%; background: #777; }
+  section { padding: 6px 14px 10px; border-top: 1px solid #2d2c33; }
+  h2 { font-size: 12px; margin: 8px 0 4px; color: #c9c3cf; text-transform: uppercase; letter-spacing: .04em; }
+  p { margin: 4px 0; }
+  .muted { color: #a7a2ad; }
+  .ask { background: #203a57; padding: 8px 10px; border-radius: 8px; font-weight: 600; }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+  button { font: inherit; border-radius: 8px; border: 1px solid #4a4752; background: #2a2930; color: #f4efe6; padding: 5px 10px; cursor: pointer; }
+  button.p { background: #ffb547; color: #1b1a1f; border-color: #ffb547; font-weight: 700; }
+  button:disabled { opacity: .45; cursor: default; }
+  textarea { width: 100%; box-sizing: border-box; height: 70px; background: #121115; color: #f4efe6; border: 1px solid #3a3842; border-radius: 8px; font: 11px/1.3 ui-monospace, monospace; }
+  label { display: flex; align-items: center; gap: 8px; margin: 5px 0; }
+  input[type=number] { width: 60px; background: #121115; color: #f4efe6; border: 1px solid #3a3842; border-radius: 6px; padding: 2px 4px; }
+  ol { margin: 4px 0; padding-left: 20px; max-height: 150px; overflow: auto; }
+  li { margin: 2px 0; }
+  .ok { color: #3ddc84; } .bad { color: #ff6b5a; }
+  a { color: #ffb547; }
+</style>
+</head>
+<body>
+<header><span class="l" id="light"></span><b>Resonara Conductor</b><small id="ver"></small></header>
+<section id="status"></section>
+<section>
+  <h2>Start a run</h2>
+  <p class="muted">Best: FLOWSMITH → Studio → <b>Agents</b> → Start in Flow Music. From the Claude version, press <b>Copy job</b> there and paste it here.</p>
+  <textarea id="job" placeholder="Paste a job from FLOWSMITH here"></textarea>
+  <div class="row"><button id="start" class="p">Start pasted job</button><button id="openFlow">Open Flow Music</button><button id="openApp">Open FLOWSMITH</button></div>
+  <p id="msg" class="muted"></p>
+</section>
+<section>
+  <h2>Settings</h2>
+  <label><input type="checkbox" id="realClicks"> Real clicks (use if Flow ignores the Conductor's clicks)</label>
+  <label>Pause between songs <input type="number" id="paceSec" min="3" max="120"> seconds</label>
+  <label>Wait up to <input type="number" id="maxWaitMin" min="2" max="30"> minutes for each song</label>
+  <label>Daily limit <input type="number" id="dailyCap" min="1" max="200"> prompts <span class="muted" id="today"></span></label>
+  <div class="row"><button id="forget">Forget the buttons I showed it</button><button id="diag">Copy page notes for Claude</button></div>
+</section>
+<script type="module" src="popup.js"></script>
+</body>
+</html>
