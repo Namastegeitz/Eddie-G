@@ -1,0 +1,2 @@
+const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["./web-B-4Jns6-.js","./index-B4MJgWMF.js","./index-BsvmNNgQ.css"])))=>i.map(i=>d[i]);
+import{a as e,o as t}from"./index-B4MJgWMF.js";var n=e(`AppReview`,{web:()=>t(()=>import(`./web-B-4Jns6-.js`).then(e=>new e.AppReviewWeb),__vite__mapDeps([0,1,2]),import.meta.url)});export{n as AppReview};
