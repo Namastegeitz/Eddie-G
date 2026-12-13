@@ -54,7 +54,7 @@ const STEPS = [
       { type: 'do', text: 'You need: your Android phone, a photo ID, a payment card in your name, and $25 (paid once).' },
       { type: 'do', text: 'Open this page in Chrome and keep it in its own tab. Open Play Console in a second tab. Copy here, switch tabs, paste there.' },
       { type: 'do', text: 'If a Play Console page looks cramped: Chrome menu ⋮ → tick "Desktop site". Untick it again for this page.' },
-      { type: 'do', text: `Save the app file to your phone: in your Claude chat, open AlienProtocol-${VERSION}-play.aab and save it to Downloads. (Ask Claude to send it again any time.)` },
+      { type: 'do', text: `Save the app file to your phone: in your Claude chat, open AlienProtocol-${VERSION}-v${CODE}-play.aab and save it to Downloads. (Ask Claude to send it again any time.)` },
       { type: 'link', label: `Download all store images in one zip (${mb(0)})`, href: `files/${ZIP}`, zip: true },
       { type: 'do', text: 'Or download each image in steps 5 and 6. Downloads land in your phone\'s Downloads folder, which is where Play Console\'s upload buttons look. A zip must be opened in the Files app first ("Extract").' },
     ],
@@ -193,7 +193,7 @@ const STEPS = [
     id: 'internal', title: 'Internal test: install it from Google Play', where: 'Test and release → Testing → Internal testing',
     items: [
       { type: 'do', text: 'Tap "Create new release". If asked about app signing: "Use Google-generated key" (Play App Signing), Continue.' },
-      { type: 'do', text: `Upload: tap Upload and pick AlienProtocol-${VERSION}-play.aab from Downloads.` },
+      { type: 'do', text: `Upload: tap Upload and pick AlienProtocol-${VERSION}-v${CODE}-play.aab from Downloads.` },
       { type: 'copy', label: 'Release name', value: `${VERSION} (${CODE})`, limit: 50 },
       { type: 'copy', label: 'Release notes', value: notes('First test build: the full game. Ads are test ads for now.'), limit: 500 },
       { type: 'do', text: 'Next → Save → "Start rollout to Internal testing". Then the Testers tab: Create email list, name it "Me", add your own Gmail, Save, and tick the list.' },
@@ -444,6 +444,12 @@ ${steps}
     }
   });
   render();
+  // A link like play-kit/#step-content opens that step and scrolls to it.
+  const target = location.hash && document.getElementById(location.hash.slice(1));
+  if (target && target.classList.contains('step')) {
+    document.querySelectorAll('.step[open]').forEach((d) => { if (d !== target) d.open = false; });
+    target.open = true; target.scrollIntoView({ block: 'start' });
+  }
 }
 </script>
 </body>

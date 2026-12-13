@@ -1,6 +1,6 @@
 # Alien Protocol on Google Play: copy and paste
 
-Version 1.5.0 (version code 6). Made by `game/tools/play-kit.mjs` from `store-launch/listing/listing.json`.
+Version 1.5.0 (version code 8). Made by `game/tools/play-kit.mjs` from `store-launch/listing/listing.json`.
 On your phone, the same steps with Copy buttons and image downloads: https://namastegeitz.github.io/Eddie-G/alien-sudoku/play-kit/
 
 Replace **[your support Gmail]** with the support address you made in step 2.
@@ -12,7 +12,7 @@ Replace **[your support Gmail]** with the support address you made in step 2.
 - You need: your Android phone, a photo ID, a payment card in your name, and $25 (paid once).
 - Open this page in Chrome and keep it in its own tab. Open Play Console in a second tab. Copy here, switch tabs, paste there.
 - If a Play Console page looks cramped: Chrome menu ⋮ → tick "Desktop site". Untick it again for this page.
-- Save the app file to your phone: in your Claude chat, open AlienProtocol-1.5.0-play.aab and save it to Downloads. (Ask Claude to send it again any time.)
+- Save the app file to your phone: in your Claude chat, open AlienProtocol-1.5.0-v8-play.aab and save it to Downloads. (Ask Claude to send it again any time.)
 - Download all store images in one zip (zip): https://namastegeitz.github.io/Eddie-G/alien-sudoku/play-kit/files/alien-sudoku-google-play-images.zip
 - Or download each image in steps 5 and 6. Downloads land in your phone's Downloads folder, which is where Play Console's upload buttons look. A zip must be opened in the Files app first ("Extract").
 
@@ -98,7 +98,7 @@ com.eddieg.aliensudoku
 
 - Tap "Create app". The package name must match the app file exactly, so type it as shown; players never see it. The name players see is Alien Protocol.
 
-## 5. Store settings
+## 5. Select an app category and provide contact details (Store settings)
 
 *Where:* Grow users → Store presence → Store settings
 
@@ -124,7 +124,7 @@ https://namastegeitz.github.io/Eddie-G/alien-sudoku/
 
 - Phone number: leave empty. External marketing: leave on. Save.
 
-## 6. Main store listing
+## 6. Set up your store listing
 
 *Where:* Grow users → Store presence → Store listings → your default listing
 
@@ -190,39 +190,42 @@ Free to play with ads. Every puzzle has 3 free hints. Extra hints from a short v
 - File: `tablet-06-campaign.jpg` (1600 × 2560, 443 KB), from `ALIEN-SUDOKU/store-launch/assets/screenshots/google-tablet-10in/06-campaign.jpg`
 - File: `tablet-07-win.jpg` (1600 × 2560, 507 KB), from `ALIEN-SUDOKU/store-launch/assets/screenshots/google-tablet-10in/07-win.jpg`
 
-## 7. App content (the policy forms)
+## 7. Finish setting up your game (App content forms)
 
-*Where:* Monitor and improve → Policy and programs → App content (or Dashboard → "Set up your app")
+*Where:* Dashboard → "Finish setting up your game" (or Monitor and improve → Policy and programs → App content)
 
+- Same order as Google's list. Items 1 to 10 are below. The last two are earlier on this page: "Select an app category and provide contact details" is step 5 (Store settings), and "Set up your store listing" is step 6.
 
-**Privacy policy URL**
+**1. Set privacy policy: privacy policy URL**
 
 ```text
 https://namastegeitz.github.io/Eddie-G/alien-sudoku/privacy.html
 ```
 
 
-**Short forms**
+**2. Sign in details (App access)**
 
 | Question | Answer |
 |---|---|
-| App access | All functionality in my app is available without any access restrictions |
-| Ads | Yes, my app contains ads |
-| Government apps | No |
-| Financial features | My app doesn't provide any financial features |
-| Health | My app does not have any health features |
-| News apps | No |
-| Advertising ID | Yes. Purposes: Advertising or marketing · Analytics · Fraud prevention, security, and compliance |
+| Choose | All functionality in my app is available without any access restrictions |
+| Why | There is no account or login, so Google's reviewers need no username or password |
 
 
-**Content rating: email for the certificate**
+**3. Ads**
+
+| Question | Answer |
+|---|---|
+| Does your app contain ads? | Yes, my app contains ads |
+
+
+**4. Content rating: email address**
 
 ```text
 [your support Gmail]
 ```
 
 
-**Content rating questionnaire (category: Game)**
+**4. Content rating: questionnaire (category: Game)**
 
 | Question | Answer |
 |---|---|
@@ -238,8 +241,9 @@ https://namastegeitz.github.io/Eddie-G/alien-sudoku/privacy.html
 | Unrestricted web access or search | No |
 | Expected rating | Everyone / PEGI 3 or 7 / IARC 3+ or 7+ |
 
+- Content rating: Save → Next → Submit. The rating shows up straight away.
 
-**Target audience and content**
+**5. Target audience and content**
 
 | Question | Answer |
 |---|---|
@@ -247,7 +251,7 @@ https://namastegeitz.github.io/Eddie-G/alien-sudoku/privacy.html
 | Could the store listing unintentionally appeal to children? | Yes (cute cartoon art). Accept a "Not designed for children" label if offered |
 
 
-**Data safety: first screen**
+**6. Data safety: first screen**
 
 | Question | Answer |
 |---|---|
@@ -257,19 +261,19 @@ https://namastegeitz.github.io/Eddie-G/alien-sudoku/privacy.html
 | A way to request data deletion | No (no accounts; players can reset their advertising ID in Android settings) |
 
 
-**Data safety: data types to tick**
+**6. Data safety: data types to tick**
 
 | Question | Answer |
 |---|---|
 | Location | Approximate location |
 | App activity | App interactions |
-| App info and performance | Crash logs · Diagnostics |
+| App info and performance | Crash logs · Diagnostics (crash reports go to Sentry; players can turn them off in Settings) |
 | Device or other IDs | Device or other IDs |
 | Financial info | Purchase history (the hint packs) |
 | Everything else | Leave unticked |
 
 
-**Data safety: for EACH ticked type**
+**6. Data safety: for EACH ticked type**
 
 | Question | Answer |
 |---|---|
@@ -281,19 +285,65 @@ https://namastegeitz.github.io/Eddie-G/alien-sudoku/privacy.html
 | Purposes: crash logs, diagnostics | App functionality · Analytics · Fraud prevention, security, and compliance |
 | Purposes: purchase history | App functionality · Analytics |
 
-- Data safety ends on a preview: check it, then Save. Each form shows a green tick on the App content page when done.
+- Data safety ends on a preview: check it, then Save.
+
+**7. Government apps**
+
+| Question | Answer |
+|---|---|
+| Is your app developed by or on behalf of a government? | No |
+
+
+**8. Financial features**
+
+| Question | Answer |
+|---|---|
+| Choose | My app doesn't provide any financial features |
+
+
+**9. Health**
+
+| Question | Answer |
+|---|---|
+| Choose | My app does not have any health features |
+
+
+**10. Trader status**
+
+| Question | Answer |
+|---|---|
+| Are you a trader? | I'm a trader (the game earns money from ads and hint packs) |
+| What players see | In the EU (and UK), your name, address, phone number and email show on the listing. A PO box or a second phone number keeps your home private |
+| Not ready yet? | Leave it and come back later (Google's deadline: Feb 1, 2027) |
+
+
+**10. Trader status: email shown to players**
+
+```text
+[your support Gmail]
+```
+
+
+**If Google also asks**
+
+| Question | Answer |
+|---|---|
+| News apps | No |
+| Advertising ID | Yes. Purposes: Advertising or marketing · Analytics · Fraud prevention, security, and compliance |
+
+- Each form gets a green tick when it is done. Then do steps 5 and 6 if you haven't yet.
 
 ## 8. Internal test: install it from Google Play
 
 *Where:* Test and release → Testing → Internal testing
 
 - Tap "Create new release". If asked about app signing: "Use Google-generated key" (Play App Signing), Continue.
-- Upload: tap Upload and pick AlienProtocol-1.5.0-play.aab from Downloads.
+- Upload: tap Upload and pick AlienProtocol-1.5.0-v8-play.aab from Downloads.
 
 **Release name** (9/50)
 
 ```text
-1.5.0 (6)
+1.5.0 (8)
 ```
 
 

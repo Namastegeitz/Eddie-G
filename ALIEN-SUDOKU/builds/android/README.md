@@ -1,6 +1,11 @@
-# Android (Google Play): ✅ 1.5.0 versionCode 7 built Dec 13, 2026 (Alien Protocol name, native symbols inside)
+# Android (Google Play): ✅ 1.5.0 versionCode 8 built Dec 13, 2026 (Alien Protocol name, native symbols inside, Sentry on)
 
 ## What's here
+- **Dec 13, 2026, versionCode 8 (upload this one):** `files/AlienProtocol-1.5.0-v8-play.aab` (+ `-v8.apk`,
+  `-v8-mapping.txt`). Same as version 7 plus Sentry crash reports (project `aethertek/alien-sudoku`; crash
+  reports only, off when the player turns them off). Signed with the upload key (SHA-256 69:41:…:80:B6),
+  `check_aab.py`: ready for Play, 12 symbol files. Still test ads and no RevenueCat key.
+  Version 7 below was never uploaded: skip it. Real AdMob ids → versionCode 9.
 - **Dec 13, 2026, versionCode 7:** `files/AlienProtocol-1.5.0-v7-play.aab` (signed with the new upload key,
   SHA-256 69:41:…:80:B6). Shows **Alien Protocol** on the phone. Carries the native debug symbols for all
   12 native libraries (`BUNDLE-METADATA/com.android.tools.build.debugsymbols`), so Play no longer asks
