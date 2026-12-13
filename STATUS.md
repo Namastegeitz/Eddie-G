@@ -33,6 +33,11 @@
   (v1.3.0): Genres panel (Blend them / Take turns), tempo planner, 16 transitions, glue, 12 journeys
   (Library), blend checks in the critic, producer + blending playbooks for Claude, typed "into"/"meets"
   detection, new Flow guide lesson. Tests: 81 engine, 26 evals (avg 96), 77 browser checks.
+- 2026-12-13: Stem player (v1.4.0) for Flow's stem downloads (.zip of vocals/drums/bass/other .m4a):
+  opens the .zip directly, plays all stems sample-locked (test: clicks within 1 ms), mute/solo/volume,
+  quick mixes, WAV export (zip-wrapped in the artifact via the downloads capability), help panel and a
+  Flow guide lesson on why stems don't play (inside the zip, one-at-a-time players, .m4a support).
+  Offline cache now fetches fresh files on each new version. Tests: 22 stem checks, 94 browser checks.
 - Not done / next: Supabase sync migration written but not applied (`supabase/migrations/`); not tested
   inside the real Claude app on a phone yet (audio included); no MCP server.
 - Next: open the artifact link, allow Claude, write a first song, paste it into flowmusic.app.

@@ -228,6 +228,24 @@ input[type=range]{width:100%;accent-color:var(--red);min-height:32px}
 .lesson{border:1px solid var(--line);border-radius:10px;padding:10px;margin:8px 0;font-size:14px;background:var(--panel2)}
 .tbl{width:100%;border-collapse:collapse;font-size:13px}.tbl td,.tbl th{border-bottom:1px solid var(--line);padding:6px;text-align:left}.tbl td.num{text-align:right;white-space:nowrap}
 
+/* ---------- stem player ---------- */
+.drop{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;border:2px dashed var(--line);border-radius:14px;padding:22px 16px;background:var(--panel);cursor:pointer;margin-top:10px}
+.drop.over,.drop:hover{border-color:var(--red);background:var(--redsoft)}
+.drop:focus-within{outline:3px solid var(--orange);outline-offset:2px}
+.transport{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+.transport #stemTime{font:700 16px/1 var(--disp);font-variant-numeric:tabular-nums}
+.stemlist{list-style:none;padding:0;margin:12px 0 0;display:flex;flex-direction:column;gap:8px}
+.stem{display:grid;grid-template-columns:190px minmax(0,1fr) 260px;gap:12px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.stem.silent{opacity:.45}
+.stemhead{display:flex;flex-direction:column;gap:2px}.stemhead .dot{width:12px;height:12px;border-radius:50%}
+.stemhead .small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wave{position:relative;height:56px;cursor:pointer;border-radius:6px;background:var(--panel2);overflow:hidden}
+.wavec{position:absolute;inset:0;width:100%;height:100%;--red:#d2382b;--orange:#e9782a;--yellow:#d9a520;--cream:#9b8f74}
+.wave .ph{position:absolute;top:0;bottom:0;width:2px;background:var(--ink);pointer-events:none}
+.stemctl{display:flex;gap:6px;align-items:center}.stemctl input{flex:1}
+.helplist{padding-left:20px;display:grid;gap:8px;font-size:15px}
+@media(max-width:820px){.stem{grid-template-columns:minmax(0,1fr)}}
+
 /* ---------- share ---------- */
 .share{display:grid;grid-template-columns:168px minmax(0,1fr);gap:18px;align-items:start}
 .share .qr{width:168px;height:168px;border-radius:12px;background:#fff;padding:6px;border:1px solid var(--line)}

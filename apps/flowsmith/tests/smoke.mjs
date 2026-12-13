@@ -4,7 +4,7 @@
 // Usage: node tests/smoke.mjs   (writes screenshots to tests/out/)
 import { createRequire } from "node:module";
 import { execSync, spawn } from "node:child_process";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
@@ -374,6 +374,80 @@ const MOCK = ({ canWrite = true } = {}) => {
   await ctx.close();
 }
 function E_ok(score) { return score >= 90; }
+
+// ---------- Run E: stem player with real AAC stems zipped like Flow's download ----------
+{
+  const FX = join(root, "tests", "fixtures");
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, acceptDownloads: true });
+  await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
+  const page = await ctx.newPage(); watch(page, "E");
+  await page.goto(BASE + "#library");
+  await page.click('.cat:has-text("Stem player")');
+  await page.waitForSelector("#stemFiles", { state: "attached" });
+  ok(page.url().endsWith("#stems"), "Library's Stem player pill opens the stem player");
+  ok((await page.textContent(".stems details")).includes("Extract All"), "help explains the inside-the-zip problem");
+  await page.setInputFiles("#stemFiles", join(FX, "test-song_stems.zip"));
+  await page.waitForFunction(() => /4 stems ready/.test(document.querySelector("#stemStatus")?.textContent || ""), null, { timeout: 20000 });
+  ok((await page.locator(".stem .stemhead b").allTextContents()).join() === "Vocals,Drums,Bass,Other", "zip opened: vocals, drums, bass, other");
+  ok((await page.textContent(".stems")).includes("Skipped (not audio): readme.txt"), "non-audio file in the zip is skipped and named");
+  const dur = await page.evaluate(() => window.__flowsmith.stems.player.duration);
+  ok(dur > 5.9 && dur < 6.2, `decoded length about 6 s (${dur.toFixed(3)})`);
+  // sync: every stem's click at 1.000 s must land on the same sample
+  const hits = await page.evaluate(async () => {
+    const P = window.__flowsmith.stems.player; const out = [];
+    for (const t of P.tracks) {
+      for (const x of P.tracks) x.solo = x === t;
+      const { wav } = await P.mixdown();
+      const dv = new DataView(wav); const sr = dv.getUint32(24, true); let at = -1;
+      for (let i = Math.floor(0.9 * sr); i < Math.floor(1.2 * sr); i++) { if (Math.abs(dv.getInt16(44 + i * 4, true)) > 12000) { at = i / sr; break; } }
+      out.push(at);
+    }
+    for (const x of P.tracks) x.solo = false;
+    return out;
+  });
+  const spread = Math.max(...hits) - Math.min(...hits);
+  ok(hits.every((t) => t > 0.98 && t < 1.08) && spread < 0.001, `all four stems line up to the sample (clicks at ${hits.map((t) => t.toFixed(4)).join(", ")}; spread ${(spread * 1000).toFixed(2)} ms)`);
+  await page.click("#stemPlay");
+  await page.waitForTimeout(800);
+  const pos1 = await page.evaluate(() => window.__flowsmith.stems.player.position());
+  ok(pos1 > 0.4 && (await page.textContent("#stemPlay")).includes("Pause"), `plays (at ${pos1.toFixed(2)} s)`);
+  await page.click("#stemPlay");
+  const p2 = await page.evaluate(() => window.__flowsmith.stems.player.position());
+  await page.waitForTimeout(300);
+  ok(Math.abs((await page.evaluate(() => window.__flowsmith.stems.player.position())) - p2) < 0.01, "pause holds the position");
+  await page.keyboard.press("Space"); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => window.__flowsmith.stems.player.playing), "space bar plays");
+  await page.keyboard.press("Space");
+  const box = await page.locator(".wave").first().boundingBox();
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  ok(Math.abs((await page.evaluate(() => window.__flowsmith.stems.player.position())) - dur / 2) < 0.15, "clicking the waveform jumps there");
+  await page.click('.transport .chipbtn:has-text("Instrumental")');
+  ok(await page.locator(".stem.silent").count() === 1 && (await page.locator(".stem.silent .stemhead b").textContent()) === "Vocals", "Instrumental mutes only the vocals");
+  await page.click('.transport .chipbtn:has-text("Full mix")');
+  await page.locator('.stem:has-text("Drums") button:has-text("Solo")').click();
+  ok(await page.locator(".stem.silent").count() === 3, "Solo drums silences the rest");
+  await page.locator('.stem:has-text("Drums") button:has-text("Solo")').click();
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.click('button:has-text("Download this mix (WAV)")')]);
+  const wavBuf = readFileSync(await dl.path());
+  const wdv = new DataView(wavBuf.buffer, wavBuf.byteOffset, wavBuf.byteLength);
+  const secs = wdv.getUint32(40, true) / (wdv.getUint32(24, true) * 4);
+  ok(dl.suggestedFilename().endsWith(" - mix.wav") && wavBuf.toString("ascii", 0, 4) === "RIFF" && Math.abs(secs - dur) < 0.05, `exported a ${secs.toFixed(2)} s stereo WAV (${dl.suggestedFilename()})`);
+  // loose files, one of them broken
+  const mem = (f) => ({ name: f, mimeType: "audio/mp4", buffer: readFileSync(join(FX, f)) });
+  await page.setInputFiles("#stemFiles", [mem("vocals.m4a"), mem("drums.m4a"), mem("bass.m4a"), mem("other.m4a"), { name: "broken.m4a", mimeType: "audio/mp4", buffer: Buffer.from("this is not audio at all, just text pretending") }]);
+  await page.waitForFunction(() => /4 stems ready/.test(document.querySelector("#stemStatus")?.textContent || ""), null, { timeout: 20000 });
+  ok((await page.textContent(".notice.red")).includes("broken.m4a: the file is damaged"), "a broken file is named as damaged (not blamed on the browser) and the other four still play");
+  await page.click("#stemPlay"); await page.waitForTimeout(200);
+  await page.goto(BASE + "#studio"); await page.waitForTimeout(200);
+  ok(await page.evaluate(() => !window.__flowsmith.stems.player.playing), "leaving the stem player pauses it");
+  await page.goto(BASE + "#stems"); await page.waitForSelector(".stem");
+  ok(await page.locator(".stem").count() === 4, "stems stay loaded when you come back");
+  await page.screenshot({ path: join(OUT, "e-stems.png") });
+  await page.setViewportSize({ width: 360, height: 780 }); await page.waitForTimeout(300);
+  await noSideScroll(page, "phone stem player");
+  await page.screenshot({ path: join(OUT, "e-phone-stems.png"), fullPage: true });
+  await ctx.close();
+}
 
 await browser.close();
 server.kill();

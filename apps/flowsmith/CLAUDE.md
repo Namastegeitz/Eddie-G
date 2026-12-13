@@ -25,6 +25,10 @@ Stack: vanilla HTML/CSS/JS ES modules, no build step. Runs two ways from the sam
 - `assets/js/ai.js` the five agents, backends (claude / api / bridge / offline), daily cap, loop guard,
   traces, status light.
 - `assets/js/store.js` cloud (artifact db) and device (IndexedDB) storage, export/import.
+- `assets/js/stems.js` stem player: zip reader (central directory + DecompressionStream), stem detection,
+  `StemPlayer` (one shared start time, stems padded to equal length, mute/solo/volume, loop, seek,
+  mixdown to WAV), store-only zip writer (artifact downloads allow .zip, not .wav). Fixture:
+  `tests/fixtures/test-song_stems.zip` (four AAC stems with a sync click at 1.000 s).
 - `assets/js/drums.js` beat-grid player: 14 Web Audio drum voices (808-style recipes), per-voice
   `LEVEL` table, soft limiter (ceiling 0.95), look-ahead scheduler, swing, accents/ghosts,
   `renderPattern()` for offline tests. Audio starts only from a click; stops off the Beats tab.

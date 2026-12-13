@@ -34,6 +34,11 @@ anyone who can view but not save keeps their songs in their browser).
   time), a transition at each boundary (riser, beat switch, half-time pivot, tape stop...) and glue that
   stays the same (key, hook, chords, singer). Typing "lo-fi into trap" or "trap meets bossa nova" sets it
   up for you. Library → Genre journeys has 12 ready-made routes; Transitions lists every device.
+- **Stem player** (Library → Stem player, or Play stems in a song folder): drop the stems .zip from Flow
+  as it is (no need to extract) or the separate files; all stems play locked together with Mute, Solo
+  and volume per stem, quick mixes (Instrumental, A cappella, Drums + bass, No drums) and a WAV export of
+  the mix. Its help panel explains why downloaded stems often don't play right (looking inside the zip,
+  one-at-a-time media players, apps that can't read .m4a).
 - **Songs**: one folder per song; versions v1, v2, v3...; quick tweaks; "what should change?";
   compare two versions; rate what Flow made; history check (each version is fingerprinted).
 - **Next**: additive prompts per song: Compose / Extend / Cover / Replace moves for Flow, and the
