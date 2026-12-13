@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Alien Sudoku on Google Play</title>
+<meta name="claude:search" content="A step-by-step checklist for putting the Alien Sudoku game on Google Play, from making a support email to the app going live. Twelve numbered steps in plain words, each with tick box, buttons to the right pages and a message to copy for Claude, on a dark space background with green and gold accents. Also called a launch checklist or Play Store walkthrough.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;800&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#05010f;--panel:#120a2a;--line:#2b1f52;--ink:#f3efff;--soft:#bdb4d8;--green:#39ff9c;--gold:#ffd36b;--cyan:#5ff0ff}
+:root[data-theme=light]{color-scheme:dark}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px;scroll-behavior:smooth}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 'Space Grotesk',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;overflow-x:clip}
+a{color:var(--cyan)}
+main{max-width:860px;margin:0 auto;padding:0 16px 48px}
+.hero{display:block;width:100%;max-width:860px;margin:0 auto;aspect-ratio:1024/500;object-fit:cover;border-radius:0 0 22px 22px}
+h1{font:800 clamp(30px,6vw,46px)/1.05 Orbitron,'Space Grotesk',sans-serif;margin:22px 0 8px;color:var(--green)}
+.lead{font-size:18px;color:var(--soft);margin:0 0 20px;max-width:640px}
+.now{background:linear-gradient(135deg,#1c0d44,#0e2a2a);border:1px solid var(--line);border-radius:20px;padding:20px;display:grid;gap:12px}
+.now small{color:var(--soft);font-size:14px}
+.now b{font-size:22px;line-height:1.25}
+.bar{height:12px;border-radius:99px;background:#241a46;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--green);border-radius:99px;transition:width .4s}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:10px 18px;border-radius:14px;font:700 16px 'Space Grotesk',sans-serif;text-decoration:none;cursor:pointer;border:0}
+.go{background:var(--green);color:#03140b}
+.link{background:#1e1540;color:var(--ink);border:1px solid var(--line)}
+.link::after{content:'↗';margin-left:8px;color:var(--cyan)}
+.btn:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+h2{font:700 22px/1.2 'Space Grotesk',sans-serif;margin:34px 0 12px}
+.time{display:grid;gap:8px}
+.ph{display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
+.ph div{height:14px;border-radius:99px;background:var(--gold);opacity:.85}
+.ph span{font-size:14px;color:var(--soft)}
+.ph span b{color:var(--ink)}
+.total{font-size:15px;color:var(--soft);margin:10px 0 0}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:18px;margin:0 0 14px;display:grid;grid-template-columns:52px minmax(0,1fr);gap:4px 14px}
+.step.done{opacity:.62}
+.step.next{border-color:var(--green);box-shadow:0 0 0 1px var(--green)}
+.tick{grid-row:span 2;width:52px;height:52px;border-radius:50%;border:2px solid var(--green);background:transparent;color:var(--green);font:800 20px Orbitron,sans-serif;cursor:pointer;display:grid;place-items:center}
+.done .tick{background:var(--green);color:#03140b;font-size:26px}
+.step h3{margin:2px 0 0;font-size:20px;line-height:1.25}
+.meta{font-size:14px;color:var(--soft)}
+.meta em{font-style:normal;color:var(--gold)}
+.body{grid-column:1/-1}
+.why{margin:10px 0 8px;color:var(--soft)}
+ol{margin:0 0 12px;padding-left:22px}
+ol li{margin:0 0 6px}
+.tell{margin-top:12px;background:#0b1f1c;border:1px solid #1d4a40;border-radius:14px;padding:12px 14px;display:grid;gap:8px}
+.tell p{margin:0;font-size:15px}
+.tell code{font:500 15px 'Space Grotesk',sans-serif;color:var(--green);overflow-wrap:anywhere}
+.copy{background:var(--gold);color:#241500;min-height:44px}
+.opt{font-size:12px;font-weight:700;color:#241500;background:var(--gold);border-radius:99px;padding:2px 8px;margin-left:6px;vertical-align:middle}
+.more{font-size:14px;color:var(--soft);margin:10px 0 0}
+#save{font-size:14px;color:var(--soft)}
+footer{color:var(--soft);font-size:15px;border-top:1px solid var(--line);margin-top:28px;padding-top:18px}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--gold);color:#241500;font-weight:700;padding:10px 16px;border-radius:12px;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.on{opacity:1}
+</style>
+</head>
+<body>
+<main>
+<h1>Alien Sudoku on Google Play</h1>
+<p class="lead">12 steps from today to live. About 3 to 4 weeks, mostly waiting on Google. Tick each step when it's done.</p>
+
+<section class="now" aria-live="polite">
+<small id="count">0 of 12 done</small>
+<div class="bar"><i id="fill"></i></div>
+<div><small>Next</small><br><b id="nextTitle">Step 1</b></div>
+<div class="row"><a class="btn go" id="nextBtn" href="#s1">Go to the next step</a><a class="btn link" href="https://claude.ai/code/session_01QbbmFKRNJTBH2f6MDSenmD">Open your Claude chat</a></div>
+<span id="save">Ticks are saved in this browser.</span>
+</section>
+
+<h2>How long it takes</h2>
+<div class="time" id="time"></div>
+<p class="total">Most of the time is waiting: the ID check, the 14-day test and Google's review. The clicks themselves take about 4 hours in total.</p>
+
+<h2>The 12 steps</h2>
+<div id="steps"></div>
+
+<footer>
+<p>Stuck on any screen? Open your Claude chat, say which step you're on and add a screenshot.</p>
+<p>Never type a password or key file on a web page. Only in the Claude chat.</p>
+<p>The long version of every step, with each form answer ready to copy: <a href="https://claude.ai/artifact/UCgq13s1wsroUotYYzM4hQ">the Go Live page</a>.</p>
+</footer>
+</main>
+<div id="toast" role="status"></div>
+<script>
+{
+const D = {"STEPS":[{"id":"s1","go":"r1","phase":0,"t":"Make a support Gmail","time":"10 min","where":"Phone","why":"Google shows players an email address for help. A new Gmail keeps your own inbox private.","do":["Make a new Google account, for example aliensudoku.help@gmail.com.","Turn on 2-Step Verification for it.","Tell Claude the new address."],"links":[{"t":"Make a Google account","u":"https://accounts.google.com/signup"},{"t":"Turn on 2-Step Verification","u":"https://myaccount.google.com/signinoptions/two-step-verification"}],"tell":"Go Live R1 done. Support email: "},{"id":"s2","go":"r2","phase":0,"t":"Send Claude your upload key","time":"5 min","where":"Phone or computer","why":"Every Google Play file must be signed with the same key. Claude needs it once to sign version 1.5.0 for you.","do":["Find alien-sudoku-upload.jks and its password. Claude sent both to you in the chat on Dec 3.","Open your Claude chat, attach the .jks file and type its password there. Never on any web page.","Claude sends back AlienSudoku-1.5.0-play.aab. Save it to your phone or Google Drive.","Can't find the key? Say so in the chat. Nothing is uploaded yet, so a new key costs nothing."],"links":[{"t":"Open your Claude chat","u":"https://claude.ai/code/session_01QbbmFKRNJTBH2f6MDSenmD"}],"tell":"Here is my Alien Sudoku upload key (attached). Its password is: "},{"id":"s3","go":"g1","phase":1,"t":"Open your Google Play developer account","time":"20 min, then a few days","where":"Phone","cost":"$25 once","why":"This is your account on Google Play. Google checks your ID, so start early.","do":["Sign in with your main Google account (not the support Gmail).","Choose “Yourself” (a personal account).","Developer name: Eddie G. Your legal name and address stay private.","Developer email: the support Gmail from step 1.","Pay $25 and upload a photo of your ID.","Install the Play Console app on your Android phone, sign in, tap Verify.","Wait for Google's email that your ID is checked. You can do step 4 meanwhile."],"links":[{"t":"Play Console sign-up","u":"https://play.google.com/console/signup"},{"t":"Play Console app","u":"https://play.google.com/store/apps/details?id=com.google.android.apps.playconsole"}]},{"id":"s4","go":"g2","phase":2,"t":"Create the app","time":"5 min","where":"Phone or computer","why":"Reserves the name Alien Sudoku in your account.","do":["Play Console → Create app.","Name: Alien Sudoku. Language: English (United States). Game. Free.","Tick the two declarations → Create app."],"links":[{"t":"Open Play Console","u":"https://play.google.com/console/"}]},{"id":"s5","go":"g3","phase":2,"t":"Upload the game and try it on your phone","time":"15 min","where":"Phone or computer","why":"The real game on your own phone, through Google Play, before anyone else.","do":["Test and release → Testing → Internal testing → Create new release.","If asked about signing: \"Use Google-generated key\".","Upload AlienSudoku-1.5.0-play.aab (from step 2). Release name: 1.5.0.","Save → Review release → Start rollout.","Testers tab: make a list with your own Gmail → Save.","Copy the join link, open it on your phone, install Alien Sudoku from Play."],"links":[{"t":"Open Play Console","u":"https://play.google.com/console/"}],"tell":"Go Live G3 done. Installed from Play on my phone. Notes: "},{"id":"s6","go":"g4","phase":2,"t":"Answer Google's forms about the app","time":"30 min","where":"Computer is easier","why":"Google won't publish until every form is filled. Claude already wrote every answer.","do":["Open step G4 on the Go Live page: it lists each form with the answer to tap.","Privacy policy: paste the address below.","Ads: Yes. In-app purchases (digital purchases): Yes.","Content rating, target audience (13 and up), Data safety: copy the answers from G4.","A question G4 doesn't cover? Send Claude a screenshot."],"links":[{"t":"Open Play Console","u":"https://play.google.com/console/"}],"copy":"https://namastegeitz.github.io/Eddie-G/alien-sudoku/privacy.html"},{"id":"s7","go":"g5","phase":2,"t":"Fill in the store page","time":"20 min","where":"Phone or computer","why":"What players see on Google Play. The text and every picture are ready.","do":["Grow users → Store presence → Main store listing.","Copy the name, short and full description from step G5 on the Go Live page.","Download the picture pack below: icon, feature graphic, phone and tablet screenshots.","Category: Game → Puzzle. Contact email: the support Gmail. Save."],"links":[{"t":"All Google Play pictures (zip)","u":"https://namastegeitz.github.io/Eddie-G/alien-sudoku/play-kit/files/alien-sudoku-google-play-images.zip"},{"t":"Play kit page","u":"https://namastegeitz.github.io/Eddie-G/alien-sudoku/play-kit/"}]},{"id":"s8","go":"g6","phase":2,"t":"Set up AdMob so ads pay you","time":"30 min","where":"Computer","why":"Until this is done the game shows Google's test ads, which pay nothing.","do":["Sign up at AdMob as an Individual.","Apps → Add app → Android → not listed yet → Alien Sudoku.","Make 3 ad units: Banner, Interstitial, Rewarded.","Privacy & messaging: publish the GDPR message and the US states message.","Send Claude the app ID and the 3 ad unit IDs. Claude builds the next version with your real ads."],"links":[{"t":"Open AdMob","u":"https://admob.google.com/home/"}],"tell":"Go Live G6 done. Android App ID ca-app-pub-…~…, banner …, interstitial …, rewarded …"},{"id":"s9","go":"g6b","phase":2,"t":"Hint packs (optional, can wait)","time":"45 min","where":"Computer","opt":true,"why":"Lets players buy hints for $1.99 to $4.99. Skip it for now if you like: the game hides the packs until it's done.","do":["Settings → Payments profile: add your bank details.","Monetize → Products → One-time products: hints_3 $1.99, hints_5 $2.99, hints_10 $4.99.","Connect RevenueCat and send Claude its Android key. Every click is in the guide below."],"links":[{"t":"Hint pack guide","u":"https://github.com/Namastegeitz/Eddie-G/blob/claude/peaceful-carson-qmcyku/ALIEN-SUDOKU/store-launch/iap-setup.md"}],"tell":"Go Live G6b done. RevenueCat Android key goog_…"},{"id":"s10","go":"g7","phase":3,"t":"Run the 14-day test with 12 people","time":"30 min, then 14 days","where":"Phone or computer","why":"New personal accounts must have at least 12 testers for 14 days in a row before going public.","do":["Make a Google Group (e.g. alien-sudoku-testers) and invite 15–20 people with Android phones.","Play Console: Testing → Closed testing → Create track → Testers: add the group's email.","Create new release with the newest file from Claude → all countries → roll out.","Send your testers the join link and the message from step G7 on the Go Live page.","Keep 12 or more in the test for 14 days. Pass their notes to Claude."],"links":[{"t":"Make a Google Group","u":"https://groups.google.com/my-groups"},{"t":"Open Play Console","u":"https://play.google.com/console/"}],"tell":"Go Live G7: closed test started. Tester notes so far: "},{"id":"s11","go":"g8","phase":4,"t":"Apply for production and release","time":"30 min, then up to 7 days","where":"Computer","why":"After the 14 days Google asks a few questions about your test, then reviews the app.","do":["Dashboard → Apply for production. Claude writes the answers from your test notes.","When Google approves: Production → Create new release → newest file → Send for review.","Google reviews it, usually within 7 days."],"links":[{"t":"Open Play Console","u":"https://play.google.com/console/"}],"tell":"Go Live G8: please draft my production-access answers. Test notes: "},{"id":"s12","go":"g9","phase":4,"t":"You're live! Two last clicks","time":"15 min","where":"Computer","why":"Connect the ads to the store listing so they earn the most.","do":["AdMob → Alien Sudoku → App settings → Link to app store → pick the Play listing.","Send Claude your AdMob publisher ID (pub-…). Claude sets up app-ads.txt."],"links":[{"t":"Open AdMob","u":"https://admob.google.com/home/"}],"tell":"Go Live G9: live on Google Play! AdMob publisher ID pub-"}],"PHASES":[{"t":"Get ready","d":1,"s":"Steps 1–2 · today"},{"t":"Google checks your ID","d":3,"s":"Step 3 · a few days"},{"t":"Set up the app","d":2,"s":"Steps 4–9 · about 2 hours of clicks"},{"t":"Closed test","d":14,"s":"Step 10 · 14 days, can't be shortened"},{"t":"Google review","d":7,"s":"Step 11 · up to 7 days"}],"GO":"https://claude.ai/artifact/UCgq13s1wsroUotYYzM4hQ","CHAT":"https://claude.ai/code/session_01QbbmFKRNJTBH2f6MDSenmD"};
+const $ = (s) => document.querySelector(s);
+const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KEY = 'alien-gp-simple';
+let done = {};
+try { done = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) {}
+let db = null;
+const pending = {};
+
+const total = D.PHASES.reduce((a, p) => a + p.d, 0);
+$('#time').innerHTML = D.PHASES.map((p) => `<div class="ph"><span><b>${esc(p.t)}</b> · ${esc(p.s)}</span><div style="width:${Math.max(6, (p.d / total) * 100).toFixed(1)}%"></div></div>`).join('');
+
+function stepHtml(s, n) {
+const links = (s.links || []).map((l) => `<a class="btn link" href="${esc(l.u)}">${esc(l.t)}</a>`).join('');
+const tell = s.tell ? `<div class="tell"><p>Tell Claude (copy, paste in the chat, fill in the end):</p><code>${esc(s.tell)}</code><div class="row"><button class="btn copy" type="button" data-copy="${esc(s.tell)}">Copy message</button><a class="btn link" href="${esc(D.CHAT)}">Open Claude chat</a></div></div>` : '';
+const copy = s.copy ? `<div class="tell"><p>Copy this:</p><code>${esc(s.copy)}</code><div class="row"><button class="btn copy" type="button" data-copy="${esc(s.copy)}">Copy</button></div></div>` : '';
+return `<article class="step" id="${s.id}">
+<button class="tick" type="button" data-id="${s.id}" aria-pressed="false" aria-label="Step ${n}: mark as done">${n}</button>
+<h3>${esc(s.t)}${s.opt ? '<span class="opt">Optional</span>' : ''}</h3>
+<div class="meta">${esc(s.time)} · ${esc(s.where)}${s.cost ? ` · <em>${esc(s.cost)}</em>` : ''}</div>
+<div class="body">
+<p class="why">${esc(s.why)}</p>
+<ol>${s.do.map((d) => `<li>${esc(d)}</li>`).join('')}</ol>
+${links ? `<div class="row">${links}</div>` : ''}
+${copy}${tell}
+<p class="more">Long version with every answer: <a href="${esc(D.GO)}#${esc(s.go)}">Go Live step ${esc(s.go.toUpperCase())}</a></p>
+</div>
+</article>`;
+}
+$('#steps').innerHTML = D.STEPS.map((s, i) => stepHtml(s, i + 1)).join('');
+
+function paint() {
+const n = D.STEPS.filter((s) => done[s.id]).length;
+$('#count').textContent = `${n} of ${D.STEPS.length} done`;
+$('#fill').style.width = `${(n / D.STEPS.length) * 100}%`;
+const next = D.STEPS.find((s) => !done[s.id] && !s.opt) || D.STEPS.find((s) => !done[s.id]);
+D.STEPS.forEach((s, i) => {
+const el = document.getElementById(s.id);
+el.classList.toggle('done', !!done[s.id]);
+el.classList.toggle('next', next === s);
+const b = el.querySelector('.tick');
+b.textContent = done[s.id] ? '✓' : String(i + 1);
+b.setAttribute('aria-pressed', done[s.id] ? 'true' : 'false');
+b.setAttribute('aria-label', `Step ${i + 1}: ${done[s.id] ? 'done, tap to undo' : 'mark as done'}`);
+});
+if (next) {
+const i = D.STEPS.indexOf(next) + 1;
+$('#nextTitle').textContent = `Step ${i}: ${next.t}`;
+$('#nextBtn').href = `#${next.id}`;
+$('#nextBtn').textContent = `Go to step ${i}`;
+} else {
+$('#nextTitle').textContent = 'All done. Alien Sudoku is on Google Play!';
+$('#nextBtn').href = '#s12';
+$('#nextBtn').textContent = 'See the last step';
+}
+}
+
+function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 1600); }
+
+async function save(id) {
+try { localStorage.setItem(KEY, JSON.stringify(done)); } catch (e) {}
+if (!db) return;
+pending[id] = true;
+try { await db.doc(`ticks/${id}`).set({ done: !!done[id], at: new Date().toISOString() }); }
+catch (e) { $('#save').textContent = 'Not saved to your account just now; kept in this browser.'; }
+finally { delete pending[id]; }
+}
+
+document.addEventListener('click', async (e) => {
+const t = e.target.closest('.tick');
+if (t) { const id = t.dataset.id; done[id] = !done[id]; paint(); save(id); if (done[id]) toast('Nice. Step done.'); return; }
+const c = e.target.closest('[data-copy]');
+if (c) {
+try { await navigator.clipboard.writeText(c.dataset.copy); toast('Copied'); }
+catch (err) { toast('Press and hold the text to copy it'); }
+}
+});
+
+paint();
+
+(async () => {
+if (!window.claude || !window.claude.use) return;
+db = await window.claude.use('db').catch(() => null);
+if (!db) return;
+$('#save').textContent = 'Connecting to your Claude account…';
+const slow = setTimeout(() => { $('#save').textContent = 'Ticks are kept in this browser until it connects.'; }, 10000);
+db.collection('ticks').onSnapshot((snap) => {
+if (snap.metadata && snap.metadata.fromCache) return;
+clearTimeout(slow);
+const next = { ...done };
+for (const d of snap.docs) if (!pending[d.id]) next[d.id] = !!d.data().done;
+done = next;
+try { localStorage.setItem(KEY, JSON.stringify(done)); } catch (e) {}
+$('#save').textContent = 'Ticks are saved to your Claude account: the same on your phone and computer.';
+paint();
+}, () => { clearTimeout(slow); $('#save').textContent = 'Offline: ticks are kept in this browser.'; });
+})();
+}
+</script>
+</body>
+</html>

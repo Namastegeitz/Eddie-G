@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Alien Sudoku on Google Play</title>
+<meta name="claude:search" content="A step-by-step checklist for putting the Alien Sudoku game on Google Play, from making a support email to the app going live. Twelve numbered steps in plain words, each with tick box, buttons to the right pages and a message to copy for Claude, on a dark space background with green and gold accents. Also called a launch checklist or Play Store walkthrough.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;800&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#05010f;--panel:#120a2a;--line:#2b1f52;--ink:#f3efff;--soft:#bdb4d8;--green:#39ff9c;--gold:#ffd36b;--cyan:#5ff0ff}
+:root[data-theme=light]{color-scheme:dark}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px;scroll-behavior:smooth}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 'Space Grotesk',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;overflow-x:clip}
+a{color:var(--cyan)}
+main{max-width:860px;margin:0 auto;padding:0 16px 48px}
+.hero{display:block;width:100%;max-width:860px;margin:0 auto;aspect-ratio:1024/500;object-fit:cover;border-radius:0 0 22px 22px}
+h1{font:800 clamp(30px,6vw,46px)/1.05 Orbitron,'Space Grotesk',sans-serif;margin:22px 0 8px;color:var(--green)}
+.lead{font-size:18px;color:var(--soft);margin:0 0 20px;max-width:640px}
+.now{background:linear-gradient(135deg,#1c0d44,#0e2a2a);border:1px solid var(--line);border-radius:20px;padding:20px;display:grid;gap:12px}
+.now small{color:var(--soft);font-size:14px}
+.now b{font-size:22px;line-height:1.25}
+.bar{height:12px;border-radius:99px;background:#241a46;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--green);border-radius:99px;transition:width .4s}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:10px 18px;border-radius:14px;font:700 16px 'Space Grotesk',sans-serif;text-decoration:none;cursor:pointer;border:0}
+.go{background:var(--green);color:#03140b}
+.link{background:#1e1540;color:var(--ink);border:1px solid var(--line)}
+.link::after{content:'↗';margin-left:8px;color:var(--cyan)}
+.btn:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+h2{font:700 22px/1.2 'Space Grotesk',sans-serif;margin:34px 0 12px}
+.time{display:grid;gap:8px}
+.ph{display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
+.ph div{height:14px;border-radius:99px;background:var(--gold);opacity:.85}
+.ph span{font-size:14px;color:var(--soft)}
+.ph span b{color:var(--ink)}
+.total{font-size:15px;color:var(--soft);margin:10px 0 0}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:18px;margin:0 0 14px;display:grid;grid-template-columns:52px minmax(0,1fr);gap:4px 14px}
+.step.done{opacity:.62}
+.step.next{border-color:var(--green);box-shadow:0 0 0 1px var(--green)}
+.tick{grid-row:span 2;width:52px;height:52px;border-radius:50%;border:2px solid var(--green);background:transparent;color:var(--green);font:800 20px Orbitron,sans-serif;cursor:pointer;display:grid;place-items:center}
+.done .tick{background:var(--green);color:#03140b;font-size:26px}
+.step h3{margin:2px 0 0;font-size:20px;line-height:1.25}
+.meta{font-size:14px;color:var(--soft)}
+.meta em{font-style:normal;color:var(--gold)}
+.body{grid-column:1/-1}
+.why{margin:10px 0 8px;color:var(--soft)}
+ol{margin:0 0 12px;padding-left:22px}
+ol li{margin:0 0 6px}
+.tell{margin-top:12px;background:#0b1f1c;border:1px solid #1d4a40;border-radius:14px;padding:12px 14px;display:grid;gap:8px}
+.tell p{margin:0;font-size:15px}
+.tell code{font:500 15px 'Space Grotesk',sans-serif;color:var(--green);overflow-wrap:anywhere}
+.copy{background:var(--gold);color:#241500;min-height:44px}
+.opt{font-size:12px;font-weight:700;color:#241500;background:var(--gold);border-radius:99px;padding:2px 8px;margin-left:6px;vertical-align:middle}
+.more{font-size:14px;color:var(--soft);margin:10px 0 0}
+#save{font-size:14px;color:var(--soft)}
+footer{color:var(--soft);font-size:15px;border-top:1px solid var(--line);margin-top:28px;padding-top:18px}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--gold);color:#241500;font-weight:700;padding:10px 16px;border-radius:12px;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.on{opacity:1}
+</style>
+</head>
+<body>
+<img class="hero" src="__HERO__" alt="Alien Sudoku: a glowing green alien board under a starry sky">
+<main>
+  <h1>Alien Sudoku on Google Play</h1>
+  <p class="lead">12 steps from today to live. About 3 to 4 weeks, mostly waiting on Google. Tick each step when it's done.</p>
+
+  <section class="now" aria-live="polite">
+    <small id="count">0 of 12 done</small>
+    <div class="bar"><i id="fill"></i></div>
+    <div><small>Next</small><br><b id="nextTitle">Step 1</b></div>
+    <div class="row"><a class="btn go" id="nextBtn" href="#s1">Go to the next step</a><a class="btn link" href="__CHAT__">Open your Claude chat</a></div>
+    <span id="save">Ticks are saved in this browser.</span>
+  </section>
+
+  <h2>How long it takes</h2>
+  <div class="time" id="time"></div>
+  <p class="total">Most of the time is waiting: the ID check, the 14-day test and Google's review. The clicks themselves take about 4 hours in total.</p>
+
+  <h2>The 12 steps</h2>
+  <div id="steps"></div>
+
+  <footer>
+    <p>Stuck on any screen? Open your Claude chat, say which step you're on and add a screenshot.</p>
+    <p>Never type a password or key file on a web page. Only in the Claude chat.</p>
+    <p>The long version of every step, with each form answer ready to copy: <a href="__GO__">the Go Live page</a>.</p>
+  </footer>
+</main>
+<div id="toast" role="status"></div>
+<script>
+{
+const D = /*__DATA__*/null;
+const $ = (s) => document.querySelector(s);
+const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KEY = 'alien-gp-simple';
+let done = {};
+try { done = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) {}
+let db = null;
+const pending = {};
+
+const total = D.PHASES.reduce((a, p) => a + p.d, 0);
+$('#time').innerHTML = D.PHASES.map((p) => `<div class="ph"><span><b>${esc(p.t)}</b> · ${esc(p.s)}</span><div style="width:${Math.max(6, (p.d / total) * 100).toFixed(1)}%"></div></div>`).join('');
+
+function stepHtml(s, n) {
+  const links = (s.links || []).map((l) => `<a class="btn link" href="${esc(l.u)}">${esc(l.t)}</a>`).join('');
+  const tell = s.tell ? `<div class="tell"><p>Tell Claude (copy, paste in the chat, fill in the end):</p><code>${esc(s.tell)}</code><div class="row"><button class="btn copy" type="button" data-copy="${esc(s.tell)}">Copy message</button><a class="btn link" href="${esc(D.CHAT)}">Open Claude chat</a></div></div>` : '';
+  const copy = s.copy ? `<div class="tell"><p>Copy this:</p><code>${esc(s.copy)}</code><div class="row"><button class="btn copy" type="button" data-copy="${esc(s.copy)}">Copy</button></div></div>` : '';
+  return `<article class="step" id="${s.id}">
+    <button class="tick" type="button" data-id="${s.id}" aria-pressed="false" aria-label="Step ${n}: mark as done">${n}</button>
+    <h3>${esc(s.t)}${s.opt ? '<span class="opt">Optional</span>' : ''}</h3>
+    <div class="meta">${esc(s.time)} · ${esc(s.where)}${s.cost ? ` · <em>${esc(s.cost)}</em>` : ''}</div>
+    <div class="body">
+      <p class="why">${esc(s.why)}</p>
+      <ol>${s.do.map((d) => `<li>${esc(d)}</li>`).join('')}</ol>
+      ${links ? `<div class="row">${links}</div>` : ''}
+      ${copy}${tell}
+      <p class="more">Long version with every answer: <a href="${esc(D.GO)}#${esc(s.go)}">Go Live step ${esc(s.go.toUpperCase())}</a></p>
+    </div>
+  </article>`;
+}
+$('#steps').innerHTML = D.STEPS.map((s, i) => stepHtml(s, i + 1)).join('');
+
+function paint() {
+  const n = D.STEPS.filter((s) => done[s.id]).length;
+  $('#count').textContent = `${n} of ${D.STEPS.length} done`;
+  $('#fill').style.width = `${(n / D.STEPS.length) * 100}%`;
+  const next = D.STEPS.find((s) => !done[s.id] && !s.opt) || D.STEPS.find((s) => !done[s.id]);
+  D.STEPS.forEach((s, i) => {
+    const el = document.getElementById(s.id);
+    el.classList.toggle('done', !!done[s.id]);
+    el.classList.toggle('next', next === s);
+    const b = el.querySelector('.tick');
+    b.textContent = done[s.id] ? '✓' : String(i + 1);
+    b.setAttribute('aria-pressed', done[s.id] ? 'true' : 'false');
+    b.setAttribute('aria-label', `Step ${i + 1}: ${done[s.id] ? 'done, tap to undo' : 'mark as done'}`);
+  });
+  if (next) {
+    const i = D.STEPS.indexOf(next) + 1;
+    $('#nextTitle').textContent = `Step ${i}: ${next.t}`;
+    $('#nextBtn').href = `#${next.id}`;
+    $('#nextBtn').textContent = `Go to step ${i}`;
+  } else {
+    $('#nextTitle').textContent = 'All done. Alien Sudoku is on Google Play!';
+    $('#nextBtn').href = '#s12';
+    $('#nextBtn').textContent = 'See the last step';
+  }
+}
+
+function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 1600); }
+
+async function save(id) {
+  try { localStorage.setItem(KEY, JSON.stringify(done)); } catch (e) {}
+  if (!db) return;
+  pending[id] = true;
+  try { await db.doc(`ticks/${id}`).set({ done: !!done[id], at: new Date().toISOString() }); }
+  catch (e) { $('#save').textContent = 'Not saved to your account just now; kept in this browser.'; }
+  finally { delete pending[id]; }
+}
+
+document.addEventListener('click', async (e) => {
+  const t = e.target.closest('.tick');
+  if (t) { const id = t.dataset.id; done[id] = !done[id]; paint(); save(id); if (done[id]) toast('Nice. Step done.'); return; }
+  const c = e.target.closest('[data-copy]');
+  if (c) {
+    try { await navigator.clipboard.writeText(c.dataset.copy); toast('Copied'); }
+    catch (err) { toast('Press and hold the text to copy it'); }
+  }
+});
+
+paint();
+
+(async () => {
+  if (!window.claude || !window.claude.use) return;
+  db = await window.claude.use('db').catch(() => null);
+  if (!db) return;
+  $('#save').textContent = 'Connecting to your Claude account…';
+  const slow = setTimeout(() => { $('#save').textContent = 'Ticks are kept in this browser until it connects.'; }, 10000);
+  db.collection('ticks').onSnapshot((snap) => {
+    if (snap.metadata && snap.metadata.fromCache) return;
+    clearTimeout(slow);
+    const next = { ...done };
+    for (const d of snap.docs) if (!pending[d.id]) next[d.id] = !!d.data().done;
+    done = next;
+    try { localStorage.setItem(KEY, JSON.stringify(done)); } catch (e) {}
+    $('#save').textContent = 'Ticks are saved to your Claude account: the same on your phone and computer.';
+    paint();
+  }, () => { clearTimeout(slow); $('#save').textContent = 'Offline: ticks are kept in this browser.'; });
+})();
+}
+</script>
+</body>
+</html>

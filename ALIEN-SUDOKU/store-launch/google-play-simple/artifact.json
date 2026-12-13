@@ -1,0 +1,7 @@
+{
+  "title": "Alien Sudoku on Google Play",
+  "slug": "a402888e-14b4-4641-a652-620844f128a0",
+  "url": "https://claude.ai/artifact/MFetL1xxJZZUkWACgAGukB",
+  "capabilities": { "db": { "rules": [{ "path": "ticks", "read": "admin", "write": "admin" }] } },
+  "republish": "node build.mjs, then publish index.html to this slug (publish_files, base_version = live version)"
+}
