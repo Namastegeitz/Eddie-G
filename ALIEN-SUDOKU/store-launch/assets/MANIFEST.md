@@ -1,4 +1,4 @@
-# Store assets: Alien Sudoku
+# Store assets: Alien Protocol
 
 Made by `game/tools/store-assets.mjs` from the current build. Run it again after the game changes.
 

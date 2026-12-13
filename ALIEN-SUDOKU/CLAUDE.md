@@ -8,7 +8,7 @@ Read first: `UPGRADE_LEDGER.md` (what earlier upgrade runs finished; skip those)
 - Bundle / package id `com.eddieg.aliensudoku`: never change it.
 - Name: **Alien Protocol** (renamed from Alien Sudoku on Dec 13, 2026; Play title "Alien Protocol: Sudoku").
   Only the name players see changed. Keep `alien-sudoku` in storage keys, URLs, folder and file names,
-  and the upload key (`alien-sudoku-upload.jks`, CN=Alien Sudoku): saves and links depend on them.
+  Saves and links depend on them.
   Desktop pins its save folder to `Alien Sudoku` (`desktop/main.cjs`).
 - No backend. Saves live in localStorage / Capacitor Preferences (`core/profile.js`, `core/storage.js`).
   New settings get defaults through `DEFAULT_SETTINGS` merging, so old saves keep loading.
@@ -29,7 +29,8 @@ cd desktop && npm run dist:win && npm run dist:linux   # mac: npx electron-build
 - Android SDK: the "eddie-g" cloud environment allows dl.google.com; install cmdline-tools,
   `platforms;android-36`, `build-tools;36.0.0` into /opt/android-sdk.
 - Android signing: `game/android/keystore.properties` (git-ignored) pointing at the owner's
-  `alien-sudoku-upload.jks`. The owner keeps the key and password; ask for them. Never commit either.
+  `alien-protocol-upload.jks` (new on Dec 13, 2026; `builds/android/README.md`). The owner keeps the key and
+  password; ask for them. Never commit either. The next Play upload needs versionCode 7 or higher.
 - iOS: no Mac. `codemagic.yaml` (repo root) builds, signs through an App Store Connect API key
   and uploads to TestFlight. Codemagic also has an Android workflow.
 - Firebase files (`android/app/google-services.json`, `ios/App/App/GoogleService-Info.plist`)

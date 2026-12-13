@@ -1,10 +1,10 @@
-# Android (Google Play): ✅ Built, ⏳ waiting for the upload key to sign (version 1.5.0, versionCode 6)
+# Android (Google Play): ✅ 1.5.0 (versionCode 6) signed with the new upload key, Dec 13, 2026
 
 ## What's here
-- **Dec 13, 2026: the game is now called Alien Protocol.** The files below still show the old name
-  (Alien Sudoku) on the phone. The next build, made when the upload key is here, is
-  `AlienProtocol-1.5.0-play.aab` (same version 1.5.0 / code 6, nothing was uploaded yet). A rebuild on
-  Dec 13 could not download libraries: Maven Central answered 429 Too Many Requests; run it again later.
+- **Dec 13, 2026: the game is now called Alien Protocol.** Maven Central answered 429 Too Many Requests,
+  so the renamed build could not be made that day. For the first upload, the Dec 8 bundle below was signed
+  with the new upload key as `AlienProtocol-1.5.0-play.aab` (1.5.0, versionCode 6). On the phone it still
+  says Alien Sudoku. The next upload (with the real AdMob ids) needs versionCode 7 and carries the new name.
 - `files/AlienSudoku-1.5.0-play-UNSIGNED.aab` and `files/AlienSudoku-1.5.0-UNSIGNED.apk` (built Dec 8, 2026):
   1.5.0 with hints, the Supply Drop and hint packs. **Not signed yet**: the upload key is with the owner,
   not in the cloud machine. Google Play refuses an unsigned file. With the key back
@@ -22,8 +22,11 @@
   switch on when the Firebase file and Sentry DSN are added (guide C1, C2).
 
 ## The upload key
-- `alien-sudoku-upload.jks` (alias `upload`), certificate `CN=Alien Sudoku, O=Eddie G`,
-  SHA-256 `C3:9A:0C:31:14:D3:72:F5:75:E1:5F:60:4B:82:52:47:1C:87:15:47:12:EA:E0:3E:2C:1D:1F:80:CB:6A:E7:77`.
+- **Since Dec 13, 2026:** `alien-protocol-upload.jks` (PKCS12, alias `upload`), certificate
+  `CN=Alien Protocol, O=Eddie G`, SHA-256
+  `69:41:11:06:E5:3E:35:6C:7C:A8:8A:61:B1:B0:5D:FE:DB:CD:61:A8:C6:F9:14:DF:DB:94:75:7E:22:97:80:B6`.
+  Made when the owner created the app in Play Console; it signed the first upload, so Google registers it.
+- The older `alien-sudoku-upload.jks` (`CN=Alien Sudoku`) was never uploaded to Google Play and is retired.
 - The owner keeps the `.jks` and its password; they are **never** committed. To build an update,
   give Claude the `.jks` and password (or put them in `game/android/keystore.properties`, which git ignores).
 - If the key is ever lost: Play Console → Test and release → App integrity → request an upload key reset.

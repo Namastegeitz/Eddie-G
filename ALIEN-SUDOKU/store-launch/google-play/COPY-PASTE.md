@@ -172,7 +172,7 @@ Free to play with ads. Every puzzle has 3 free hints. Extra hints from a short v
 
 - App icon: upload app-icon-512.png. Feature graphic: upload feature-graphic-1024x500.jpg. Video: leave empty.
 - File: `app-icon-512.png` (512 × 512 PNG, 125 KB), from `ALIEN-SUDOKU/store-launch/assets/graphics/google-icon-512x512.png`
-- File: `feature-graphic-1024x500.jpg` (1024 × 500 JPG, 83 KB), from `ALIEN-SUDOKU/store-launch/assets/graphics/google-feature-graphic-1024x500.jpg`
+- File: `feature-graphic-1024x500.jpg` (1024 × 500 JPG, 78 KB), from `ALIEN-SUDOKU/store-launch/assets/graphics/google-feature-graphic-1024x500.jpg`
 - Phone screenshots: upload all 7 in this order (1 to 7).
 - File: `phone-01-menu.jpg` (1080 × 1920, 316 KB), from `ALIEN-SUDOKU/store-launch/assets/screenshots/google-phone/01-menu.jpg`
 - File: `phone-02-play-easy.jpg` (1080 × 1920, 470 KB), from `ALIEN-SUDOKU/store-launch/assets/screenshots/google-phone/02-play-easy.jpg`
@@ -314,7 +314,7 @@ First test build: the full game. Ads are test ads for now.
 
 - New personal accounts must run this before going public: at least 12 testers stay opted in for 14 days in a row. Invite 15–20 in case some drop out.
 - Use the "Alpha" track (or Create track). Countries / regions: Add countries → select all.
-- Testers: Create email list "Alien Protocol testers" and paste their Gmail addresses, separated by commas.
+- Testers: Create email list "Alien Protocol testers" and paste their Gmail addresses, separated by commas. Or tap Upload CSV file: a plain text file with one address per line, no commas, no header (uploading replaces the addresses already typed).
 
 **Feedback email for testers**
 
