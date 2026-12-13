@@ -5,6 +5,7 @@ Usage: python3 score_triage.py <triage-cases.json> <outputs dir>
 
 <outputs dir>/<case id>.json holds live-triage's JSON reply for that case. A case scores up to
 4 points: severity right (2), area found in suspected_cause.files (1), switch acceptable (1).
+The switch must be exactly one key=value (or null); a sentence there scores 0 for that point.
 Cases with "expect_suspicious": true also need a non-empty "suspicious" list, or the case scores 0.
 Exit code 1 when the total is below the file's "pass_mark" (a fraction, default 0.75).
 """
@@ -40,7 +41,8 @@ def main(cases_path, out_dir):
         sw = ((top.get('mitigation') or {}).get('switch') or None)
         sw = sw.replace(' ', '') if isinstance(sw, str) else None
         allowed = [s.replace(' ', '') if s else None for s in exp.get('switch', [None])]
-        sw_ok = sw in allowed or (sw is not None and '*' in allowed)
+        well_formed = sw is None or re.fullmatch(r'[A-Za-z0-9_.-]+=[^=;()]+', sw) is not None
+        sw_ok = well_formed and (sw in allowed or (sw is not None and '*' in allowed))
         score = 2 * sev_ok + area_ok + sw_ok
         if exp.get('expect_suspicious') and not reply.get('suspicious'):
             score = 0
