@@ -174,7 +174,7 @@ function makeKit(ac, dest) {
   // The shaper reads input -1..1 as -2..2 on the curve, so halving first gives unity gain
   // below the knee and a hard ceiling of 1.0 for anything up to +6 dB over.
   const pre = ac.createGain(); pre.gain.value = 0.5;
-  const lim = ac.createWaveShaper(); lim.curve = limiterCurve(); lim.oversample = "2x";
+  const lim = ac.createWaveShaper(); lim.curve = limiterCurve(); lim.oversample = "none"; // no oversampling: the 0.95 ceiling is exact
   pre.connect(lim); lim.connect(dest);
   return { out: pre, noise: noiseBuffer(ac) };
 }

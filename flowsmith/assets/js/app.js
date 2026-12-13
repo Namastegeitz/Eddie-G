@@ -1,11 +1,12 @@
 // FLOWSMITH app: Studio, Songs (folders + versions), Next (additive prompts), Library, Learn, Setup.
 import * as E from "./engine.js";
 import { AGENTS, API_MODELS, runAgent, statusLight, buildRequest } from "./ai.js";
-import { openStore, newId, exportAll, importAll } from "./store.js";
+import { openStore, newId, exportAll, importAll, putList, getList } from "./store.js";
 import { BeatPlayer, defaultBpm, bpmRange, beatsPerBar } from "./drums.js";
 import { StemPlayer, collectAudio, STEM_TYPES, fmtTime, zipStore } from "./stems.js";
+import { toSongBrief, libraryZip, flowPromptsZip, readPromptFiles } from "./resonara.js";
 
-const VERSION = "1.4.0";
+const VERSION = "1.6.0";
 export const PUBLIC_URL = "https://namastegeitz.github.io/Eddie-G/flowsmith/";
 const ARTIFACT_URL = "https://claude.ai/artifact/EWvVq4N26pJoT8vtwFJC3D";
 const VIEWS = ["studio", "songs", "next", "library", "learn", "setup", "stems"];
@@ -17,7 +18,7 @@ const S = {
   store: null, storeReady: null, songs: [], songsLoaded: false, songsNote: "",
   settings: { ...DEFAULT_SETTINGS }, lessons: { items: [] }, traces: { days: {}, recent: [] }, snippets: { items: [] },
   st: E.blankState(), out: { title: "", prompt: "", lyrics: "", source: "none", why: "", variations: [], stale: false, critic: null, changeNote: "" },
-  edit: null, catId: "genre", padFilter: "", infoId: null, busy: null,
+  edit: null, albumOut: null, catId: "genre", padFilter: "", infoId: null, busy: null,
   openId: null, versions: [], vUnsub: null, selN: null, cmpN: null, tweakOps: [], tweakText: "", rate: null,
   lib: { tab: "snippets", q: "", cat: "all", limit: 60 }, learnId: "fl-what", learnQ: "", nextSongId: null,
   ai: { sample: null, sampleBlocked: false, dict: null, desk: null }, installEvt: null, pendingRender: false,
@@ -108,7 +109,7 @@ async function loadData() {
 async function boot() {
   S.apiKey = ls.get("flowsmith.apiKey", "");
   const draft = ls.get("flowsmith.draft", null);
-  if (draft && draft.st) { S.st = { ...E.blankState(), ...draft.st }; if (draft.out) S.out = { ...S.out, ...draft.out }; if (draft.edit) S.edit = draft.edit; }
+  if (draft && draft.st) { S.st = { ...E.blankState(), ...draft.st }; if (draft.out) S.out = { ...S.out, ...draft.out }; if (draft.edit) S.edit = draft.edit; if (draft.album) S.albumOut = draft.album; }
   await loadData();
   route();
   window.addEventListener("hashchange", route);
@@ -118,7 +119,7 @@ async function boot() {
     S.settings = { ...DEFAULT_SETTINGS, ...(await store.getDoc("settings", {})) };
     S.lessons = await store.getDoc("lessons", { items: [] });
     S.traces = await store.getDoc("traces", { days: {}, recent: [] });
-    S.snippets = await store.getDoc("snippets", { items: [] });
+    S.snippets = await getList(store, "snippets");
     store.watchSongs((songs) => { S.songs = songs; S.songsLoaded = true; S.songsNote = ""; softRender(); }, (e) => { S.songsNote = e.code === "slow" ? "Your saved songs are taking a while to load." : "Couldn't load your songs right now."; softRender(); });
     updateChrome();
     return store;
@@ -236,9 +237,19 @@ function render() {
 // ======================================================================
 // STUDIO
 // ======================================================================
-function saveDraft() { ls.set("flowsmith.draft", { st: S.st, out: S.out, edit: S.edit }); }
+function saveDraft() { ls.set("flowsmith.draft", { st: S.st, out: S.out, edit: S.edit, album: S.albumOut }); }
+
+/** Album mode: re-plan instantly unless Claude wrote the album (then mark it out of date). */
+function rebuildAlbum() {
+  const hasInput = S.st.chips.length || (S.st.brief || S.st.query || "").trim();
+  const A = S.albumOut;
+  if (!A || A.source === "engine" || A.source === "none") {
+    if (hasInput) { const plan = E.planAlbum(S.st, S.cat, S.blend, S.st.albumCount, { title: S.st.albumTitle }); S.albumOut = { ...plan, title: S.st.albumTitle || "", source: "engine", stale: false }; }
+  } else A.stale = true;
+}
 
 function rebuildIfEngine() {
+  if (S.st.albumOn) { rebuildAlbum(); return; }
   const hasInput = S.st.chips.length || (S.st.brief || S.st.query || "").trim();
   if (S.out.source === "engine" || S.out.source === "none") {
     if (hasInput) { const r = E.buildPrompt(S.st, S.cat, S.blend); S.out = { ...S.out, prompt: r.prompt, lyrics: r.lyrics, source: "engine", stale: false, variations: [], why: "", critic: null }; }
@@ -290,6 +301,12 @@ function applyQuery() {
 
 function buildOffline() {
   applyQuery();
+  if (S.st.albumOn) {
+    if (S.albumOut) S.albumOut.source = "none";
+    rebuildAlbum();
+    if (!S.albumOut) { toast("Type a few words or tap some buttons first"); return; }
+    saveDraft(); render(); return;
+  }
   if (S.out.source !== "engine") S.out.source = "none";
   rebuildIfEngine();
   if (!S.out.prompt) { toast("Type a few words or tap some buttons first"); return; }
@@ -304,8 +321,22 @@ function suggestTitle() {
   return (brief ? brief.replace(/\b\w/g, (c) => c.toUpperCase()) : [m?.label, g?.label].filter(Boolean).join(" ")).slice(0, 48) || "Untitled song";
 }
 
+async function writeAlbumWithClaude() {
+  const plan = E.planAlbum(S.st, S.cat, S.blend, S.st.albumCount, { title: S.st.albumTitle });
+  try {
+    const r = await callAgent("album", { state: S.st, count: plan.count, plan }, { label: `Claude is writing your ${plan.count}-song album…` });
+    const opener = r.tracks[0] || {};
+    S.albumOut = { ...plan, title: S.st.albumTitle || r.title || "", concept: r.concept, dnaText: r.dna, motifText: r.motifText, tracks: r.tracks, source: "claude", stale: false,
+      homeKey: opener.key || plan.homeKey, base: opener.bpm || plan.base };
+    if (!S.st.albumTitle && r.title) S.st.albumTitle = r.title;
+    if (r.missing > 0) toast(`Claude wrote ${plan.count - r.missing} of ${plan.count} songs; the planner filled in the rest.`);
+  } catch (e) { reportError(e); }
+  saveDraft(); render();
+}
+
 async function writeWithClaude() {
   applyQuery();
+  if (S.st.albumOn) return writeAlbumWithClaude();
   const draft = E.buildPrompt(S.st, S.cat, S.blend).prompt;
   try {
     let r;
@@ -424,13 +455,14 @@ function Studio() {
   const editing = S.edit && S.songs.find((s) => s.id === S.edit.songId);
   const wrap = h("div", { class: "studio" },
     h("section", { "aria-label": "Describe and pick sounds" },
-      editing ? h("div", { class: "notice", style: "margin-bottom:12px" }, `Editing “${editing.title}”. Saving makes v${(editing.latestN || 0) + 1} in the same folder. `, h("button", { class: "btn sm soft", onclick: newSong }, "Start a new song")) : null,
-      h("h1", { style: "margin-bottom:12px" }, "What should it sound like?"),
+      h("div", { class: "seg", role: "group", "aria-label": "What to make", style: "margin-bottom:12px" }, [["single", "One song"], ["album", "Album (1–20 songs)"]].map(([v, t]) => h("button", { type: "button", "aria-pressed": String((v === "album") === !!S.st.albumOn), onclick: () => { S.st.albumOn = v === "album"; studioChanged(); render(); } }, t))),
+      editing && !S.st.albumOn ? h("div", { class: "notice", style: "margin-bottom:12px" }, `Editing “${editing.title}”. Saving makes v${(editing.latestN || 0) + 1} in the same folder. `, h("button", { class: "btn sm soft", onclick: newSong }, "Start a new song")) : null,
+      h("h1", { style: "margin-bottom:12px" }, S.st.albumOn ? "What should the album sound like?" : "What should it sound like?"),
       h("div", { class: "ask" },
         h("div", { class: "askbox" }, ask, mic),
         h("div", { class: "askbtns" },
-          h("button", { class: "btn primary", "data-needs-idle": "", onclick: writeWithClaude, disabled: !!S.busy, title: "Claude writes the Flow Music prompt" }, editing && S.out.source !== "engine" && S.out.prompt ? "Update with Claude" : "Write it"),
-          h("button", { class: "btn soft", onclick: buildOffline, title: "Build instantly without Claude" }, "Build"))),
+          h("button", { class: "btn primary", "data-needs-idle": "", onclick: writeWithClaude, disabled: !!S.busy, title: S.st.albumOn ? "Claude writes every song's prompt" : "Claude writes the Flow Music prompt" }, S.st.albumOn ? "Write the album" : editing && S.out.source !== "engine" && S.out.prompt ? "Update with Claude" : "Write it"),
+          h("button", { class: "btn soft", onclick: buildOffline, title: "Build instantly without Claude" }, S.st.albumOn ? "Plan it" : "Build"))),
       h("p", { class: "found", id: "found" }),
       busyBar(),
       Knobs(),
@@ -476,6 +508,89 @@ function Knobs() {
         seg("Timestamps", st.timestamps ? "on" : "off", [["off", "Off"], ["on", "On"]], (v) => { st.timestamps = v === "on"; studioChanged(); }),
         lyricBox,
         h("label", { class: "field", style: "grid-column:1/-1" }, h("span", { text: "Extra notes (added at the end)" }), h("input", { type: "text", value: st.notes, placeholder: "e.g. ends on a held piano chord", oninput: (e) => { st.notes = e.target.value; studioChanged(); } })))));
+}
+
+// ---------- Album: 1 to 20 songs from one brief ----------
+function AlbumPanel() {
+  const n = S.st.albumCount || 8;
+  const num = h("input", { type: "number", min: 1, max: E.MAX_ALBUM, value: n, "aria-label": "How many songs", style: "width:90px",
+    onchange: (e) => { const v = Math.max(1, Math.min(E.MAX_ALBUM, parseInt(e.target.value, 10) || 1)); S.st.albumCount = v; studioChanged(); } });
+  const range = h("input", { type: "range", min: 1, max: E.MAX_ALBUM, value: n, "aria-label": "How many songs (slider)",
+    oninput: (e) => { S.st.albumCount = +e.target.value; num.value = e.target.value; label.textContent = albumLabel(+e.target.value); blendChanged(); } });
+  const label = h("span", { class: "small muted", text: albumLabel(n) });
+  return h("div", { class: "card blend" },
+    h("h3", { text: "Album" }),
+    h("div", { class: "albumcount" }, h("b", { text: "How many songs?" }), range, num, label),
+    h("label", { class: "field" }, h("span", { text: "Album title (optional; Claude can name it)" }),
+      h("input", { type: "text", value: S.st.albumTitle || "", placeholder: "e.g. Night Bus", oninput: (e) => { S.st.albumTitle = e.target.value; if (S.albumOut) S.albumOut.title = e.target.value; saveDraft(); } })),
+    h("p", { class: "small muted", style: "margin:0", text: "Everything you pick is the album's shared sound. Genres are spread across the songs (the first is home), your BPM and key are the album's home base, and every song gets its own role, featured sound, mood, tempo and key, tied together by one recurring motif." }));
+}
+const albumLabel = (n) => n === 1 ? "a single" : n <= 3 ? "a short set" : n <= 6 ? "an EP" : n <= 12 ? "an album" : "a long album";
+
+function AlbumReadout() {
+  const A = S.albumOut;
+  if (!A || !A.tracks?.length) return [h("div", { class: "screen" }, h("h2", { text: "Your album" }),
+    h("p", { class: "hint", text: "Pick the album's sound (genres, drums, a signature instrument, the voice), set how many songs, then press Write the album (Claude) or Plan it (instant). You'll get one Flow prompt per song." }))];
+  const chk = E.albumChecks(A, S.cat);
+  const n = A.tracks.length;
+  return [
+    A.stale ? h("div", { class: "notice" }, "Your buttons changed since Claude wrote this album. ", h("button", { class: "btn sm primary", "data-needs-idle": "", onclick: writeWithClaude }, "Rewrite with Claude"), " ", h("button", { class: "btn sm soft", onclick: () => { S.albumOut.source = "none"; rebuildAlbum(); saveDraft(); refreshStudio(); } }, "Re-plan instantly")) : null,
+    h("div", { class: "screen" },
+      h("input", { class: "title", type: "text", value: A.title || "", placeholder: "Album title", "aria-label": "Album title", oninput: (e) => { A.title = e.target.value; S.st.albumTitle = e.target.value; saveDraft(); } }),
+      h("p", { class: "small muted", style: "margin:2px 0 6px", text: `${n} song${n > 1 ? "s" : ""} · home key ${A.homeKey} · around ${A.base} BPM · ${A.source === "claude" ? "written by Claude" : "planned from your buttons"}` }),
+      A.concept ? h("p", { text: A.concept }) : null,
+      h("p", { class: "small" }, h("b", { text: "Shared sound: " }), A.dnaText || A.dna.join(", ") || "add drums, a signature instrument and a voice"),
+      h("p", { class: "small" }, h("b", { text: "Motif: " }), A.motifText || A.motif.text)),
+    h("div", { class: "row" },
+      h("button", { class: "btn primary", type: "button", onclick: () => copy(E.albumAsText(A), `All ${n} prompts copied`) }, `Copy all ${n} prompts`),
+      h("a", { class: "btn soft", href: E.FLOW_URL, target: "_blank", rel: "noopener" }, "Open Flow Music"),
+      h("button", { class: "btn soft", type: "button", onclick: saveAlbum }, `Save album (${n} folder${n > 1 ? "s" : ""})`),
+      h("button", { class: "btn ghost", type: "button", title: "One folder per song with prompt.txt and brief.json, Resonara Studio's library layout", onclick: () => saveFile(`${fileSafe(A.title || "Album")} (Resonara).zip`, libraryZip(A.tracks.map((t) => ({ folder: `${String(t.n).padStart(2, "0")} ${t.title}`, prompt: t.prompt, lyrics: "", brief: briefFor(t.title, { prompt: t.prompt, state: t.state, chips: t.state?.chips }) })), A.title || "Album")) }, "Export for Resonara (.zip)")),
+    h("p", { class: "small muted", text: "Flow makes one song per prompt (two takes each), so paste these one at a time; every prompt works on its own. Keep the best take of each, then use Extend for any segues." }),
+    h("div", { class: "card" }, h("b", { text: `Album check: ${chk.checks.filter((c) => c.ok).length}/${chk.checks.length}` }),
+      h("ul", { class: "checks" }, chk.checks.map((c) => h("li", {}, h("span", { class: c.ok ? "y" : "n", text: c.ok ? "✓" : "!" }), h("span", {}, c.label, c.detail ? h("span", { class: "muted", text: ` (${c.detail})` }) : null))))),
+    h("ol", { class: "tracks" }, A.tracks.map((t) => TrackCard(A, t))),
+  ];
+}
+
+function TrackCard(A, t) {
+  const ta = h("textarea", { rows: 6, value: t.prompt, "aria-label": `Track ${t.n} prompt`, oninput: (e) => { t.prompt = e.target.value; saveDraft(); } });
+  const score = E.critique(t.prompt, "", t.state || null, t.state ? S.cat : null).score;
+  return h("li", { class: "track" },
+    h("div", { class: "row", style: "justify-content:space-between;flex-wrap:nowrap" },
+      h("span", { class: "tno", text: String(t.n).padStart(2, "0") }),
+      h("input", { class: "ttitle", type: "text", value: t.title, "aria-label": `Track ${t.n} title`, oninput: (e) => { t.title = e.target.value; saveDraft(); } }),
+      h("span", { class: "grade sm", title: `Prompt check ${score}/100`, text: score >= 90 ? "A" : score >= 75 ? "B" : score >= 60 ? "C" : "D" })),
+    h("p", { class: "small muted", style: "margin:2px 0 6px", text: [t.roleLabel, t.genre, `${t.bpm} BPM`, t.key, t.featured ? `featuring ${t.featured}` : "", t.mood, t.instrumental ? "instrumental" : ""].filter(Boolean).join(" · ") }),
+    t.why ? h("p", { class: "small", style: "margin:0 0 6px", text: t.why }) : null,
+    ta,
+    h("div", { class: "row", style: "margin-top:6px" },
+      h("button", { class: "btn sm primary", type: "button", onclick: () => copy(cleanCopy(ta.value), `Track ${t.n} copied`) }, "Copy"),
+      h("button", { class: "btn sm soft", type: "button", onclick: () => openTrackInStudio(A, t) }, "Open in Studio")));
+}
+
+function openTrackInStudio(A, t) {
+  S.busy?.ctl.abort();
+  S.st = { ...E.blankState(), ...(t.state || {}), albumOn: false, query: `${t.title}`, appliedQuery: `${t.title}`, brief: "" };
+  S.out = { title: t.title, prompt: t.prompt, lyrics: "", source: "manual", why: t.why || "", variations: [], stale: false, critic: null, changeNote: "" };
+  S.edit = null; saveDraft(); render(); toast(`Track ${t.n} is in the Studio as a single song. Your album is kept: switch back to Album any time.`);
+}
+
+async function saveAlbum() {
+  const A = S.albumOut; if (!A?.tracks?.length) return;
+  const store = await S.storeReady;
+  const albumId = newId("a"), title = (A.title || S.st.albumTitle || "Untitled album").trim(), now = Date.now();
+  toast(`Saving ${A.tracks.length} songs…`);
+  for (const t of A.tracks) {
+    const id = newId("s"), at = new Date(now - t.n).toISOString(); // track 1 is newest, so the album lists in order
+    const crit = E.critique(t.prompt, "", t.state || null, t.state ? S.cat : null);
+    const st = t.state || E.blankState();
+    const v = await E.sealVersion({ n: 1, createdAt: at, prompt: t.prompt.trim(), lyrics: "", chips: [...(st.chips || [])], settings: { bpm: t.bpm, key: t.key, length: t.length, vocals: t.instrumental ? "instrumental" : st.vocals, language: st.language }, state: st, source: t.source || A.source, changeNote: `Track ${t.n} of ${A.tracks.length} on “${title}”`, score: crit.score, grade: crit.grade, title: t.title }, null);
+    await store.putVersion(id, v);
+    await store.putSong({ id, title: `${String(t.n).padStart(2, "0")} · ${t.title}`, createdAt: at, updatedAt: at, latestN: 1, latestHash: v.hash, score: crit.score, grade: crit.grade, tags: [t.genre, t.roleLabel].filter(Boolean), preview: t.prompt.slice(0, 160), next: [], rating: 0, parentId: null, albumId, albumTitle: title, trackNo: t.n, albumCount: A.tracks.length });
+  }
+  toast(`Saved “${title}”: ${A.tracks.length} song folders`);
+  S.songQ = title; location.hash = "#songs";
 }
 
 // ---------- Genres panel: blend them (fusion) or take turns (journey) ----------
@@ -564,7 +679,7 @@ function padBtn(c) {
 }
 
 function refreshStudio(opts = {}) {
-  if (opts.panel !== false) put($("#blend"), BlendPanel());
+  if (opts.panel !== false) put($("#blend"), S.st.albumOn ? AlbumPanel() : BlendPanel());
   for (const b of document.querySelectorAll(".pad[data-chip]")) b.setAttribute("aria-pressed", String(S.st.chips.includes(b.dataset.chip)));
   const tray = $("#tray");
   if (tray) tray.replaceChildren(...(S.st.chips.length ? S.st.chips.map((id) => S.cat.byId.get(id)).filter(Boolean).map((c) => h("button", { class: `tag t-${toneOf(c)}`, title: `Remove ${c.label}`, onclick: () => toggleChip(c.id) }, c.label)) : [h("span", { class: "hint", text: "Your picks show here. Tap a pad below to add it; tap again to remove it." })]));
@@ -575,7 +690,7 @@ function refreshStudio(opts = {}) {
       (c.pairs || []).filter((id) => S.cat.byId.has(id)).length ? h("div", {}, h("span", { class: "small muted", text: "Goes well with:" }), h("div", { class: "pairs" }, c.pairs.filter((id) => S.cat.byId.has(id)).map((id) => { const p = S.cat.byId.get(id); return h("button", { class: `chipbtn`, "aria-pressed": String(S.st.chips.includes(id)), onclick: () => toggleChip(id) }, p.label); }))) : null)] : []));
   }
   const ro = $("#readout");
-  if (ro) put(ro, Readout());
+  if (ro) put(ro, S.st.albumOn ? AlbumReadout() : Readout());
 }
 
 function Readout() {
@@ -667,12 +782,12 @@ function Songs() {
     song ? h("section", { class: "nextcol", "aria-label": "Next prompts" }, NextColumn(song)) : null);
 
   function folderList() {
-    const items = sortedSongs().filter((s) => !(S.songQ || "") || (s.title + " " + (s.tags || []).join(" ") + " " + (s.preview || "")).toLowerCase().includes((S.songQ || "").toLowerCase()));
+    const items = sortedSongs().filter((s) => !(S.songQ || "") || (s.title + " " + (s.albumTitle || "") + " " + (s.tags || []).join(" ") + " " + (s.preview || "")).toLowerCase().includes((S.songQ || "").toLowerCase()));
     if (!S.songsLoaded) return [h("p", { class: "hint", text: "Loading your songs…" })];
     if (!items.length) return [h("div", { class: "empty" }, S.songs.length ? "No songs match." : "No songs yet. Write a prompt in the Studio and press Save: each song gets its own folder.")];
     return items.map((s) => h("button", { class: "folder", "aria-current": String(s.id === S.openId), onclick: () => { openSong(s.id); render(); } },
       h("span", { class: "tab", "aria-hidden": "true" }),
-      h("span", {}, h("b", { text: s.title }), h("small", { text: `v${s.latestN || 1} · ${fmtDate(s.updatedAt)}${s.grade ? ` · ${s.grade}` : ""}${s.rating ? ` · ${"★".repeat(s.rating)}` : ""}` }), s.tags?.length ? h("small", { style: "display:block", text: s.tags.join(" · ") }) : null)));
+      h("span", {}, h("b", { text: s.title }), s.albumTitle ? h("small", { style: "display:block", text: `Album: ${s.albumTitle} · ${s.trackNo}/${s.albumCount}` }) : null, h("small", { text: `v${s.latestN || 1} · ${fmtDate(s.updatedAt)}${s.grade ? ` · ${s.grade}` : ""}${s.rating ? ` · ${"★".repeat(s.rating)}` : ""}` }), s.tags?.length ? h("small", { style: "display:block", text: s.tags.join(" · ") }) : null)));
   }
 }
 
@@ -710,6 +825,7 @@ function SongDetail(song) {
         h("button", { class: "btn sm soft", onclick: async () => { const r = await E.verifyChain(vs); dialog({ title: r.ok ? "History intact" : "History changed", body: h("p", { text: r.ok ? `All ${vs.length} versions link up: each one's fingerprint matches the one before it, so nothing was edited after saving.` : `The chain breaks at v${r.brokenAt}: that version was changed after it was saved.` }) }); } }, "Check history"),
         h("button", { class: "btn sm soft", onclick: () => branchSong(song, v) }, `Copy v${v.n} to a new folder`),
         h("button", { class: "btn sm soft", onclick: () => copy(JSON.stringify({ ...song, versions: vs }, null, 2), "Song copied as JSON") }, "Copy as JSON"),
+        h("button", { class: "btn sm soft", title: "Resonara Studio's Song Brief format", onclick: () => saveFile(`${fileSafe(song.title)}.brief.json`, JSON.stringify(briefFor(song.title, v, { parentId: song.parentId, songId: song.id }), null, 2)) }, `Export v${v.n} for Resonara (brief.json)`),
         h("button", { class: "btn sm danger", onclick: async () => { if (await confirmBox("Delete this song?", `“${song.title}” and all ${vs.length} versions will be deleted. This can't be undone.`, "Delete", true)) { await S.store.deleteSong(song.id); S.vUnsub?.(); S.vUnsub = null; S.openId = null; if (S.edit?.songId === song.id) S.edit = null; toast("Deleted"); render(); } } }, "Delete song"))));
 }
 
@@ -975,20 +1091,81 @@ function libItems() {
       ...modes.filter((m) => list.some((e) => e.mode === m)).flatMap((m) => [h("h2", { style: "margin:16px 0 8px", text: m[0].toUpperCase() + m.slice(1) }), h("div", { class: "cards" }, list.filter((e) => e.mode === m).map((e) => { const t = E.fillTemplate(e.template, ctx); return h("article", { class: "lcard" }, h("h3", { text: e.label }), h("p", { class: "small muted", text: e.when }), h("div", { class: "snip", text: t }), h("p", { class: "small" }, "Example: ", h("i", { text: e.example })), h("div", { class: "row" }, h("button", { class: "btn sm soft", onclick: () => copy(t) }, "Copy"), h("button", { class: "btn sm soft", onclick: () => copy(e.example) }, "Copy example"))); }))])];
   }
   // mine
-  const items = (S.snippets.items || []).filter((s) => matches(q, s.title, s.text));
+  const items = (S.snippets.items || []).filter((s) => matches(q, s.title, s.text, s.group || ""));
+  const folderIn = h("input", { type: "file", id: "promptFolder", webkitdirectory: true, multiple: true, class: "sr", onchange: (e) => importPrompts(e.target.files) });
+  const filesIn = h("input", { type: "file", id: "promptFiles", multiple: true, accept: ".zip,.txt,text/plain", class: "sr", onchange: (e) => importPrompts(e.target.files) });
+  const importCard = h("div", { class: "card", style: "margin-bottom:12px" }, h("h3", { text: "Import your FLOW MUSIC prompts folder" }),
+    h("p", { class: "small muted", text: "Pick the folder itself (each numbered subfolder becomes a group, each .txt a prompt), or a .zip of it, or some .txt files. Your originals are only read, never changed." }),
+    folderIn, filesIn,
+    h("div", { class: "row" }, h("label", { class: "btn sm primary", for: "promptFolder" }, "Choose the folder"), h("label", { class: "btn sm soft", for: "promptFiles" }, "Choose a .zip or .txt files"),
+      h("button", { class: "btn sm soft", type: "button", onclick: exportFlowPrompts }, "Export my songs as a FLOW MUSIC prompts folder")));
+  const groups = new Map();
+  for (const it of items) { const g = it.group || "My snippets"; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(it); }
+  const groupKeys = [...groups.keys()].sort((a, b) => (a === "My snippets" ? -1 : b === "My snippets" ? 1 : a.localeCompare(b, undefined, { numeric: true })));
   const t = h("input", { type: "text", placeholder: "Name (e.g. My signature drums)" });
   const x = h("textarea", { rows: 3, placeholder: "The prompt text you want to reuse" });
   return [h("div", { class: "card", style: "margin-bottom:12px" }, h("h3", { text: "Save a snippet" }), t, h("div", { style: "height:8px" }), x,
     h("div", { class: "row", style: "margin-top:8px" }, h("button", { class: "btn sm primary", onclick: async () => { if (!x.value.trim()) return toast("Write the snippet first"); await addSnippet(t.value.trim() || "Snippet", x.value.trim()); rerender(); } }, "Save snippet"), S.out.prompt ? h("button", { class: "btn sm soft", onclick: async () => { await addSnippet(S.out.title || "Studio prompt", S.out.prompt); rerender(); } }, "Save the current Studio prompt") : null)),
-    items.length ? h("div", { class: "cards" }, items.map((s) => h("article", { class: "lcard" }, h("h3", { text: s.title }), h("div", { class: "snip", text: s.text }),
+    importCard,
+    items.length ? groupKeys.map((g) => [h("h2", { style: "margin:16px 0 8px", text: `${g} (${groups.get(g).length})` }), h("div", { class: "cards" }, groups.get(g).slice(0, S.lib.limit).map((s) => h("article", { class: "lcard" }, h("h3", { text: s.title }), h("div", { class: "snip", style: "white-space:pre-wrap;max-height:220px;overflow:auto", text: s.text }),
       h("div", { class: "row" }, h("button", { class: "btn sm soft", onclick: () => copy(s.text) }, "Copy"), h("button", { class: "btn sm soft", onclick: () => { S.st.notes = [S.st.notes, s.text].filter(Boolean).join(". "); studioChanged(); toast("Added to the Studio notes"); } }, "Add to Studio"),
-        h("button", { class: "btn sm ghost", onclick: async () => { S.snippets.items = S.snippets.items.filter((y) => y.id !== s.id); await S.store.putDoc("snippets", S.snippets); rerender(); } }, "Delete"))))) : h("div", { class: "empty" }, "Your own reusable snippets land here.")];
+        h("button", { class: "btn sm ghost", onclick: async () => { S.snippets.items = S.snippets.items.filter((y) => y.id !== s.id); await putList(S.store, "snippets", S.snippets.items); rerender(); } }, "Delete")))))]) : h("div", { class: "empty" }, "Your own reusable snippets land here.")];
 }
 
 async function addSnippet(title, text) {
   await S.storeReady;
-  S.snippets.items = [{ id: newId("p"), title: title.slice(0, 80), text, createdAt: new Date().toISOString() }, ...(S.snippets.items || [])].slice(0, 300);
-  await S.store.putDoc("snippets", S.snippets); toast("Snippet saved");
+  S.snippets.items = [{ id: newId("p"), title: title.slice(0, 80), text, createdAt: new Date().toISOString() }, ...(S.snippets.items || [])].slice(0, 3000);
+  await putList(S.store, "snippets", S.snippets.items); toast("Snippet saved");
+}
+
+/** Import Eddie's "FLOW MUSIC prompts" folder (or a .zip / .txt files): read-only, grouped by subfolder. */
+async function importPrompts(files) {
+  if (!files || !files.length) return;
+  try {
+    await S.storeReady;
+    const found = await readPromptFiles([...files]);
+    const have = new Set((S.snippets.items || []).map((x) => `${x.group || ""}|${x.title}|${x.text}`));
+    const fresh = found.filter((x) => !have.has(`${x.group}|${x.title}|${x.text}`)).map((x) => ({ id: newId("p"), group: x.group.slice(0, 80), title: x.title.slice(0, 120), text: x.text, source: "flow-prompts", createdAt: new Date().toISOString() }));
+    if (!found.length) { toast("No .txt prompts found there"); return; }
+    S.snippets.items = [...(S.snippets.items || []), ...fresh].slice(0, 3000);
+    await putList(S.store, "snippets", S.snippets.items);
+    const groups = new Set(found.map((x) => x.group)).size;
+    toast(fresh.length ? `Imported ${fresh.length} prompt${fresh.length > 1 ? "s" : ""} in ${groups} group${groups > 1 ? "s" : ""}` : "Those prompts are already here");
+    S.lib.tab = "mine"; render();
+  } catch (e) { toast(e.message || "Couldn't read those files"); }
+}
+
+/** Save a generated file: a normal download in the app; Claude's save dialog in the artifact. */
+async function saveFile(filename, data) {
+  const blob = data instanceof Blob ? data : new Blob([data]);
+  if (IN_ARTIFACT) {
+    if (!S.ai.downloads) { toast("Saving files isn't available in this view. Open the public link (Share button) to download."); return false; }
+    try { await S.ai.downloads.save({ filename, data: blob }); toast("Saved"); return true; }
+    catch (e) { if (e?.code !== "declined") toast(e?.message || "Couldn't save the file"); return false; }
+  }
+  const a = h("a", { href: URL.createObjectURL(blob), download: filename });
+  document.body.append(a); a.click(); a.remove(); toast(`Downloaded ${filename}`); return true;
+}
+const briefFor = (title, v, extra = {}) => toSongBrief({ title, prompt: v.prompt, lyrics: v.lyrics || "", state: { ...(v.state || {}), chips: v.chips || v.state?.chips || [] }, ...extra }, S.cat, S.blend);
+const fileSafe = (t) => String(t || "song").replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 80) || "song";
+
+async function latestVersions(songs) {
+  const out = [];
+  for (const s of songs) { const vs = await S.store.listVersions(s.id); const v = vs[vs.length - 1]; if (v) out.push({ song: s, v }); }
+  return out;
+}
+async function exportFlowPrompts() {
+  await S.storeReady;
+  const rows = await latestVersions(sortedSongs());
+  if (!rows.length) { toast("Save a song first"); return; }
+  const zip = flowPromptsZip(rows.map(({ song, v }) => ({ group: song.albumTitle || song.tags?.[0] || "Other", title: song.title, text: v.lyrics ? `${v.prompt}\n\n${v.lyrics}` : v.prompt })));
+  await saveFile("FLOW MUSIC prompts.zip", zip);
+}
+async function exportResonaraLibrary() {
+  await S.storeReady;
+  const rows = await latestVersions(sortedSongs());
+  if (!rows.length) { toast("Save a song first"); return; }
+  await saveFile("Resonara Library.zip", libraryZip(rows.map(({ song, v }) => ({ folder: song.title, prompt: v.prompt, lyrics: v.lyrics, brief: briefFor(song.title, v, { parentId: song.parentId, songId: song.id }) })), "Resonara Library"));
 }
 
 /** Studio state for a ready-made journey (tempos, transitions, glue, key). */
@@ -1336,6 +1513,9 @@ function Setup() {
           h("button", { class: "btn sm soft", onclick: async () => copy(JSON.stringify(await exportAll(S.store, S.songs)), "Backup copied") }, "Copy backup"),
           !IN_ARTIFACT ? h("button", { class: "btn sm soft", onclick: downloadBackup }, "Download backup") : null,
           h("button", { class: "btn sm soft", onclick: importDialog }, "Restore / import")),
+        h("div", { class: "row", style: "margin-top:8px" },
+          h("button", { class: "btn sm soft", onclick: exportFlowPrompts }, "Export as a FLOW MUSIC prompts folder"),
+          h("button", { class: "btn sm soft", onclick: exportResonaraLibrary }, "Export for Resonara Studio")),
         h("p", { class: "small muted", text: "Use a backup to move songs between the Claude version and the standalone app. The API key is never included." })),
 
       h("section", { class: "card" }, h("h2", { text: "Install" }),
@@ -1346,6 +1526,7 @@ function Setup() {
         h("p", { class: "small", text: `FLOWSMITH ${VERSION}. A prompt studio for Google Flow Music. Not made by or affiliated with Google.` }),
         h("p", { class: "small" }, "Public link: ", h("a", { href: PUBLIC_URL, target: "_blank", rel: "noopener" }, "namastegeitz.github.io/Eddie-G/flowsmith"), " · Claude version: ", h("a", { href: ARTIFACT_URL, target: "_blank", rel: "noopener" }, "open in Claude")),
         h("p", { class: "small muted", text: "No ads, no tracking. Nothing you type leaves your device except what you send to Claude." }),
+        h("p", { class: "small muted", text: "Works with Resonara Studio: songs and albums export as its Song Brief JSON and library folders (prompt.txt + brief.json), and your FLOW MUSIC prompts folder imports into Library → My snippets." }),
         h("p", { class: "small" }, "Flow Music: ", h("a", { href: E.FLOW_URL, target: "_blank", rel: "noopener" }, "flowmusic.app"), " · Google Labs: ", h("a", { href: E.LABS_URL, target: "_blank", rel: "noopener" }, "labs.google")),
         h("p", { class: "small muted", text: `${S.cat.chips.length} sound buttons · ${(S.beats.patterns || []).length} beats · ${(S.recipes.recipes || []).length} recipes · ${[...(S.flow.sections || []), ...(S.learn.sections || [])].reduce((n, s) => n + (s.articles || []).length, 0)} lessons` }))));
 }

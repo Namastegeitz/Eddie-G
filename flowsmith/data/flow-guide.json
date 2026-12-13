@@ -451,6 +451,113 @@
           ]
         },
         {
+          "id": "fl-albums",
+          "title": "Making an album (1 to 20 songs)",
+          "summary": "Flow makes one song per prompt, so an album is a set of prompts that share a sound and a motif, each with its own job.",
+          "body": [
+            {
+              "type": "p",
+              "text": "Flow Music turns one prompt into one song, usually as two takes to choose from. Nothing in Google's help describes making a whole album from a single prompt, so FLOWSMITH does the album thinking for you: switch the Studio to Album, choose how many songs (1 to 20), describe the sound once, and you get one complete prompt per song. Each prompt works on its own, so you can paste them into Flow one at a time, in any session."
+            },
+            {
+              "type": "h",
+              "text": "What ties the songs together"
+            },
+            {
+              "type": "list",
+              "items": [
+                "Shared sound: the era, drum machine, signature instrument, voice and mix you pick are written into every song.",
+                "One recurring motif: a short three-note figure spelled from the album's key, stated in the opener, turned into the hook on the singles, hidden in the bass on deep cuts, slowed on interludes, lifted a whole step at the peak, and brought home in the closer.",
+                "Home key and tempo: songs move to close relatives of the home key and around the home tempo, then return home at the end."
+              ]
+            },
+            {
+              "type": "h",
+              "text": "What makes each song its own"
+            },
+            {
+              "type": "table",
+              "head": [
+                "Role",
+                "Where",
+                "What it does"
+              ],
+              "rows": [
+                [
+                  "Opener",
+                  "Track 1",
+                  "Sets the sonic world and states the motif"
+                ],
+                [
+                  "Lead single",
+                  "Track 2",
+                  "The catchiest song; the motif becomes the hook"
+                ],
+                [
+                  "Title track",
+                  "About a third in",
+                  "The album's big statement"
+                ],
+                [
+                  "Deep cuts",
+                  "Throughout",
+                  "New textures and featured sounds; the motif hides in the bass"
+                ],
+                [
+                  "Interlude",
+                  "Longer albums",
+                  "A 30-second instrumental breather"
+                ],
+                [
+                  "The slow one",
+                  "Middle",
+                  "The most exposed, emotional song"
+                ],
+                [
+                  "Peak",
+                  "Second to last",
+                  "Biggest drums, a whole step higher"
+                ],
+                [
+                  "Closer",
+                  "Last",
+                  "Brings the motif home and resolves"
+                ]
+              ]
+            },
+            {
+              "type": "list",
+              "items": [
+                "With several genres picked, the first is home: it opens, closes and carries the interludes. The others share the rest, and a faster genre takes the singles and the peak (often in double time).",
+                "Every song also gets its own featured instrument and mood, so no two sound the same."
+              ]
+            },
+            {
+              "type": "h",
+              "text": "In Flow"
+            },
+            {
+              "type": "list",
+              "items": [
+                "Press Copy all to keep the whole tracklist, or Copy on each song.",
+                "Start a session in Flow and paste the songs one at a time; keep the better of the two takes each time.",
+                "Rate each song in its FLOWSMITH folder (Save album makes one folder per song). Use the Next column or Open in Studio to fix any song that misses.",
+                "For a seamless record, use Extend to add a short segue at the end of a song that leads into the next one."
+              ]
+            },
+            {
+              "type": "tip",
+              "text": "Generating 20 songs uses a lot of Flow credits. Plan the album here first, then generate the opener and the lead single to check the sound before doing the rest."
+            },
+            {
+              "type": "list",
+              "items": [
+                "Sources: Google Flow Help, Create and manage songs: https://support.google.com/flow/answer/17084348"
+              ]
+            }
+          ]
+        },
+        {
           "id": "fl-blending",
           "title": "Blending genres and genre switches",
           "summary": "Two ways to mix genres in one Flow song: blend them at once, or let them take turns and flow into each other.",

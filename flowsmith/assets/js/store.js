@@ -135,11 +135,31 @@ export async function openStore({ preferCloud = true } = {}) {
   return deviceStore(!!globalThis.claude);
 }
 
+/** Save a long list split across documents (each stays well under the 256 KB document limit). */
+export async function putList(store, name, items) {
+  const chunks = [[]]; let size = 0;
+  for (const it of items) {
+    const n = JSON.stringify(it).length;
+    if (size + n > 150000 && chunks[chunks.length - 1].length) { chunks.push([]); size = 0; }
+    chunks[chunks.length - 1].push(it); size += n;
+  }
+  for (let i = 1; i < chunks.length; i++) await store.putDoc(`${name}-${i}`, { items: chunks[i] });
+  await store.putDoc(name, { items: chunks[0], chunks: chunks.length - 1 });
+}
+/** Read a list saved with putList (also reads the older single-document form). */
+export async function getList(store, name) {
+  const head = await store.getDoc(name, { items: [] });
+  const items = [...(head?.items || [])];
+  for (let i = 1; i <= (head?.chunks || 0); i++) items.push(...((await store.getDoc(`${name}-${i}`, { items: [] }))?.items || []));
+  return { items };
+}
+
 /** Everything as one JSON object (backup / move between devices). */
 export async function exportAll(store, songs) {
   const out = { app: "flowsmith", version: 1, exportedAt: new Date().toISOString(), songs: [], docs: {} };
   for (const s of songs) out.songs.push({ ...s, versions: await store.listVersions(s.id) });
-  for (const name of ["settings", "lessons", "snippets"]) out.docs[name] = await store.getDoc(name, null);
+  for (const name of ["settings", "lessons"]) out.docs[name] = await store.getDoc(name, null);
+  out.docs.snippets = await getList(store, "snippets");
   if (out.docs.settings) delete out.docs.settings.apiKey; // never export the key
   return out;
 }
@@ -163,10 +183,10 @@ export async function importAll(store, data, existingIds, { overwrite = false } 
     await store.putDoc("lessons", cur);
   }
   if (data.docs?.snippets?.items) {
-    const cur = await store.getDoc("snippets", { items: [] });
+    const cur = await getList(store, "snippets");
     const have = new Set(cur.items.map((l) => l.id));
     cur.items.push(...data.docs.snippets.items.filter((l) => l && l.id && !have.has(l.id)));
-    await store.putDoc("snippets", cur);
+    await putList(store, "snippets", cur.items);
   }
   return { added, skipped };
 }
