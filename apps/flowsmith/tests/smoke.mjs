@@ -34,7 +34,7 @@ async function noSideScroll(page, label) {
 
 // ---------------- Run A: standalone ----------------
 {
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, permissions: ["clipboard-read", "clipboard-write"] });
   await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
   const page = await ctx.newPage(); watch(page, "A");
   await page.goto(BASE + "#studio");
@@ -47,6 +47,27 @@ async function noSideScroll(page, label) {
   await page.waitForSelector("#readout textarea");
   const prompt = await page.inputValue("#readout textarea");
   ok(/90 BPM/.test(prompt) && /F minor/.test(prompt), "offline build includes BPM and key");
+  // Copy prompt copies exactly what is in the prompt box, nothing more (also after editing it)
+  const clip = () => page.evaluate(() => navigator.clipboard.readText());
+  await page.click('button:has-text("Copy prompt")');
+  ok((await clip()) === prompt.trim(), "Copy prompt copies exactly the prompt box");
+  const edited = "Modern trap: booming 808 bass, rapid triplet hi-hat rolls. About 2 minutes long.";
+  await page.fill("#readout textarea", edited + "  \n\n");
+  await page.click('button:has-text("Copy prompt")');
+  ok((await clip()) === edited, "after editing, Copy prompt copies the edited text only");
+  await page.click('summary:has-text("Lyrics, layout and notes")');
+  await page.click('.seg button:has-text("My lyrics")');
+  await page.fill('textarea:near(:text("Your lyrics"))', "Verse 1:\nrain on the window\n\nChorus\nlast train home");
+  await page.waitForTimeout(150);
+  const shownPrompt = (await page.inputValue('textarea[aria-label="Flow Music prompt"]')).trim();
+  await page.click('button:has-text("Copy prompt")');
+  const copiedPrompt = await clip();
+  ok(copiedPrompt === shownPrompt && !/lyrics:|\[verse/i.test(copiedPrompt), "with lyrics present, Copy prompt still copies only the prompt");
+  await page.click('button:has-text("Copy lyrics")');
+  const copiedLyrics = await clip();
+  ok(/^Lyrics:\n\[Verse 1\]\nrain on the window/.test(copiedLyrics) && !copiedLyrics.includes(shownPrompt.slice(0, 20)), "Copy lyrics copies only the lyrics");
+  await page.click('.seg button:has-text("Theme")');
+  await page.click('summary:has-text("Lyrics, layout and notes")');
   ok(await page.locator(".tag").count() >= 1, "tray shows picked buttons");
   ok(await page.locator(".grade").count() === 1, "score card shows");
   // tap a mood pad and see the readout rebuild
@@ -72,6 +93,8 @@ async function noSideScroll(page, label) {
   await page.click(".folder");
   await page.waitForSelector(".vbtn");
   ok(await page.locator(".vbtn").count() === 2, "two versions in the folder");
+  await page.click('.detail button:has-text("Copy prompt")');
+  ok((await page.evaluate(() => navigator.clipboard.readText())) === (await page.textContent(".detail .prompttext")).trim(), "song folder Copy prompt copies only that version's prompt");
   await page.selectOption('select[aria-label="Compare with"]', "1");
   await page.waitForTimeout(200);
   ok(await page.locator(".diff").count() === 1, "compare view shows a diff");

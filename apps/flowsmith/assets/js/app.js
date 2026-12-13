@@ -75,6 +75,9 @@ function dialog({ title, body, actions = [{ label: "Close", value: null }] }) {
 }
 const confirmBox = (title, text, yes = "Yes", danger = false) => dialog({ title, body: h("p", { text }), actions: [{ label: "Cancel", value: false }, { label: yes, value: true, primary: !danger, danger }] });
 
+/** The text exactly as shown, minus stray spaces and blank lines at the ends: nothing added. */
+const cleanCopy = (text) => String(text ?? "").replace(/\r\n?/g, "\n").replace(/[ \t]+$/gm, "").trim();
+
 async function copy(text, what = "Copied") {
   try { await navigator.clipboard.writeText(text); toast(`${what} ✓`); return; } catch {}
   try {
@@ -236,6 +239,8 @@ function rebuildIfEngine() {
   if (S.out.source === "engine" || S.out.source === "none") {
     if (hasInput) { const r = E.buildPrompt(S.st, S.cat); S.out = { ...S.out, prompt: r.prompt, lyrics: r.lyrics, source: "engine", stale: false, variations: [], why: "", critic: null }; }
   } else S.out.stale = true;
+  // Your own lyrics always flow straight into the Lyrics box, whoever wrote the prompt.
+  if (S.st.lyricsMode === "mine") S.out.lyrics = E.vocalIntent(S.st) === "instrumental" ? "" : E.formatLyrics(S.st.lyrics);
 }
 function studioChanged() { rebuildIfEngine(); saveDraft(); refreshStudio(); }
 
@@ -502,14 +507,14 @@ function Readout() {
   const ta = h("textarea", { rows: 9, "aria-label": "Flow Music prompt", value: o.prompt, oninput: (e) => { o.prompt = e.target.value; o.source = "manual"; saveDraft(); $("#wc").textContent = `${words(o.prompt)} words`; } });
   const lyr = o.lyrics || E.vocalIntent(S.st) !== "instrumental" && S.st.lyricsMode !== "theme" ? h("textarea", { rows: 7, "aria-label": "Lyrics", placeholder: "Lyrics:\n[Verse 1]\n…", value: o.lyrics, oninput: (e) => { o.lyrics = e.target.value; o.source = o.source === "engine" ? "manual" : o.source; saveDraft(); } }) : null;
   const editingSong = S.edit && S.songs.find((s) => s.id === S.edit.songId);
-  const all = o.lyrics ? `${o.prompt}\n\n${o.lyrics}` : o.prompt;
   return [
     o.stale ? h("div", { class: "notice" }, "Your buttons changed since this was written. ", h("button", { class: "btn sm primary", "data-needs-idle": "", onclick: writeWithClaude }, "Update with Claude"), " ", h("button", { class: "btn sm soft", onclick: () => { S.out.source = "none"; rebuildIfEngine(); saveDraft(); refreshStudio(); } }, "Rebuild instantly")) : null,
     h("div", { class: "screen" }, title, ta,
       h("div", { class: "screenbar" }, h("span", { id: "wc", text: `${words(o.prompt)} words` }), h("span", { text: o.source === "claude" ? "Written by Claude" : o.source === "engine" ? "Built from your buttons" : "Edited by you" }))),
-    lyr ? h("div", { class: "screen" }, h("h3", { text: "Lyrics" }), lyr) : null,
+    lyr ? h("div", { class: "screen" }, h("h3", { text: "Lyrics" }), lyr,
+      h("div", { class: "screenbar" }, h("span", { text: "Lyrics are copied on their own" }), h("button", { class: "btn sm soft", type: "button", onclick: () => copy(cleanCopy(lyr.value), "Lyrics copied") }, "Copy lyrics"))) : null,
     h("div", { class: "row" },
-      h("button", { class: "btn primary", onclick: () => copy(all, o.lyrics ? "Prompt and lyrics copied" : "Prompt copied") }, o.lyrics ? "Copy prompt + lyrics" : "Copy prompt"),
+      h("button", { class: "btn primary", type: "button", onclick: () => copy(cleanCopy(ta.value), "Prompt copied") }, "Copy prompt"),
       h("a", { class: "btn soft", href: E.FLOW_URL, target: "_blank", rel: "noopener" }, "Open Flow Music"),
       h("button", { class: "btn soft", onclick: () => saveOutput(false) }, editingSong ? `Save as v${(editingSong.latestN || 0) + 1}` : "Save as new song"),
       editingSong ? h("button", { class: "btn ghost", onclick: () => saveOutput(true) }, "Save as a new folder") : null),
@@ -611,7 +616,8 @@ function SongDetail(song) {
     cmp ? CompareView(cmp, v, lab) : h("div", { class: "prompttext", text: v.prompt }),
     !cmp && v.lyrics ? h("details", { style: "margin-top:8px" }, h("summary", {}, "Lyrics"), h("div", { class: "prompttext", text: v.lyrics })) : null,
     h("div", { class: "row", style: "margin:10px 0" },
-      h("button", { class: "btn sm primary", onclick: () => copy(v.lyrics ? `${v.prompt}\n\n${v.lyrics}` : v.prompt, "Copied") }, "Copy"),
+      h("button", { class: "btn sm primary", type: "button", onclick: () => copy(cleanCopy(v.prompt), "Prompt copied") }, "Copy prompt"),
+      v.lyrics ? h("button", { class: "btn sm soft", type: "button", onclick: () => copy(cleanCopy(v.lyrics), "Lyrics copied") }, "Copy lyrics") : null,
       h("a", { class: "btn sm soft", href: E.FLOW_URL, target: "_blank", rel: "noopener" }, "Open Flow Music"),
       h("button", { class: "btn sm soft", onclick: () => loadVersionIntoStudio(song, v) }, "Tweak in Studio"),
       vs.length > 1 ? h("select", { "aria-label": "Compare with", class: "btn sm soft", style: "min-height:36px;width:auto", onchange: (e) => { S.cmpN = +e.target.value || null; render(); } }, h("option", { value: "" }, cmp ? "Stop comparing" : "Compare with…"), vs.filter((x) => x.n !== v.n).map((x) => h("option", { value: x.n, selected: x.n === S.cmpN }, `v${x.n}`))) : null),
