@@ -92,6 +92,12 @@ PW_CHROMIUM=/opt/pw-browsers/chromium npm run bench       # fails if >5% worse t
   `min_version`, `force_below_version`, `update_message`, `deepfield_enabled` (false turns the living
   cosmos off for everyone; see `src/platform/remote.js`).
 
+## Live ops
+- Runbook for the live-ops crew (skill `live-ops-crew`): `live-ops/LIVE-OPS.md` (where it is live,
+  signals, Remote Config switches, repro tools, last version numbers). Incidents in `live-ops/incidents/`,
+  lessons in `live-ops/lessons.md`, triage evals in `live-ops/evals/`.
+- Keep LIVE-OPS.md's "Where it is live" and version numbers true after every upload.
+
 ## Store launch (Go Live page)
 - The owner launches through the **Go Live** page: https://claude.ai/artifact/UCgq13s1wsroUotYYzM4hQ
   (source `store-launch/go-live/`, see its README). Its database holds where the owner is and what

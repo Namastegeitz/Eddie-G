@@ -22,6 +22,8 @@
 - Dec 13, 2026: renamed **Alien Protocol**; version code 6 is on Play (internal test). Version 7 built
   with the new name and native debug symbols inside; the v6 symbols zip is in `builds/android/files/`.
   New skill `android-play-release` (repo `.claude/skills/`) for every game's Play build.
+- Dec 13, 2026: live-ops crew (skill `live-ops-crew`, agents `.claude/agents/live-*.md`); Alien Protocol's
+  runbook in `ALIEN-SUDOKU/live-ops/`. Crash reporting is still off, so the crew sees Play vitals and the bug board.
 - Everything for the game now lives in `ALIEN-SUDOKU/`: `game/` (source), `builds/<platform>/`,
   `store-launch/` (store guides, listing text, screenshots and art, privacy policy), `checklist/`,
   `feedback/`, `prompts/`. On claude.ai, the **ALIEN SUDOKU** artifacts folder holds the game,
