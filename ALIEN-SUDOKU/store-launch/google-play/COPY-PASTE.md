@@ -306,7 +306,7 @@ First test build: the full game. Ads are test ads for now.
 ```
 
 - Next → Save → "Start rollout to Internal testing". Then the Testers tab: Create email list, name it "Me", add your own Gmail, Save, and tick the list.
-- On the Testers tab, under "How testers join your test", tap Copy link. Open that link on this phone, accept the invite, then install Alien Protocol from Google Play. The link can take a few hours to start working the first time. (Delete any copy you installed from a file first.)
+- On the Testers tab, under "How testers join your test", tap Copy link (Google calls it the shareable link; every track has its own). Open that link on this phone, accept the invite, then install Alien Protocol from Google Play. The link can take a few hours to start working the first time. (Delete any copy you installed from a file first.)
 
 ## 9. Closed test: 12 testers for 14 days
 
@@ -315,6 +315,7 @@ First test build: the full game. Ads are test ads for now.
 - New personal accounts must run this before going public: at least 12 testers stay opted in for 14 days in a row. Invite 15–20 in case some drop out.
 - Use the "Alpha" track (or Create track). Countries / regions: Add countries → select all.
 - Testers: Create email list "Alien Protocol testers" and paste their Gmail addresses, separated by commas. Or tap Upload CSV file: a plain text file with one address per line, no commas, no header (uploading replaces the addresses already typed).
+- Easier for friends: a Google Group instead of collecting emails. groups.google.com → Create group "Alien Protocol testers" (alien-protocol-testers@googlegroups.com), Who can join: Anyone can join, Who can see members: Group managers. Then Testers → Google Groups → add that address. Testers join the group themselves.
 
 **Feedback email for testers**
 
@@ -322,7 +323,8 @@ First test build: the full game. Ads are test ads for now.
 [your support Gmail]
 ```
 
-- Create new release → "Add from library" → pick the same build → release notes below → Start rollout. Google reviews closed tests first (usually a day or two).
+- Before this step, finish steps 5 to 7 (store settings, store listing, the App content forms): Google reviews a closed test and will not send it until they are done.
+- Create new release → "Add from library" → pick the same build → release notes below → Next → Save → Start rollout (if Publishing overview lists changes, tap "Send changes for review"). Google reviews closed tests first, usually in a day or two, sometimes up to a week.
 
 **Release notes** (198/500)
 
@@ -333,16 +335,25 @@ Thanks for testing! Please play a few puzzles every couple of days for two weeks
 ```
 
 
+**Closed test join link (check it matches Copy link on the Testers tab)**
+
+```text
+https://play.google.com/apps/testing/com.eddieg.aliensudoku
+```
+
+- The link works once Google has approved the closed test, and only for Google accounts on your tester list or in your group. Using a group? Add "First join this group: https://groups.google.com/g/alien-protocol-testers" to the top of the message.
+
 **Message to send your testers**
 
 ```text
 Hi! I made a game called Alien Protocol (Sudoku with alien glyphs) and need testers on Android before it goes public. It takes 2 minutes:
-1. Open this link on your Android phone: PASTE THE JOIN LINK HERE
+1. Open this link on your Android phone: https://play.google.com/apps/testing/com.eddieg.aliensudoku
 2. Tap "Become a tester", then "download it on Google Play".
 3. Please keep it installed for 14 days and play a few puzzles now and then. Google counts testers who stay.
 Feedback is welcome: Settings > Send feedback in the game. Thank you!
 ```
 
+- During the 14 days: never remove testers. Dashboard shows how many testers are opted in and for how long. Message testers on day 5 and day 10 to play again (the daily puzzle helps). Uploading a newer build to this track (the real-ads one from step 10) is fine: testers stay opted in. Note their feedback for step 11.
 
 ## 10. Real ads with AdMob (before going public)
 
