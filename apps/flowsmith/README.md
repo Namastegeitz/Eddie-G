@@ -8,7 +8,13 @@ snippets; Learn teaches the music theory and Flow Music itself.
 
 Not made by or affiliated with Google.
 
-**Open it:** https://claude.ai/artifact/EWvVq4N26pJoT8vtwFJC3D (Claude artifact, private to you until you share it).
+**Share this link:** https://namastegeitz.github.io/Eddie-G/flowsmith/ (public, no sign-up; works on
+phones and computers, installs with Add to Home Screen). The **Share** button in the app shows the link
+and a QR code.
+
+**Claude version:** https://claude.ai/artifact/EWvVq4N26pJoT8vtwFJC3D (private until you share it from
+Claude's Share option; each person gets their own private folders and uses their own Claude plan;
+anyone who can view but not save keeps their songs in their browser).
 
 ## Ways to use it
 
@@ -40,6 +46,8 @@ npm install          # SDK + esbuild (only needed to rebuild vendor/ or run the 
 npm test             # data validator + engine tests + 20 eval cases (free)
 npm run smoke        # Chromium: standalone + mocked Claude artifact, phone widths, screenshots
 npm run vendor       # rebuild vendor/anthropic-sdk.mjs from @anthropic-ai/sdk
+npm run share-assets # remake the QR code and the 1200x630 link-preview card (assets/share/)
+npm run publish      # copy the committed app to gh-pages/flowsmith/ and push (public site)
 ANTHROPIC_API_KEY=... node tests/evals/run-claude-evals.mjs   # costs money; asks Claude 20 times
 python3 -m http.server -d . 8000   # then open http://localhost:8000
 ```

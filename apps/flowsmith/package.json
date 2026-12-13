@@ -7,10 +7,13 @@
   "scripts": {
     "vendor": "esbuild scripts/sdk-entry.mjs --bundle --format=esm --platform=browser --minify --outfile=vendor/anthropic-sdk.mjs",
     "test": "node tests/validate-data.mjs && node tests/engine.test.mjs && node tests/drums.test.mjs && node tests/evals/run-engine-evals.mjs",
-    "smoke": "node tests/smoke.mjs"
+    "smoke": "node tests/smoke.mjs",
+    "share-assets": "node scripts/make-share-assets.mjs",
+    "publish": "bash scripts/publish_pages.sh"
   },
   "devDependencies": {
     "@anthropic-ai/sdk": "^1.14.0",
-    "esbuild": "^0.28.2"
+    "esbuild": "^0.28.2",
+    "qrcode": "^1.5.4"
   }
 }

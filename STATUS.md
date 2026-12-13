@@ -25,6 +25,10 @@
   mute; one beat at a time, stops off the Beats tab or when the app is hidden; iPhone silent switch
   handled where Safari allows. Tests: 198 timing/voice checks; smoke test renders every lane of all 30
   patterns at 44.1 kHz (all audible, nothing clips) and plays/stops live (51 checks, 0 page errors).
+- 2026-12-13: shareable (v1.2.0). Public link https://namastegeitz.github.io/Eddie-G/flowsmith/ (gh-pages
+  `flowsmith/`, `apps/flowsmith/scripts/publish_pages.sh`). Share button + Setup card with QR code, Copy
+  link and the phone's Share sheet; link-preview card (`assets/share/card.png`, also the artifact thumbnail).
+  Shared Claude version: viewers who can't save to Claude storage fall back to their browser. Smoke test 58/58.
 - Not done / next: Supabase sync migration written but not applied (`supabase/migrations/`); not tested
   inside the real Claude app on a phone yet (audio included); no MCP server.
 - Next: open the artifact link, allow Claude, write a first song, paste it into flowmusic.app.

@@ -156,6 +156,15 @@ async function noSideScroll(page, label) {
   await page.goto(BASE + "#setup");
   await page.waitForSelector('h2:has-text("Claude connection")');
   ok((await page.textContent("#aiBadge")).includes("copy & paste"), "standalone without key uses copy & paste");
+  // sharing
+  ok(await page.locator('meta[property="og:image"][content$="/flowsmith/assets/share/card.png"]').count() === 1, "link-preview image tag present");
+  ok((await page.textContent(".setup")).includes("namastegeitz.github.io/Eddie-G/flowsmith"), "Setup shows the public link");
+  await page.click("#shareBtn");
+  await page.waitForSelector(".dlgbox .share");
+  ok((await page.textContent(".dlgbox")).includes("https://namastegeitz.github.io/Eddie-G/flowsmith/"), "Share opens with the public link");
+  ok(await page.evaluate(() => { const i = document.querySelector(".dlgbox img.qr"); return i && i.complete && i.naturalWidth > 0; }), "QR code loads");
+  await page.click('.dlgbox button:has-text("Copy link")');
+  await page.keyboard.press("Escape");
   // phone width
   await page.setViewportSize({ width: 360, height: 780 });
   for (const v of ["studio", "songs", "next", "library", "learn", "setup"]) { await page.goto(BASE + "#" + v); await page.waitForTimeout(350); await noSideScroll(page, `phone ${v}`); }
@@ -165,7 +174,7 @@ async function noSideScroll(page, label) {
 }
 
 // ---------------- Run B: inside a simulated Claude artifact ----------------
-const MOCK = () => {
+const MOCK = ({ canWrite = true } = {}) => {
   const data = new Map(); const subs = new Set();
   const calls = (window.__calls = []);
   const snapDoc = (path) => ({ id: path.split("/").pop(), exists: data.has(path), data: () => (data.has(path) ? JSON.parse(JSON.stringify(data.get(path))) : undefined), metadata: { fromCache: false, hasPendingWrites: false } });
@@ -178,7 +187,7 @@ const MOCK = () => {
   const docRef = (path) => ({ id: path.split("/").pop(), path, get: async () => snapDoc(path), set: async (o) => { data.set(path, JSON.parse(JSON.stringify(o))); notify(); }, update: async (o) => { data.set(path, { ...data.get(path), ...o }); notify(); }, delete: async () => { data.delete(path); notify(); }, onSnapshot(next) { const s = () => next(snapDoc(path)); subs.add(s); setTimeout(s, 0); return () => subs.delete(s); }, collection: (sub) => colRef(path + "/" + sub) });
   const colRef = (path) => ({ ...query(path), path, doc: (id) => docRef(path + "/" + (id || Math.random().toString(36).slice(2))) });
   const db = { doc: docRef, collection: colRef };
-  const user = { id: async () => "viewer1", isOwner: async () => true, canEdit: async () => true, can: async () => true };
+  const user = { id: async () => "viewer1", isOwner: async () => canWrite, canEdit: async () => canWrite, can: async () => canWrite };
   const answers = {
     Composer: { title: "Rain Train", prompt: "1990s East Coast boom bap hip-hop, smoky and nostalgic, rainy late-night mood. Featuring dusty SP-1200 drums with a cracking snare, warm Rhodes chords and a walking upright bass. 88 BPM with lazy swung hi-hats, in F minor. Laid-back male baritone rap with a conversational flow, sung in English, lyrics about riding the last train home. About 2 minutes long, with vinyl crackle and warm tape saturation.", lyrics: "", bpm: 88, key: "F minor", length: "2m", vocals: "vocals", chips: ["g-boom-bap", "not-a-real-chip"], why: "Google's order, named drum machine and keys, BPM and key stated.", variations: [{ label: "Darker", prompt: "Darker boom bap at 84 BPM in F minor with heavy SP-1200 drums and brooding Rhodes, instrumental." }] },
     Tweaker: { title: "Rain Train", prompt: "1990s boom bap at 92 BPM in F minor with harder SP-1200 drums, Rhodes chords and upright bass; laid-back baritone rap in English about the last train home. About 2 minutes.", lyrics: "", bpm: 92, key: "F minor", length: "2m", vocals: "vocals", chips: ["g-boom-bap"], why: "Harder drums as asked.", variations: [], changeNote: "Harder drums and 92 BPM." },
@@ -254,6 +263,27 @@ const MOCK = () => {
   ok(await page.locator(".detail .vbtn").count() >= 1, "phone opens straight into the song folder");
   await noSideScroll(page, "artifact phone songs");
   await page.screenshot({ path: join(OUT, "b-phone-song.png") });
+  await ctx.close();
+}
+
+// ---------- Run C: someone opens the shared Claude version view-only ----------
+{
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
+  await ctx.addInitScript(MOCK, { canWrite: false });
+  const page = await ctx.newPage(); watch(page, "C");
+  await page.goto(BASE + "#studio");
+  await page.waitForFunction(() => document.querySelector("#storeBadge")?.textContent === "This device", null, { timeout: 15000 });
+  ok(await page.evaluate(() => window.__flowsmith.S.store.label.includes("Saved in this browser")), "view-only viewer saves in their browser");
+  await page.fill("#ask", "dreamy synthwave 100 bpm");
+  await page.press("#ask", "Enter");
+  await page.waitForSelector("#readout textarea");
+  await page.click('button:has-text("Save as new song")');
+  await page.waitForTimeout(400);
+  await page.goto(BASE + "#songs");
+  await page.waitForSelector(".folder", { state: "attached" });
+  ok(await page.locator(".folder").count() === 1 && await page.locator(".detail .vbtn").count() === 1, "view-only viewer's song saved without errors");
+  await noSideScroll(page, "shared view on a phone");
   await ctx.close();
 }
 

@@ -4,7 +4,9 @@ import { AGENTS, API_MODELS, runAgent, statusLight, buildRequest } from "./ai.js
 import { openStore, newId, exportAll, importAll } from "./store.js";
 import { BeatPlayer, defaultBpm, bpmRange, beatsPerBar } from "./drums.js";
 
-const VERSION = "1.1.0";
+const VERSION = "1.2.0";
+export const PUBLIC_URL = "https://namastegeitz.github.io/Eddie-G/flowsmith/";
+const ARTIFACT_URL = "https://claude.ai/artifact/EWvVq4N26pJoT8vtwFJC3D";
 const VIEWS = ["studio", "songs", "next", "library", "learn", "setup"];
 const IN_ARTIFACT = !!globalThis.claude;
 const DEFAULT_SETTINGS = { aiMode: "auto", tier: "default", apiModel: "claude-opus-5-5", apiEffort: "medium", dailyCap: 80, claudeCritic: false, autoLesson: true };
@@ -969,6 +971,26 @@ function Article(a, s) {
 }
 
 // ======================================================================
+// SHARE
+// ======================================================================
+function ShareBody() {
+  const canNative = !IN_ARTIFACT && typeof navigator.share === "function";
+  return h("div", { class: "share" },
+    h("img", { class: "qr", src: "assets/share/qr.svg", width: 168, height: 168, alt: "QR code that opens FLOWSMITH" }),
+    h("div", {},
+      h("p", { style: "margin-top:0", text: "Anyone can open this link on a phone or computer, no sign-up needed. They build prompts with the pads, and ask Claude by copy & paste with their own Claude app (or their own API key). Their songs stay on their own device." }),
+      h("p", { class: "sharelink" }, h("a", { href: PUBLIC_URL, target: "_blank", rel: "noopener" }, PUBLIC_URL)),
+      h("div", { class: "row" },
+        h("button", { class: "btn sm primary", type: "button", onclick: () => copy(PUBLIC_URL, "Link copied") }, "Copy link"),
+        canNative ? h("button", { class: "btn sm soft", type: "button", onclick: () => navigator.share({ title: "FLOWSMITH", text: "Prompt studio for Google Flow Music: type a few words, tap the pads, get the prompt.", url: PUBLIC_URL }).catch(() => {}) }, "Share…") : null),
+      h("p", { class: "small muted", style: "margin-top:12px", text: IN_ARTIFACT
+        ? "This page is the Claude version. To share it, use Claude's Share option for this page; people you share it with get their own private folders and use their own Claude plan."
+        : "Point a phone camera at the code to open it there. On a phone, use Add to Home Screen to install it like an app." })));
+}
+function openShare() { dialog({ title: "Share FLOWSMITH", body: ShareBody() }); }
+document.getElementById("shareBtn")?.addEventListener("click", openShare);
+
+// ======================================================================
 // SETUP
 // ======================================================================
 async function addLesson(l) {
@@ -991,6 +1013,7 @@ function Setup() {
   return h("div", {},
     h("h1", { style: "margin-bottom:14px", text: "Setup" }),
     h("div", { class: "setup" },
+      h("section", { class: "card", style: "grid-column:1/-1" }, h("h2", { text: "Share FLOWSMITH" }), ShareBody()),
       h("section", { class: "card" }, h("h2", { text: "Claude connection" }),
         h("p", { class: "small" }, "Now using: ", h("b", { text: BACKEND_LABEL[b] })),
         IN_ARTIFACT ? h("p", { class: "small muted", text: S.ai.sample && !S.ai.sampleBlocked ? "Inside Claude, FLOWSMITH asks Claude with your own Claude account. The first time, Claude asks you to allow it." : "Claude access isn't available in this view. Copy & paste with the Claude app still works." })
@@ -1040,6 +1063,8 @@ function Setup() {
 
       h("section", { class: "card" }, h("h2", { text: "About" }),
         h("p", { class: "small", text: `FLOWSMITH ${VERSION}. A prompt studio for Google Flow Music. Not made by or affiliated with Google.` }),
+        h("p", { class: "small" }, "Public link: ", h("a", { href: PUBLIC_URL, target: "_blank", rel: "noopener" }, "namastegeitz.github.io/Eddie-G/flowsmith"), " · Claude version: ", h("a", { href: ARTIFACT_URL, target: "_blank", rel: "noopener" }, "open in Claude")),
+        h("p", { class: "small muted", text: "No ads, no tracking. Nothing you type leaves your device except what you send to Claude." }),
         h("p", { class: "small" }, "Flow Music: ", h("a", { href: E.FLOW_URL, target: "_blank", rel: "noopener" }, "flowmusic.app"), " · Google Labs: ", h("a", { href: E.LABS_URL, target: "_blank", rel: "noopener" }, "labs.google")),
         h("p", { class: "small muted", text: `${S.cat.chips.length} sound buttons · ${(S.beats.patterns || []).length} beats · ${(S.recipes.recipes || []).length} recipes · ${[...(S.flow.sections || []), ...(S.learn.sections || [])].reduce((n, s) => n + (s.articles || []).length, 0)} lessons` }))));
 }

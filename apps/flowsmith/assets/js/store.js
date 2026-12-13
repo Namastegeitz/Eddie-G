@@ -30,6 +30,14 @@ async function cloudStore() {
   const uid = await user.id();
   if (!uid) return null;
   const base = `data/users/${uid}`;
+  // Someone who opens a shared link with view-only access can read the app but can't save to its
+  // Claude storage. Check first, so their songs go to this browser instead of failing to save.
+  let canWrite = null;
+  try { canWrite = await user.can("data.write"); } catch { canWrite = null; }
+  if (canWrite === false) return null;
+  if (canWrite === null) {
+    try { await db.doc(`${base}/_access`).set({ ok: 1 }); } catch { return null; }
+  }
   const col = db.collection(base);
   const q = writeQueue();
   const songDoc = (id) => db.doc(`${base}/${id}`);
@@ -72,7 +80,7 @@ function idb() {
     } catch (e) { reject(e); }
   });
 }
-async function deviceStore() {
+async function deviceStore(inClaude = false) {
   let handle = null;
   try { handle = await idb(); } catch { handle = null; }
   const mem = new Map();
@@ -102,7 +110,8 @@ async function deviceStore() {
   const emitV = async (id) => { const cbs = verListeners.get(id); if (cbs && cbs.size) { const v = await listVersions(id); cbs.forEach((cb) => cb(v)); } };
   return {
     kind: "device",
-    label: handle ? "Saved on this device" : "Not saved (this browser blocks storage); export to keep your work",
+    label: !handle ? "Not saved (this browser blocks storage); export to keep your work"
+      : inClaude ? "Saved in this browser (this shared copy can't save to Claude for you)" : "Saved on this device",
     watchSongs(cb) { listeners.add(cb); listSongs().then(cb); return () => listeners.delete(cb); },
     async getSong(id) { const v = await get(`song:${id}`); return v ? { id, ...v } : null; },
     async putSong(song) { const { id, ...rest } = song; await put(`song:${id}`, clone({ ...rest, kind: "song" })); emit(); },
@@ -123,7 +132,7 @@ export async function openStore({ preferCloud = true } = {}) {
       if (s) return s;
     } catch { /* fall through */ }
   }
-  return deviceStore();
+  return deviceStore(!!globalThis.claude);
 }
 
 /** Everything as one JSON object (backup / move between devices). */

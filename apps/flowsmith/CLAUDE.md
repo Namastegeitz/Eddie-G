@@ -13,6 +13,12 @@ Stack: vanilla HTML/CSS/JS ES modules, no build step. Runs two ways from the sam
    the official Anthropic SDK (`vendor/anthropic-sdk.mjs`, bundled from `@anthropic-ai/sdk` by
    `npm run vendor`) with the user's API key, or copy-and-paste with the Claude app.
 
+## Where it's live
+- Public: https://namastegeitz.github.io/Eddie-G/flowsmith/ (GitHub Pages, `gh-pages` branch, `flowsmith/`
+  folder; publish with `npm run publish` after committing; never force-push gh-pages, other apps live there).
+- Claude artifact: https://claude.ai/artifact/EWvVq4N26pJoT8vtwFJC3D (slug 6d745733-da9c-448b-8ecd-3074b4b89a94),
+  republish changed files with the claude-artifacts publish_files tool. Sharing it is the owner's choice in Claude.
+
 ## Files
 - `assets/js/engine.js` pure logic: query parsing, Google-order prompt builder, rubric critic, word diff,
   SHA-256 version chain, quick tweaks, offline next steps, `HOUSE_RULES`.

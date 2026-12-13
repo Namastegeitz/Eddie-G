@@ -4,7 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>FLOWSMITH</title>
+<link rel="artifact-thumbnail" href="assets/share/card.png">
 <meta name="description" content="Prompt studio for Google Flow Music: type a few words, tap drum machines, synths and moods, and Claude writes the prompt. Every song gets its own folder of versions.">
+<link rel="canonical" href="https://namastegeitz.github.io/Eddie-G/flowsmith/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="FLOWSMITH">
+<meta property="og:title" content="FLOWSMITH: prompt studio for Google Flow Music">
+<meta property="og:description" content="Type a few words. Tap the pads. Claude writes your Google Flow Music prompt. Free, on phones and computers.">
+<meta property="og:url" content="https://namastegeitz.github.io/Eddie-G/flowsmith/">
+<meta property="og:image" content="https://namastegeitz.github.io/Eddie-G/flowsmith/assets/share/card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="FLOWSMITH: a search bar and colour-coded sound pads that build a Flow Music prompt">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="FLOWSMITH: prompt studio for Google Flow Music">
+<meta name="twitter:description" content="Type a few words. Tap the pads. Claude writes your Google Flow Music prompt.">
+<meta name="twitter:image" content="https://namastegeitz.github.io/Eddie-G/flowsmith/assets/share/card.png">
 <meta name="theme-color" content="#d2382b">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
@@ -23,6 +38,7 @@
     <span class="badge" id="aiBadge" title="How Claude is connected">Starting…</span>
     <span class="badge" id="storeBadge" title="Where your songs are saved">…</span>
     <span class="status" id="status"><span class="led" id="led"></span><span class="txt" id="statusTxt">Ready</span></span>
+    <button class="btn sm soft" id="shareBtn" type="button">Share</button>
     <a class="btn sm soft" href="#setup" aria-label="Setup">Setup</a>
   </div>
   <nav class="tabs" aria-label="Main">
