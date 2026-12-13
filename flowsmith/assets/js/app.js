@@ -3,11 +3,12 @@ import * as E from "./engine.js";
 import { AGENTS, API_MODELS, runAgent, statusLight, buildRequest } from "./ai.js";
 import { openStore, newId, exportAll, importAll } from "./store.js";
 import { BeatPlayer, defaultBpm, bpmRange, beatsPerBar } from "./drums.js";
+import { StemPlayer, collectAudio, STEM_TYPES, fmtTime, zipStore } from "./stems.js";
 
-const VERSION = "1.3.0";
+const VERSION = "1.4.0";
 export const PUBLIC_URL = "https://namastegeitz.github.io/Eddie-G/flowsmith/";
 const ARTIFACT_URL = "https://claude.ai/artifact/EWvVq4N26pJoT8vtwFJC3D";
-const VIEWS = ["studio", "songs", "next", "library", "learn", "setup"];
+const VIEWS = ["studio", "songs", "next", "library", "learn", "setup", "stems"];
 const IN_ARTIFACT = !!globalThis.claude;
 const DEFAULT_SETTINGS = { aiMode: "auto", tier: "default", apiModel: "claude-opus-5-5", apiEffort: "medium", dailyCap: 80, claudeCritic: false, autoLesson: true };
 
@@ -125,6 +126,7 @@ async function boot() {
   if (IN_ARTIFACT) {
     claude.use("sample").then((s) => { S.ai.sample = s; updateChrome(); });
     claude.use("dictation").then((d) => { S.ai.dict = d; wireDictation(); if (current() === "studio") render(); });
+    claude.use("downloads").then((d) => { S.ai.downloads = d; });
     claude.use("desktop").then(async (d) => { S.ai.desk = d; if (d?.app?.dock) d.app.dock.setIcon(drawIcon()).catch(() => {}); if (current() === "setup") render(); });
   } else if ("serviceWorker" in navigator && location.protocol !== "file:") {
     navigator.serviceWorker.register("sw.js").catch(() => {});
@@ -225,8 +227,9 @@ function softRender() { if (isTyping()) { S.pendingRender = true; return; } rend
 function render() {
   const v = current();
   if (!(v === "library" && S.lib.tab === "beats")) player.stop();
+  if (v !== "stems") { stems.player.pause(); cancelAnimationFrame(stems.raf); }
   const root = view();
-  put(root, ({ studio: Studio, songs: Songs, next: Next, library: Library, learn: Learn, setup: Setup })[v]());
+  put(root, ({ studio: Studio, songs: Songs, next: Next, library: Library, learn: Learn, setup: Setup, stems: Stems })[v]());
   updateChrome();
 }
 
@@ -697,6 +700,7 @@ function SongDetail(song) {
       v.lyrics ? h("button", { class: "btn sm soft", type: "button", onclick: () => copy(cleanCopy(v.lyrics), "Lyrics copied") }, "Copy lyrics") : null,
       h("a", { class: "btn sm soft", href: E.FLOW_URL, target: "_blank", rel: "noopener" }, "Open Flow Music"),
       h("button", { class: "btn sm soft", onclick: () => loadVersionIntoStudio(song, v) }, "Tweak in Studio"),
+      h("a", { class: "btn sm soft", href: "#stems", title: "Play the stems you downloaded from Flow, in sync" }, "Play stems"),
       vs.length > 1 ? h("select", { "aria-label": "Compare with", class: "btn sm soft", style: "min-height:36px;width:auto", onchange: (e) => { S.cmpN = +e.target.value || null; render(); } }, h("option", { value: "" }, cmp ? "Stop comparing" : "Compare with…"), vs.filter((x) => x.n !== v.n).map((x) => h("option", { value: x.n, selected: x.n === S.cmpN }, `v${x.n}`))) : null),
     (v.chips || []).length ? h("p", { class: "small muted", text: "Buttons: " + lab(v.chips).join(" · ") }) : null,
     ChangeIt(song, v),
@@ -824,6 +828,7 @@ function NextColumn(song) {
         h("p", { text: it.prompt }), it.why ? h("p", { class: "small muted", text: it.why }) : null,
         h("div", { class: "row" },
           h("button", { class: "btn sm soft", onclick: () => copy(it.prompt) }, "Copy"),
+          it.kind === "stems" ? h("a", { class: "btn sm soft", href: "#stems" }, "Open stem player") : null,
           it.kind === "next-song" ? h("button", { class: "btn sm primary", onclick: () => startNextSong(song, it) }, "Start this song") : h("button", { class: "btn sm soft", onclick: () => updateNext(song, items.map((x) => (x.id === it.id ? { ...x, used: !x.used } : x))) }, it.used ? "Mark unused" : "Mark used"),
           h("button", { class: "btn sm ghost", "aria-label": "Remove", onclick: () => updateNext(song, items.filter((x) => x.id !== it.id)) }, "Remove"))))]),
   ];
@@ -886,13 +891,13 @@ function Next() {
 // ======================================================================
 function Library() {
   const L = S.lib;
-  const tabs = [["snippets", "Snippets"], ["beats", "Beats"], ["recipes", "Recipes"], ["journeys", "Genre journeys"], ["transitions", "Transitions"], ["tunings", "Tunings"], ["moves", "Flow moves"], ["mine", "My snippets"]];
+  const tabs = [["snippets", "Snippets"], ["beats", "Beats"], ["stems", "Stem player"], ["recipes", "Recipes"], ["journeys", "Genre journeys"], ["transitions", "Transitions"], ["tunings", "Tunings"], ["moves", "Flow moves"], ["mine", "My snippets"]];
   const body = h("div", { id: "libbody" });
   const fill = () => { put(body, libItems()); };
   const out = h("div", {},
     h("h1", { text: "Library" }),
     h("p", { class: "hint", text: "Copy-paste prompts for every instrument, drum machine, tuning, beat and Flow move. Tap Add to drop one into the Studio." }),
-    h("div", { class: "cats", role: "group", "aria-label": "Library sections", style: "margin-top:8px" }, tabs.map(([id, t]) => h("button", { class: "cat", "aria-pressed": String(L.tab === id), onclick: () => { L.tab = id; L.limit = 60; render(); } }, t))),
+    h("div", { class: "cats", role: "group", "aria-label": "Library sections", style: "margin-top:8px" }, tabs.map(([id, t]) => h("button", { class: "cat", "aria-pressed": String(L.tab === id), onclick: () => { if (id === "stems") { location.hash = "#stems"; return; } L.tab = id; L.limit = 60; render(); } }, t))),
     h("div", { class: "libtop" },
       h("input", { type: "search", placeholder: "Search the library", value: L.q, "aria-label": "Search the library", oninput: (e) => { L.q = e.target.value; L.limit = 60; fill(); } }),
       L.tab === "snippets" ? h("select", { "aria-label": "Category", style: "width:auto", onchange: (e) => { L.cat = e.target.value; L.limit = 60; fill(); } }, h("option", { value: "all" }, "All categories"), E.CATEGORIES.filter((c) => (S.cat.byCat.get(c.id) || []).length).map((c) => h("option", { value: c.id, selected: L.cat === c.id }, c.label))) : null),
@@ -1027,6 +1032,7 @@ function syncPlayButtons() {
 }
 function togglePlay(p) {
   if (player.playingId === p.id) { player.stop(); return; }
+  stems.player.pause();
   try {
     player.muted = muteSet(p.id);
     player.play(p, beatBpm.get(p.id) || defaultBpm(p), { onStep: (n) => showBeatStep(p.id, n), onState: syncPlayButtons });
@@ -1087,6 +1093,162 @@ function Article(a, s) {
       if (b.type === "table") return h("div", { class: "scroll" }, h("table", {}, h("thead", {}, h("tr", {}, b.head.map((t) => h("th", { text: t })))), h("tbody", {}, b.rows.map((r) => h("tr", {}, r.map((c) => h("td", { text: String(c) })))))));
       return null;
     }));
+}
+
+// ======================================================================
+// STEMS: play the stems Flow downloads, in sync
+// ======================================================================
+const stems = { player: new StemPlayer(), status: "", failed: [], skipped: [], source: "", raf: 0, dragging: false };
+stems.player.onEnd = () => syncStemsUI();
+document.addEventListener("keydown", (e) => {
+  if (current() !== "stems" || e.code !== "Space" || isTyping() || e.target.closest?.("button,input,select,textarea")) return;
+  e.preventDefault(); stemsPlayPause();
+});
+
+async function loadStemFiles(files) {
+  if (!files || !files.length) return;
+  stems.status = "Opening files…"; stems.failed = []; stems.skipped = []; render();
+  try {
+    player.stop();
+    const { audio, skipped } = await collectAudio([...files]);
+    stems.skipped = skipped;
+    if (!audio.length) { stems.status = ""; stems.failed = [{ name: [...files].map((f) => f.name).join(", "), why: "no audio files found. Pick the stems .zip from Flow, or the .m4a / .wav / .mp3 files." }]; render(); return; }
+    stems.source = [...files].map((f) => f.name).join(", ");
+    const r = await stems.player.load(audio, (i, n, name) => { stems.status = `Decoding ${i + 1} of ${n}: ${name}`; const el = $("#stemStatus"); if (el) el.textContent = stems.status; });
+    stems.failed = r.failed;
+    stems.status = r.loaded ? `${r.loaded} stem${r.loaded > 1 ? "s" : ""} ready · ${fmtTime(stems.player.duration)}` : "";
+  } catch (e) {
+    stems.status = ""; stems.failed = [{ name: [...files].map((f) => f.name).join(", "), why: e.message || "couldn't open it" }];
+  }
+  render();
+}
+
+function stemsPlayPause() {
+  const P = stems.player;
+  if (!P.tracks.length) return;
+  try { P.unlock(); } catch (e) { toast(e.message); return; }
+  if (P.playing) P.pause(); else { player.stop(); P.play(); }
+  syncStemsUI();
+}
+function syncStemsUI() {
+  const P = stems.player;
+  const b = $("#stemPlay"); if (b) { b.textContent = P.playing ? "❚❚ Pause" : "▶ Play"; b.setAttribute("aria-pressed", String(P.playing)); }
+  cancelAnimationFrame(stems.raf);
+  const tick = () => {
+    const pos = P.position();
+    const t = $("#stemTime"); if (t) t.textContent = `${fmtTime(pos)} / ${fmtTime(P.duration)}`;
+    const sk = $("#stemSeek"); if (sk && !stems.dragging) sk.value = String(pos);
+    const pct = P.duration ? (pos / P.duration) * 100 : 0;
+    for (const ph of document.querySelectorAll(".wave .ph")) ph.style.left = pct + "%";
+    if (P.playing) stems.raf = requestAnimationFrame(tick);
+    else { const bb = $("#stemPlay"); if (bb) { bb.textContent = "▶ Play"; bb.setAttribute("aria-pressed", "false"); } }
+  };
+  tick();
+}
+function setMix(kind) {
+  const P = stems.player;
+  for (const t of P.tracks) {
+    t.solo = false;
+    t.muted = kind === "instrumental" ? t.type === "vocals" : kind === "acapella" ? t.type !== "vocals" : kind === "rhythm" ? !(t.type === "drums" || t.type === "bass") : kind === "nodrums" ? t.type === "drums" : false;
+  }
+  P.applyGains(); render();
+}
+async function exportMix() {
+  const P = stems.player;
+  const base = (stems.source.split(",")[0] || "stems").replace(/\.zip$/i, "").replace(/[^\w .-]+/g, "").trim() || "stems";
+  const name = `${base} - mix.wav`;
+  toast("Rendering your mix…");
+  try {
+    const { wav } = await P.mixdown();
+    if (IN_ARTIFACT) {
+      if (!S.ai.downloads) { toast("Saving files isn't available here. Use the public link to download the mix."); return; }
+      await S.ai.downloads.save({ filename: `${base} - mix.zip`, data: zipStore([{ name, data: new Uint8Array(wav) }]) });
+      toast("Saved (the .zip holds the WAV)");
+    } else {
+      const a = h("a", { href: URL.createObjectURL(new Blob([wav], { type: "audio/wav" })), download: name });
+      document.body.append(a); a.click(); a.remove();
+      toast("Mix downloaded");
+    }
+  } catch (e) { if (e?.code !== "declined") toast(e?.message || "Couldn't save the mix"); }
+}
+
+function drawWave(canvas, pk, tone) {
+  const draw = () => {
+    const w = canvas.clientWidth, hgt = canvas.clientHeight; if (!w || !hgt) return;
+    const dpr = Math.min(2, globalThis.devicePixelRatio || 1);
+    canvas.width = Math.round(w * dpr); canvas.height = Math.round(hgt * dpr);
+    const g = canvas.getContext("2d"); g.scale(dpr, dpr); g.clearRect(0, 0, w, hgt);
+    g.fillStyle = (getComputedStyle(canvas).getPropertyValue(`--${tone}`) || "").trim() || "#d2382b";
+    const n = pk.length, bw = w / n;
+    for (let i = 0; i < n; i++) { const v = Math.max(0.02, pk[i]) * (hgt - 4); g.fillRect(i * bw, (hgt - v) / 2, Math.max(1, bw - 0.4), v); }
+  };
+  draw();
+  const ro = new ResizeObserver(draw); ro.observe(canvas);
+}
+
+function Stems() {
+  const P = stems.player;
+  const input = h("input", { type: "file", id: "stemFiles", multiple: true, accept: ".zip,.m4a,.mp4,.aac,.mp3,.wav,.flac,.ogg,.opus,.aif,.aiff,audio/*", class: "sr", onchange: (e) => loadStemFiles(e.target.files) });
+  const drop = h("label", { class: "drop", for: "stemFiles",
+    ondragover: (e) => { e.preventDefault(); e.currentTarget.classList.add("over"); },
+    ondragleave: (e) => e.currentTarget.classList.remove("over"),
+    ondrop: (e) => { e.preventDefault(); e.currentTarget.classList.remove("over"); loadStemFiles(e.dataTransfer.files); } },
+    h("b", { text: "Drop your stems here" }), h("span", { text: "the .zip from Flow (no need to extract it), or the separate .m4a / .wav / .mp3 files" }),
+    h("span", { class: "btn sm primary", "aria-hidden": "true", text: "Choose files" }));
+  const anySolo = P.tracks.some((t) => t.solo);
+  const tracks = P.tracks.map((t, i) => {
+    const type = STEM_TYPES.find((x) => x.id === t.type) || STEM_TYPES[3];
+    const canvas = h("canvas", { class: "wavec", "aria-hidden": "true" });
+    setTimeout(() => drawWave(canvas, t.peaks, type.tone), 0);
+    const pct = P.duration ? (P.position() / P.duration) * 100 : 0;
+    return h("li", { class: "stem" + (t.muted || (anySolo && !t.solo) ? " silent" : "") },
+      h("div", { class: "stemhead" }, h("span", { class: "dot", style: `background:var(--${type.tone})` }), h("b", { text: type.label }), h("span", { class: "small muted", text: t.name })),
+      h("div", { class: "wave", title: "Click to jump here", onclick: (e) => { const r = e.currentTarget.getBoundingClientRect(); P.seek(((e.clientX - r.left) / r.width) * P.duration); syncStemsUI(); } }, canvas, h("i", { class: "ph", style: `left:${pct}%` })),
+      h("div", { class: "stemctl" },
+        h("button", { class: "chipbtn", type: "button", "aria-pressed": String(t.muted), title: `Mute ${type.label}`, onclick: () => { t.muted = !t.muted; P.applyGains(); render(); } }, "Mute"),
+        h("button", { class: "chipbtn", type: "button", "aria-pressed": String(t.solo), title: `Solo ${type.label}`, onclick: () => { t.solo = !t.solo; P.applyGains(); render(); } }, "Solo"),
+        h("input", { type: "range", min: 0, max: 1.5, step: 0.01, value: t.volume, "aria-label": `${type.label} volume`, oninput: (e) => { t.volume = +e.target.value; P.applyGains(); } })));
+  });
+  const types = new Set(P.tracks.map((t) => t.type));
+  const mixes = [["full", "Full mix"], ...(types.has("vocals") ? [["instrumental", "Instrumental"], ["acapella", "A cappella"]] : []), ...(types.has("drums") && types.has("bass") ? [["rhythm", "Drums + bass"]] : []), ...(types.has("drums") ? [["nodrums", "No drums"]] : [])];
+  const canExport = !IN_ARTIFACT || !!S.ai.downloads;
+  setTimeout(syncStemsUI, 0);
+  return h("div", { class: "stems" },
+    h("h1", { text: "Stem player" }),
+    h("p", { class: "hint", style: "max-width:70ch", text: "Play the stems you downloaded from Flow Music together, perfectly in sync, and mix them: mute the vocals for an instrumental, solo them for an a cappella, or turn the drums up. Files stay on your device." }),
+    input, drop,
+    h("p", { class: "small", id: "stemStatus", text: stems.status }),
+    stems.failed.length ? h("div", { class: "notice red" }, h("b", { text: "Couldn't play:" }), h("ul", {}, stems.failed.map((f) => h("li", { text: `${f.name}: ${f.why}` })))) : null,
+    stems.skipped.length ? h("p", { class: "small muted", text: `Skipped (not audio): ${stems.skipped.map((f) => f.name).join(", ")}` }) : null,
+    P.tracks.length ? h("div", { class: "card transport" },
+      h("div", { class: "row" },
+        h("button", { class: "btn primary", id: "stemPlay", type: "button", "aria-pressed": String(P.playing), onclick: stemsPlayPause }, P.playing ? "❚❚ Pause" : "▶ Play"),
+        h("button", { class: "btn soft", type: "button", onclick: () => { P.stop(); syncStemsUI(); } }, "■ Stop"),
+        h("button", { class: "chipbtn", type: "button", "aria-pressed": String(P.loop), onclick: (e) => { P.setLoop(!P.loop); e.currentTarget.setAttribute("aria-pressed", String(P.loop)); } }, "Loop"),
+        h("span", { class: "nowrap", id: "stemTime", text: `${fmtTime(P.position())} / ${fmtTime(P.duration)}` })),
+      h("input", { type: "range", id: "stemSeek", min: 0, max: P.duration, step: 0.01, value: P.position(), "aria-label": "Position",
+        onpointerdown: () => { stems.dragging = true; }, onchange: (e) => { stems.dragging = false; P.seek(+e.target.value); syncStemsUI(); } }),
+      h("div", { class: "row" }, h("span", { class: "small muted", text: "Quick mix:" }), mixes.map(([k, l]) => h("button", { class: "chipbtn", type: "button", onclick: () => setMix(k) }, l)),
+        h("label", { class: "row small", style: "margin-left:auto" }, "Master", h("input", { type: "range", min: 0, max: 1.5, step: 0.01, value: P.master ? P.master.gain.value : 1, "aria-label": "Master volume", style: "width:120px", oninput: (e) => P.setMaster(+e.target.value) }))),
+      stems.player.lengthSpread > 0.05 ? h("p", { class: "small muted", text: `The stems differ in length by ${stems.player.lengthSpread.toFixed(2)} s; they're lined up at the start, as Flow exports them.` }) : null) : null,
+    P.tracks.length ? h("ul", { class: "stemlist" }, tracks) : null,
+    P.tracks.length ? h("div", { class: "row", style: "margin-top:10px" },
+      canExport ? h("button", { class: "btn soft", type: "button", onclick: exportMix }, IN_ARTIFACT ? "Download this mix (.zip with a WAV)" : "Download this mix (WAV)") : null,
+      h("span", { class: "small muted", text: canExport ? "Saves exactly what you hear: mutes, solos and volumes included." : "Download the mix from the public link (Share button): saving files isn't available in this view." })) : null,
+    StemHelp(P.tracks.length === 0));
+}
+
+function StemHelp(open) {
+  return h("details", { class: "card", style: "margin-top:16px", open },
+    h("summary", {}, h("b", { text: "Why downloaded stems might not play right, and how to fix it" })),
+    h("ol", { class: "helplist" },
+      h("li", {}, h("b", { text: "You're looking inside the .zip. " }), "If Windows Explorer shows an Extract tab or \"Compressed Folder Tools\", the files haven't been unzipped. Opening one there only plays a temporary copy, and music apps can't open files inside a zip. Right-click the .zip, choose Extract All, then use the extracted folder. (This player opens the .zip as it is.)"),
+      h("li", {}, h("b", { text: "Each stem is only one part. " }), "Bass, drums, other and vocals are meant to play together. On its own, \"other\" (everything that isn't vocals, drums or bass) can sound thin or odd. That's normal."),
+      h("li", {}, h("b", { text: "Double-clicking plays them one at a time. " }), "A media player opens each file separately, so they never line up. Play them here, or put all four on separate tracks in a music app, every one starting at 0:00."),
+      h("li", {}, h("b", { text: "Some apps can't open .m4a. " }), "Audacity needs the free FFmpeg library first (Edit > Preferences > Libraries). Windows \"N\" editions need Microsoft's Media Feature Pack to play .m4a. If an app still refuses, download WAV from Flow instead."),
+      h("li", {}, h("b", { text: "A little bleed is normal. " }), "Stems are separated by AI, so you may hear a faint ghost of the vocal in \"other\" or a little hi-hat in the vocal."),
+      h("li", {}, h("b", { text: "Browser. " }), "Chrome, Edge and Safari play .m4a. If a file won't decode here, try one of those.")),
+    h("p", { class: "small muted", text: "In a music app (DAW): make a new project at the song's tempo, drag all four files onto separate tracks at bar 1, and they'll play in sync. Free options include Audacity and BandLab." }));
 }
 
 // ======================================================================
@@ -1222,5 +1384,5 @@ function importDialog() {
 }
 
 // expose a tiny hook for tests
-globalThis.__flowsmith = { S, E, buildRequest, player };
+globalThis.__flowsmith = { S, E, buildRequest, player, stems };
 boot();

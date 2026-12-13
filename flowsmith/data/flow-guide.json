@@ -259,6 +259,94 @@
           ]
         },
         {
+          "id": "fl-stems",
+          "title": "Playing your Flow stems",
+          "summary": "Stems arrive as a .zip of separate parts (vocals, drums, bass, other) that only make the song when they play together, in sync.",
+          "body": [
+            {
+              "type": "p",
+              "text": "When you split a song into stems in Flow Music and download them, you get a .zip (Google's help page says multi-file downloads arrive as a .zip). Inside are separate audio files, usually vocals, drums, bass and other, as .m4a files. Each one is a single layer of the mix, so they only sound like the song when all of them play at the same time, starting together."
+            },
+            {
+              "type": "h",
+              "text": "The quick way: the Stem player"
+            },
+            {
+              "type": "list",
+              "items": [
+                "Open Library, then Stem player (or the Play stems button in any song folder).",
+                "Pick or drop the .zip exactly as you downloaded it. There's no need to extract it first.",
+                "Press Play. All stems start on the same sample, so they stay locked together.",
+                "Mute, Solo or turn each stem up or down, or tap a quick mix: Instrumental, A cappella, Drums + bass, No drums.",
+                "Download this mix saves exactly what you hear as a WAV."
+              ]
+            },
+            {
+              "type": "h",
+              "text": "Why stems might not play right"
+            },
+            {
+              "type": "table",
+              "head": [
+                "What you see",
+                "What's going on",
+                "Fix"
+              ],
+              "rows": [
+                [
+                  "Windows Explorer shows an Extract tab or Compressed Folder Tools",
+                  "You're looking inside the .zip; the files were never extracted",
+                  "Right-click the .zip, Extract All, and use the new folder (or use the Stem player, which reads the .zip)"
+                ],
+                [
+                  "A stem sounds thin, hollow or strange on its own",
+                  "Each stem is one part; other is whatever isn't vocals, drums or bass",
+                  "Play all the stems together"
+                ],
+                [
+                  "They don't line up",
+                  "A media player opens files one at a time",
+                  "Use the Stem player, or put each stem on its own track in a music app, all starting at 0:00"
+                ],
+                [
+                  "An app says it can't open .m4a",
+                  "Some apps don't read AAC .m4a files out of the box",
+                  "In Audacity install the free FFmpeg library (Edit, Preferences, Libraries); on Windows N editions install the Media Feature Pack; or download WAV from Flow"
+                ],
+                [
+                  "A faint voice in other, or hi-hat in the vocal",
+                  "AI stem separation leaves a little bleed",
+                  "Normal; lower that stem or use a gentle EQ"
+                ]
+              ]
+            },
+            {
+              "type": "h",
+              "text": "Into a music app (DAW)"
+            },
+            {
+              "type": "list",
+              "items": [
+                "Extract the .zip first.",
+                "Make a new project and set it to the song's tempo, so the grid matches your prompt's BPM.",
+                "Drag each stem onto its own audio track, every one starting at bar 1 (0:00). They'll play in sync.",
+                "Now remix: replace the drums, add your own bass, or re-sing the vocal over the instrumental."
+              ]
+            },
+            {
+              "type": "tip",
+              "text": "Making a new version in Flow? Solo the stem you want to change, listen for what's wrong, then write a Replace-section or Compose edit that names that part, such as 'tighter, punchier kick and snare in the chorus'."
+            },
+            {
+              "type": "list",
+              "items": [
+                "Sources: Google Flow Help, Create and manage songs: https://support.google.com/flow/answer/17084348",
+                "Audacity manual, Installing FFmpeg: https://support.audacityteam.org/basics/installing-ffmpeg"
+              ]
+            }
+          ]
+        },
+        {
           "id": "fl-rules",
           "title": "Rules that make prompts work",
           "summary": "What Lyria listens to, and what it ignores.",
