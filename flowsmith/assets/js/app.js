@@ -4,7 +4,7 @@ import { AGENTS, API_MODELS, runAgent, statusLight, buildRequest } from "./ai.js
 import { openStore, newId, exportAll, importAll } from "./store.js";
 import { BeatPlayer, defaultBpm, bpmRange, beatsPerBar } from "./drums.js";
 
-const VERSION = "1.2.0";
+const VERSION = "1.3.0";
 export const PUBLIC_URL = "https://namastegeitz.github.io/Eddie-G/flowsmith/";
 const ARTIFACT_URL = "https://claude.ai/artifact/EWvVq4N26pJoT8vtwFJC3D";
 const VIEWS = ["studio", "songs", "next", "library", "learn", "setup"];
@@ -12,7 +12,7 @@ const IN_ARTIFACT = !!globalThis.claude;
 const DEFAULT_SETTINGS = { aiMode: "auto", tier: "default", apiModel: "claude-opus-5-5", apiEffort: "medium", dailyCap: 80, claudeCritic: false, autoLesson: true };
 
 const S = {
-  cat: E.makeCatalog([]), beats: { patterns: [] }, recipes: { recipes: [], tunings: [], edits: [] }, learn: { sections: [] }, flow: { sections: [] },
+  cat: E.makeCatalog([]), blend: { transitions: [], glue: [], roles: [], journeys: [] }, beats: { patterns: [] }, recipes: { recipes: [], tunings: [], edits: [] }, learn: { sections: [] }, flow: { sections: [] },
   store: null, storeReady: null, songs: [], songsLoaded: false, songsNote: "",
   settings: { ...DEFAULT_SETTINGS }, lessons: { items: [] }, traces: { days: {}, recent: [] }, snippets: { items: [] },
   st: E.blankState(), out: { title: "", prompt: "", lyrics: "", source: "none", why: "", variations: [], stale: false, critic: null, changeNote: "" },
@@ -93,12 +93,13 @@ async function copy(text, what = "Copied") {
 async function getJson(path) { const r = await fetch(path, { cache: "no-cache" }); if (!r.ok) throw new Error(`${path}: ${r.status}`); return r.json(); }
 
 async function loadData() {
-  const files = ["chips-sound.json", "chips-instruments.json", "chips-voice-mix.json", "beats.json", "recipes.json", "learn.json", "flow-guide.json"];
+  const files = ["chips-sound.json", "chips-instruments.json", "chips-voice-mix.json", "beats.json", "recipes.json", "learn.json", "flow-guide.json", "transitions.json"];
   const res = await Promise.allSettled(files.map((f) => getJson("data/" + f)));
   const val = (i, d) => (res[i].status === "fulfilled" ? res[i].value : d);
   S.cat = E.makeCatalog([val(0, null), val(1, null), val(2, null)]);
   S.beats = val(3, { patterns: [] }); S.recipes = val(4, { recipes: [], tunings: [], edits: [] });
   S.learn = val(5, { sections: [] }); S.flow = val(6, { sections: [] });
+  S.blend = val(7, { transitions: [], glue: [], roles: [], journeys: [] });
   const failed = res.map((r, i) => (r.status === "rejected" ? files[i] : null)).filter(Boolean);
   if (failed.length) console.warn("FLOWSMITH: could not load", failed);
 }
@@ -185,7 +186,7 @@ async function callAgent(agent, payload, { label } = {}) {
   S.busy = { agent, label: label || `${AGENTS[agent].label} is working…`, ctl, chars: 0 };
   refreshBusy();
   try {
-    return await runAgent(agent, { ...payload, catalog: S.cat, lessons: S.lessons.items }, {
+    return await runAgent(agent, { ...payload, catalog: S.cat, lessons: S.lessons.items, blend: S.blend }, {
       backend, settings: { ...S.settings, apiKey: S.apiKey }, sample: S.ai.sample, bridge: openBridge, signal: ctl.signal,
       onText: ({ text }) => { if (S.busy) { S.busy.chars = text.length; refreshBusy(); } },
       traces: S.traces, saveTraces: (t) => { S.store?.putDoc("traces", t).catch(() => {}); updateChrome(); },
@@ -237,12 +238,19 @@ function saveDraft() { ls.set("flowsmith.draft", { st: S.st, out: S.out, edit: S
 function rebuildIfEngine() {
   const hasInput = S.st.chips.length || (S.st.brief || S.st.query || "").trim();
   if (S.out.source === "engine" || S.out.source === "none") {
-    if (hasInput) { const r = E.buildPrompt(S.st, S.cat); S.out = { ...S.out, prompt: r.prompt, lyrics: r.lyrics, source: "engine", stale: false, variations: [], why: "", critic: null }; }
+    if (hasInput) { const r = E.buildPrompt(S.st, S.cat, S.blend); S.out = { ...S.out, prompt: r.prompt, lyrics: r.lyrics, source: "engine", stale: false, variations: [], why: "", critic: null }; }
   } else S.out.stale = true;
   // Your own lyrics always flow straight into the Lyrics box, whoever wrote the prompt.
   if (S.st.lyricsMode === "mine") S.out.lyrics = E.vocalIntent(S.st) === "instrumental" ? "" : E.formatLyrics(S.st.lyrics);
 }
-function studioChanged() { rebuildIfEngine(); saveDraft(); refreshStudio(); }
+/** Keep the section list in step with the genre buttons; two or more genres start as a blend. */
+function syncBlend() {
+  S.st.journey = E.syncJourney(S.st, S.cat);
+  if (E.genreOrder(S.st, S.cat).length >= 2 && !["fusion", "journey"].includes(S.st.mode)) S.st.mode = "fusion";
+}
+function studioChanged() { syncBlend(); rebuildIfEngine(); saveDraft(); refreshStudio(); }
+/** Same, but leaves the Genres panel alone (used while typing in it, so focus stays put). */
+function blendChanged() { syncBlend(); rebuildIfEngine(); saveDraft(); refreshStudio({ panel: false }); }
 
 function toggleChip(id) {
   const i = S.st.chips.indexOf(id);
@@ -255,6 +263,10 @@ function toggleChip(id) {
 
 function applyQuery() {
   const q = $("#ask")?.value ?? S.st.query;
+  // Apply typed words once, when they change: after that, buttons and panel choices you make win
+  // (pressing Write it again must not re-add a removed button or undo a Blend/Take turns choice).
+  if (q === S.st.appliedQuery) { S.st.query = q; return; }
+  S.st.appliedQuery = q;
   const p = E.parseQuery(q, S.cat);
   S.st.query = q; S.st.brief = p.rest;
   if (p.bpm) S.st.bpm = p.bpm;
@@ -263,6 +275,14 @@ function applyQuery() {
   if (p.language) S.st.language = p.language;
   if (p.vocals) S.st.vocals = p.vocals;
   for (const id of p.chipIds) if (!S.st.chips.includes(id)) S.st.chips.push(id);
+  // typed blends: "lo-fi into trap" takes turns, "trap meets bossa nova" blends; keep the typed order
+  if (p.genreOrder.length >= 2) {
+    const old = new Map(E.syncJourney(S.st, S.cat).map((l) => [l.id, l]));
+    const typed = p.genreOrder.map((id) => old.get(id) || { id, bpm: null, trans: "", mood: "", note: "" });
+    S.st.journey = [...typed, ...[...old.values()].filter((l) => !p.genreOrder.includes(l.id))];
+    if (p.mode) S.st.mode = p.mode;
+  }
+  syncBlend();
 }
 
 function buildOffline() {
@@ -283,7 +303,7 @@ function suggestTitle() {
 
 async function writeWithClaude() {
   applyQuery();
-  const draft = E.buildPrompt(S.st, S.cat).prompt;
+  const draft = E.buildPrompt(S.st, S.cat, S.blend).prompt;
   try {
     let r;
     if (S.edit && S.out.prompt && S.out.source !== "engine") {
@@ -379,11 +399,13 @@ function autoChangeNote(prev) {
 }
 
 function newSong() {
+  S.busy?.ctl.abort(); // a late answer must not overwrite what is being loaded
   S.st = E.blankState(); S.out = { title: "", prompt: "", lyrics: "", source: "none", why: "", variations: [], stale: false, critic: null, changeNote: "" };
   S.edit = null; S.infoId = null; saveDraft(); location.hash = "#studio"; render();
 }
 
 function loadVersionIntoStudio(song, v) {
+  S.busy?.ctl.abort(); // a late answer must not overwrite what is being loaded
   S.st = { ...E.blankState(), ...(v.state || {}), chips: [...(v.chips || [])] };
   S.out = { title: song.title, prompt: v.prompt, lyrics: v.lyrics || "", source: v.source === "engine" ? "engine" : "manual", why: "", variations: [], stale: false, critic: null, changeNote: "" };
   S.edit = { songId: song.id, baseN: v.n, baseState: { ...S.st }, baseChips: [...S.st.chips], title: song.title };
@@ -409,6 +431,7 @@ function Studio() {
       h("p", { class: "found", id: "found" }),
       busyBar(),
       Knobs(),
+      h("div", { id: "blend" }),
       h("div", { class: "tray", id: "tray" }),
       Pads()),
     h("aside", { class: "readout", id: "readout", "aria-label": "Your Flow Music prompt" }));
@@ -452,6 +475,59 @@ function Knobs() {
         h("label", { class: "field", style: "grid-column:1/-1" }, h("span", { text: "Extra notes (added at the end)" }), h("input", { type: "text", value: st.notes, placeholder: "e.g. ends on a held piano chord", oninput: (e) => { st.notes = e.target.value; studioChanged(); } })))));
 }
 
+// ---------- Genres panel: blend them (fusion) or take turns (journey) ----------
+function BlendPanel() {
+  const ids = E.genreOrder(S.st, S.cat);
+  if (ids.length < 2) return ids.length === 1 ? h("p", { class: "hint small", style: "margin:10px 2px 0", text: "Tip: pick a second genre to blend them, or have them take turns and flow into each other." }) : null;
+  const mode = E.blendMode(S.st, S.cat);
+  const lab = (id) => S.cat.byId.get(id)?.label || id;
+  const move = (i, d) => { const j = E.syncJourney(S.st, S.cat); const k = i + d; if (k < 0 || k >= j.length) return; [j[i], j[k]] = [j[k], j[i]]; S.st.journey = j; studioChanged(); };
+  const setLeg = (i, patch, panel = true) => { const j = E.syncJourney(S.st, S.cat); j[i] = { ...j[i], ...patch }; S.st.journey = j; panel ? studioChanged() : blendChanged(); };
+  const arrows = (i, n) => h("span", { class: "arrows" },
+    h("button", { class: "chipbtn", type: "button", "aria-label": `Move ${lab(ids[i])} earlier`, disabled: i === 0, onclick: () => move(i, -1) }, "↑"),
+    h("button", { class: "chipbtn", type: "button", "aria-label": `Move ${lab(ids[i])} later`, disabled: i === n - 1, onclick: () => move(i, 1) }, "↓"));
+  const head = h("div", { class: "row", style: "justify-content:space-between;align-items:flex-start" },
+    h("div", {}, h("h3", { text: `Genres: ${ids.length} picked` }), h("p", { class: "small muted", style: "margin:2px 0 0", text: E.BLEND_MODES.find((m) => m.id === mode).hint })),
+    h("div", { class: "seg", role: "group", "aria-label": "How the genres combine" }, E.BLEND_MODES.map((m) => h("button", { type: "button", "aria-pressed": String(m.id === mode), onclick: () => { S.st.mode = m.id; studioChanged(); } }, m.label))));
+  if (mode === "fusion") {
+    const roles = (S.blend.roles || []).filter((r) => r.id !== "lead");
+    return h("div", { class: "card blend" }, head,
+      h("ol", { class: "legs" }, ids.map((id, i) => h("li", { class: "leg" },
+        h("b", { text: lab(id) }),
+        i === 0 ? h("span", { class: "small muted", text: "Leads the blend" })
+          : h("select", { "aria-label": `What ${lab(id)} brings`, onchange: (e) => { S.st.roles = { ...S.st.roles, [id]: e.target.value }; studioChanged(); } },
+            h("option", { value: "" }, "Brings: auto"), roles.map((r) => h("option", { value: r.id, selected: S.st.roles?.[id] === r.id }, `Brings: ${r.label}`))),
+        arrows(i, ids.length)))),
+      h("p", { class: "small muted", text: "The first genre leads. Two or three genres blend best." }));
+  }
+  const legs = E.planJourney(S.st, S.cat, S.blend);
+  const moods = S.cat.byCat.get("mood") || [];
+  const rel = { same: "same tempo", double: "double-time", half: "half-time", ramp: "tempo ramp", reset: "new tempo" };
+  const lenSec = (E.LENGTHS.find((l) => l.id === S.st.length) || E.LENGTHS[3]).seconds;
+  const rows = [];
+  legs.forEach((L, i) => {
+    rows.push(h("li", { class: "leg" },
+      h("span", { class: "num", text: String(i + 1) }),
+      h("div", { class: "legmain" },
+        h("div", { class: "row" }, h("b", { text: L.label }), h("span", { class: "small muted", text: `${E.mmss(L.start)}–${E.mmss(L.end)} · ${L.bpm} BPM${i ? ` · ${rel[L.rel]}` : ""}` }), arrows(i, legs.length)),
+        h("div", { class: "legctl" },
+          h("input", { type: "number", min: 40, max: 220, value: S.st.journey[i]?.bpm || "", placeholder: `${L.bpm} BPM`, "aria-label": `${L.label} BPM`, onchange: (e) => { const n = parseInt(e.target.value, 10); setLeg(i, { bpm: n >= 40 && n <= 220 ? n : null }); } }),
+          h("select", { "aria-label": `${L.label} mood`, onchange: (e) => setLeg(i, { mood: e.target.value }) }, h("option", { value: "" }, "Mood (optional)"), moods.map((m) => h("option", { value: m.id, selected: S.st.journey[i]?.mood === m.id }, `Mood: ${m.label}`))),
+          h("input", { type: "text", value: S.st.journey[i]?.note || "", placeholder: "Note for this section (optional)", "aria-label": `${L.label} note`, oninput: (e) => setLeg(i, { note: e.target.value }, false) })))));
+    if (L.transition) rows.push(h("li", { class: "trans" },
+      h("span", { text: "↓ flows into the next with" }),
+      h("select", { "aria-label": `Transition after ${L.label}`, onchange: (e) => setLeg(i, { trans: e.target.value }) },
+        h("option", { value: "" }, `Auto: ${L.transition.label}`),
+        (S.blend.transitions || []).map((t) => h("option", { value: t.id, selected: S.st.journey[i]?.trans === t.id }, t.label)))));
+  });
+  const tooMany = legs.length > Math.max(2, Math.floor(lenSec / 40));
+  return h("div", { class: "card blend" }, head,
+    h("ol", { class: "legs" }, rows),
+    h("div", { class: "field", style: "margin-top:10px" }, h("span", { text: "Keep the same in every section (glue)" }),
+      h("div", { class: "tweakbar" }, (S.blend.glue || []).map((g) => h("button", { class: "chipbtn", type: "button", title: g.desc, "aria-pressed": String((S.st.glue || []).includes(g.id)), onclick: () => { const set = new Set(S.st.glue || []); set.has(g.id) ? set.delete(g.id) : set.add(g.id); S.st.glue = [...set]; studioChanged(); } }, g.label)))),
+    h("p", { class: "small " + (tooMany ? "" : "muted"), text: tooMany ? `That's a lot of genres for ${E.LENGTHS.find((l) => l.id === S.st.length)?.label.toLowerCase()}. Make the song longer or drop one, so each gets about 40 seconds.` : "Tempos line up automatically (same, half or double time where possible). Timing in Flow is approximate." }));
+}
+
 function Pads() {
   const counts = {};
   for (const id of S.st.chips) { const c = S.cat.byId.get(id); if (c) counts[c.cat] = (counts[c.cat] || 0) + 1; }
@@ -484,7 +560,8 @@ function padBtn(c) {
   return h("button", { class: `pad ${toneOf(c)}`, "data-chip": c.id, "aria-pressed": String(S.st.chips.includes(c.id)), title: c.desc, onclick: () => toggleChip(c.id) }, c.label);
 }
 
-function refreshStudio() {
+function refreshStudio(opts = {}) {
+  if (opts.panel !== false) put($("#blend"), BlendPanel());
   for (const b of document.querySelectorAll(".pad[data-chip]")) b.setAttribute("aria-pressed", String(S.st.chips.includes(b.dataset.chip)));
   const tray = $("#tray");
   if (tray) tray.replaceChildren(...(S.st.chips.length ? S.st.chips.map((id) => S.cat.byId.get(id)).filter(Boolean).map((c) => h("button", { class: `tag t-${toneOf(c)}`, title: `Remove ${c.label}`, onclick: () => toggleChip(c.id) }, c.label)) : [h("span", { class: "hint", text: "Your picks show here. Tap a pad below to add it; tap again to remove it." })]));
@@ -670,7 +747,7 @@ async function makeVersion(song, v, withClaude) {
       source = "claude";
     } else {
       if (text) state.notes = [state.notes, text].filter(Boolean).join(". ");
-      const b = E.buildPrompt(state, S.cat);
+      const b = E.buildPrompt(state, S.cat, S.blend);
       prompt = b.prompt; if (state.vocals === "instrumental") lyrics = "";
       changeNote = [...notes, text].filter(Boolean).join("; ");
       source = "engine";
@@ -809,7 +886,7 @@ function Next() {
 // ======================================================================
 function Library() {
   const L = S.lib;
-  const tabs = [["snippets", "Snippets"], ["beats", "Beats"], ["recipes", "Recipes"], ["tunings", "Tunings"], ["moves", "Flow moves"], ["mine", "My snippets"]];
+  const tabs = [["snippets", "Snippets"], ["beats", "Beats"], ["recipes", "Recipes"], ["journeys", "Genre journeys"], ["transitions", "Transitions"], ["tunings", "Tunings"], ["moves", "Flow moves"], ["mine", "My snippets"]];
   const body = h("div", { id: "libbody" });
   const fill = () => { put(body, libItems()); };
   const out = h("div", {},
@@ -847,6 +924,26 @@ function libItems() {
       h("h3", { text: p.name }), h("span", { class: "small muted", text: `${p.genre} · ${p.bpm[0]}–${p.bpm[1]} BPM · ${p.timeSig}${p.swing > 52 ? ` · swing ${p.swing}%` : ""}` }),
       BeatControls(p), StepGrid(p), h("p", { class: "small", text: p.desc }), h("div", { class: "snip", text: p.prompt }),
       h("div", { class: "row" }, h("button", { class: "btn sm soft", onclick: () => copy(p.prompt) }, "Copy"), h("button", { class: "btn sm soft", onclick: () => { S.st.bpm = beatBpm.get(p.id) || defaultBpm(p); S.st.notes = [S.st.notes, p.prompt].filter(Boolean).join(". "); studioChanged(); toast(`${p.name} groove added to the Studio at ${S.st.bpm} BPM`); } }, "Use in Studio")))))];
+  }
+  if (L.tab === "journeys") {
+    const list = (S.blend.journeys || []).filter((jr) => matches(q, jr.title, jr.why, jr.legs.map((l) => S.cat.byId.get(l.genre)?.label || "").join(" ")));
+    if (!list.length) return [h("div", { class: "empty" }, "No journeys match.")];
+    return [h("p", { class: "small muted", text: "Songs that move through several genres. Tempos are chosen so each switch lands (same, half or double time), with a transition at every boundary." }),
+      h("div", { class: "cards" }, list.map((jr) => { const st = journeyState(jr); const b = E.buildPrompt(st, S.cat, S.blend); return h("article", { class: "lcard" },
+        h("h3", { text: jr.title }),
+        h("span", { class: "small muted", text: `${jr.legs.map((l) => `${S.cat.byId.get(l.genre)?.label} ${l.bpm}`).join(" → ")} · ${jr.key}` }),
+        h("div", { class: "snip", style: "white-space:pre-wrap", text: b.prompt }), h("p", { class: "small muted", text: jr.why }),
+        h("div", { class: "row" }, h("button", { class: "btn sm soft", onclick: () => copy(b.prompt, "Prompt copied") }, "Copy"), h("button", { class: "btn sm soft", onclick: () => loadJourney(jr) }, "Load in Studio"))); }))];
+  }
+  if (L.tab === "transitions") {
+    const tr = (S.blend.transitions || []).filter((t) => matches(q, t.label, t.desc, t.prompt));
+    const gl = (S.blend.glue || []).filter((g) => matches(q, g.label, g.desc, g.prompt));
+    const ex = (t) => E.fillTemplate(t.prompt, { from: "lo-fi hip-hop", to: "trap", fromBpm: 80, toBpm: 160, key: "F minor" });
+    return [h("p", { class: "small muted", text: "How one genre flows into the next, and what to keep the same so it still sounds like one song." }),
+      tr.length ? h("h2", { style: "margin:12px 0 8px", text: "Transitions" }) : null,
+      h("div", { class: "cards" }, tr.map((t) => h("article", { class: "lcard" }, h("h3", { text: t.label }), h("span", { class: "small muted", text: `about ${t.bars} bar${t.bars > 1 ? "s" : ""} · best for ${({ any: "any tempo", same: "the same tempo", half: "half-time moves", double: "double-time moves", ramp: "small tempo changes", reset: "big tempo jumps" })[t.best] || t.best}` }), h("p", { class: "small", text: t.desc }), h("div", { class: "snip", text: ex(t) }), h("div", { class: "row" }, h("button", { class: "btn sm soft", onclick: () => copy(ex(t)) }, "Copy"))))),
+      gl.length ? h("h2", { style: "margin:16px 0 8px", text: "Glue: keep the same in every section" }) : null,
+      h("div", { class: "cards" }, gl.map((g) => h("article", { class: "lcard" }, h("h3", { text: g.label }), h("p", { class: "small", text: g.desc }), h("div", { class: "snip", text: E.fillTemplate(g.prompt, { key: "F minor" }) }), h("div", { class: "row" }, h("button", { class: "btn sm soft", onclick: () => copy(E.fillTemplate(g.prompt, { key: "F minor" })) }, "Copy")))))];
   }
   if (L.tab === "recipes") {
     const list = (S.recipes.recipes || []).filter((r) => matches(q, r.title, r.genre, r.prompt, (r.tags || []).join(" "), r.why));
@@ -889,8 +986,24 @@ async function addSnippet(title, text) {
   await S.store.putDoc("snippets", S.snippets); toast("Snippet saved");
 }
 
+/** Studio state for a ready-made journey (tempos, transitions, glue, key). */
+function journeyState(jr) {
+  return { ...E.blankState(), query: jr.title, appliedQuery: jr.title, brief: "", mode: "journey", length: "full", key: E.ALL_KEYS.includes(jr.key) ? jr.key : "", glue: [...(jr.glue || [])],
+    chips: jr.legs.map((l) => l.genre).filter((id) => S.cat.byId.has(id)),
+    journey: jr.legs.map((l, i) => ({ id: l.genre, bpm: l.bpm || null, trans: (jr.transitions || [])[i] || "", mood: "", note: "" })) };
+}
+function loadJourney(jr) {
+  S.busy?.ctl.abort(); // a late answer must not overwrite what is being loaded
+  player.stop();
+  S.st = journeyState(jr);
+  S.out = { title: jr.title, prompt: "", lyrics: "", source: "none", why: jr.why, variations: [], stale: false, critic: null, changeNote: "" };
+  S.edit = null; syncBlend(); rebuildIfEngine(); saveDraft(); location.hash = "#studio";
+  toast("Journey loaded. Change the genres, tempos or transitions in the Genres panel, or press Write it.");
+}
+
 function loadRecipe(r) {
-  S.st = { ...E.blankState(), query: r.title, brief: r.title, bpm: r.bpm, key: E.ALL_KEYS.includes(r.key) ? r.key : "", vocals: r.vocals ? "vocals" : "instrumental", lyricTheme: r.lyricsHint || "" };
+  S.busy?.ctl.abort(); // a late answer must not overwrite what is being loaded
+  S.st = { ...E.blankState(), query: r.title, appliedQuery: r.title, brief: r.title, bpm: r.bpm, key: E.ALL_KEYS.includes(r.key) ? r.key : "", vocals: r.vocals ? "vocals" : "instrumental", lyricTheme: r.lyricsHint || "" };
   S.out = { title: r.title, prompt: r.prompt, lyrics: "", source: "manual", why: r.why, variations: [], stale: false, critic: null, changeNote: "" };
   S.edit = null; saveDraft(); location.hash = "#studio"; toast("Recipe loaded. Tap pads to shape it, then Update with Claude or edit by hand.");
 }
