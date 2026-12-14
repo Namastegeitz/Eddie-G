@@ -1,4 +1,4 @@
 1-app-name.txt: 21 of 30 characters
 2-short-description.txt: 75 of 80 characters
 3-full-description.txt: 1492 of 4000 characters
-4-release-notes.txt: 223 of 500 characters
+4-release-notes.txt: 347 of 500 characters
