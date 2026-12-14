@@ -2,7 +2,8 @@
 // Backends, best first: "claude" (the Claude artifact's sample capability, on the viewer's own
 // Claude account), "api" (official Anthropic SDK with the user's API key, standalone app only),
 // "bridge" (copy the request into the Claude app and paste the answer back), "offline" (engine only).
-import { HOUSE_RULES, ALL_KEYS, LENGTHS, PRODUCER_PLAYBOOK, BLEND_PLAYBOOK, ALBUM_PLAYBOOK, blendMode, planJourney, genreOrder } from "./engine.js";
+import { HOUSE_RULES, ALL_KEYS, LENGTHS, PRODUCER_PLAYBOOK, BLEND_PLAYBOOK, ALBUM_PLAYBOOK, MAESTRO_PLAYBOOK, blendMode, planJourney, genreOrder, songBlueprint, tuningFor, withTuning } from "./engine.js";
+import { maestroBrief } from "./theory.js";
 
 export const AGENTS = {
   composer: { label: "Composer", job: "Turns your words and buttons into a Flow Music prompt (and lyrics if asked).", tier: "default" },
@@ -22,7 +23,7 @@ const PRICES = { "claude-opus-5-5": [4, 20], "claude-sonnet-5-5": [2, 10], "clau
 
 // ---------- shared pieces ----------
 
-function preamble(lessons, blending = false, album = false) {
+function preamble(lessons, blending = false, album = false, maestro = true) {
   const approved = (lessons || []).filter((l) => l.status === "approved").map((l) => `- ${l.text}`);
   return [
     "You are part of FLOWSMITH, a studio that writes prompts for Google Flow Music. Work like a top-tier record producer who is also an expert prompt engineer.",
@@ -30,6 +31,7 @@ function preamble(lessons, blending = false, album = false) {
     ...HOUSE_RULES.map((r) => `- ${r}`),
     "Producer playbook:",
     ...PRODUCER_PLAYBOOK.map((r) => `- ${r}`),
+    maestro ? "Maestro playbook (musicianship in every prompt):\n" + MAESTRO_PLAYBOOK.map((r) => `- ${r}`).join("\n") : "",
     blending ? "Blending playbook (this request mixes genres):\n" + BLEND_PLAYBOOK.map((r) => `- ${r}`).join("\n") : "",
     album ? "Album playbook:\n" + ALBUM_PLAYBOOK.map((r) => `- ${r}`).join("\n") : "",
     approved.length ? "Lessons this user approved from earlier songs (follow them):\n" + approved.join("\n") : "",
@@ -74,10 +76,20 @@ function settingsText(st) {
     `Vocals: ${st.vocals === "auto" ? "your choice" : st.vocals}`, `Vocal language: ${st.language || "English"}`,
     `Lyrics: ${lyr}`, `Prompt layout: ${st.format === "labeled" ? "one labeled line per part (Genre & style:, Mood:, Instruments:, Tempo & rhythm:, Vocals:, Structure:, Production:)" : "flowing prose sentences"}`,
     st.timestamps ? "Include a timestamp timeline ([00:00] lines) at the end of the prompt." : "",
+    `Solfeggio: ${solText(st)}`,
   ].filter(Boolean).join("\n");
 }
+function solText(st) {
+  const s = String(st.solfeggio ?? "auto");
+  return s === "off" ? "off" : s === "ladder" ? "one frequency per song, rising (the plan gives each song's)" : /^\d+$/.test(s) ? `${s} Hz for every song` : "auto (the blueprint gives the frequency that fits the key)";
+}
+/** The theory engine's plan for this song, as a brief Claude can follow and improve. */
+function blueprintBlock(st, catalog) {
+  if (!catalog || st.depth === "basic" && String(st.solfeggio ?? "auto") === "off") return "";
+  try { return "Musical blueprint from the app's theory engine (use it; change it only if the request needs something else):\n" + maestroBrief(songBlueprint(st, catalog)); } catch { return ""; }
+}
 
-const SONG_SHAPE = `{"title": string (2-5 words), "prompt": string (the Flow Music prompt, 50-160 words, no lyrics in it), "lyrics": string ("" or a block starting "Lyrics:" with [Section] tags), "bpm": integer, "key": string like "F minor", "length": "clip"|"1m"|"2m"|"full", "vocals": "vocals"|"instrumental", "chips": [up to 12 button ids from the menu that match your prompt], "why": string (1-2 sentences), "variations": [2 objects {"label": string, "prompt": string}]}`;
+const SONG_SHAPE = `{"title": string (2-5 words), "prompt": string (the Flow Music prompt, 60-200 words, no lyrics in it), "lyrics": string ("" or a block starting "Lyrics:" with [Section] tags), "bpm": integer, "key": string like "F minor", "length": "clip"|"1m"|"2m"|"full", "vocals": "vocals"|"instrumental", "chips": [up to 12 button ids from the menu that match your prompt], "why": string (1-2 sentences), "variations": [2 objects {"label": string, "prompt": string}]}`;
 const SONG_SCHEMA = {
   type: "object", additionalProperties: false,
   required: ["title", "prompt", "lyrics", "bpm", "key", "length", "vocals", "chips", "why", "variations"],
@@ -117,6 +129,7 @@ const TASKS = {
       "Buttons they picked (use their meaning; rephrase freely so the prompt reads well):", chipLines(state.chips, catalog),
       "Settings:", settingsText(state),
       blendPlan(state, catalog, blend),
+      blueprintBlock(state, catalog),
       state.lyricsMode === "mine" && state.lyrics ? "The user's lyrics:\n" + fence(state.lyrics) : "",
       state.notes ? "Extra notes from the user:\n" + fence(state.notes) : "",
       "A draft the offline engine built from the buttons (improve it; keep what's good):", fence(draft),
@@ -132,6 +145,7 @@ const TASKS = {
       "Current buttons:", chipLines(version.chips, catalog),
       "Current settings:", settingsText(version.state || {}),
       blendPlan({ ...(version.state || {}), chips: version.chips || [] }, catalog, blend),
+      blueprintBlock({ ...(version.state || {}), chips: version.chips || [] }, catalog),
       "The change they want (add, remove, tune):", fence(request),
       "Button menu (id|label) for the chips field:", chipMenu(catalog),
       `Reply with only JSON: ${SONG_SHAPE.replace(/}$/, ', "changeNote": string (one sentence: what changed)}')}`,
@@ -143,7 +157,7 @@ const TASKS = {
       "Role: Critic. Review this Google Flow Music prompt against the house rules. Be concrete and brief.",
       "Prompt:", fence(prompt), lyrics ? "Lyrics:\n" + fence(lyrics) : "",
       "The app's automatic rubric found:", rubric.map((c) => `- ${c.ok ? "OK" : "MISSING"}: ${c.label}${c.detail ? ` (${c.detail})` : ""}`).join("\n"),
-      'Reply with only JSON: {"score": integer 0-100, "issues": [up to 5 short strings], "improved": string (a better prompt that fixes the issues, same intent, 50-160 words)}',
+      'Reply with only JSON: {"score": integer 0-100, "issues": [up to 5 short strings], "improved": string (a better prompt that fixes the issues, same intent, 60-200 words; keep any "Solfeggio tuning" sentence word for word)}',
     ].filter(Boolean).join("\n\n"),
     schema: { type: "object", additionalProperties: false, required: ["score", "issues", "improved"], properties: { score: { type: "integer" }, issues: { type: "array", items: { type: "string" } }, improved: { type: "string" } } },
   }),
@@ -192,9 +206,10 @@ TASKS.album = ({ state, count, plan, catalog }) => ({
     "Album sound (buttons): these make the shared sonic DNA; the genres are spread across the songs, the first is home:", chipLines(state.chips, catalog),
     "Settings for every song:", settingsText({ ...state, bpm: state.bpm || plan.base, key: state.key || plan.homeKey }),
     `Recurring motif to use (keep it, or improve it): ${plan.motif.text}.`,
+    `Solfeggio: ${solText(state)}. Each song's tuning sentence is in the plan; put it word for word in that song's prompt, right after the harmony.`,
     "Draft plan from the app's sequencer (improve titles, wording and choices; keep the track count; you may adjust roles, tempos and keys if the album flows better):",
-    plan.tracks.map((t) => `${t.n}. ${t.title} [${t.roleLabel}] ${t.genre || ""} ${t.bpm} BPM, ${t.key}${t.featured ? `, featuring ${t.featured}` : ""}${t.mood ? `, mood ${t.mood}` : ""}${t.instrumental ? ", instrumental" : ""}, length ${t.length}`).join("\n"),
-    `Reply with only JSON: {"albumTitle": string, "concept": string (1-2 sentences), "dna": string (the shared sound in one sentence), "motif": string (the recurring motif in one sentence), "tracks": [exactly ${count} objects {"n": integer from 1, "title": string (1-4 words), "role": string, "bpm": integer, "key": string like "F minor", "prompt": string (complete Flow prompt for this song, 60-170 words, restating the shared sound, naming this song's featured sound, mood, BPM and key, and saying how it uses the motif; no lyrics block), "why": string (one sentence: what this song adds to the album)}]}`,
+    plan.tracks.map((t) => `${t.n}. ${t.title} [${t.roleLabel}] ${t.genre || ""} ${t.bpm} BPM, ${t.key}${t.featured ? `, featuring ${t.featured}` : ""}${t.mood ? `, mood ${t.mood}` : ""}${t.instrumental ? ", instrumental" : ""}, length ${t.length}${t.chords ? `; chords ${t.chords} (${t.progression})` : ""}${t.tuning ? `; tuning: "${t.tuning}."` : ""}`).join("\n"),
+    `Reply with only JSON: {"albumTitle": string, "concept": string (1-2 sentences), "dna": string (the shared sound in one sentence), "motif": string (the recurring motif in one sentence), "tracks": [exactly ${count} objects {"n": integer from 1, "title": string (1-4 words), "role": string, "bpm": integer, "key": string like "F minor", "prompt": string (complete Flow prompt for this song, 80-200 words, restating the shared sound, naming this song's featured sound, mood, BPM, key and chords, saying how it uses the motif, and including its solfeggio sentence; no lyrics block), "why": string (one sentence: what this song adds to the album)}]}`,
   ].join("\n\n"),
   schema: ALBUM_SCHEMA,
 });
@@ -210,19 +225,37 @@ function normalizeAlbum(o, p) {
     const cut = prompt.search(/\n\s*lyrics:/i); if (cut > 0) prompt = prompt.slice(0, cut).trim();
     const key = ALL_KEYS.find((k) => k.toLowerCase() === String(t.key || "").trim().toLowerCase()) || pt.key;
     const bpm = Number.isFinite(+t.bpm) ? Math.min(220, Math.max(40, Math.round(+t.bpm))) : pt.bpm;
-    return { ...pt, title: String(t.title || pt.title).trim().slice(0, 60), roleLabel: String(t.role || pt.roleLabel).trim().slice(0, 30) || pt.roleLabel, bpm, key, prompt, why: String(t.why || "").trim(), source: "claude", state: { ...pt.state, bpm, key } };
+    const state = { ...pt.state, bpm, key };
+    let tuning = pt.tuning || "";
+    if (p.catalog && pt.state && (key !== pt.key || !tuning)) tuning = tuningFor(state, p.catalog);
+    prompt = withTuning(prompt, tuning);
+    return { ...pt, title: String(t.title || pt.title).trim().slice(0, 60), roleLabel: String(t.role || pt.roleLabel).trim().slice(0, 30) || pt.roleLabel, bpm, key, prompt, tuning, why: String(t.why || "").trim(), source: "claude", state };
   });
   return { title: String(o.albumTitle || plan.title || "").trim().slice(0, 80), concept: String(o.concept || "").trim(), dna: String(o.dna || "").trim(), motifText: String(o.motif || "").trim(), tracks, missing: plan.tracks.length - [...byN.keys()].filter((n) => n >= 1 && n <= plan.tracks.length).length };
 }
 
 const NORMALIZE = {
   album: (o, p) => normalizeAlbum(o, p),
-  composer: (o, p) => normalizeSong(o, p.catalog),
-  tweaker: (o, p) => normalizeSong(o, p.catalog),
-  critic: (o) => ({ score: Math.max(0, Math.min(100, Math.round(+o.score || 0))), issues: (o.issues || []).map(String).slice(0, 6), improved: String(o.improved || "").trim() }),
+  composer: (o, p) => tuned(normalizeSong(o, p.catalog), p.state, p.catalog),
+  tweaker: (o, p) => tuned(normalizeSong(o, p.catalog), p.version?.state ? { ...p.version.state, chips: p.version.chips || p.version.state.chips || [] } : null, p.catalog),
+  critic: (o, p) => { const improved = String(o.improved || "").trim(); return { score: Math.max(0, Math.min(100, Math.round(+o.score || 0))), issues: (o.issues || []).map(String).slice(0, 6), improved: improved && p.state && p.catalog ? withTuning(improved, tuningFor(p.state, p.catalog, keyIn(improved))) : improved }; },
   nexter: (o) => ({ items: (Array.isArray(o.items) ? o.items : []).filter((x) => x && x.prompt).slice(0, 14).map((x) => ({ kind: ["compose", "extend", "cover", "replace", "next-song", "stems", "lyrics", "variation"].includes(x.kind) ? x.kind : "compose", label: String(x.label || "Next step").slice(0, 80), prompt: String(x.prompt).trim(), why: String(x.why || "").trim() })) }),
   librarian: (o) => ({ lesson: String(o.lesson || "").trim().slice(0, 240), scope: String(o.scope || "all songs").trim().slice(0, 60), evidence: String(o.evidence || "").trim().slice(0, 300) }),
 };
+
+/** The key a prompt states ("in F minor"), if it states exactly one. */
+function keyIn(prompt) {
+  const ks = [...new Set((String(prompt).match(/\bin ([A-G](?:#|b)? (?:major|minor))\b/g) || []).map((x) => x.slice(3)))];
+  return ks.length === 1 ? ALL_KEYS.find((k) => k.toLowerCase() === ks[0].toLowerCase()) || null : null;
+}
+/** Make Claude's prompt carry the exact solfeggio sentence for the key it chose (the maths is the app's, not the model's). */
+function tuned(song, state, catalog) {
+  if (!state || !catalog) return song;
+  const key = song.key || keyIn(song.prompt) || null;
+  const sentence = tuningFor({ ...state, chips: song.chips?.length ? [...new Set([...(state.chips || []), ...song.chips])] : state.chips || [] }, catalog, key);
+  const fix = (pr) => withTuning(pr, sentence);
+  return { ...song, prompt: fix(song.prompt), variations: song.variations.map((v) => ({ ...v, prompt: fix(v.prompt) })), tuning: sentence };
+}
 
 /** The full text for one agent call (used as-is by "claude" and "bridge"; split into system + user by "api"). */
 export function buildRequest(agent, payload) {
@@ -230,7 +263,7 @@ export function buildRequest(agent, payload) {
   const st = payload.state || payload.version?.state;
   const chips = payload.state?.chips || payload.version?.chips || [];
   const blending = agent !== "album" && !!(st && payload.catalog && blendMode({ ...st, chips }, payload.catalog) !== "single");
-  const pre = preamble(payload.lessons, blending, agent === "album");
+  const pre = preamble(payload.lessons, blending, agent === "album", (st?.depth ?? "maestro") !== "basic");
   return { system: pre, task: t.text, schema: t.schema, full: pre + "\n\n" + t.text };
 }
 

@@ -882,6 +882,15 @@
       "pairs": ["or-strings-lush", "or-tremolo-strings", "g-film-score"]
     },
     {
+      "id": "sy-ondes-martenot",
+      "cat": "synths",
+      "group": "Classic synths",
+      "label": "Ondes Martenot",
+      "prompt": "wavering ondes Martenot, an early electronic voice gliding between notes like a singing saw",
+      "desc": "An early electronic instrument from 1928, played from a keyboard or with a ring on a wire for smooth glides. Its eerie, vocal tone lit up French concert music and many sci-fi and film scores.",
+      "pairs": ["sy-theremin", "or-strings-lush", "mo-otherworldly", "g-film-score"]
+    },
+    {
       "id": "sy-supersaw",
       "cat": "synths",
       "group": "Sound types",
@@ -1109,6 +1118,15 @@
       "pairs": ["sy-granular", "gt-ebow", "wo-didgeridoo"]
     },
     {
+      "id": "sy-shepard",
+      "cat": "synths",
+      "group": "Sound types",
+      "label": "Shepard tone",
+      "prompt": "endless Shepard tone riser, layered sine sweeps seeming to climb forever, the tension building and building",
+      "desc": "An auditory illusion: overlapping tones an octave apart rise together, fading in at the bottom and out at the top, so the pitch seems to climb forever. A go-to for suspense and endless build-ups.",
+      "pairs": ["sy-noise-riser", "st-build-up", "mo-anxious", "us-film-trailer"]
+    },
+    {
       "id": "kb-grand-piano",
       "cat": "keys",
       "group": "Acoustic pianos",
@@ -1273,6 +1291,24 @@
       "prompt": "breathy melodica: reedy, harmonica-like keyboard melody blown through a mouthpiece, wistful and bright",
       "desc": "A small keyboard you blow into, with free reeds like a harmonica; Hohner popularised it in the late 1950s. A dub reggae classic, also loved in indie and folk.",
       "pairs": ["ba-dub", "gt-reggae-skank", "wo-ukulele"]
+    },
+    {
+      "id": "kb-glass-harmonica",
+      "cat": "keys",
+      "group": "Other keyboards",
+      "label": "Glass harmonica",
+      "prompt": "ethereal glass harmonica, wet fingertips on spinning glass bowls, a soft-edged singing tone that seems to float",
+      "desc": "Invented by Benjamin Franklin in 1761: nested glass bowls spin on a rod and are played with wet fingers. Its floating, ghostly tone was the height of fashion in the 18th century.",
+      "pairs": ["or-string-harmonics", "kb-celesta", "mo-otherworldly", "mo-dreamy"]
+    },
+    {
+      "id": "kb-prepared-piano",
+      "cat": "keys",
+      "group": "Other keyboards",
+      "label": "Prepared piano",
+      "prompt": "prepared piano with bolts, felt and rubber between the strings, muted plinks, buzzes and gong-like tones",
+      "desc": "A grand piano with screws, rubber and felt placed between its strings, turning each key into its own little percussion instrument. Popular in experimental, ambient and film music for its strange, gamelan-like tones.",
+      "pairs": ["kb-felt-piano", "g-minimalist-classical", "g-idm", "wo-gamelan"]
     },
     {
       "id": "gt-clean-electric",
@@ -1604,6 +1640,33 @@
       "pairs": ["or-flute", "kb-celesta", "or-strings-lush"]
     },
     {
+      "id": "or-string-harmonics",
+      "cat": "orchestral",
+      "group": "Strings",
+      "label": "String harmonics",
+      "prompt": "glassy string harmonics, violins touching the strings lightly for airy, whistling tones floating high above the mix",
+      "desc": "When a player touches a string lightly instead of pressing it down, it sounds a pure, flute-like overtone. A section playing harmonics gives an icy, weightless shimmer for wonder, cold and mystery.",
+      "pairs": ["or-strings-lush", "or-tremolo-strings", "mo-otherworldly", "kb-celesta"]
+    },
+    {
+      "id": "or-sul-ponticello",
+      "cat": "orchestral",
+      "group": "Strings",
+      "label": "Sul ponticello",
+      "prompt": "eerie sul ponticello strings bowed right at the bridge, a thin, glassy, shivering tremolo",
+      "desc": "Italian for on the bridge. Bowing close to the bridge brings out the high overtones, so strings turn thin, metallic and ghostly. A horror and suspense favourite, often played as a tremolo.",
+      "pairs": ["or-tremolo-strings", "mo-eerie", "mo-anxious", "or-col-legno"]
+    },
+    {
+      "id": "or-col-legno",
+      "cat": "orchestral",
+      "group": "Strings",
+      "label": "Col legno",
+      "prompt": "col legno strings tapping with the wood of the bow, a dry, clicking, skeletal rhythm",
+      "desc": "Italian for with the wood. Players turn the bow over and tap the strings with the stick, for a dry, clicking pitch that sounds like rattling bones. Used for tension, march-like pulses and dark humour.",
+      "pairs": ["or-sul-ponticello", "or-pizzicato", "mo-menacing", "g-film-score"]
+    },
+    {
       "id": "or-full-orchestra",
       "cat": "orchestral",
       "group": "Ensembles",
@@ -1686,6 +1749,24 @@
       "pairs": ["dr-taiko", "ba-sub-drop", "or-timpani", "g-film-score"]
     },
     {
+      "id": "or-euphonium",
+      "cat": "orchestral",
+      "group": "Brass",
+      "label": "Euphonium",
+      "prompt": "mellow euphonium, a warm, round tenor brass melody singing over the band",
+      "desc": "A small tuba pitched in the tenor range, often called the cello of the brass band. Its warm, round tone suits heartfelt melodies in brass bands, marches and film scores.",
+      "pairs": ["or-brass-section", "or-french-horns", "or-tuba", "mo-nostalgic"]
+    },
+    {
+      "id": "or-flugelhorn",
+      "cat": "orchestral",
+      "group": "Brass",
+      "label": "Flugelhorn",
+      "prompt": "soft flugelhorn, a dark, velvety trumpet-like tone playing a slow, lyrical line",
+      "desc": "A wider cousin of the trumpet with a darker, mellower tone. Loved in jazz ballads, smooth jazz and soft pop for its warm, breathy sound.",
+      "pairs": ["or-muted-trumpet", "g-smooth-jazz", "g-cool-jazz", "mo-tender"]
+    },
+    {
       "id": "or-alto-sax",
       "cat": "orchestral",
       "group": "Saxophones",
@@ -1756,6 +1837,42 @@
       "prompt": "dry, woody bassoon: reedy low notes bouncing in playful or wistful lines",
       "desc": "The bass of the double-reed family. Its dry, woody tone can be comic and grumpy or soulful and melancholy.",
       "pairs": ["or-pizzicato", "or-clarinet", "or-oboe"]
+    },
+    {
+      "id": "or-alto-flute",
+      "cat": "orchestral",
+      "group": "Woodwinds",
+      "label": "Alto flute",
+      "prompt": "breathy alto flute, a dark, velvety low melody played close to the microphone",
+      "desc": "A larger flute pitched a fourth below the concert flute. Its low notes are soft, breathy and dark, ideal for intimate film moments and night scenes.",
+      "pairs": ["or-flute", "or-harp", "or-strings-lush", "mo-mysterious"]
+    },
+    {
+      "id": "or-cor-anglais",
+      "cat": "orchestral",
+      "group": "Woodwinds",
+      "label": "Cor anglais",
+      "prompt": "melancholy cor anglais (English horn), a dark reedy solo line with gentle vibrato over soft strings",
+      "desc": "The English horn: an alto oboe with a bulb-shaped bell, despite its name neither English nor a horn. Its dark, plaintive voice carries some of the most famous slow solos in the orchestra.",
+      "pairs": ["or-oboe", "or-strings-lush", "mo-melancholic", "g-romantic-orchestral"]
+    },
+    {
+      "id": "or-bass-clarinet",
+      "cat": "orchestral",
+      "group": "Woodwinds",
+      "label": "Bass clarinet",
+      "prompt": "woody bass clarinet, a deep, hollow low line gliding under the harmony with a velvet growl",
+      "desc": "A clarinet an octave lower, with a curved neck and an upturned bell. Its low register is dark and hollow, perfect for sneaky bass lines and moody film and jazz textures.",
+      "pairs": ["or-clarinet", "or-bassoon", "or-pizzicato", "mo-mysterious"]
+    },
+    {
+      "id": "or-contrabassoon",
+      "cat": "orchestral",
+      "group": "Woodwinds",
+      "label": "Contrabassoon",
+      "prompt": "growling contrabassoon on its lowest notes, a buzzing, rumbling bass line under the orchestra",
+      "desc": "The lowest woodwind, an octave below the bassoon, with more than 5 metres of folded tubing. Its rumbling bass adds weight to orchestral lows and can sound comic or ominous on its own.",
+      "pairs": ["or-bassoon", "or-tuba", "or-double-bass-section", "mo-ominous"]
     },
     {
       "id": "or-choir",
@@ -1848,6 +1965,24 @@
       "pairs": ["kb-pipe-organ", "or-chant-choir", "or-boys-choir"]
     },
     {
+      "id": "or-crotales",
+      "cat": "orchestral",
+      "group": "Orchestral percussion",
+      "label": "Crotales",
+      "prompt": "bright crotales, tiny tuned cymbals bowed and struck, ringing pure and piercing in the highest octave",
+      "desc": "Small brass discs tuned to exact pitches, also called antique cymbals. Struck or bowed, they ring with a pure, piercing tone above the whole orchestra: the sound of sparkle and magic.",
+      "pairs": ["or-glockenspiel", "kb-celesta", "or-string-harmonics", "mo-whimsical"]
+    },
+    {
+      "id": "or-church-bells",
+      "cat": "orchestral",
+      "group": "Orchestral percussion",
+      "label": "Church bells",
+      "prompt": "great church bells tolling in the distance, deep bronze strikes with long, humming tails",
+      "desc": "Huge cast-bronze bells heard from afar. Each strike holds a chord of overtones, including a minor third, then a long hum. Use them for weddings, farewells, epic endings and a sense of time and place.",
+      "pairs": ["kb-pipe-organ", "or-choir", "or-tubular-bells", "mo-reverent"]
+    },
+    {
       "id": "wo-sitar",
       "cat": "world",
       "group": "South Asia",
@@ -1891,6 +2026,53 @@
       "prompt": "sparkling santoor: rippling hammered-dulcimer notes, bright and cascading over a gentle drone",
       "desc": "A Kashmiri hammered dulcimer with around 100 strings, struck with light curved mallets. Its shimmering cascades suit Hindustani classical, meditation and film music.",
       "pairs": ["wo-bansuri", "wo-tabla", "sy-ambient-drone"]
+    },
+    {
+      "id": "wo-sarangi",
+      "cat": "world",
+      "group": "South Asia",
+      "label": "Sarangi",
+      "prompt": "weeping bowed sarangi, a voice-like Indian fiddle sliding between notes over a halo of sympathetic strings",
+      "desc": "A short, thick bowed lute from North India with three main strings and dozens of sympathetic strings. Players stop the strings with their fingernails and slide freely, so it follows the human voice closely; it was the classic partner for singers.",
+      "pairs": ["wo-tabla", "wo-tanpura", "wo-sitar", "mo-yearning"]
+    },
+    {
+      "id": "wo-sarod",
+      "cat": "world",
+      "group": "South Asia",
+      "label": "Sarod",
+      "prompt": "deep fretless sarod plucked with a shell pick, gliding notes with a dark metallic ring",
+      "desc": "A fretless North Indian lute with a polished metal fingerboard and a skin-covered body. Played with a pick (traditionally coconut shell), it glides between notes with a deep, ringing tone.",
+      "pairs": ["wo-tabla", "wo-tanpura", "wo-sitar"]
+    },
+    {
+      "id": "wo-veena",
+      "cat": "world",
+      "group": "South Asia",
+      "label": "Veena",
+      "prompt": "resonant Saraswati veena, deep plucked strings with long bends and graceful sliding ornaments",
+      "desc": "The great lute of South Indian (Carnatic) classical music, with two resonators and 24 frets set in wax. Players pull the strings sideways to bend notes, giving its melodies their singing, sliding ornaments (gamakas).",
+      "pairs": ["wo-mridangam", "wo-tanpura", "wo-bansuri"]
+    },
+    {
+      "id": "wo-mridangam",
+      "cat": "world",
+      "group": "South Asia",
+      "label": "Mridangam",
+      "prompt": "crisp mridangam barrel drum, ringing treble strokes and deep bass slaps in fast South Indian rhythm cycles",
+      "desc": "The two-headed barrel drum of South Indian classical music. Its right head is tuned to the home note and rings clearly; the left gives a deep, bending bass. Players weave fast, mathematical patterns that land together on the beat.",
+      "bpm": [70, 160],
+      "pairs": ["wo-veena", "wo-tanpura", "wo-bansuri"]
+    },
+    {
+      "id": "wo-dhol",
+      "cat": "world",
+      "group": "South Asia",
+      "label": "Dhol",
+      "prompt": "booming dhol drum, a heavy bass head and a whippy cane on the treble side driving a bhangra groove",
+      "desc": "A big double-headed barrel drum from Punjab, played with a thick bent stick on the bass side and a thin cane on the other. Loud enough for outdoor weddings, it drives bhangra and much South Asian dance music.",
+      "bpm": [90, 140],
+      "pairs": ["wo-tabla", "wo-shehnai", "dr-clap-stack", "en-high"]
     },
     {
       "id": "wo-koto",
@@ -1956,6 +2138,42 @@
       "pairs": ["or-vibraphone", "sy-ambient-drone", "wo-kalimba"]
     },
     {
+      "id": "wo-guqin",
+      "cat": "world",
+      "group": "East & Southeast Asia",
+      "label": "Guqin",
+      "prompt": "ancient seven-string guqin zither, quiet plucked tones with long slides and floating harmonics, spacious and contemplative",
+      "desc": "China's ancient seven-string zither, played for some 3,000 years by scholars and poets. Its music is quiet and intimate: plucked notes, slides along the string and bell-like harmonics, with plenty of silence.",
+      "pairs": ["wo-dizi", "wo-guzheng", "mo-meditative", "pr-room-ambience"]
+    },
+    {
+      "id": "wo-dizi",
+      "cat": "world",
+      "group": "East & Southeast Asia",
+      "label": "Dizi",
+      "prompt": "bright bamboo dizi flute with a buzzing membrane, ornamented trills, slides and fluttering grace notes",
+      "desc": "A Chinese transverse bamboo flute with an extra hole covered by a thin membrane that adds a bright, buzzing edge. Agile and expressive, it leads folk tunes and film themes.",
+      "pairs": ["wo-erhu", "wo-pipa", "wo-guzheng"]
+    },
+    {
+      "id": "wo-gayageum",
+      "cat": "world",
+      "group": "East & Southeast Asia",
+      "label": "Gayageum",
+      "prompt": "plucked gayageum zither, silk strings bent and shaken by the left hand for expressive sliding vibrato",
+      "desc": "Korea's 12-string zither (modern versions have up to 25). The right hand plucks while the left presses the strings beyond the bridges, bending and shaking the notes.",
+      "pairs": ["wo-koto", "wo-guzheng", "mo-wistful"]
+    },
+    {
+      "id": "wo-morin-khuur",
+      "cat": "world",
+      "group": "East & Southeast Asia",
+      "label": "Horsehead fiddle",
+      "prompt": "deep bowed morin khuur horsehead fiddle, a warm two-string voice evoking open steppe and galloping horses",
+      "desc": "Mongolia's national instrument: a two-string fiddle with a carved horse head on its scroll. Its low, singing tone can imitate horses neighing and galloping, and it often plays with throat singing.",
+      "pairs": ["vo-throat-singing", "or-solo-cello", "mo-cinematic-awe", "g-film-score"]
+    },
+    {
       "id": "wo-oud",
       "cat": "world",
       "group": "Middle East & Mediterranean",
@@ -2019,6 +2237,24 @@
       "pairs": ["wo-darbuka", "wo-ney", "wo-oud"]
     },
     {
+      "id": "wo-riq",
+      "cat": "world",
+      "group": "Middle East & Mediterranean",
+      "label": "Riq",
+      "prompt": "crisp riq tambourine, finger rolls and bright brass jingles keeping a fast, ornate Arabic rhythm",
+      "desc": "The Arabic tambourine: a small frame drum with heavy brass jingles. Fingers play crisp strokes, rolls and shakes, so one player can keep a whole ornate rhythm going.",
+      "pairs": ["wo-darbuka", "wo-oud", "wo-qanun", "wo-ney"]
+    },
+    {
+      "id": "wo-kamancheh",
+      "cat": "world",
+      "group": "Middle East & Mediterranean",
+      "label": "Kamancheh",
+      "prompt": "reedy bowed kamancheh spike fiddle, an expressive Persian melody with slides, trills and a dark, nasal glow",
+      "desc": "A Persian spike fiddle held upright on the knee, with a small round body and a long neck. Players turn the instrument rather than the bow to change strings; its tone is reedy, dark and very vocal.",
+      "pairs": ["wo-santoor", "wo-ney", "wo-oud", "mo-yearning"]
+    },
+    {
       "id": "wo-kalimba",
       "cat": "world",
       "group": "Africa",
@@ -2072,6 +2308,33 @@
       "desc": "Amapiano's signature, born in South Africa's townships in the mid-2010s: a deep, woody synth hit that plays the bassline like a drum. Pairs with shakers and jazzy keys around 112 BPM.",
       "bpm": [108, 116],
       "pairs": ["dr-shaker", "kb-rhodes", "g-amapiano"]
+    },
+    {
+      "id": "wo-udu",
+      "cat": "world",
+      "group": "Africa",
+      "label": "Udu",
+      "prompt": "deep clay udu pot drum, watery bass tones from the side hole and crisp slaps on the clay",
+      "desc": "A clay water jug from Nigeria with an extra hole in its side. Slapping the hole makes a deep, liquid bass note that bends; tapping the body gives crisp, earthy highs.",
+      "pairs": ["wo-shekere", "wo-talking-drum", "dr-djembe", "wo-kalimba"]
+    },
+    {
+      "id": "wo-shekere",
+      "cat": "world",
+      "group": "Africa",
+      "label": "Shekere",
+      "prompt": "rattling beaded shekere, a dried gourd shaken, twisted and slapped in a steady loop with the hand drums",
+      "desc": "A dried gourd wrapped in a net of beads or seeds, from West Africa. Shaken, twisted and struck on the base, it locks the whole percussion section together.",
+      "pairs": ["wo-talking-drum", "dr-djembe", "dr-congas", "g-afrobeat-70s"]
+    },
+    {
+      "id": "wo-ngoni",
+      "cat": "world",
+      "group": "Africa",
+      "label": "Ngoni",
+      "prompt": "bright plucked ngoni lute, fast looping riffs in hypnotic cycles over a rolling desert groove",
+      "desc": "A West African lute with a wooden body covered in skin, a likely ancestor of the banjo. Malian players loop quick, bluesy riffs on it for hours at a time.",
+      "pairs": ["wo-kora", "wo-balafon", "gt-blues-licks", "dr-djembe"]
     },
     {
       "id": "wo-steel-pan",
@@ -2136,6 +2399,24 @@
       "prompt": "bright Cuban tres: three doubled-string guitar playing crisp, syncopated montuno riffs",
       "desc": "A Cuban guitar with three pairs of strings, tuned so its sharp, ringing montuno riffs cut through. The lead guitar voice of son cubano and an ancestor of salsa.",
       "pairs": ["dr-bongos", "dr-claves", "ba-upright"]
+    },
+    {
+      "id": "wo-bombo",
+      "cat": "world",
+      "group": "Caribbean & Latin America",
+      "label": "Bombo",
+      "prompt": "deep bombo legüero drum, a goatskin bass boom and a woody stick on the rim in a slow Andean pulse",
+      "desc": "An Argentine bass drum made from a hollowed tree trunk with skins that keep their hair. Played with a stick and a soft mallet on both the skin and the wooden rim, it gives zamba and chacarera their deep heartbeat.",
+      "pairs": ["wo-charango", "wo-quena", "wo-pan-flute", "gt-nylon"]
+    },
+    {
+      "id": "wo-quena",
+      "cat": "world",
+      "group": "Caribbean & Latin America",
+      "label": "Quena",
+      "prompt": "breathy quena flute playing a lonely, high Andean melody that echoes across open mountain air",
+      "desc": "The notched end-blown flute of the Andes, played for thousands of years. Its breathy, haunting tone carries the melody in Andean folk, often alongside charango and pan flutes.",
+      "pairs": ["wo-charango", "wo-pan-flute", "wo-bombo", "mo-lonely"]
     },
     {
       "id": "wo-bagpipes",
@@ -2211,6 +2492,60 @@
       "pairs": ["sy-ambient-drone", "wo-didgeridoo", "dr-frame-drum"]
     },
     {
+      "id": "wo-nyckelharpa",
+      "cat": "world",
+      "group": "Europe & Celtic",
+      "label": "Nyckelharpa",
+      "prompt": "bright bowed nyckelharpa, a keyed fiddle with ringing sympathetic strings and a shimmering, drone-rich tone",
+      "desc": "A Swedish keyed fiddle: wooden keys slide under the strings to stop the notes while the bow plays. A dozen sympathetic strings ring along, giving it a shimmering, almost organ-like halo.",
+      "pairs": ["wo-hardanger-fiddle", "wo-hurdy-gurdy", "wo-fiddle", "g-celtic-folk"]
+    },
+    {
+      "id": "wo-hardanger-fiddle",
+      "cat": "world",
+      "group": "Europe & Celtic",
+      "label": "Hardanger fiddle",
+      "prompt": "silvery Hardanger fiddle, a bowed Norwegian folk melody over resonating sympathetic strings and open-string drones",
+      "desc": "Norway's national instrument: a decorated fiddle with four or five extra strings under the fingerboard that ring along with every note. Its dances and wedding tunes sound bright, droning and a little mysterious.",
+      "pairs": ["wo-nyckelharpa", "wo-fiddle", "mo-mysterious", "g-celtic-folk"]
+    },
+    {
+      "id": "wo-celtic-harp",
+      "cat": "world",
+      "group": "Europe & Celtic",
+      "label": "Celtic harp",
+      "prompt": "bright Celtic lever harp, rippling plucked arpeggios and ringing open strings in a lilting folk air",
+      "desc": "The small lever harp of Ireland, Scotland and Wales, played on the lap or a stool. Brighter and more intimate than the concert harp; levers raise single strings a semitone to change key.",
+      "pairs": ["wo-tin-whistle", "wo-uilleann-pipes", "wo-bodhran", "g-celtic-folk"]
+    },
+    {
+      "id": "wo-cimbalom",
+      "cat": "world",
+      "group": "Europe & Celtic",
+      "label": "Cimbalom",
+      "prompt": "shimmering hammered cimbalom, fast runs and tremolo chords struck with soft-tipped hammers",
+      "desc": "A large hammered dulcimer from Hungary and Romania, played with two small hammers. Its dense, ringing tremolo is the sound of Central European folk bands and countless film scores about mystery and memory.",
+      "pairs": ["wo-fiddle", "wo-accordion", "mo-mysterious", "g-film-score"]
+    },
+    {
+      "id": "wo-lute",
+      "cat": "world",
+      "group": "Europe & Celtic",
+      "label": "Lute",
+      "prompt": "delicate Renaissance lute, gut strings plucked in a gentle melody with soft ornaments and a close, intimate tone",
+      "desc": "The pear-shaped, round-backed ancestor of the guitar, Europe's favourite instrument in the 1500s and 1600s. Its paired gut strings give a soft, intimate tone for songs, dances and slow airs.",
+      "pairs": ["kb-harpsichord", "or-flute", "g-baroque", "tu-a415"]
+    },
+    {
+      "id": "wo-kantele",
+      "cat": "world",
+      "group": "Europe & Celtic",
+      "label": "Kantele",
+      "prompt": "soft plucked kantele, a Finnish zither whose bell-like strings ring into each other in a gentle haze",
+      "desc": "Finland's national instrument, a zither plucked on the lap. Its strings ring on into each other, so even a simple tune glows with a soft, bell-like haze.",
+      "pairs": ["wo-celtic-harp", "wo-nyckelharpa", "mo-peaceful"]
+    },
+    {
       "id": "wo-banjo",
       "cat": "world",
       "group": "Folk & Americana",
@@ -2256,6 +2591,15 @@
       "pairs": ["wo-banjo", "wo-fiddle", "gt-acoustic-fingerpicked"]
     },
     {
+      "id": "wo-native-flute",
+      "cat": "world",
+      "group": "Folk & Americana",
+      "label": "Native American flute",
+      "prompt": "breathy cedar flute in the Native American style, a wavering, unhurried melody drifting over open space",
+      "desc": "A wooden flute with a block that channels the breath, so it is easy to sound and very expressive. Usually tuned to a minor pentatonic scale; its breathy, wavering tone suits meditative music and wide-open landscapes.",
+      "pairs": ["wo-ocean-drum", "dr-frame-drum", "pr-wind", "mo-meditative"]
+    },
+    {
       "id": "wo-ukulele",
       "cat": "world",
       "group": "Oceania & Pacific",
@@ -2272,6 +2616,96 @@
       "prompt": "deep didgeridoo: earthy, buzzing drone with rhythmic vocal pulses, circular-breathed and hypnotic",
       "desc": "An Aboriginal Australian wind instrument from northern Australia, made from eucalyptus hollowed by termites. Circular breathing keeps its deep, buzzing drone going.",
       "pairs": ["dr-frame-drum", "wo-hang-drum", "sy-ambient-drone"]
+    },
+    {
+      "id": "wo-tanpura",
+      "cat": "world",
+      "group": "Drones, bowls & bells",
+      "label": "Tanpura",
+      "prompt": "shimmering tanpura drone, four long strings plucked in a slow cycle, buzzing overtones blooming around the home note and fifth",
+      "desc": "The long-necked lute that holds the drone under Indian classical music. It plays no melody: its four strings are plucked over and over, and a curved bridge tuned with cotton threads makes every note bloom with buzzing overtones.",
+      "pairs": ["wo-sitar", "wo-bansuri", "wo-tabla", "wo-sarangi", "mo-meditative"]
+    },
+    {
+      "id": "wo-shruti-box",
+      "cat": "world",
+      "group": "Drones, bowls & bells",
+      "label": "Shruti box",
+      "prompt": "breathing shruti box drone, a hand-pumped reed chord holding the home note and fifth under the whole song",
+      "desc": "A small bellows box of free reeds from India that sounds a steady drone, like a harmonium that only holds. Singers use it to stay in tune; in ambient and devotional music it gives a warm, breathing floor.",
+      "pairs": ["vo-humming", "wo-tanpura", "or-chant-choir", "g-sound-bath"]
+    },
+    {
+      "id": "wo-singing-bowls",
+      "cat": "world",
+      "group": "Drones, bowls & bells",
+      "label": "Singing bowls",
+      "prompt": "hand-hammered singing bowls, struck and circled around the rim, long metallic tones ringing and slowly beating against each other",
+      "desc": "Metal bowls from the Himalayan region, struck with a mallet or rubbed around the rim until they sing. Two bowls slightly apart in pitch make a slow, wavering beat. A staple of meditation and sound-bath music.",
+      "pairs": ["wo-crystal-bowls", "wo-gong", "g-sound-bath", "us-meditation", "sy-ambient-drone"]
+    },
+    {
+      "id": "wo-crystal-bowls",
+      "cat": "world",
+      "group": "Drones, bowls & bells",
+      "label": "Crystal bowls",
+      "prompt": "frosted quartz crystal singing bowls, pure sine-like tones swelling and sustaining in a slow, glowing wash",
+      "desc": "Bowls of fused quartz that ring with an almost pure tone, smoother than metal bowls. Each bowl plays one note, so sets are tuned to a scale, a chord or a chosen frequency.",
+      "pairs": ["wo-singing-bowls", "sy-ambient-drone", "g-sound-bath", "g-new-age"]
+    },
+    {
+      "id": "wo-gong",
+      "cat": "world",
+      "group": "Drones, bowls & bells",
+      "label": "Gong",
+      "prompt": "deep symphonic gong rolled with soft mallets, rising into a shimmering roar and fading over several bars",
+      "desc": "A wide bronze disc that blooms after it is struck: the roar grows for a moment before it fades. Rolled softly it becomes a wash of overtones; struck hard it marks a huge arrival. The orchestral version is the tam-tam.",
+      "pairs": ["or-timpani", "wo-singing-bowls", "g-sound-bath", "g-film-score"]
+    },
+    {
+      "id": "wo-temple-bells",
+      "cat": "world",
+      "group": "Drones, bowls & bells",
+      "label": "Temple bells",
+      "prompt": "small brass temple bells and tingsha cymbals ringing clear and high, sparse strikes between phrases",
+      "desc": "Hand bells and tingsha (two small cymbals joined by a cord) from Buddhist and Hindu ritual. One clear strike marks a moment; a few between phrases add a sacred, open feel.",
+      "pairs": ["wo-singing-bowls", "wo-gong", "mo-reverent", "us-meditation"]
+    },
+    {
+      "id": "wo-wind-chimes",
+      "cat": "world",
+      "group": "Drones, bowls & bells",
+      "label": "Wind chimes",
+      "prompt": "gentle metal and bamboo wind chimes drifting in the breeze, soft random tinkles high above the music",
+      "desc": "Tuned tubes or rods hung so the wind plays them. Random and ever-changing, they add air and a sense of place on top of pads and drones.",
+      "pairs": ["dr-mark-tree", "pr-forest", "g-new-age", "mo-peaceful"]
+    },
+    {
+      "id": "wo-rainstick",
+      "cat": "world",
+      "group": "Drones, bowls & bells",
+      "label": "Rainstick",
+      "prompt": "slow rainstick turns, a hiss of falling seeds that swells and fades like a passing shower",
+      "desc": "A dried cactus tube with its thorns pushed inside, filled with pebbles or seeds; turning it over sounds like rain. Made in Chile and Peru, it now colors ambient, world and film music.",
+      "pairs": ["wo-ocean-drum", "pr-rain", "dr-shaker", "g-new-age"]
+    },
+    {
+      "id": "wo-ocean-drum",
+      "cat": "world",
+      "group": "Drones, bowls & bells",
+      "label": "Ocean drum",
+      "prompt": "ocean drum tilted slowly, steel beads rolling across the skin like waves washing onto a shore",
+      "desc": "A frame drum with steel beads sealed inside. Tilting it rolls the beads across the head for a surf-like wash. A favourite in sound baths, yoga classes and gentle film cues.",
+      "pairs": ["wo-rainstick", "pr-ocean-waves", "dr-frame-drum", "g-sound-bath"]
+    },
+    {
+      "id": "wo-tongue-drum",
+      "cat": "world",
+      "group": "Drones, bowls & bells",
+      "label": "Steel tongue drum",
+      "prompt": "steel tongue drum played with soft mallets, round bell-like pentatonic tones ringing over a calm pulse",
+      "desc": "A steel drum with tongues cut into its top, each tuned to one note, usually a pentatonic scale so every note fits. Softer and simpler than the handpan, with a warm, bell-like tone.",
+      "pairs": ["wo-hang-drum", "wo-kalimba", "us-yoga", "g-new-age"]
     },
     {
       "id": "tu-standard-e",

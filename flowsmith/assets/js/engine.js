@@ -2,6 +2,8 @@
 // Builds Flow Music prompts in Google's order, critiques them against a written rubric,
 // diffs versions, hash-chains history, and fills offline "next step" templates.
 
+import { blueprint, maestroLines, tuningSentence, harmonySentence, chordLine, chordsInPrompt, solfeggioFromPrompt, romanOf, solfeggio as solfeggioInfo, CONCERT_PITCH, KEY_CHIPS, solfeggioLadder, hzForMood, familyOf, keyName, keyOf as theoryKey, pcOf, tuneFor, matchSolfeggio, cents as centsBetween } from "./theory.js";
+
 export const FLOW_URL = "https://flowmusic.app";
 export const LABS_URL = "https://labs.google";
 
@@ -50,12 +52,17 @@ export const ALIASES = {
   "linn": "dr-linndrum", "linndrum": "dr-linndrum", "rhodes": "kb-rhodes", "wurli": "kb-wurlitzer",
   "b3": "kb-hammond-b3", "hammond": "kb-hammond-b3", "dx7": "sy-dx7-epiano", "juno": "sy-juno-pad",
   "supersaw": "sy-supersaw", "lofi": "g-lofi-hiphop", "lo-fi": "g-lofi-hiphop", "boombap": "g-boom-bap",
+  "lo-fi hip hop": "g-lofi-hiphop", "lofi hip hop": "g-lofi-hiphop", "lo fi hip hop": "g-lofi-hiphop", "lo-fi hiphop": "g-lofi-hiphop", "lofi hiphop": "g-lofi-hiphop", "lofi hip-hop": "g-lofi-hiphop", "lo fi": "g-lofi-hiphop",
   "boom bap": "g-boom-bap", "trap": "g-trap", "drill": "g-drill-uk", "dnb": "g-dnb",
   "drum and bass": "g-dnb", "drum n bass": "g-dnb", "rnb": "g-contemporary-rnb",
   "r&b": "g-contemporary-rnb", "neo soul": "g-neo-soul", "neosoul": "g-neo-soul", "house": "g-house",
   "techno": "g-techno", "synthwave": "g-synthwave", "amapiano": "g-amapiano", "afrobeats": "g-afrobeats",
   "reggaeton": "g-reggaeton", "phonk": "g-phonk", "instrumental": "vo-instrumental",
   "50s": "er-1950s", "60s": "er-1960s", "70s": "er-1970s", "80s": "er-1980s", "90s": "er-1990s", "y2k": "er-2000s", "2000s": "er-2000s",
+  "sul ponticello strings": "or-sul-ponticello", "col legno strings": "or-col-legno", "choir": "vo-choir", "vocalise": "vo-vocalise",
+  "singing bowl": "wo-singing-bowls", "tibetan bowls": "wo-singing-bowls", "crystal bowl": "wo-crystal-bowls", "wind chime": "wo-wind-chimes", "church bell": "or-church-bells", "temple bell": "wo-temple-bells", "gongs": "wo-gong",
+  "birdsong": "pr-forest", "fireplace": "pr-fireplace", "crickets": "pr-night-crickets", "thunder": "pr-thunderstorm", "cathedral": "pr-cathedral", "celtic": "g-celtic-folk", "irish folk": "g-celtic-folk",
+  "432 hz": "ke-432hz", "432hz": "ke-432hz", "throat singer": "vo-throat-singing", "handpan": "wo-hang-drum", "tongue drum": "wo-tongue-drum", "english horn": "or-cor-anglais", "tam-tam": "wo-gong", "tam tam": "wo-gong",
   "female vocals": "vo-solo-female", "female vocal": "vo-solo-female", "female singer": "vo-solo-female", "female voice": "vo-solo-female",
   "male vocals": "vo-solo-male", "male vocal": "vo-solo-male", "male singer": "vo-solo-male", "male voice": "vo-solo-male", "duet": "vo-duet",
 };
@@ -78,12 +85,12 @@ export function makeCatalog(chipLists) {
   return { chips, byId, byCat };
 }
 
-const norm = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9&#+ -]+/g, " ").replace(/\s+/g, " ").trim();
+const norm = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9&#+ -]+/g, " ").replace(/\s+/g, " ").trim();
 
 /** Pull BPM, key, length, language and matching chips out of the words someone typed. */
 export function parseQuery(q, catalog) {
   const text = String(q || "");
-  const out = { bpm: null, key: null, chipIds: [], length: null, language: null, vocals: null, rest: "" };
+  const out = { bpm: null, key: null, chipIds: [], length: null, language: null, vocals: null, solfeggio: null, rest: "" };
   let rest = " " + text + " ";
   const bpm = text.match(/\b(\d{2,3})\s*(?:bpm|beats per minute)\b/i);
   if (bpm) { const n = +bpm[1]; if (n >= 40 && n <= 220) { out.bpm = n; rest = rest.replace(bpm[0], " "); } }
@@ -102,7 +109,10 @@ export function parseQuery(q, catalog) {
   }
   for (const L of LANGUAGES) if (new RegExp(`\\b(in\\s+)?${L}\\b`, "i").test(text) && L !== "English") { out.language = L; rest = rest.replace(new RegExp(`\\b(in\\s+)?${L}\\b`, "i"), " "); }
   if (/\binstrumental\b/i.test(text)) out.vocals = "instrumental";
-  else if (/\b(vocals?|singer|singing|sung|rap|rapper|lyrics)\b/i.test(text)) out.vocals = "vocals";
+  else if (/\b(vocals?|singer|singing|sung|rap|rapper|lyrics)\b/i.test(text.replace(/\bsinging (bowls?|saw)\b/gi, " "))) out.vocals = "vocals"; // singing bowls are not a singer
+  // "528 Hz" (or "solfeggio 528") picks the song's solfeggio frequency
+  const hz = text.match(/\b(?:solfeggio\s+)?(174|285|396|417|528|639|741|852|963)\s*(?:hz|hertz)\b|\bsolfeggio\s+(174|285|396|417|528|639|741|852|963)\b/i);
+  if (hz) { out.solfeggio = +(hz[1] || hz[2]); rest = rest.replace(hz[0], " "); }
 
   const found = new Set();
   let lower = " " + norm(rest) + " "; // BPM, key, length and language are already taken out
@@ -172,8 +182,15 @@ export function blankState() {
     lyricsMode: "theme", lyricTheme: "", lyrics: "", format: "prose", timestamps: false, notes: "",
     mode: "single", journey: [], glue: [], roles: {},
     albumOn: false, albumCount: 8, albumTitle: "",
+    // Maestro: chords, who-plays-what, arc and mix in every prompt ("basic" leaves them out).
+    // Solfeggio: "auto" (fits the key, or picks the key), "off", "ladder" (albums) or a frequency like "528".
+    depth: "maestro", solfeggio: "auto", solTone: true, progPick: 0,
   };
 }
+
+/** Word budget for engine prompts (the rubric allows 25-220, journeys 320). */
+export const PROMPT_WORDS = { single: 205, journey: 300 };
+const countWords = (s) => String(s || "").trim().split(/\s+/).filter(Boolean).length;
 
 const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 const joinList = (xs) => xs.length <= 1 ? xs.join("") : xs.slice(0, -1).join(", ") + " and " + xs[xs.length - 1];
@@ -202,8 +219,13 @@ export function vocalIntent(state) {
 
 /** Build the Flow Music prompt (and a separate lyrics block) from a Studio state. */
 export function buildPrompt(state, catalog, blend = null) {
-  const { by, cats } = slotFragments(state, catalog);
   const mode = blendMode(state, catalog);
+  const maestro = state.depth !== "basic";
+  const solOn = String(state.solfeggio ?? "auto") !== "off" || !!state.solHz;
+  const bp = maestro || solOn ? blueprint(state, catalog, { hz: state.solHz || null, genreRoles: genreRoles(state, catalog), albumRole: state.albumRole || null }) : null;
+  // a solfeggio tuning replaces any concert-pitch button (A=432, A=440...) so the prompt has one tuning
+  const textState = bp && bp.sol ? { ...state, chips: (state.chips || []).filter((id) => !CONCERT_PITCH.includes(id)) } : state;
+  const { by, cats } = slotFragments(textState, catalog);
   const fusion = mode === "fusion" ? fusionText(state, catalog, blend) : null;
   const journey = mode === "journey" ? journeyText(state, catalog, blend) : null;
   // `brief` = the typed words left after BPM/key/buttons were pulled out; Claude still gets `query`.
@@ -222,12 +244,15 @@ export function buildPrompt(state, catalog, blend = null) {
   parts.mood = by.mood.join(", ");
   // 3 instrumentation
   parts.instruments = by.instruments.length ? by.instruments.join("; ") : "";
-  // 4 tempo & rhythm
+  // 4 tempo & rhythm (+ key: the user's, else the Maestro's or the solfeggio frequency's)
   const tempoBits = [];
   if (fusion && fusion.bpm) tempoBits.push(`${fusion.bpm} BPM${fusion.riders.length ? `, with ${joinList(fusion.riders)}` : ""}`);
   else if (state.bpm && !journey) tempoBits.push(`${state.bpm} BPM`);
+  else if (bp && maestro && !journey && bp.tempoAuto) tempoBits.push(`around ${bp.tempoAuto} BPM`);
   tempoBits.push(...cats.groove);
-  if (state.key && !(journey && (state.glue || []).includes("gl-same-key"))) tempoBits.push(`in ${state.key}`);
+  const keyChip = (state.chips || []).some((id) => KEY_CHIPS[id]);
+  const keyText = state.key || (bp && !journey && !keyChip && (maestro || bp.keySet) ? bp.key : "");
+  if (keyText && !(journey && (state.glue || []).includes("gl-same-key"))) tempoBits.push(`in ${keyText}`);
   tempoBits.push(...cats.key);
   parts.tempo = tempoBits.join(", ");
   // 5 vocals & language
@@ -246,35 +271,65 @@ export function buildPrompt(state, catalog, blend = null) {
   // 7 production & mix
   parts.production = by.production.join(", ");
 
-  let lines;
+  // Maestro lines: roles after the instruments, harmony and tuning after tempo and key, arc after structure, mix last
+  const M = bp && maestro && !journey ? maestroLines(bp, state, catalog) : {};
+  if (bp && bp.sol) M.tuning = tuningSentence(bp); else delete M.tuning;
+
+  const entries = []; // {k, t, drop}: drop 1..4 = which Maestro line goes first when the prompt runs long
+  const push = (k, t, drop = 0) => { if (t) entries.push({ k, t, drop }); };
   if (state.format === "labeled") {
     const L = { genre: "Genre & style", fusion: "Blend", glue: "Glue", mood: "Mood", instruments: "Instruments", tempo: "Tempo & rhythm", vocals: "Vocals", structure: "Structure", production: "Production" };
-    lines = [];
-    if (brief) lines.push(end(cap(brief)));
-    for (const s of ["genre", "fusion", "glue", ...SLOTS.slice(1)]) if (parts[s]) lines.push(`${L[s]}: ${end(cap(parts[s]))}`);
+    if (brief) push("brief", end(cap(brief)));
+    for (const s of ["genre", "fusion", "glue", "mood", "instruments"]) if (parts[s]) push(s, `${L[s]}: ${end(cap(parts[s]))}`);
+    push("roles", M.roles && `Roles: ${end(M.roles)}`, 3);
+    if (parts.tempo) push("tempo", `${L.tempo}: ${end(cap(parts.tempo))}`);
+    push("harmony", M.harmony && `Harmony: ${end(M.harmony)}`, 4);
+    push("tuning", M.tuning && end(M.tuning));
+    for (const s of ["vocals", "structure"]) if (parts[s]) push(s, `${L[s]}: ${end(cap(parts[s]))}`);
+    push("arc", M.arc && `Arc: ${end(M.arc)}`, 2);
+    if (parts.production) push("production", `${L.production}: ${end(cap(parts.production))}`);
+    push("mix", M.mix && end(M.mix), 1);
   } else {
-    lines = [];
-    if (brief && parts.genre) lines.push(end(`${cap(parts.genre)}, inspired by: ${brief}`));
-    else if (brief) lines.push(end(cap(brief)));
-    else if (parts.genre) lines.push(end(cap(parts.genre)));
-    if (parts.fusion) lines.push(end(cap(parts.fusion)));
-    if (parts.glue) lines.push(end(`Holding it together: ${parts.glue}`));
-    if (parts.mood) lines.push(end(`The mood is ${parts.mood}`));
-    if (parts.instruments) lines.push(end(`Featuring ${parts.instruments}`));
-    if (parts.tempo) lines.push(end(cap(parts.tempo)));
-    if (parts.vocals) lines.push(end(voc === "instrumental" ? "Instrumental, with the lead melody carried by the instruments" : cap(parts.vocals)));
-    if (parts.structure) lines.push(end(cap(parts.structure)));
-    if (parts.production) lines.push(end(`Production: ${parts.production}`));
+    if (brief && parts.genre) push("genre", end(`${cap(parts.genre)}, inspired by: ${brief}`));
+    else if (brief) push("genre", end(cap(brief)));
+    else if (parts.genre) push("genre", end(cap(parts.genre)));
+    if (parts.fusion) push("fusion", end(cap(parts.fusion)));
+    if (parts.glue) push("glue", end(`Holding it together: ${parts.glue}`));
+    if (parts.mood) push("mood", end(`The mood is ${parts.mood}`));
+    if (parts.instruments) push("instruments", end(`Featuring ${parts.instruments}`));
+    push("roles", M.roles && end(M.roles), 3);
+    if (parts.tempo) push("tempo", end(cap(parts.tempo)));
+    push("harmony", M.harmony && end(M.harmony), 4);
+    push("tuning", M.tuning && end(M.tuning));
+    if (parts.vocals) push("vocals", end(voc === "instrumental" ? "Instrumental, with the lead melody carried by the instruments" : cap(parts.vocals)));
+    if (parts.structure) push("structure", end(cap(parts.structure)));
+    push("arc", M.arc && end(M.arc), 2);
+    if (parts.production) push("production", end(`Production: ${parts.production}`));
+    push("mix", M.mix && end(M.mix), 1);
   }
-  if (state.notes) lines.push(end(cap(state.notes.trim())));
+  if (state.notes) push("notes", end(cap(state.notes.trim())));
   // timelines go on their own lines at the end: a journey always has one; a single genre on request
   const block = journey ? `Timeline:\n${journey.timeline}` : state.timestamps ? timeline(state, catalog) : "";
-  const body = lines.join(state.format === "labeled" ? "\n" : " ").replace(/\s+\./g, ".").trim();
+
+  // keep inside the word budget: drop the mix line, then the arc, then the roles, then the colour clause, then the chords
+  const limit = journey ? PROMPT_WORDS.journey : PROMPT_WORDS.single;
+  const total = () => entries.reduce((n, e) => n + countWords(e.t), 0) + countWords(block);
+  const dropped = [];
+  for (const pri of [1, 2, 3]) {
+    if (total() <= limit) break;
+    const i = entries.findIndex((e) => e.drop === pri);
+    if (i >= 0) dropped.push(entries.splice(i, 1)[0].k);
+  }
+  const h = entries.find((e) => e.k === "harmony");
+  if (h && total() > limit) { h.t = (state.format === "labeled" ? "Harmony: " : "") + end(harmonySentence(bp, { color: false })); dropped.push("colour"); }
+  if (h && total() > limit) { entries.splice(entries.indexOf(h), 1); dropped.push("harmony"); }
+
+  const body = entries.map((e) => e.t).join(state.format === "labeled" ? "\n" : " ").replace(/\s+\./g, ".").trim();
   const prompt = block ? `${body}\n${block}` : body;
 
   let lyrics = "";
   if (voc !== "instrumental" && state.lyricsMode === "mine" && state.lyrics.trim()) lyrics = formatLyrics(state.lyrics);
-  return { prompt, lyrics, parts, mode, legs: journey ? journey.legs : null };
+  return { prompt, lyrics, parts, mode, legs: journey ? journey.legs : null, bp, maestro: { lines: Object.keys(M).filter((k) => !dropped.includes(k)), dropped } };
 }
 
 /** Make sure pasted lyrics sit under a "Lyrics:" header with [Section] tags. */
@@ -437,6 +492,16 @@ function glueText(state, blend) {
 }
 
 /** Fusion sentence: the lead genre first (Google: lead with the primary genre), then each genre's job. */
+/** Which genre does which job: {lead, harmony, rhythm, vocals, texture, bass} → genre id (same rules as fusionText). */
+export function genreRoles(state, catalog) {
+  const ids = genreOrder(state, catalog);
+  if (blendMode(state, catalog) !== "fusion") return ids.length ? { lead: ids[0] } : {};
+  const order = ["harmony", "rhythm", "vocals", "texture", "bass"];
+  const used = new Set(["lead"]), out = {};
+  ids.forEach((id, i) => { const role = i === 0 ? "lead" : state.roles?.[id] || order.find((r) => !used.has(r)) || "texture"; used.add(role); if (!out[role]) out[role] = id; });
+  return out;
+}
+
 export function fusionText(state, catalog, blend = null) {
   const ids = genreOrder(state, catalog);
   const roles = new Map(((blend && blend.roles) || []).map((r) => [r.id, r]));
@@ -491,13 +556,13 @@ export const RUBRIC = [
   { id: "positive", label: "Describes what to include (no negatives)", weight: 12, fix: "Lyria has no negative prompts. Rewrite 'no drums' as what you want, e.g. 'only piano and strings'." },
   { id: "artists", label: "Describes sounds, not artist names", weight: 10, fix: "Swap the name for what you like about it: era, instruments, voice, mood." },
   { id: "lyricsApart", label: "Keeps lyrics apart from production notes", weight: 6, fix: "Put lyrics under a 'Lyrics:' header with [Verse]/[Chorus] tags." },
-  { id: "length", label: "Detailed but focused (25-220 words)", weight: 6, fix: "Very short prompts sound generic; very long ones blur. Aim for 40-150 words." },
+  { id: "length", label: "Detailed but focused (25-220 words)", weight: 6, fix: "Very short prompts sound generic; very long ones blur. Aim for 60-200 words." },
   { id: "conflicts", label: "No clashing instructions", weight: 0, fix: "Two BPMs, two keys, or 'instrumental' plus a singer confuse the model." },
 ];
 
 const GENRE_WORDS = /\b(hip[- ]?hop|trap|drill|r&b|rnb|soul|funk|disco|pop|house|techno|trance|dubstep|drum (?:&|and) bass|dnb|jungle|garage|ambient|synthwave|lo-?fi|jazz|blues|rock|metal|punk|indie|folk|country|reggae|reggaeton|dancehall|afrobeats?|amapiano|gospel|classical|orchestral|cinematic|score|ballad|edm|electronic|bossa|salsa|cumbia|phonk|grunge|shoegaze|chiptune|k-pop|j-pop|hyperpop|bluegrass|trip-hop|idm|breakbeat|electro)\b/i;
 const MOOD_WORDS = /\b(happy|sad|dark|bright|melanchol\w*|euphoric|dreamy|moody|calm|peaceful|aggressive|angry|romantic|nostalgic|uplifting|epic|eerie|haunting|chill|relaxed|energetic|intense|playful|hopeful|brooding|mysterious|tense|joyful|bittersweet|wistful|triumphant|menacing|cozy|warm|lonely|gritty|sensual|smooth|emotional|anthemic|hypnotic|uneasy|somber|soulful)\b/i;
-const INSTRUMENT_WORDS = /\b(drums?|kick|snare|hi-?hats?|808s?|909|505|percussion|bass|sub|synths?|pads?|leads?|arp\w*|piano|keys|rhodes|organ|guitars?|strings?|violin|cello|viola|brass|horns?|trumpet|trombone|sax\w*|flute|clarinet|choir|harp|bells?|marimba|vibraphone|sitar|tabla|kalimba|banjo|mandolin|ukulele|accordion|harmonica|congas?|bongos?|shaker|claps?|wurlitzer|mellotron|moog|juno|dx7|303|log drum|steel pan|orchestra)\b/gi;
+const INSTRUMENT_WORDS = /\b(drums?|kick|snare|hi-?hats?|808s?|909|505|percussion|bass|sub|synths?|pads?|leads?|arp\w*|piano|keys|rhodes|organ|guitars?|strings?|violin|cello|viola|brass|horns?|trumpet|trombone|sax\w*|flute|clarinet|choir|harp|bells?|marimba|vibraphone|sitar|tabla|kalimba|banjo|mandolin|ukulele|accordion|harmonica|congas?|bongos?|shaker|claps?|wurlitzer|mellotron|moog|juno|dx7|303|log drum|steel pan|orchestra|oboe|bassoon|cor anglais|english horn|euphonium|flugelhorn|tuba|piccolo|celesta|glockenspiel|xylophone|timpani|crotales|harpsichord|clavinet|theremin|ondes martenot|glass harmonica|music box|melodica|vocoder|bowls?|gongs?|chimes|tanpura|shruti box|didgeridoo|rainstick|ocean drum|tongue drum|handpan|hang drum|sarangi|sarod|veena|mridangam|dhol|bansuri|shehnai|santoor|guqin|guzheng|koto|shamisen|shakuhachi|erhu|pipa|dizi|gayageum|morin khuur|fiddle|oud|qanun|darbuka|riq|kamancheh|ney|duduk|bouzouki|ba[gğ]lama|kora|mbira|balafon|talking drum|udu|shekere|ngoni|djembe|cajon|charango|quena|pan flutes?|bombo|bandoneon|berimbau|bagpipes|tin whistle|uilleann pipes|bodhr[aá]n|hurdy-gurdy|balalaika|nyckelharpa|cimbalom|lute|kantele|dulcimer|gamelan|taiko|frame drum|tambourine|castanets|cowbell|timbales)\b/gi;
 const TEMPO_WORDS = /\b(\d{2,3}\s*bpm|slow|mid-?tempo|uptempo|up-tempo|fast|driving|laid-?back|half-?time|double-?time|swing\w*|shuffle|groove|four-on-the-floor|waltz|6\/8|3\/4|tempo)\b/i;
 
 /** Score a prompt against the rubric. Returns {score, grade, checks}. */
@@ -749,12 +814,20 @@ export function planAlbum(state, catalog, blend = null, count = 8, opts = {}) {
   const home = genres[0] ? catalog.byId.get(genres[0]) : null;
   const homeRange = home?.bpm || [85, 110];
   const base = state.bpm || Math.round((homeRange[0] + homeRange[1]) / 2);
-  const homeKey = state.key || (home && /trap|drill|phonk|dubstep|techno|metal|lofi|lo-fi|ambient|trip|dark/i.test(home.label + home.id) ? "A minor" : "C major");
+  // Solfeggio: "auto" = each song gets the frequency that fits its key; a frequency = every song shares it
+  // (keys stay where that note is a home-chord tone); "ladder" = one frequency per song, rising.
+  const sol = String(state.solfeggio ?? "auto");
+  const fixedHz = /^\d+$/.test(sol) ? +sol : null;
+  const ladder = sol === "ladder" ? solfeggioLadder(n) : null;
+  const darkHome = !!(home && /trap|drill|phonk|dubstep|techno|metal|lofi|lo-fi|ambient|trip|dark/i.test(home.label + home.id));
+  const chipKey = (state.chips || []).map((id) => KEY_CHIPS[id]).find(Boolean) || "";
+  const homeHz = sol === "off" ? null : fixedHz || (ladder ? ladder[0] : hzForMood(state.chips || []));
+  const homeKey = state.key || chipKey || (homeHz ? keyName(pcOf(tuneFor(homeHz).name), darkHome) : darkHome ? "A minor" : "C major");
   const motif = albumMotif(homeKey);
   // Shared DNA: everything except genres and moods (those vary per track); first melodic instrument is the signature
   const melodic = (state.chips || []).filter((id) => ["synths", "keys", "guitars", "orchestral", "world"].includes(catalog.byId.get(id)?.cat));
   const signature = melodic[0] || null;
-  const dnaIds = (state.chips || []).filter((id) => { const c = catalog.byId.get(id)?.cat; return c && !["genre", "mood", "energy", "structure", "usecase"].includes(c) && !(c !== "drums" && c !== "bass" && melodic.includes(id) && id !== signature); });
+  const dnaIds = (state.chips || []).filter((id) => { const c = catalog.byId.get(id)?.cat; return c && !KEY_CHIPS[id] && !["genre", "mood", "energy", "structure", "usecase"].includes(c) && !(c !== "drums" && c !== "bass" && melodic.includes(id) && id !== signature); });
   // Featured sounds rotate: the user's other melodic picks first, then the genres' suggested pairings
   const pool = [...melodic.filter((id) => id !== signature)];
   for (const g of genres.map((id) => catalog.byId.get(id))) for (const p of g?.pairs || []) { const c = catalog.byId.get(p); if (c && ["synths", "keys", "guitars", "orchestral", "world"].includes(c.cat) && !pool.includes(p) && p !== signature) pool.push(p); }
@@ -790,8 +863,10 @@ export function planAlbum(state, catalog, blend = null, count = 8, opts = {}) {
     bpm = Math.max(40, Math.min(220, Math.round(bpm)));
     // keys walk through close relatives of home
     const keyBy = { single: homeKey, opener: homeKey, lead: relativeKey(homeKey), title: homeKey, slow: relativeKey(homeKey), peak: transposeKey(homeKey, 2), closer: homeKey, second: transposeKey(homeKey, 7), interlude: homeKey };
-    const key = role === "deep" ? transposeKey(homeKey, deepN % 2 ? 5 : 7) : keyBy[role];
+    let key = role === "deep" ? transposeKey(homeKey, deepN % 2 ? 5 : 7) : keyBy[role];
     if (role === "deep") deepN++;
+    if (fixedHz) key = nearestKeyFor(key, fixedHz);
+    if (ladder) key = keyName(pcOf(tuneFor(ladder[i]).name), !!parseKey(key)?.minor);
     const moodId = userMoods.length && (role === "opener" || role === "title" || role === "single") ? userMoods[0] : (R.mood.find((m) => catalog.byId.has(m) && !userMoods.includes(m)) && R.mood[(i + deepN) % R.mood.length]);
     const mood = moodId && catalog.byId.has(moodId) ? moodId : null;
     const featured = role === "interlude" ? (signature || pool[0] || null) : pool.length ? pool[fi++ % pool.length] : null;
@@ -800,14 +875,28 @@ export function planAlbum(state, catalog, blend = null, count = 8, opts = {}) {
     const chips = [...new Set([...(gid ? [gid] : []), ...dnaIds.filter((id) => !(instrumental && id.startsWith("vo-"))), ...(featured ? [featured] : []), ...(mood ? [mood] : []), ...(instrumental ? ["vo-instrumental"].filter((id) => catalog.byId.has(id)) : [])])];
     const theme = state.lyricTheme ? `${state.lyricTheme.trim()}, ${({ opener: "the opening scene", lead: "the main feeling, said simply", title: "the album's big statement", deep: "a side of the story told up close", second: "a lighter angle", interlude: "", slow: "the lowest moment", peak: "the turning point", closer: "how it resolves", single: "the whole story in one song" })[role]}` : "";
     const ts = { ...blankState(), chips, bpm, key, length, vocals: instrumental ? "instrumental" : state.vocals, language: state.language, lyricsMode: "theme", lyricTheme: theme, format: state.format,
-      notes: `The album's recurring motif, ${motif.text}, ${R.motif}` };
+      notes: `The album's recurring motif, ${motif.text}, ${R.motif}`,
+      depth: state.depth ?? "maestro", solfeggio: ladder ? "auto" : sol, solHz: ladder ? ladder[i] : fixedHz, solTone: state.solTone !== false, progPick: i, albumRole: role };
     const built = buildPrompt(ts, catalog, blend);
+    const bp = built.bp;
     return { n: i + 1, role, roleLabel: R.label, title: `${R.label}${roles.filter((r) => r === role).length > 1 ? ` ${roles.slice(0, i + 1).filter((r) => r === role).length}` : ""}`,
       genre: g?.label || "", featured: featured ? catalog.byId.get(featured)?.label : "", mood: mood ? catalog.byId.get(mood)?.label : "", bpm, key, length, instrumental, lyricTheme: theme,
+      hz: bp?.sol?.hz || null, aRef: bp?.sol ? Math.round(bp.sol.aRef * 10) / 10 : null, tuning: bp?.sol ? tuningSentence(bp) : "",
+      chords: bp ? chordLine(bp.progression.chords).text : "", progression: bp?.progression.name || "",
       prompt: built.prompt, state: ts };
   });
   const dna = [home ? lowerName(home) : "", ...dnaIds.map((id) => catalog.byId.get(id)?.label).filter(Boolean)].filter(Boolean);
-  return { count: n, title: opts.title || "", homeKey, base, motif, dna, signature: signature ? catalog.byId.get(signature)?.label : "", tracks };
+  return { count: n, title: opts.title || "", homeKey, base, motif, dna, signature: signature ? catalog.byId.get(signature)?.label : "", tracks, solfeggio: sol, homeHz };
+}
+
+/** The key closest to `key` (on the circle of fifths) in which `hz` lands on the home note, third or fifth. */
+export function nearestKeyFor(key, hz) {
+  const fits = (k) => { const m = matchSolfeggio(k, hz); return m && Math.abs(m.cents) <= 50; };
+  if (fits(key)) return key;
+  const p = parseKey(key) || { root: "C", minor: false };
+  const pos = (k) => { const q = parseKey(k); return ((NOTE_INDEX[q.root] + (q.minor ? 3 : 0)) * 7) % 12; };
+  const dist = (a, b) => { const d = Math.abs(pos(a) - pos(b)); return Math.min(d, 12 - d) + (parseKey(a).minor !== parseKey(b).minor ? 0.5 : 0); };
+  return ALL_KEYS.filter(fits).sort((a, b) => dist(key, a) - dist(key, b) || (parseKey(a).minor === p.minor ? -1 : 1))[0] || key;
 }
 
 /** Album-level checks: every track self-contained and distinct, the set cohesive and varied. */
@@ -829,6 +918,11 @@ export function albumChecks(album, catalog) {
     { id: "variety", label: "Tempos and keys move across the album", ok: album.tracks.length < 3 || (bpms.size >= Math.min(3, album.tracks.length) && keys.size >= 2), detail: `${bpms.size} tempos, ${keys.size} keys` },
     { id: "quality", label: "Every prompt passes the prompt check", ok: !lowGrades.length, detail: lowGrades.length ? `check tracks ${lowGrades.join(", ")}` : "" },
   ];
+  if (album.solfeggio && album.solfeggio !== "off") {
+    const tuned = album.tracks.filter((t) => t.hz && /solfeggio tuning/i.test(t.prompt)).length;
+    const hzs = [...new Set(album.tracks.map((t) => t.hz).filter(Boolean))].sort((a, b) => a - b);
+    checks.push({ id: "tuning", label: "Every song has its solfeggio tuning", ok: tuned === album.tracks.length, detail: `${tuned} of ${album.tracks.length}${hzs.length ? `, ${hzs.join(" / ")} Hz` : ""}` });
+  }
   return { ok: checks.every((c) => c.ok), checks };
 }
 
@@ -867,6 +961,95 @@ export const ALBUM_PLAYBOOK = [
   "Titles: short, evocative and consistent with the album's world. Lyrics are original; each song tells one chapter of the concept.",
 ];
 
+export const MAESTRO_PLAYBOOK = [
+  "Harmony: name the real chord progression with chord symbols (for example 'The chords move Fm9 – Dbmaj7 – Abmaj7 – Eb6') plus one colour move: a borrowed minor iv, a pedal point, a whole-step lift into the last chorus, a deceptive cadence, a tritone substitute or a chromatic mediant. Use the blueprint's chords unless the request asks for something else, and keep every chord in the stated key.",
+  "Orchestration: give each instrument one job in its own register: who owns the low end, who carries the chords and how they are voiced, who sings or plays the lead, what sparkles on top. Two parts never fight for the same register.",
+  "Arrangement: one sentence for the energy arc: what starts alone, where the drums land, where it strips back, how the last chorus or drop gets bigger.",
+  "Mix: one sentence on space and depth: what sits upfront, what is wide, what is dry, how the kick and bass share the low end.",
+  "Solfeggio: when the blueprint gives a 'Solfeggio tuning' sentence, put it word for word right after the harmony sentence. It sets the concert pitch so the named note rings at exactly that frequency. It is a tuning choice: never claim health or healing effects.",
+  "Every sentence must change how the song sounds. Cut anything that is only a label.",
+];
+
+/** The blueprint for a Studio state, with the same options buildPrompt uses. */
+export function songBlueprint(state, catalog) {
+  return blueprint(state, catalog, { hz: state.solHz || null, genreRoles: genreRoles(state, catalog), albumRole: state.albumRole || null });
+}
+
+/** The solfeggio sentence for this state (with `key` as the final key), or "" when solfeggio is off. */
+export function tuningFor(state, catalog, key = null) {
+  if (String(state.solfeggio ?? "auto") === "off" && !state.solHz) return "";
+  const bp = songBlueprint(key ? { ...state, key } : state, catalog);
+  return bp.sol ? tuningSentence(bp) : "";
+}
+
+/** Put the solfeggio sentence into a prompt: replace one that is there, else after the chords, else after BPM/key. */
+export function withTuning(prompt, sentence) {
+  const re = /(^|[ \t])Solfeggio tuning:[^\n]*?(?:\.(?=\s|$)|$)/i;
+  let p = String(prompt || "").trim();
+  if (!sentence) return p.replace(re, "$1").replace(/[ \t]{2,}/g, " ").replace(/ +\n/g, "\n").trim();
+  const s = end(sentence.trim());
+  if (re.test(p)) return p.replace(re, (m, pre) => `${pre}${s}`);
+  const cut = p.search(/\n(?:Timeline:|\[\d{1,2}:\d{2})/);
+  const body = cut >= 0 ? p.slice(0, cut) : p, tail = cut >= 0 ? p.slice(cut) : "";
+  if (/^(Genre & style|Mood|Instruments|Tempo & rhythm|Vocals):/m.test(body)) {
+    const lines = body.split("\n");
+    let at = lines.findIndex((l) => /^Harmony:/i.test(l));
+    if (at < 0) at = lines.findIndex((l) => /^Tempo & rhythm:/i.test(l));
+    lines.splice(at < 0 ? lines.length : at + 1, 0, s);
+    return lines.join("\n") + tail;
+  }
+  const after = (re2) => { const m = re2.exec(body); return m ? m.index + m[0].length : -1; };
+  let at = after(/The chords [^\n]*?\.(?=\s|$)/i);
+  if (at < 0) at = after(/[^.\n]*\b(?:\d{2,3} ?BPM|in [A-G](?:#|b)? (?:major|minor))\b[^\n]*?\.(?=\s|$)/i);
+  if (at < 0) return `${body} ${s}${tail}`.trim();
+  return `${body.slice(0, at)} ${s}${body.slice(at)}${tail}`.replace(/[ \t]{2,}/g, " ").trim();
+}
+
+/** Put a harmony sentence into a prompt: replace "The chords ..." if there, else add it after the tempo/key sentence. */
+export function withHarmony(prompt, sentence) {
+  const p = String(prompt || "").trim();
+  const s = end(sentence.trim());
+  const re = /(^|[ \t]|Harmony: )The chords [^\n]*?\.(?=\s|$)/;
+  if (re.test(p)) return p.replace(re, (m, pre) => `${pre}${s}`);
+  const m = /[^.\n]*\b(?:\d{2,3} ?BPM|in [A-G](?:#|b)? (?:major|minor))\b[^\n]*?\.(?=\s|$)/i.exec(p);
+  if (!m) return `${p} ${s}`;
+  const at = m.index + m[0].length;
+  return `${p.slice(0, at)} ${s}${p.slice(at)}`.replace(/[ \t]{2,}/g, " ");
+}
+
+/**
+ * What a prompt actually asks for, musically: key, chords (with numerals), tuning and the theory engine's
+ * plan for the rest. Reads the prompt first (Claude may have changed things), then falls back on the state.
+ */
+export function songInsight(prompt, state, catalog) {
+  const st = state || blankState();
+  const bp = songBlueprint(st, catalog);
+  const text = String(prompt || "");
+  const keys = [...new Set((text.match(/\b[Ii]n ([A-G](?:#|b)? (?:major|minor))\b/g) || []).map((x) => x.slice(3)))];
+  const key = (keys.length === 1 && theoryKey(keys[0])) || theoryKey(bp.key);
+  const sent = chordsInPrompt(text);
+  // the prompt's chords are the plan's when they read the same (the plan may hold a chord for two bars)
+  const planMatch = sent.length > 0 && chordLine(sent).text === chordLine(bp.progression.chords).text;
+  const chords = sent.length && !planMatch ? sent.map((c) => ({ ...c, ...romanOf(c, key) })) : bp.progression.chords;
+  const COLOR_RE = { borrowedIv: /minor iv\b|borrowed/i, picardy: /picardy|final chord turning major/i, lift: /whole[- ]step|key change|modulat/i, pedal: /pedal/i, suspension: /suspen|sus[24]/i, deceptive: /deceptive/i, tritone: /tritone/i, mediant: /mediant/i, phrygian: /flat-?II\b|phrygian|half-step rub/i, dorian: /dorian/i, secondary: /secondary dominant|V of V/i, walkdown: /walk(?:s|ing)? (?:down|bass)|stepwise bass|bass line walking/i, mixolydian: /flat-?VII|mixolydian/i, quartal: /quartal|fourths/i, gospelPassing: /passing chords/i, neapolitan: /neapolitan/i, harmonicV: /harmonic minor|major V\b/i };
+  const colorInPrompt = !!(bp.color && COLOR_RE[bp.color.id]?.test(text));
+  const tun = solfeggioFromPrompt(text);
+  const sol = tun ? { ...tun, ...(solfeggioInfo(tun.hz) || {}), hz: tun.hz, cents: centsBetween(440, tun.aRef) } : null;
+  return { bp, key: key.name, keyFromPrompt: keys.length === 1, chords, chordsFromPrompt: sent.length > 0, planMatch, colorInPrompt, sol, solPlanned: bp.sol, aRef: sol ? sol.aRef : bp.tuning.aRef };
+}
+
+/** Musicianship checks (no weight in the score): does the prompt think like a producer and a composer? */
+export function musicianship(prompt) {
+  const t = String(prompt || "");
+  return [
+    { id: "chords", label: "Names real chords", ok: chordsInPrompt(t).length >= 2 || /\b(chords?|progression)\b[^.]*\b[A-G](?:#|b)?(?:m|maj|min|dim|sus|7|9|6)/.test(t) },
+    { id: "roles", label: "Gives each part a job", ok: /\b(owns the low end|carr(?:y|ies) the chords|(?:sings|plays) the lead|drives? the rhythm|counter-?melod)/i.test(t) },
+    { id: "arc", label: "Shapes the energy arc", ok: /\b(opens|builds?|drop|strips? back|swells?|last chorus|final chorus|crescendo|breakdown|fades?)\b/i.test(t) },
+    { id: "mix", label: "Places the mix", ok: /\b(mix|upfront|wide|centered|stereo|reverb|close-mic|dry)\b/i.test(t) },
+    { id: "tuning", label: "Solfeggio tuning", ok: !!solfeggioFromPrompt(t) },
+  ];
+}
+
 // ---------- house rules for Claude ----------
 
 export const HOUSE_RULES = [
@@ -879,5 +1062,5 @@ export const HOUSE_RULES = [
   "Lyrics go in a separate block that starts with 'Lyrics:' and uses section tags like [Intro], [Verse 1], [Pre-Chorus], [Chorus], [Bridge], [Outro]. Keep production notes out of the lyrics.",
   "Vocals: describe gender, range, timbre and delivery (e.g. 'warm female alto, breathy, close-mic, conversational phrasing'). Supported vocal languages: English, Spanish, Portuguese, French, German, Hindi, Japanese, Korean.",
   "Songs run up to about 3 minutes. State the length; timestamp lines like '[00:00] ...' can script the arrangement.",
-  "Keep the main prompt between 50 and 160 words.",
+  "Keep the main prompt between 60 and 200 words.",
 ];
