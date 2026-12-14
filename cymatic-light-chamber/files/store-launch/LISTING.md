@@ -7,7 +7,7 @@ Copy-paste text for Google Play and the App Store. Everything here passes the cl
 | App name (both stores) | **Cymatic Light Chamber** |
 | Name under the icon | Light Chamber |
 | Package / bundle ID | `com.eddieg.cymaticlightchamber` |
-| Version | 1.2.0 (Android versionCode 3; iOS build number set by Codemagic) |
+| Version | 1.3.0 (Android versionCode 4; iOS build number set by Codemagic) |
 | Apple subtitle (30 max) | Sound shapes water and light |
 | Google short description (80 max) | Tones make water draw geometric light: 30 styles, 15 light shows, build guide |
 | Apple keywords (100 max) | cymatics,water,light,sound,frequency,tone generator,caustics,geometry,3D printing,light show,DIY |
@@ -33,6 +33,7 @@ WHAT'S INSIDE
 • Voyage console: a tone engine for your amplifier and exciters, with a live simulated preview of the light. Single tones, two-tone ratios, gentle pulses and slow "breathe" swells, sweeps, and a pattern atlas to log what your own dish does.
 • 30 styles: each one is a printable gobo, a dish insert, a wave source and a signal, with pictures of the expected look.
 • 15 light shows: ten minutes each, and every show flows into the next for one 150-minute journey.
+• Your chamber: test a chamber's drive tone and LED ring (palette, frequency colour, Octave Colour, pattern-sync and left/right modes) with a built-in simulated chamber that keeps the same safety rules as the real controller, plus a hardware build guide, parts list, safety checklist and controller firmware.
 • Build guide: a 77-page illustrated manual, five chamber designs from a $0 flashlight test to a venue build, and ready-to-print STL and Bambu Studio files.
 • Works offline once installed.
 
@@ -49,10 +50,10 @@ HONEST BY DESIGN
 The chamber itself is a do-it-yourself build: low-voltage electronics, a glass dish and 3D-printed parts. The app is fully usable without it as a tone console and pattern explorer.
 ```
 
-## What's new (1.2.0)
+## What's new (1.3.0)
 
 ```
-First release: the water simulator and Learn pages (bowl modes, Chladni's law, a Symmetry Map and what the science says), the Tone Studio (up to 8 layers of pure tones, binaural, monaural and isochronic beats, the Hemispheric Alternation suite, a Ratio Composer and a Headphone Check), the Voyage console, 30 styles, 15 light shows and the build guide.
+First release: your chamber's controller (connect it, test the drive and the LED ring, and try everything first with a built-in simulated chamber), LED light modes including Octave Colour and Pattern-sync, a hardware build guide, parts list and safety checklist, the water simulator and Learn pages (bowl modes, Chladni's law, a Symmetry Map and what the science says), the Tone Studio (up to 8 layers of pure tones, binaural, monaural and isochronic beats, the Hemispheric Alternation suite, a Ratio Composer and a Headphone Check), the Voyage console, 30 styles, 15 light shows and the build guide.
 ```
 
 ## App Store: App Privacy
