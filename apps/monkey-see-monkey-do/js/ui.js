@@ -113,7 +113,7 @@ const SETTINGS = [
   { group: 'Controls', items: [
     { key: 'swipe', type: 'toggle', label: 'Swipe on the stage', help: 'Swipe up for Head, down for Flair, and diagonally for arms (up-left, up-right) and legs (down-left, down-right).' },
     { key: 'tapMonkey', type: 'toggle', label: 'Tap the monkey', help: 'Tap a hand, a foot, the head or the belly.' },
-    { key: 'keyHints', type: 'toggle', label: 'Show keyboard letters', help: 'Q W E on the top row, A S D on the bottom row (or 7 8 9 / 4 5 6).' },
+    { key: 'keyHints', type: 'seg', label: 'Keyboard letters', options: [['auto', 'Auto'], [true, 'On'], [false, 'Off']], help: 'Q W E on the top row, A S D on the bottom row (or 7 8 9 / 4 5 6). Auto shows them with a keyboard or mouse, and hides them on touch screens until a key is pressed.' },
     { key: 'haptics', type: 'toggle', label: 'Vibration', help: 'A short buzz on taps and mistakes, on phones that support it.' },
     { type: 'action', label: 'Rhythm calibration', action: 'calibrate', button: 'Calibrate', help: () => `Adjusts timing for your device's sound delay (useful with Bluetooth headphones). Current: ${Save.settings.latencyMs} ms.` },
     { type: 'action', label: 'Keyboard keys', action: 'keys', button: 'Change', help: () => `Pick your own key for each move. Now: ${keySummary(Save.settings)}.` },
@@ -213,6 +213,11 @@ export class UI {
     });
     $('#btn-replay').addEventListener('click', () => this.game.replay());
     document.addEventListener('keydown', (e) => {
+      // a real keyboard on a touch screen: show the letters (keyboard letters: Auto)
+      if (!this.keyboardSeen && e.key && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        this.keyboardSeen = true;
+        this.applyPadPrefs();
+      }
       if (e.key === 'Escape') {
         if ($('#ov-confirm').classList.contains('show')) return this.closeConfirm(false);
         if (this.game.paused) return this.game.resume();
@@ -281,7 +286,17 @@ export class UI {
 
   applyPadPrefs() {
     // controller button names always show while a controller is in use
-    $('#pad').classList.toggle('nokeys', !this.s.keyHints && !this.padFamily);
+    $('#pad').classList.toggle('nokeys', !this.keyHintsOn() && !this.padFamily);
+  }
+
+  /** Keyboard letters on the pad: Auto hides them on touch screens until a key is pressed. */
+  keyHintsOn() {
+    const k = this.s.keyHints;
+    if (k === 'auto' || k === undefined) {
+      const touchFirst = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+      return !touchFirst || !!this.keyboardSeen;
+    }
+    return k !== false;
   }
 
   /** A controller was used (family: xbox | playstation | nintendo) or put down (null). */
@@ -740,7 +755,7 @@ export class UI {
 
   padMode(mode, allowed) {
     const pad = $('#pad');
-    pad.className = 'pad ' + mode + (this.s.keyHints ? '' : ' nokeys');
+    pad.className = 'pad ' + mode + (this.keyHintsOn() || this.padFamily ? '' : ' nokeys');
     const allow = new Set(allowed || PAD_ORDER);
     for (const b of $$('#pad [data-move]')) {
       b.disabled = !allow.has(b.dataset.move);
@@ -1227,7 +1242,7 @@ export class UI {
     $$('.seg button', body).forEach((b) => b.addEventListener('click', async () => {
       const key = b.dataset.key;
       const raw = b.dataset.val;
-      const v = isNaN(Number(raw)) ? raw : Number(raw);
+      const v = raw === 'true' ? true : raw === 'false' ? false : isNaN(Number(raw)) ? raw : Number(raw);
       if (key === 'spendLimit') {
         const cur = Save.settings.spendLimit || 0;
         const loosen = v === 0 ? cur !== 0 : cur !== 0 && v > cur;

@@ -1,8 +1,9 @@
 # 02 · The app file (Android App Bundle)
 
 Google Play takes the game as an **Android App Bundle** (`.aab`). The one in
-this folder was built from the game's code on 14 December 2026 and checked
-with Google's own `bundletool`.
+this folder was built from the game's code on 14 December 2026, **signed with
+your upload key** and checked with Google's own `bundletool`. Upload
+`monkey-see-monkey-do-1.1.0-build2.aab` as it is.
 
 ## What was checked
 
@@ -18,45 +19,44 @@ with Google's own `bundletool`.
 | Crash-report tool | Firebase Crashlytics is **left out** of this build (crash reports are off). It's added back automatically if you ever switch crash reports on | Families policy: no SDKs that aren't approved for children: **met** |
 | Size | 4.7 MB bundle (players download about 5 MB) | Limit 200 MB |
 | Icon, splash screen, name | The monkey icon, "Monkey See, Monkey Do" splash, home-screen name **Monkey Do** | |
-| Game inside | Version 1.1.0 with the Your Move! mini game | |
+| Game inside | Version 1.1.0 with the Your Move! mini game; keyboard letters hidden on touch screens | |
+| Signature | Signed with your upload key (alias `upload`, SHA-256 `3A:90:FC:49:83:95:DD:12:44:66:2C:C8:DC:87:A5:62:FB:C1:BD:B4:9C:AC:A8:CA:D7:1E:EE:B4:9E:65:AF:4D`) | Uploads must be signed: **met** |
 
 Not checked here: running on a real phone (this computer can't run Android).
 That happens in step 6 of [START-HERE](../START-HERE.md) (your phone, through
 internal testing) and in Google's automatic **pre-launch report**, which runs
 the game on real devices when you upload to a test track.
 
-## Signing: one decision
+## Signing: done
 
 Google Play keeps the key that signs the game for players (**Play App
 Signing**, standard for new apps). You keep a second key, the **upload key**,
-that proves uploads come from you. The bundle here is **not signed yet**, so
-Play Console won't accept it until it's signed with your upload key.
+that proves uploads come from you.
 
-Pick one:
+As you chose, Claude made your upload key on 14 December 2026 and signed this
+bundle with it. You received three files privately in the chat (they are
+**not** in this folder or on GitHub):
 
-**A. Claude makes the upload key and signs the bundle (easiest).** Claude
-creates the key in this session, signs the bundle, and sends you the key file
-and its password privately. They are never saved in the project or on GitHub.
-You keep them safe.
+- `monkeydo-upload.jks`: the key itself
+- `monkeydo-upload-key-PRIVATE.txt`: its password and these instructions
+- `upload_certificate.pem`: the key's public certificate (only needed if you
+  ever ask Google to reset the upload key)
 
-**B. You make the key on your computer.** You need Java (free: "Temurin 21"
-from adoptium.net). In a terminal, in this folder:
-
-```
-keytool -genkeypair -v -keystore monkeydo-upload.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000
-bash sign-bundle.sh monkeydo-upload.jks
-```
-
-On Windows (Command Prompt), sign with:
+To sign a later version yourself (needs Java, free: "Temurin 21" from
+adoptium.net), refresh the kit, then in this folder:
 
 ```
-jarsigner -keystore monkeydo-upload.jks -sigalg SHA256withRSA -digestalg SHA-256 monkey-see-monkey-do-1.1.0-build2-unsigned.aab upload
+bash sign-bundle.sh /path/to/monkeydo-upload.jks
 ```
 
-(then rename the file without `-unsigned`).
+On Windows (Command Prompt):
 
-**C. Android Studio.** Open `apps/monkey-see-monkey-do/mobile/android`, then
-*Build > Generate Signed App Bundle*, and create the key there.
+```
+jarsigner -keystore monkeydo-upload.jks -sigalg SHA256withRSA -digestalg SHA-256 monkey-see-monkey-do-<version>-build<n>-unsigned.aab upload
+```
+
+(then rename the file without `-unsigned`). Or give the key to Claude in a new
+session and ask it to sign.
 
 ### Keep the upload key safe
 

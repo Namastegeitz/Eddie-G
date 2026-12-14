@@ -1,0 +1,9 @@
+# Never commit signing keys or their passwords (the upload key stays private).
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pepk
+*PRIVATE*
+.pw
+keystore.properties

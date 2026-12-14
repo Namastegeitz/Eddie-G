@@ -12,6 +12,9 @@ Read `UPGRADE_LEDGER.md` first: it lists what earlier upgrade runs already did.
 - Old saves must keep loading: `tests/fixtures/save-first-release.json` is
   checked by `tests/unit.mjs`. A save-format change needs a migration in
   `migrateRaw()` plus a fixture.
+- Saved settings load only if their type matches the default's. A setting
+  that takes more than one type (`keyHints`: 'auto' | true | false) needs a
+  validator in `MIXED` (`js/save.js`), or old saves lose their choice.
 - Crash reports stay off unless `release/config.json` sets `sentryDsn` or
   `firebaseCrashlytics`; the privacy page is generated to match. Never commit
   keys, DSN auth tokens, keystores or Firebase config files.

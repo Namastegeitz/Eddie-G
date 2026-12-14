@@ -11,6 +11,11 @@ Written for players. The newest version is at the top.
   moon's Moon Echo and Space Dance are regular copy levels. Your stars and
   scores are kept.
 
+- On phones and tablets the keyboard letters on the dance buttons are hidden;
+  they appear if you press a key on a keyboard. With a keyboard or mouse they
+  show as before. Choose Auto, On or Off in Settings > Controls > Keyboard
+  letters (if you had turned them on or off, that choice is kept).
+
 **New**
 - **Your Move!** mini game (button on the title screen): take turns with the
   monkey. Copy its dance, add any move of your own, and watch it copy you and

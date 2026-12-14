@@ -194,6 +194,9 @@ async function main() {
           // no pop-up cards over the picture (unlocks, mistakes, toasts)
           await page.evaluate(() => {
             MSMD.ui.pendingUnlocks = null;
+            // the scenes play with keyboard presses in place of taps: show the pad as a touch player sees it
+            MSMD.ui.keyboardSeen = false;
+            MSMD.ui.applyPadPrefs();
             document.querySelectorAll('.overlay').forEach((o) => { if (o.id !== 'ov-intro') o.classList.remove('open', 'show'); });
             document.querySelectorAll('.toast.show').forEach((t) => t.classList.remove('show'));
           });
@@ -241,7 +244,7 @@ async function main() {
     // Google Play tablets: 16:9 (the Android app turns with the tablet; phones stay upright)
     if (on('tablet')) await screenshotSet('android-tablet-7in', { width: 960, height: 540 }, 2, '', PLAY_ANDROID, { touch: true });
     if (on('tablet')) await screenshotSet('android-tablet-10in', { width: 1280, height: 720 }, 2, '', PLAY_ANDROID, { touch: true });
-    if (on('ipad')) await screenshotSet('ipad-13', { width: 1032, height: 1376 }, 2, '', PLAY.slice(0, 4));
+    if (on('ipad')) await screenshotSet('ipad-13', { width: 1032, height: 1376 }, 2, '', PLAY.slice(0, 4), { touch: true });
     if (on('desktop')) await screenshotSet('desktop-1080p', { width: 1920, height: 1080 }, 1, '?edition=pc', PLAY);
     if (on('phone')) {
       await screenshotSet('shop-review', { width: 440, height: 956 }, 3, '?billing=test', [

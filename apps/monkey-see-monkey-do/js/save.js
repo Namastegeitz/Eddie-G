@@ -21,7 +21,7 @@ export const DEFAULT_SETTINGS = {
   assist: false, // free Watch again, hint after a mistake, wider combo window
   swipe: true,
   tapMonkey: true,
-  keyHints: true,
+  keyHints: 'auto', // 'auto' | true | false. Auto (14 Dec 2026, Eddie): letters with a keyboard or mouse, hidden on touch screens until a key is pressed. Saves holding true/false keep that choice.
   captions: true, // show move names during Watch
   reduceMotion: false,
   quality: 'auto', // 'auto' | 'low' | 'high' | 'ultra' (auto may use 'medium')
@@ -88,6 +88,11 @@ function defaults() {
   };
 }
 
+// Settings that take more than one type (the default's type alone can't vouch for a saved value).
+const MIXED = new Map([
+  ['keyHints', (v) => v === 'auto' || typeof v === 'boolean'], // was true/false before 14 Dec 2026
+]);
+
 function merge(base, extra) {
   if (!extra || typeof extra !== 'object' || Array.isArray(extra)) return base;
   for (const k of Object.keys(base)) {
@@ -97,7 +102,7 @@ function merge(base, extra) {
     if (b && typeof b === 'object' && !Array.isArray(b) && e && typeof e === 'object' && !Array.isArray(e)) {
       // Plain maps (levels, perMove, mixups, seenIntro) keep every key.
       base[k] = Object.keys(b).length === 0 ? { ...e } : merge(b, e);
-    } else if (typeof b === typeof e || b === null) {
+    } else if (MIXED.has(k) ? MIXED.get(k)(e) : typeof b === typeof e || b === null) {
       base[k] = e;
     }
   }

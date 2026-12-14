@@ -31,7 +31,7 @@ Play Console: *Grow users > Store presence > Store settings*.
 | App or game | **Game** |
 | Category | **Music** (it's a rhythm game; *Casual* is the other good fit) |
 | Tags (up to 5, from Google's list) | Pick the closest to: Rhythm, Music, Casual, Kids/Family, Offline |
-| Email address | **Required and shown publicly.** A support address you'll check (a new one just for the game is best). Then put the same address in `apps/monkey-see-monkey-do/release/config.json` (`supportEmail`) so the support page shows it too |
+| Email address | **Required and shown publicly.** Your usual address, as you chose: copy it from `5-contact-details.txt`. The support and terms pages show the same one (`supportEmail` in `apps/monkey-see-monkey-do/release/config.json`; change it there if you ever switch to a game-only address) |
 | Phone number | Optional (leave empty unless you want players to call) |
 | Website | `https://namastegeitz.github.io/Eddie-G/monkey-see-monkey-do/` |
 | External marketing | Leave on (lets Google show the game in its ads and partners' sites; no cost) |
@@ -42,7 +42,7 @@ Play Console: *Grow users > Store presence > Store settings*.
 |---|---|
 | Privacy policy | `https://namastegeitz.github.io/Eddie-G/monkey-see-monkey-do/privacy.html` |
 | Support page | `https://namastegeitz.github.io/Eddie-G/monkey-see-monkey-do/support.html` |
-| Terms of use (for the trader declaration) | `https://namastegeitz.github.io/Eddie-G/monkey-see-monkey-do/terms.html` (goes live with the next beta-site update) |
+| Terms of use (for the trader declaration) | `https://namastegeitz.github.io/Eddie-G/monkey-see-monkey-do/terms.html` |
 
 ## Pricing and countries
 

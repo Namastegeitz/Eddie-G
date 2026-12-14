@@ -41,6 +41,13 @@ for (const [name, rel] of listing) {
   counts.push(`${rel.split('/')[1]}: ${[...text].length} of ${limit} characters`);
 }
 out('03-store-listing/character-counts.txt', counts.join('\n') + '\n');
+out('03-store-listing/5-contact-details.txt', [
+  `Email address (shown publicly): ${cfg.supportEmail || '(not set yet: release/config.json supportEmail)'}`,
+  `Website: ${cfg.betaUrl}`,
+  `Privacy policy: ${cfg.privacyUrl}`,
+  `Support page: ${cfg.supportUrl}`,
+  `Terms of use (trader declaration): ${cfg.termsUrl}`,
+].join('\n') + '\n');
 
 // ---------------------------------------------------------------- graphics
 const shared = join(root, 'release/00-shared');

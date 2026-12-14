@@ -6,7 +6,7 @@ import { MOVES, CHORDS, sameStep, moveName, chordFor, normStep } from '../js/mov
 import { ITEMS, CATEGORIES, DEFAULT_OWNED, DEFAULT_EQUIPPED, getItem } from '../js/shop.js';
 import { SKINS, SETS, GOALS, RARITY, getSkin, goalContext, goalProgress, newlyEarned, setProgress } from '../js/skins.js';
 import { PATTERN_TYPES } from '../js/patterns.js';
-import { migrateRaw } from '../js/save.js';
+import { migrateRaw, DEFAULT_SETTINGS } from '../js/save.js';
 import { endlessGolden } from '../js/rules.js';
 
 let pass = 0;
@@ -298,6 +298,24 @@ check('monthly limit allows within it', Save.overLimit({ micros: 4990000, curren
   check('old save: level unlocks follow the stars', Save.unlockedLevel() === 4);
   const again = JSON.parse(Buffer.from(Save.exportCode(), 'base64').toString('utf8'));
   check('old save: survives a save-code round trip', again.bananas === 1234 && again.levels[1].stars === 3 && again.settings.fpsCap === 0);
+}
+
+// ---- 14 Dec 2026: keyboard letters Auto (hidden on touch screens); saved On/Off choices stay
+{
+  const fs = await import('node:fs');
+  const old = JSON.parse(fs.readFileSync(new URL('./fixtures/save-first-release.json', import.meta.url), 'utf8'));
+  const load = (keyHints) => {
+    const save = { ...old, settings: { ...old.settings, keyHints } };
+    if (keyHints === undefined) delete save.settings.keyHints;
+    Save.importCode(Buffer.from(JSON.stringify(save), 'utf8').toString('base64'));
+    return Save.data.settings.keyHints;
+  };
+  check('letters: new default is Auto', DEFAULT_SETTINGS.keyHints === 'auto');
+  check('letters: old save with Off keeps Off', load(false) === false);
+  check('letters: old save with On keeps On', load(true) === true);
+  check('letters: Auto is kept', load('auto') === 'auto');
+  check('letters: save without it starts at Auto', load(undefined) === 'auto');
+  check('letters: a broken value falls back to Auto', load('yes') === 'auto' && load(3) === 'auto');
 }
 
 // ---- 1.1.0: keyboard keys

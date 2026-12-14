@@ -10,7 +10,7 @@ search box at the top of Play Console.
 | Folder | What it's for | Ready? |
 |---|---|---|
 | [01-account](01-account/README.md) | Creating your Google Play developer account, identity checks, trader status, payments | Guide ready; **you** do the sign-up |
-| [02-app-bundle](02-app-bundle/README.md) | The Android app file (.aab) you upload, and how it's signed | Built and checked; **needs your upload key** (one decision, see below) |
+| [02-app-bundle](02-app-bundle/README.md) | The Android app file (.aab) you upload, and how it's signed | Built, checked and **signed with your upload key**: ready to upload |
 | [03-store-listing](03-store-listing/README.md) | App name, short and full description, release notes, category, contact details | Ready to paste |
 | [04-graphics](04-graphics/README.md) | App icon, feature graphic, phone and tablet screenshots, screenshot captions | Ready to upload |
 | [05-app-content](05-app-content/README.md) | Every "App content" question Google asks (privacy, ads, ratings, ages, Data safety...) with the answer to pick | Ready |
@@ -25,9 +25,10 @@ search box at the top of Play Console.
   for the $25 fee, and an Android phone for a one-minute check).
 - Decide your **trader status** (read [01-account](01-account/README.md) first:
   it decides what Google shows publicly about you).
-- Choose a **support email** that players will see (a new address just for
-  the game is best).
-- Keep the **upload key** safe (see [02-app-bundle](02-app-bundle/README.md)).
+- Your **support email** is set: your usual address (your choice), shown on
+  the store page and the support and terms pages.
+- Keep the **upload key** safe: save the key file and its password (sent to
+  you privately in the chat) in two places (see [02-app-bundle](02-app-bundle/README.md)).
 - Find **12 or more testers** with Android phones and keep them in the test for
   14 days in a row.
 - Press the buttons that submit things to Google.
@@ -89,8 +90,8 @@ About **3-4 weeks** from sign-up to the game being live, mostly the 14-day test.
 |---|---|---|
 | Account type | **Personal** (you as a person) or **Organization** (a business, needs a free D-U-N-S number) | Personal is quickest. Organization if you have, or want, a business: its address is shown instead of yours, and Google's 14-day/12-tester rule is written for personal accounts only |
 | Trader status | Trader (selling, including in-app purchases) or non-trader | Probably **trader**, because the game sells Shop items. Your call: see [01-account](01-account/README.md) |
-| Support email | Any address you check | A new one just for the game |
-| Upload key | Claude makes it here and signs the bundle, or you make it on your computer | See [02-app-bundle](02-app-bundle/README.md) |
+| Support email | Any address you check | **Done:** your usual address (14 Dec). It will be public, so expect a little spam |
+| Upload key | Claude makes it here and signs the bundle, or you make it on your computer | **Done:** Claude made it and signed the bundle (14 Dec); keep the key safe |
 | Countries | All, or a shorter list | All countries (leave out Japan if Google asks for the extra Japan payments authorization and you'd rather skip it) |
 | Target ages | Which age groups the game is for | All ages, as planned: the game already meets the Families policy |
 

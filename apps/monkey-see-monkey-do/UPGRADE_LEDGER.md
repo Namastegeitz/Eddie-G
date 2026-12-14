@@ -125,3 +125,22 @@ new value. Details and numbers: `UPGRADE_REPORT.md`.
 - `scripts/make_play_folder.mjs` fills the top-level `Monkey See Monkey Do/`
   folder: guide, bundle, listing text, graphics, App content answers, products,
   testing messages, production-access answers, release steps, sources.
+
+## 2026-12-14 (later) · Eddie's Play answers: key, letters, email, publish
+
+- Keyboard letters: new default **Auto** (`keyHints: 'auto'`): shown with a
+  keyboard or mouse, hidden on touch screens (`pointer: coarse`) until a real
+  key is pressed. Settings > Controls > Keyboard letters is now Auto / On / Off.
+  Saves holding true/false keep that choice (`MIXED` validators in
+  `js/save.js` merge; unit tests cover old On/Off, Auto, missing, broken).
+- Touch screenshots re-rendered without letters (iPhone, Android phone, both
+  tablets, iPad; the iPad set now renders as a touch screen). Desktop keeps them.
+- Support email set in `release/config.json` (Eddie chose his usual address;
+  public on the support and terms pages and the Play listing). The support
+  text no longer promises a reply time.
+- Upload key made in the session scratchpad (PKCS12, alias `upload`, SHA-256
+  3A:90:FC:...:AF:4D), sent to Eddie privately with its password; never
+  committed (kit folder `.gitignore` blocks key files). The kit's bundle is
+  signed with it.
+- Beta pages published (terms, privacy, support) with the game update.
+
