@@ -3,14 +3,17 @@ import * as E from "./engine.js";
 import { AGENTS, API_MODELS, runAgent, statusLight, buildRequest } from "./ai.js";
 import { openStore, newId, exportAll, importAll, putList, getList } from "./store.js";
 import { BeatPlayer, defaultBpm, bpmRange, beatsPerBar } from "./drums.js";
-import { StemPlayer, collectAudio, STEM_TYPES, fmtTime, zipStore } from "./stems.js";
+import { StemPlayer, collectAudio, STEM_TYPES, fmtTime, zipStore, unzip, AUDIO_EXT, baseName, encodeWav } from "./stems.js";
+import * as U from "./tuner.js";
 import { toSongBrief, libraryZip, flowPromptsZip, readPromptFiles } from "./resonara.js";
 import * as C from "./conductor.js";
+import * as T from "./theory.js";
+import { HarmonyPlayer } from "./harmony.js";
 
-const VERSION = "1.7.0";
+const VERSION = "1.8.0";
 export const PUBLIC_URL = "https://namastegeitz.github.io/Eddie-G/flowsmith/";
 const ARTIFACT_URL = "https://claude.ai/artifact/EWvVq4N26pJoT8vtwFJC3D";
-const VIEWS = ["studio", "songs", "next", "library", "learn", "setup", "stems"];
+const VIEWS = ["studio", "songs", "next", "library", "learn", "setup", "stems", "tuner"];
 const IN_ARTIFACT = !!globalThis.claude;
 const DEFAULT_SETTINGS = { aiMode: "auto", tier: "default", apiModel: "claude-opus-5-5", apiEffort: "medium", dailyCap: 80, claudeCritic: false, autoLesson: true };
 
@@ -56,11 +59,12 @@ function linkify(text) {
 }
 
 let toastTimer;
-function toast(msg) {
+function toast(msg, action = null) {
   document.querySelector(".toast")?.remove();
-  const t = h("div", { class: "toast", role: "status" }, msg);
+  const t = h("div", { class: "toast", role: "status" }, h("span", { text: msg }),
+    action ? h("button", { class: "toastbtn", type: "button", onclick: () => { t.remove(); action.run(); } }, action.label) : null);
   document.body.append(t);
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.remove(), 3200);
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.remove(), action ? 8000 : 3200);
 }
 
 function dialog({ title, body, actions = [{ label: "Close", value: null }] }) {
@@ -232,8 +236,10 @@ function render() {
   const v = current();
   if (!(v === "library" && S.lib.tab === "beats")) player.stop();
   if (v !== "stems") { stems.player.pause(); cancelAnimationFrame(stems.raf); }
+  if (v !== "studio" && v !== "songs") harmony.stop();
   const root = view();
-  put(root, ({ studio: Studio, songs: Songs, next: Next, library: Library, learn: Learn, setup: Setup, stems: Stems })[v]());
+  if (v !== "tuner") tunerStopPreview();
+  put(root, ({ studio: Studio, songs: Songs, next: Next, library: Library, learn: Learn, setup: Setup, stems: Stems, tuner: Tuner })[v]());
   updateChrome();
 }
 
@@ -294,6 +300,7 @@ function applyQuery() {
   if (p.length) S.st.length = p.length;
   if (p.language) S.st.language = p.language;
   if (p.vocals) S.st.vocals = p.vocals;
+  if (p.solfeggio) S.st.solfeggio = String(p.solfeggio);
   for (const id of p.chipIds) if (!S.st.chips.includes(id)) S.st.chips.push(id);
   // typed blends: "lo-fi into trap" takes turns, "trap meets bossa nova" blends; keep the typed order
   if (p.genreOrder.length >= 2) {
@@ -387,7 +394,7 @@ function applySongResult(r) {
 async function runClaudeCritic(quiet) {
   const c = E.critique(S.out.prompt, S.out.lyrics, S.st, S.cat);
   try {
-    S.out.critic = await callAgent("critic", { prompt: S.out.prompt, lyrics: S.out.lyrics, rubric: c.checks }, { label: "Claude is reviewing the prompt…" });
+    S.out.critic = await callAgent("critic", { prompt: S.out.prompt, lyrics: S.out.lyrics, rubric: c.checks, state: S.st }, { label: "Claude is reviewing the prompt…" });
     saveDraft();
   } catch (e) { if (!quiet) reportError(e); }
   render();
@@ -438,11 +445,26 @@ function autoChangeNote(prev) {
   return bits.join("; ").replace(/^./, (c) => c.toUpperCase());
 }
 
-function newSong() {
-  S.busy?.ctl.abort(); // a late answer must not overwrite what is being loaded
-  S.st = E.blankState(); S.out = { title: "", prompt: "", lyrics: "", source: "none", why: "", variations: [], stale: false, critic: null, changeNote: "" };
-  S.edit = null; S.infoId = null; saveDraft(); location.hash = "#studio"; render();
+const blankOut = () => ({ title: "", prompt: "", lyrics: "", source: "none", why: "", variations: [], stale: false, critic: null, changeNote: "" });
+/** Your preferences survive a fresh start: what you're making, how deep the producer goes, the tuning, the layout. */
+const KEEP_ON_NEW = ["albumOn", "agentsOn", "albumCount", "depth", "solfeggio", "solTone", "format", "language"];
+/** Start new: a clean search bar, no pads, no prompt. Undo puts everything back. */
+function startNew() {
+  S.busy?.ctl.abort(); // a late answer must not overwrite the fresh page
+  harmony.stop();
+  const snap = structuredClone({ st: S.st, out: S.out, edit: S.edit, album: S.albumOut });
+  const keep = Object.fromEntries(KEEP_ON_NEW.filter((k) => S.st[k] !== undefined).map((k) => [k, S.st[k]]));
+  S.st = { ...E.blankState(), ...keep };
+  S.out = blankOut(); S.edit = null; S.albumOut = null; S.infoId = null; S.padFilter = "";
+  S.agents = { ...S.agents, phase: "idle", critic: null, criticFor: null, songwriter: "" };
+  saveDraft();
+  if (current() !== "studio") location.hash = "#studio";
+  render();
+  setTimeout(() => $("#ask")?.focus(), 40);
+  const had = snap.out.prompt || snap.album?.tracks?.length || snap.st.chips.length || (snap.st.query || "").trim();
+  toast(had ? "Fresh start: new search, new prompt" : "Ready: type a few words or tap some pads", had ? { label: "Undo", run: () => { S.st = snap.st; S.out = snap.out; S.edit = snap.edit; S.albumOut = snap.album; saveDraft(); render(); toast("Put back as it was"); } } : null);
 }
+const newSong = startNew;
 
 function loadVersionIntoStudio(song, v) {
   S.busy?.ctl.abort(); // a late answer must not overwrite what is being loaded
@@ -465,7 +487,9 @@ function Studio() {
     h("section", { "aria-label": "Describe and pick sounds" },
       h("div", { class: "seg modes", role: "group", "aria-label": "What to make", style: "margin-bottom:12px" }, [["single", "One song"], ["album", "Album (1–20 songs)"], ["agents", "Agent orchestration"]].map(([v, t]) => h("button", { type: "button", "aria-pressed": String(v === mode), title: v === "agents" ? "Five agents plan the album, write every prompt, check them, then make each song in Flow Music and file the MP3s" : null, onclick: () => { S.st.albumOn = v !== "single"; S.st.agentsOn = v === "agents"; studioChanged(); render(); } }, t))),
       editing && !S.st.albumOn ? h("div", { class: "notice", style: "margin-bottom:12px" }, `Editing “${editing.title}”. Saving makes v${(editing.latestN || 0) + 1} in the same folder. `, h("button", { class: "btn sm soft", onclick: newSong }, "Start a new song")) : null,
-      h("h1", { style: "margin-bottom:12px" }, agentsOn ? "What should the agents make?" : S.st.albumOn ? "What should the album sound like?" : "What should it sound like?"),
+      h("div", { class: "studiohead" },
+        h("h1", {}, agentsOn ? "What should the agents make?" : S.st.albumOn ? "What should the album sound like?" : "What should it sound like?"),
+        h("button", { class: "btn sm soft", id: "startNew", type: "button", onclick: startNew, title: "Clear the search, the pads and the prompt for a brand-new song (Undo is offered)" }, "＋ Start new")),
       h("div", { class: "ask" },
         h("div", { class: "askbox" }, ask, mic),
         agentsOn ? h("div", { class: "askbtns" },
@@ -492,7 +516,7 @@ function showFound(q) {
   const bits = [];
   if (count) bits.push(`${count} song${count > 1 ? "s" : ""}`);
   if (p.bpm) bits.push(`${p.bpm} BPM`); if (p.key) bits.push(p.key); if (p.length) bits.push(E.LENGTHS.find((l) => l.id === p.length).label);
-  if (p.language) bits.push(p.language); if (p.vocals) bits.push(p.vocals);
+  if (p.language) bits.push(p.language); if (p.vocals) bits.push(p.vocals); if (p.solfeggio) bits.push(`${p.solfeggio} Hz solfeggio`);
   bits.push(...p.chipIds.map((id) => S.cat.byId.get(id)?.label).filter(Boolean));
   put(el, bits.length ? h("span", {}, "Will set: ", h("b", { text: bits.join(" · ") })) : h("span", { text: q ? "Press Enter to build, or Write it to let Claude write it." : "Tip: type BPM, a key (F minor), drum machines (808, 505), moods and genres." }));
 }
@@ -512,7 +536,11 @@ function Knobs() {
       sel("Key", st.key, [["", "Auto"], ...E.ALL_KEYS.map((k) => [k, k])], (v) => { st.key = v; studioChanged(); }),
       sel("Length", st.length, E.LENGTHS.map((l) => [l.id, l.label]), (v) => { st.length = v; studioChanged(); }),
       seg("Vocals", st.vocals, [["auto", "Auto"], ["vocals", "Vocals"], ["instrumental", "Instr."]], (v) => { st.vocals = v; if (v === "instrumental") st.chips = st.chips.filter((x) => !x.startsWith("vo-") || x === "vo-instrumental"); else st.chips = st.chips.filter((x) => x !== "vo-instrumental"); studioChanged(); }),
-      sel("Language", st.language, E.LANGUAGES.map((l) => [l, l]), (v) => { st.language = v; studioChanged(); })),
+      sel("Language", st.language, E.LANGUAGES.map((l) => [l, l]), (v) => { st.language = v; studioChanged(); }),
+      sel("Solfeggio", String(st.solfeggio ?? "auto"), [["auto", "Auto (fits the mood)"], ...T.SOLFEGGIO.map((x) => [String(x.hz), `${x.hz} Hz · ${x.name}${x.syllable ? ` (${x.syllable})` : ""}`]), ...(st.albumOn ? [["ladder", "Rising journey (album)"]] : []), ["off", "Off (A4 = 440 Hz)"]], (v) => { st.solfeggio = v; studioChanged(); }),
+      seg("Solfeggio tone", st.solTone !== false ? "on" : "off", [["on", "On"], ["off", "Off"]], (v) => { st.solTone = v === "on"; studioChanged(); }),
+      seg("Producer", st.depth === "basic" ? "basic" : "maestro", [["maestro", "Maestro"], ["basic", "Basic"]], (v) => { st.depth = v; studioChanged(); })),
+    h("p", { class: "solnote small", id: "solnote", text: solNote() }),
     h("details", { class: "more", open: st.lyricsMode !== "theme" || !!st.lyricTheme || !!st.notes },
       h("summary", {}, "Lyrics, layout and notes"),
       h("div", { class: "knobs" },
@@ -521,6 +549,19 @@ function Knobs() {
         seg("Timestamps", st.timestamps ? "on" : "off", [["off", "Off"], ["on", "On"]], (v) => { st.timestamps = v === "on"; studioChanged(); }),
         lyricBox,
         h("label", { class: "field", style: "grid-column:1/-1" }, h("span", { text: "Extra notes (added at the end)" }), h("input", { type: "text", value: st.notes, placeholder: "e.g. ends on a held piano chord", oninput: (e) => { st.notes = e.target.value; studioChanged(); } })))));
+}
+
+/** One line under the knobs: which solfeggio frequency this song uses and how it is tuned. */
+function solNote() {
+  const st = S.st, mode = String(st.solfeggio ?? "auto");
+  if (mode === "off") return "Solfeggio is off: standard tuning, A4 = 440 Hz.";
+  if (st.albumOn) return mode === "ladder" ? "Every song gets its own solfeggio frequency, rising up the scale from 174 Hz towards 963 Hz (and back down on long albums)."
+    : /^\d+$/.test(mode) ? `Every song is tuned so ${mode} Hz rings exactly, in a key where it's a note of the home chord.`
+    : "Every song is tuned to the solfeggio frequency that fits its key best.";
+  const bp = E.songBlueprint(st, S.cat), s = bp.sol;
+  if (!s) return "A concert-pitch pad is on (like A = 432 Hz), so solfeggio steps aside. Choose a frequency here to use it instead.";
+  const where = s.degree === "home note" ? `${s.note}, the home note,` : s.degree ? `${s.note}, the ${s.degree},` : s.note;
+  return `${s.hz} Hz · ${s.name}${s.syllable ? ` (${s.syllable})` : ""}: A4 = ${T.fmtHz(s.aRef)} Hz, so ${where} rings at exactly ${s.hz} Hz${bp.keySet ? `. It sets the key: ${bp.key}.` : ` in ${bp.key}.`}${s.degree ? "" : " (Not a note of the home chord: see the Deep dive.)"}`;
 }
 
 // ---------- Album: 1 to 20 songs from one brief ----------
@@ -574,12 +615,18 @@ function TrackCard(A, t) {
       h("span", { class: "tno", text: String(t.n).padStart(2, "0") }),
       h("input", { class: "ttitle", type: "text", value: t.title, "aria-label": `Track ${t.n} title`, oninput: (e) => { t.title = e.target.value; saveDraft(); } }),
       h("span", { class: "grade sm", title: `Prompt check ${score}/100`, text: score >= 90 ? "A" : score >= 75 ? "B" : score >= 60 ? "C" : "D" })),
-    h("p", { class: "small muted", style: "margin:2px 0 6px", text: [t.roleLabel, t.genre, `${t.bpm} BPM`, t.key, t.featured ? `featuring ${t.featured}` : "", t.mood, t.instrumental ? "instrumental" : ""].filter(Boolean).join(" · ") }),
+    h("p", { class: "small muted", style: "margin:2px 0 6px", text: [t.roleLabel, t.genre, `${t.bpm} BPM`, t.key, t.hz ? `${t.hz} Hz` : "", t.featured ? `featuring ${t.featured}` : "", t.mood, t.instrumental ? "instrumental" : ""].filter(Boolean).join(" · ") }),
     t.why ? h("p", { class: "small", style: "margin:0 0 6px", text: t.why }) : null,
     ta,
     h("div", { class: "row", style: "margin-top:6px" },
       h("button", { class: "btn sm primary", type: "button", onclick: () => copy(cleanCopy(ta.value), `Track ${t.n} copied`) }, "Copy"),
-      h("button", { class: "btn sm soft", type: "button", onclick: () => openTrackInStudio(A, t) }, "Open in Studio")));
+      h("button", { class: "btn sm soft", type: "button", onclick: () => openTrackInStudio(A, t) }, "Open in Studio")),
+    LazyDeepDive(() => E.songInsight(ta.value, t.state || null, S.cat), `track-${t.n}`));
+}
+/** A closed "Deep dive" that builds itself the first time it is opened (albums can have 20 of these). */
+function LazyDeepDive(insight, owner) {
+  return h("details", { class: "deepwrap", ontoggle: (e) => { const d = e.currentTarget; if (d.open) { d.querySelector(".deep")?.remove(); d.append(DeepDive(insight(), owner)); } else if (harmony.owner === owner) harmony.stop(); } },
+    h("summary", { class: "small" }, "Deep dive: chords, players, solfeggio"));
 }
 
 function openTrackInStudio(A, t) {
@@ -890,6 +937,7 @@ function refreshStudio(opts = {}) {
     put(info, (c ? [h("div", { class: "card" }, h("b", { text: c.label }), " ", h("span", { class: "muted small", text: `${c.group}${c.bpm ? ` · ${c.bpm[0]}–${c.bpm[1]} BPM` : ""}` }), h("p", { text: c.desc }), h("p", { class: "small muted" }, "Adds: “", c.prompt, "”"),
       (c.pairs || []).filter((id) => S.cat.byId.has(id)).length ? h("div", {}, h("span", { class: "small muted", text: "Goes well with:" }), h("div", { class: "pairs" }, c.pairs.filter((id) => S.cat.byId.has(id)).map((id) => { const p = S.cat.byId.get(id); return h("button", { class: `chipbtn`, "aria-pressed": String(S.st.chips.includes(id)), onclick: () => toggleChip(id) }, p.label); }))) : null)] : []));
   }
+  const sn = $("#solnote"); if (sn) sn.textContent = solNote();
   const ro = $("#readout");
   if (ro) put(ro, S.st.albumOn && S.st.agentsOn ? AgentsReadout() : S.st.albumOn ? AlbumReadout() : Readout());
 }
@@ -914,21 +962,114 @@ function Readout() {
       h("a", { class: "btn soft", href: E.FLOW_URL, target: "_blank", rel: "noopener" }, "Open Flow Music"),
       h("button", { class: "btn soft", onclick: () => saveOutput(false) }, editingSong ? `Save as v${(editingSong.latestN || 0) + 1}` : "Save as new song"),
       editingSong ? h("button", { class: "btn ghost", onclick: () => saveOutput(true) }, "Save as a new folder") : null),
-    ScoreCard(crit),
+    ScoreCard(crit, o.prompt),
+    DeepDive(E.songInsight(o.prompt, S.st, S.cat), "studio", { studio: true }),
     o.why ? h("div", { class: "card" }, h("h3", { text: "Why Claude wrote it this way" }), h("p", { text: o.why })) : null,
     o.variations?.length ? h("div", { class: "card" }, h("h3", { text: "Try these variations" }), h("div", { class: "vars" }, o.variations.map((v) => h("div", { class: "var" }, h("b", { text: v.label }), h("p", { text: v.prompt }), h("div", { class: "row" }, h("button", { class: "btn sm soft", onclick: () => copy(v.prompt) }, "Copy"), h("button", { class: "btn sm soft", onclick: () => { o.prompt = v.prompt; o.source = "claude"; saveDraft(); refreshStudio(); } }, "Use this")))))) : null,
     o.critic ? h("div", { class: "card" }, h("h3", { text: `Claude's review: ${o.critic.score}/100` }), h("ul", {}, o.critic.issues.map((t) => h("li", { text: t }))), o.critic.improved ? h("div", {}, h("p", { class: "prompttext", text: o.critic.improved }), h("button", { class: "btn sm soft", onclick: () => { o.prompt = o.critic.improved; o.source = "claude"; o.critic = null; saveDraft(); refreshStudio(); } }, "Use the improved prompt")) : null) : null,
   ];
 }
 
-function ScoreCard(crit) {
+function ScoreCard(crit, prompt = "") {
   const missing = crit.checks.filter((c) => !c.ok);
+  const mus = E.musicianship(prompt);
   return h("div", { class: "card" },
     h("div", { class: "score" }, h("div", { class: "grade", "aria-label": `Grade ${crit.grade}`, text: crit.grade }),
       h("div", {}, h("b", { text: `Prompt check: ${crit.score}/100` }), h("div", { class: "meter", "aria-hidden": "true" }, h("i", { style: `width:${crit.score}%` })), h("span", { class: "small muted", text: missing.length ? `${missing.length} thing${missing.length > 1 ? "s" : ""} to improve` : "Meets Google's prompting guidance" }))),
     h("details", { open: missing.length > 0 && missing.length <= 3 }, h("summary", { class: "small" }, "Checklist"),
       h("ul", { class: "checks" }, crit.checks.filter((c) => c.weight || !c.ok).map((c) => h("li", {}, h("span", { class: c.ok ? "y" : "n", text: c.ok ? "✓" : "!" }), h("span", {}, c.label, c.detail ? h("span", { class: "muted", text: ` (${c.detail})` }) : null, c.ok ? null : h("div", { class: "muted", text: c.fix })))))),
+    prompt ? h("div", { class: "mus", "aria-label": "Musicianship" }, h("span", { class: "small muted", text: `Musicianship ${mus.filter((m) => m.ok).length}/${mus.length}:` }), mus.map((m) => h("span", { class: `pill${m.ok ? " ok" : ""}`, title: m.ok ? "In the prompt" : "Not in the prompt yet (Producer: Maestro adds it)", text: `${m.ok ? "✓" : "○"} ${m.label}` }))) : null,
     h("div", { class: "row", style: "margin-top:8px" }, h("button", { class: "btn sm soft", "data-needs-idle": "", onclick: () => runClaudeCritic(false) }, "Ask Claude to review")));
+}
+
+// ---------- Deep dive: the music inside a prompt ----------
+const harmony = new HarmonyPlayer();
+harmony.onChange(({ owner, kind, chord }) => {
+  for (const b of document.querySelectorAll("[data-harm]")) {
+    const on = b.dataset.harm === owner && b.dataset.kind === kind;
+    b.setAttribute("aria-pressed", String(on));
+    b.textContent = on ? "■ Stop" : b.dataset.label;
+  }
+  for (const t of document.querySelectorAll(".deep .ctile")) t.classList.toggle("on", t.closest(".deep")?.dataset.owner === owner && +t.dataset.i === chord);
+});
+const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
+const ROLE_NAME = { low: "Low end", chords: "Chords", lead: "Lead", counter: "Counter-melody", drone: "Drone", air: "Air and shimmer", rhythm: "Rhythm", texture: "Texture", fx: "Transitions" };
+
+/**
+ * Everything musical about one prompt: key and scale, the chords with their numerals and jobs, why the
+ * progression works, the colour move, who plays what in which register, groove and form, mix, and the
+ * solfeggio tuning, with Hear it (the chords tuned to the song's A4, and the exact sine tone).
+ */
+function DeepDive(I, owner, { studio = false } = {}) {
+  const bp = I.bp, sol = I.sol, planned = I.solPlanned;
+  const hz = sol?.hz || planned?.hz || null;
+  const info = hz ? T.solfeggio(hz) : null;
+  const tone = !!hz && (sol ? sol.tone : !!planned?.drone);
+  const plan = { chords: I.chords, aRef: I.aRef, bpm: bp.tempo, toneHz: tone ? hz : null };
+  const sig = JSON.stringify([I.chords.map((c) => c.name), I.aRef, plan.toneHz]);
+  if (harmony.owner === owner && harmony.sig !== sig) harmony.stop();
+  const hear = (kind, label, p) => {
+    const on = harmony.owner === owner && harmony.kind === kind;
+    return h("button", { class: `btn sm ${kind === "chords" ? "primary" : "soft"}`, type: "button", "data-harm": owner, "data-kind": kind, "data-label": label, "aria-pressed": String(on),
+      onclick: () => { if (harmony.owner === owner && harmony.kind === kind) { harmony.stop(); return; } try { harmony.play(owner, kind, p); harmony.sig = sig; } catch (e) { toast(e.message); } } }, on ? "■ Stop" : label);
+  };
+  const key = T.keyOf(I.key) || T.keyOf(bp.key);
+  const scaleId = key.name === bp.key ? bp.scale.id : key.minor ? "minor" : "major";
+  const colorUsed = bp.color && I.colorInPrompt;
+  const sections = bp.sections || [];
+  const sameKey = key.name === bp.key;
+
+  const solCard = hz ? h("div", { class: "solcard" },
+    h("div", { class: "solhz" }, h("b", { text: `${hz} Hz` }), h("span", { text: `${info?.name || ""}${info?.syllable ? ` · ${info.syllable}` : ""}` })),
+    h("p", { class: "small", style: "margin:4px 0" }, info ? `Traditional intention: ${info.intent}. ` : "", "It's a creative tuning choice, not a medical claim."),
+    sol ? h("p", { class: "small", style: "margin:4px 0" }, `A4 = ${T.fmtHz(sol.aRef)} Hz (${sol.cents >= 0 ? "+" : ""}${sol.cents.toFixed(1)} cents from standard), so ${sol.note}${sol.degree ? `, the ${sol.degree},` : ""} rings at exactly ${hz} Hz. ${sol.tone ? `A soft ${hz} Hz sine tone sits under the song.` : "No sine tone (turn on Solfeggio tone to add it)."}`)
+      : h("p", { class: "small", style: "margin:4px 0", text: `This prompt doesn't have its tuning sentence${planned ? ` (planned: A4 = ${T.fmtHz(planned.aRef)} Hz so ${planned.note} rings at ${hz} Hz)` : ""}.` }),
+    studio && !sol && planned ? h("button", { class: "btn sm soft", type: "button", onclick: () => { S.out.prompt = E.withTuning(S.out.prompt, E.tuningFor(S.st, S.cat, I.keyFromPrompt ? I.key : null)); saveDraft(); refreshStudio(); } }, "Add the tuning sentence") : null,
+    studio && planned && !planned.degree && sameKey ? h("p", { class: "small warnline" }, `${hz} Hz isn't a note of the home chord in ${bp.key}, so it can sound out of place. `,
+      h("button", { class: "btn sm soft", type: "button", onclick: () => { S.st.key = E.nearestKeyFor(bp.key, hz); studioChanged(); toast(`Key moved to ${S.st.key}`); } }, `Move to ${E.nearestKeyFor(bp.key, hz)}`)) : null,
+    h("p", { class: "small muted", style: "margin:6px 0 0" }, "Flow Music follows tuning words loosely, so a song can land a little off. For exact tuning, run the MP3 Flow gives you through the ", h("a", { href: "#tuner" }, "Solfeggio tuner"), ": it measures the song's tuning and retunes it so the note rings at exactly ", `${hz} Hz.`))
+    : h("p", { class: "small muted", text: "Solfeggio is off for this song: standard tuning, A4 = 440 Hz." });
+
+  return h("div", { class: "card deep", "data-owner": owner },
+    h("div", { class: "deephead" }, h("h3", { text: "Deep dive" }), h("span", { class: "small muted", text: [I.key, `${bp.familyLabel} family`, hz ? `${hz} Hz ${info?.name || ""}` : "A4 = 440 Hz"].join(" · ") })),
+    h("div", { class: "row", style: "margin:8px 0" },
+      hear("chords", "▶ Hear the chords", plan),
+      hz ? hear("tone", `◉ ${hz} Hz tone`, { toneHz: hz }) : null,
+      studio ? h("button", { class: "btn sm ghost", type: "button", title: `Progression ${((S.st.progPick || 0) % (bp.options || 1)) + 1} of ${bp.options || 1} for this style`, onclick: anotherProgression }, "↻ Another progression") : null),
+    h("div", { class: "ctiles", role: "list", "aria-label": "Chords" }, I.chords.map((c, i) => h("div", { class: "ctile", role: "listitem", "data-i": i },
+      h("b", { text: c.name }), h("span", { class: "rn", text: c.roman || "" }), h("span", { class: "fn", text: c.fn || "" })))),
+    I.planMatch ? h("p", { class: "small", style: "margin:8px 0 4px" }, h("b", { text: `${bp.progression.name}. ` }), bp.progression.why)
+      : I.chordsFromPrompt ? h("p", { class: "small", style: "margin:8px 0 4px" }, h("b", { text: "Chords as written in the prompt. " }), `Numerals are counted from ${key.name}.`)
+      : h("p", { class: "small", style: "margin:8px 0 4px" }, h("b", { text: `Suggested: ${bp.progression.name}. ` }), `${bp.progression.why} This prompt doesn't name its chords yet. `,
+        studio ? h("button", { class: "btn sm soft", type: "button", onclick: () => { S.out.prompt = E.withHarmony(S.out.prompt, T.harmonySentence(bp)); if (S.out.source === "engine") S.out.source = "manual"; saveDraft(); refreshStudio(); } }, "Add these chords") : null),
+    colorUsed ? h("p", { class: "small", style: "margin:4px 0" }, h("b", { text: `Colour move: ${bp.color.label}. ` }), bp.color.why) : null,
+    h("details", {}, h("summary", { class: "small" }, "Key and scale"),
+      h("p", { class: "small" }, h("b", { text: `${key.name}, ${T.SCALES[scaleId].label}: ` }), T.scaleNotes(key.root, scaleId).join(" · ")),
+      h("p", { class: "small muted", text: `Every chord above is built by stacking notes from this scale in thirds${bp.progression.level === "triad" ? " (three-note chords)" : bp.progression.level === "power" ? " (root and fifth power chords)" : " (sevenths, ninths and added colours for a richer sound)"}. ${key.minor ? "Minor keys lean darker and more inward." : "Major keys lean brighter and more open."}` })),
+    h("details", {}, h("summary", { class: "small" }, "Who plays what"),
+      bp.parts.length ? h("ul", { class: "parts" }, bp.parts.map((p) => h("li", {}, h("b", { text: p.label }), h("span", { class: "small muted", text: ` · ${ROLE_NAME[p.role] || p.role} · ${p.register}` }), h("div", { class: "small", text: `${p.does.charAt(0).toUpperCase()}${p.does.slice(1)}.` }))))
+        : h("p", { class: "small muted", text: "Tap instrument pads (drums, bass, keys, synths, orchestra, world) and each one gets its own job and register here, so no two parts fight for the same space." }),
+      bp.vocals === "vocals" ? h("p", { class: "small", text: "The voice carries the lead, so lead instruments step back and answer it with counter-melodies." }) : null),
+    h("details", {}, h("summary", { class: "small" }, "Groove and form"),
+      h("p", { class: "small" }, h("b", { text: "Groove: " }), `${bp.groove}${bp.swing ? `, swung at about ${bp.swing}%` : ""}.`),
+      h("p", { class: "small" }, h("b", { text: "Bass: " }), `${bp.bassLine}.`),
+      bp.tempo ? h("p", { class: "small" }, h("b", { text: "Tempo: " }), `${bp.tempo} BPM${bp.tempoAuto ? ` (the typical tempo for this style; set BPM to change it)` : ""}.`) : null,
+      sections.length ? h("ol", { class: "form" }, sections.map((x) => h("li", { style: `--e:${x.energy}` }, h("span", { text: x.name }), h("span", { class: "muted", text: `${x.bars} bars${x.start != null ? ` · ${mmss(x.start)}` : ""}` })))) : null,
+      h("p", { class: "small" }, h("b", { text: "Arc: " }), `${bp.arc}.`)),
+    h("details", {}, h("summary", { class: "small" }, "Mix"),
+      h("p", { class: "small" }, h("b", { text: "Mix: " }), `${bp.mix}.`),
+      h("p", { class: "small" }, h("b", { text: "Voicing: " }), `chords ${bp.voicing}.`)),
+    h("details", { open: studio }, h("summary", { class: "small" }, "Solfeggio tuning"), solCard));
+}
+
+/** Rotate to the style's next progression. A Claude-written or edited prompt keeps its words: only the chords sentence changes. */
+function anotherProgression() {
+  S.st.progPick = (S.st.progPick || 0) + 1;
+  if (S.out.source === "engine" || S.out.source === "none" || !S.out.prompt) { studioChanged(); return; }
+  const I = E.songInsight(S.out.prompt, S.st, S.cat);
+  const bp = E.songBlueprint({ ...S.st, key: I.key }, S.cat);
+  S.out.prompt = E.withHarmony(S.out.prompt, T.harmonySentence(bp));
+  saveDraft(); refreshStudio();
 }
 
 // ---------- dictation ----------
@@ -1017,8 +1158,10 @@ function SongDetail(song) {
       h("a", { class: "btn sm soft", href: E.FLOW_URL, target: "_blank", rel: "noopener" }, "Open Flow Music"),
       h("button", { class: "btn sm soft", onclick: () => loadVersionIntoStudio(song, v) }, "Tweak in Studio"),
       h("a", { class: "btn sm soft", href: "#stems", title: "Play the stems you downloaded from Flow, in sync" }, "Play stems"),
+      h("a", { class: "btn sm soft", href: "#tuner", title: "Retune the MP3 Flow made so its solfeggio note rings exactly" }, "Solfeggio tuner"),
       vs.length > 1 ? h("select", { "aria-label": "Compare with", class: "btn sm soft", style: "min-height:36px;width:auto", onchange: (e) => { S.cmpN = +e.target.value || null; render(); } }, h("option", { value: "" }, cmp ? "Stop comparing" : "Compare with…"), vs.filter((x) => x.n !== v.n).map((x) => h("option", { value: x.n, selected: x.n === S.cmpN }, `v${x.n}`))) : null),
     (v.chips || []).length ? h("p", { class: "small muted", text: "Buttons: " + lab(v.chips).join(" · ") }) : null,
+    cmp ? null : LazyDeepDive(() => E.songInsight(v.prompt, { ...E.blankState(), ...(v.state || {}), chips: [...(v.chips || [])] }, S.cat), `song-${song.id}-v${v.n}`),
     ChangeIt(song, v),
     RateIt(song, v),
     h("details", { style: "margin-top:14px" }, h("summary", {}, "Folder tools"),
@@ -1614,6 +1757,229 @@ function Stems() {
       canExport ? h("button", { class: "btn soft", type: "button", onclick: exportMix }, IN_ARTIFACT ? "Download this mix (.zip with a WAV)" : "Download this mix (WAV)") : null,
       h("span", { class: "small muted", text: canExport ? "Saves exactly what you hear: mutes, solos and volumes included." : "Download the mix from the public link (Share button): saving files isn't available in this view." })) : null,
     StemHelp(P.tracks.length === 0));
+}
+
+// ======================================================================
+// SOLFEGGIO TUNER: measure the songs Flow made, then retune them so the note rings exactly
+// ======================================================================
+const tune = { items: [], target: "brief", tone: "auto", status: "", dir: null, cache: null, preview: null, busy: false };
+let tuneSeq = 0;
+const folderOf = (path) => String(path || "").split("/").slice(0, -1).join("/");
+const TUNE_ACCEPT = ".mp3,.m4a,.mp4,.aac,.wav,.flac,.ogg,.opus,.zip,.json,.txt,audio/*";
+
+/** Files from a drop, folders included (each with its path inside what was dropped). */
+async function filesFromDrop(dt) {
+  const entries = [...(dt.items || [])].map((it) => it.webkitGetAsEntry?.()).filter(Boolean);
+  if (!entries.length) return [...(dt.files || [])].map((f) => ({ file: f, path: f.name }));
+  const out = [];
+  const walk = async (entry) => {
+    if (entry.isFile) out.push({ file: await new Promise((res, rej) => entry.file(res, rej)), path: entry.fullPath.replace(/^\//, "") });
+    else if (entry.isDirectory) { const r = entry.createReader(); let batch; do { batch = await new Promise((res, rej) => r.readEntries(res, rej)); for (const e of batch) await walk(e); } while (batch.length); }
+  };
+  for (const e of entries) await walk(e);
+  return out;
+}
+
+/** Add songs: audio files, plus each folder's brief.json or prompt.txt (they say which frequency and note). */
+async function tunerAdd(list) {
+  if (!list.length) return;
+  const briefs = new Map(), audio = [];
+  const take = async (path, getBytes) => {
+    const name = baseName(path), folder = folderOf(path);
+    if (/^brief\.json$/i.test(name)) { try { const b = JSON.parse(new TextDecoder().decode(await getBytes())); const t = U.targetFromBrief(b); briefs.set(folder, { ...(briefs.get(folder) || {}), ...(t || {}), bpm: b.bpm || null, title: b.title || "" }); } catch {} }
+    else if (/^prompt\.txt$/i.test(name)) { const text = new TextDecoder().decode(await getBytes()); const t = T.solfeggioFromPrompt(text); const bpm = +((/(\d{2,3})\s*BPM/i.exec(text) || [])[1] || 0) || null; const cur = briefs.get(folder) || {}; briefs.set(folder, { ...(t ? { hz: t.hz, note: t.note, tone: t.tone } : {}), bpm, ...cur }); }
+    else if (AUDIO_EXT.test(name)) audio.push({ path, name, bytes: await getBytes() });
+  };
+  tune.status = "Opening files…"; renderTuner();
+  for (const { file, path } of list) {
+    if (/\.zip$/i.test(file.name)) {
+      const zbytes = new Uint8Array(await file.arrayBuffer());
+      const root = folderOf(path) ? `${folderOf(path)}/${file.name.replace(/\.zip$/i, "")}` : file.name.replace(/\.zip$/i, "");
+      for (const e of await unzip(zbytes)) await take(`${root}/${e.name}`, async () => e.data);
+    } else await take(path, async () => new Uint8Array(await file.arrayBuffer()));
+  }
+  if (!audio.length) { tune.status = "No audio found. Drop the MP3s Flow made (or a song or album folder)."; renderTuner(); return; }
+  for (const a of audio) {
+    const b = briefs.get(folderOf(a.path)) || null;
+    tune.items.push({ id: `t${++tuneSeq}`, path: a.path, name: a.name, bytes: a.bytes, brief: b && b.hz ? b : b?.bpm ? { bpm: b.bpm } : null, state: "waiting", analysis: null, keyOverride: "", progress: 0, result: null, error: "" });
+  }
+  tune.status = "";
+  renderTuner();
+  for (const it of tune.items.filter((x) => x.state === "waiting")) await tunerAnalyse(it);
+}
+
+async function decodeSong(bytes) {
+  const AC = globalThis.OfflineAudioContext || globalThis.webkitOfflineAudioContext;
+  const ctx = new AC(2, 1, 44100);
+  const buf = await ctx.decodeAudioData(bytes.slice().buffer);
+  const channels = [];
+  for (let c = 0; c < Math.min(2, buf.numberOfChannels); c++) channels.push(buf.getChannelData(c).slice());
+  return { channels, sr: buf.sampleRate };
+}
+/** Decoded audio for one song at a time (songs are big: about 60 MB each once decoded). */
+async function decodedFor(it) {
+  if (tune.cache?.id === it.id) return tune.cache;
+  tune.cache = null;
+  const d = await decodeSong(it.bytes);
+  tune.cache = { id: it.id, ...d };
+  return tune.cache;
+}
+async function tunerAnalyse(it) {
+  it.state = "analysing"; renderTuneItem(it);
+  try {
+    const d = await decodedFor(it);
+    await new Promise((r) => setTimeout(r, 0));
+    it.analysis = U.analyse(d.channels, d.sr, { bpmHint: it.brief?.bpm || null });
+    it.state = "ready";
+  } catch (e) { it.state = "error"; it.error = /decod/i.test(e?.message || "") || e?.name === "EncodingError" ? "this browser couldn't decode it (try the MP3 download from Flow)" : e?.message || "couldn't read it"; }
+  renderTuneItem(it); renderTunerBar();
+}
+
+/** Which frequency and how to get there, for one song. */
+function tunePlan(it) {
+  const A = it.analysis; if (!A) return null;
+  const key = it.keyOverride || A.key.key;
+  const song = { aRef: A.tuning.aRef, key };
+  const best = () => T.SOLFEGGIO_HZ.map((hz) => U.retunePlan(song, hz)).filter((p) => p.chordTone).sort((a, b) => Math.abs(a.shiftCents) - Math.abs(b.shiftCents))[0] || U.retunePlan(song, 528);
+  if (tune.target === "brief" && it.brief?.hz) {
+    const prefer = it.brief.note ? T.pcOf(it.brief.note) : null;
+    return { ...U.retunePlan(song, it.brief.hz, { prefer }), from: "brief", key };
+  }
+  if (/^\d+$/.test(tune.target)) return { ...U.retunePlan(song, +tune.target), from: "chosen", key };
+  return { ...best(), from: "auto", key };
+}
+const wantTone = (it) => tune.tone === "on" || (tune.tone === "auto" && !!it.brief?.tone);
+const tunedName = (it, plan) => `${it.name.replace(/\.[^.]+$/, "")} (${plan.hz} Hz).wav`;
+
+/** Retune the whole song and save it. */
+async function tunerRender(it, { quiet = false } = {}) {
+  const plan = tunePlan(it); if (!plan) return;
+  it.state = "tuning"; it.progress = 0; renderTuneItem(it);
+  try {
+    const d = await decodedFor(it);
+    const outs = await U.resampleChannels(d.channels, plan.ratio, (p) => { it.progress = p; const bar = $(`#${it.id} .meter i`); if (bar) bar.style.width = `${Math.round(p * 100)}%`; });
+    if (wantTone(it)) U.addTone(outs, d.sr, plan.hz); else U.limitPeak(outs);
+    const check = U.estimateTuning(U.mono(outs).subarray(0, Math.min(outs[0].length, d.sr * 60)), d.sr);
+    const wav = encodeWav(outs, d.sr);
+    const name = tunedName(it, plan);
+    const saved = await tunerSave(it, name, wav);
+    it.result = { name, aRef: check.aRef, plan, saved, tone: wantTone(it) };
+    it.state = "done";
+    if (!quiet) toast(saved === "folder" ? `Saved ${name} next to the original` : `Saved ${name}`);
+  } catch (e) { it.state = "error"; it.error = e?.message || "couldn't retune it"; }
+  renderTuneItem(it); renderTunerBar();
+}
+/** Save: into the folder you picked (next to the originals), else a download (a .zip inside Claude). */
+async function tunerSave(it, name, wav) {
+  if (tune.dir) {
+    try {
+      let segs = folderOf(it.path).split("/").filter(Boolean);
+      if (segs[0] === tune.dir.name) segs = segs.slice(1);
+      let dir = tune.dir;
+      for (const seg of segs) dir = await dir.getDirectoryHandle(seg, { create: true });
+      const fh = await dir.getFileHandle(name, { create: true });
+      const w = await fh.createWritable(); await w.write(new Blob([wav], { type: "audio/wav" })); await w.close();
+      return "folder";
+    } catch (e) { toast(`Couldn't write into the folder (${e?.message || "no permission"}); downloading instead`); }
+  }
+  if (IN_ARTIFACT) return (await saveFile(name.replace(/\.wav$/, ".zip"), zipStore([{ name, data: new Uint8Array(wav) }]))) ? "download" : "";
+  return (await saveFile(name, new Blob([wav], { type: "audio/wav" }))) ? "download" : "";
+}
+
+// before / after: 12 seconds from the middle of the song
+function tunerStopPreview() { if (tune.preview) { try { tune.preview.src.stop(); } catch {} tune.preview = null; document.querySelectorAll("[data-prev]").forEach((b) => { b.setAttribute("aria-pressed", "false"); b.textContent = b.dataset.label; }); } }
+async function tunerPreview(it, which, btn) {
+  const was = tune.preview && tune.preview.id === it.id && tune.preview.which === which;
+  tunerStopPreview(); harmony.stop();
+  if (was) return;
+  const plan = tunePlan(it); if (!plan) return;
+  const d = await decodedFor(it);
+  const sr = d.sr, at = Math.floor(d.channels[0].length * 0.4), len = Math.min(sr * 12, d.channels[0].length - at);
+  let chans = d.channels.map((c) => c.subarray(at, at + len));
+  if (which === "after") { chans = chans.map((c) => U.resample(c, plan.ratio)); if (wantTone(it)) U.addTone(chans, sr, plan.hz, { fade: 1 }); else U.limitPeak(chans); }
+  const AC = globalThis.AudioContext || globalThis.webkitAudioContext;
+  tune.ctx = tune.ctx || new AC();
+  const buf = tune.ctx.createBuffer(chans.length, chans[0].length, sr);
+  chans.forEach((c, i) => buf.copyToChannel(c instanceof Float32Array ? c : Float32Array.from(c), i));
+  const src = tune.ctx.createBufferSource(); src.buffer = buf; src.connect(tune.ctx.destination); src.start();
+  src.onended = () => { if (tune.preview?.src === src) tunerStopPreview(); };
+  tune.preview = { id: it.id, which, src };
+  btn.setAttribute("aria-pressed", "true"); btn.textContent = "■ Stop";
+}
+
+function TuneItem(it) {
+  const A = it.analysis, plan = tunePlan(it);
+  const head = h("div", { class: "row", style: "justify-content:space-between;flex-wrap:nowrap" }, h("b", { class: "tname", text: it.name }), h("span", { class: "small muted", text: folderOf(it.path) || "" }));
+  if (it.state === "waiting" || it.state === "analysing") return [head, h("p", { class: "small muted", text: it.state === "analysing" ? "Listening: measuring the tuning, key and tempo…" : "Waiting…" })];
+  if (it.state === "error") return [head, h("p", { class: "small", style: "color:var(--bad)", text: `Couldn't use this file: ${it.error}.` })];
+  const unsure = A.tuning.confidence < 0.25;
+  const s = plan.shiftCents, sign = s >= 0 ? "+" : "−";
+  const newBpm = A.tempo.bpm ? Math.round(A.tempo.bpm * plan.ratio * 10) / 10 : null;
+  const keySel = h("select", { "aria-label": "Key", class: "keysel", onchange: (e) => { it.keyOverride = e.target.value === A.key.key ? "" : e.target.value; renderTuneItem(it); } },
+    E.ALL_KEYS.map((k) => T.keyOf(k)?.name).filter((v, i, a) => v && a.indexOf(v) === i).map((k) => h("option", { value: k, selected: k === (it.keyOverride || A.key.key) }, k === A.key.key ? `${k} (heard)` : k)));
+  return [head,
+    h("div", { class: "tgrid" },
+      h("div", {}, h("span", { class: "small muted", text: "Tuning now" }), h("b", { text: `A4 = ${T.fmtHz(A.tuning.aRef)} Hz` }), h("span", { class: "small muted", text: `${A.tuning.cents >= 0 ? "+" : ""}${A.tuning.cents.toFixed(1)} cents${unsure ? " · unsure" : ""}` })),
+      h("div", {}, h("span", { class: "small muted", text: "Key" }), keySel, h("span", { class: "small muted", text: A.key.second ? `or ${A.key.second.key}` : "" })),
+      h("div", {}, h("span", { class: "small muted", text: "Tempo" }), h("b", { text: A.tempo.bpm ? `${A.tempo.bpm} BPM` : "–" }), h("span", { class: "small muted", text: fmtTime(A.duration) })),
+      h("div", { class: "tgt" }, h("span", { class: "small muted", text: plan.from === "brief" ? "From its brief" : plan.from === "auto" ? "Best fit" : "Your choice" }), h("b", { text: `${plan.hz} Hz${plan.info ? ` · ${plan.info.name}` : ""}` }), h("span", { class: "small muted", text: `${plan.note}${plan.degree ? `, the ${plan.degree}` : ""}` }))),
+    h("p", { class: "small", style: "margin:6px 0" }, `Retune ${sign}${Math.abs(s).toFixed(1)} cents to A4 = ${T.fmtHz(plan.aRefTarget)} Hz, so ${plan.note} rings at exactly ${plan.hz} Hz. Like nudging a tape's speed: ${Math.abs(plan.speedPercent).toFixed(2)}% ${s >= 0 ? "faster" : "slower"}${newBpm ? ` (${A.tempo.bpm} → ${newBpm} BPM)` : ""}, ${fmtTime(A.duration / plan.ratio)} long.${wantTone(it) ? ` Adds a soft ${plan.hz} Hz sine tone.` : ""}`),
+    !plan.chordTone ? h("p", { class: "small warnline", text: `${plan.hz} Hz isn't close to a note of the home chord in ${plan.key}, so it lands on ${plan.note} (${plan.degree || "a passing note"}) with the smallest shift.` }) : null,
+    unsure ? h("p", { class: "small muted", text: "This song is mostly drums or noise, so the tuning reading is less certain." }) : null,
+    it.state === "tuning" ? h("div", { class: "meter", role: "progressbar", "aria-label": "Retuning" }, h("i", { style: `width:${Math.round(it.progress * 100)}%` })) : null,
+    it.result ? h("p", { class: "small", style: "color:var(--ok)", text: `✓ ${it.result.saved === "folder" ? "Saved next to the original" : it.result.saved ? "Saved" : "Ready"}: ${it.result.name}. Checked: it now measures A4 = ${T.fmtHz(it.result.aRef)} Hz.` }) : null,
+    h("div", { class: "row", style: "margin-top:6px" },
+      h("button", { class: "btn sm soft", type: "button", "data-prev": "", "data-label": "▶ Before", "aria-pressed": "false", onclick: (e) => tunerPreview(it, "before", e.currentTarget) }, "▶ Before"),
+      h("button", { class: "btn sm soft", type: "button", "data-prev": "", "data-label": "▶ After", "aria-pressed": "false", onclick: (e) => tunerPreview(it, "after", e.currentTarget) }, "▶ After"),
+      h("button", { class: "btn sm primary", type: "button", disabled: it.state === "tuning" || tune.busy, onclick: () => tunerRender(it) }, it.state === "done" ? "Retune and save again" : `Retune to ${plan.hz} Hz and save`),
+      h("button", { class: "btn sm ghost", type: "button", onclick: () => { tune.items = tune.items.filter((x) => x !== it); if (tune.cache?.id === it.id) tune.cache = null; renderTuner(); } }, "Remove"))];
+}
+function renderTuneItem(it) { const el = $(`#${it.id}`); if (el) put(el, TuneItem(it)); }
+function renderTuner() { if (current() === "tuner") render(); }
+function renderTunerBar() { const el = $("#tunebar"); if (el) put(el, TunerBar()); }
+function TunerBar() {
+  const ready = tune.items.filter((x) => x.analysis && x.state !== "tuning");
+  if (!tune.items.length) return null;
+  return h("div", { class: "row" },
+    h("button", { class: "btn primary", type: "button", disabled: !ready.length || tune.busy, onclick: async () => { tune.busy = true; renderTunerBar(); for (const it of ready) await tunerRender(it, { quiet: true }); tune.busy = false; renderTunerBar(); toast(`Retuned ${ready.length} song${ready.length > 1 ? "s" : ""}`); } }, tune.busy ? "Retuning…" : `Retune all ${ready.length} and save`),
+    h("button", { class: "btn ghost", type: "button", onclick: () => { tunerStopPreview(); tune.items = []; tune.cache = null; renderTuner(); } }, "Clear"));
+}
+
+function Tuner() {
+  const input = h("input", { type: "file", id: "tuneFiles", multiple: true, accept: TUNE_ACCEPT, class: "sr", onchange: (e) => tunerAdd([...e.target.files].map((f) => ({ file: f, path: f.webkitRelativePath || f.name }))) });
+  const folderIn = h("input", { type: "file", id: "tuneFolder", webkitdirectory: true, class: "sr", onchange: (e) => tunerAdd([...e.target.files].map((f) => ({ file: f, path: f.webkitRelativePath || f.name }))) });
+  const drop = h("label", { class: "drop", for: "tuneFiles",
+    ondragover: (e) => { e.preventDefault(); e.currentTarget.classList.add("over"); },
+    ondragleave: (e) => e.currentTarget.classList.remove("over"),
+    ondrop: async (e) => { e.preventDefault(); e.currentTarget.classList.remove("over"); tunerAdd(await filesFromDrop(e.dataTransfer)); } },
+    h("b", { text: "Drop the songs Flow made" }), h("span", { text: "MP3s, a song folder or a whole album folder from the Conductor (its brief.json says which frequency each song wants)" }),
+    h("span", { class: "btn sm primary", "aria-hidden": "true", text: "Choose files" }));
+  const canDir = !IN_ARTIFACT && typeof globalThis.showDirectoryPicker === "function";
+  return h("div", { class: "tuner" },
+    h("h1", { text: "Solfeggio tuner" }),
+    h("p", { class: "hint", style: "max-width:72ch", text: "Flow Music reads the tuning in your prompt as a wish, so a song can land a few cents off. The tuner listens to each song, measures exactly where its notes sit, then retunes it so its solfeggio note rings at exactly the frequency: 528 Hz means 528.0 Hz. Everything happens on this device; your music is never uploaded." }),
+    input, folderIn, drop,
+    h("div", { class: "row tunectl", style: "margin:10px 0;align-items:flex-end" },
+      h("label", { class: "btn sm soft", for: "tuneFolder" }, "Choose a folder"),
+      h("label", { class: "field" }, h("span", { text: "Frequency" }),
+        h("select", { "aria-label": "Frequency", onchange: (e) => { tune.target = e.target.value; tune.items.forEach(renderTuneItem); } },
+          [["brief", "From each song's brief (else best fit)"], ["auto", "Best fit for each song's key"], ...T.SOLFEGGIO.map((x) => [String(x.hz), `${x.hz} Hz · ${x.name}`])].map(([v, t]) => h("option", { value: v, selected: v === tune.target }, t)))),
+      h("label", { class: "field" }, h("span", { text: "Soft tone" }),
+        h("select", { "aria-label": "Soft sine tone", onchange: (e) => { tune.tone = e.target.value; tune.items.forEach(renderTuneItem); } },
+          [["auto", "If its prompt asked for one"], ["on", "Add it to every song"], ["off", "No tone"]].map(([v, t]) => h("option", { value: v, selected: v === tune.tone }, t)))),
+      canDir ? h("button", { class: "btn sm soft", type: "button", title: "Pick the folder you chose above (or the album folder): retuned files are saved next to the originals", onclick: async () => { try { tune.dir = await showDirectoryPicker({ id: "flowsmith-tuner", mode: "readwrite" }); toast(`Saving into “${tune.dir.name}”`); render(); } catch {} } }, tune.dir ? `Saving into “${tune.dir.name}”` : "Save next to the originals…") : null),
+    h("p", { class: "small", id: "tuneStatus", text: tune.status }),
+    h("div", { id: "tunebar" }, TunerBar()),
+    tune.items.length ? h("ul", { class: "tunelist" }, tune.items.map((it) => h("li", { class: "card tuneitem", id: it.id }, TuneItem(it)))) : null,
+    h("details", { class: "card", style: "margin-top:16px", open: !tune.items.length },
+      h("summary", {}, h("b", { text: "How the tuner works" })),
+      h("ol", { class: "helplist" },
+        h("li", {}, "It finds the sharp peaks in the song's spectrum and measures how far they sit from standard tuning (A4 = 440 Hz), averaged across the whole song, to a fraction of a cent."),
+        h("li", {}, "It hears the key (from which notes ring most) and the tempo (from the drum hits)."),
+        h("li", {}, "It picks the note for the frequency: the home note, fifth or third of the key, as your prompt planned (or the nearest one), and works out the exact A4 that makes it ring true."),
+        h("li", {}, "It retunes by varispeed with a high-quality filter, like nudging a tape's speed: pitch and tempo move together by the same tiny amount, and nothing else in the sound changes."),
+        h("li", {}, "It checks its work: the saved file is measured again, and the new A4 is shown."),
+        h("li", {}, "Solfeggio frequencies are a creative tuning choice with traditional intentions, not a medical treatment."))));
 }
 
 function StemHelp(open) {

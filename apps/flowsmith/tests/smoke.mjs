@@ -393,7 +393,7 @@ function E_ok(score) { return score >= 90; }
   await page.click('button:has-text("Plan it")');
   await page.waitForSelector(".track");
   ok(await page.locator(".track").count() === 6, "6 songs planned");
-  ok((await page.textContent(".readout")).includes("Album check: 5/5"), "album check passes");
+  ok(/Album check: (\d+)\/\1\b/.test(await page.textContent(".readout")), "album check passes");
   await page.click('button:has-text("Copy all 6 prompts")');
   const all = await clip();
   ok(/^01\. Opener/m.test(all) && /^06\. Closer/m.test(all) && (all.match(/^\d\d\. /gm) || []).length === 6, "Copy all copies 6 numbered prompts");
@@ -606,6 +606,100 @@ function E_ok(score) { return score >= 90; }
   await page.setViewportSize({ width: 360, height: 780 }); await page.waitForTimeout(300);
   await noSideScroll(page, "phone stem player");
   await page.screenshot({ path: join(OUT, "e-phone-stems.png"), fullPage: true });
+  await ctx.close();
+}
+
+// ---------- Run I: 1.8 Maestro, Deep dive, Start new, solfeggio, new pads, lessons and the Tuner ----------
+{
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, acceptDownloads: true });
+  await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
+  const page = await ctx.newPage(); watch(page, "I");
+  await page.goto(BASE + "#studio"); await page.waitForSelector(".pad");
+  await page.fill("#ask", "sound bath with singing bowls and a tanpura at 528 Hz");
+  await page.waitForTimeout(250);
+  const found = await page.textContent("#found");
+  ok(/528 Hz solfeggio/.test(found) && /Singing bowls/.test(found) && /Tanpura/.test(found) && !/vocals/.test(found), `typed words set 528 Hz, bowls and tanpura, no vocals (${found})`);
+  await page.press("#ask", "Enter");
+  await page.waitForSelector("#readout textarea");
+  const bath = await page.inputValue("#readout textarea");
+  ok(/528 Hz/.test(bath) && /singing bowls/.test(bath) && /tanpura/.test(bath) && !/\bBPM\b/.test(bath), "sound bath prompt: bowls, tanpura, 528 Hz and no BPM");
+  ok((await page.inputValue('label:has-text("Solfeggio") select')) === "528", "the Solfeggio menu follows the typed 528 Hz");
+  ok(/528 Hz/.test(await page.textContent("#solnote")), "the solfeggio note names the frequency");
+  // Start new keeps preferences and can be undone
+  await page.click("#startNew");
+  await page.waitForTimeout(150);
+  ok((await page.inputValue("#ask")) === "" && await page.locator("#readout textarea").count() === 0 && await page.locator(".tag").count() === 0, "Start new clears the search, the pads and the prompt");
+  ok(await page.evaluate(() => document.activeElement?.id) === "ask", "Start new puts the cursor in the search bar");
+  ok((await page.inputValue('label:has-text("Solfeggio") select')) === "528", "Start new keeps the solfeggio choice");
+  await page.click('.toastbtn:has-text("Undo")');
+  await page.waitForTimeout(150);
+  ok(/sound bath/.test(await page.inputValue("#ask")) && (await page.inputValue("#readout textarea")) === bath, "Undo brings the search, pads and prompt back");
+  await page.click("#startNew");
+  await page.waitForTimeout(150);
+  // Deep dive under a fresh prompt
+  await page.fill("#ask", "lo-fi hip hop with rhodes and upright bass, rainy night");
+  await page.press("#ask", "Enter");
+  await page.waitForFunction(() => /Rhodes/i.test(document.querySelector("#readout textarea")?.value || ""));
+  ok(await page.locator(".deep .ctile").count() >= 3, "Deep dive shows the chord tiles");
+  ok(await page.locator(".mus .pill.ok").count() === 5, `musicianship: all five boxes ticked (${(await page.locator(".mus .pill").allTextContents()).join(" | ")})`);
+  await page.click('[data-harm="studio"][data-kind="chords"]');
+  await page.waitForTimeout(1200);
+  ok((await page.getAttribute('[data-harm="studio"][data-kind="chords"]', "aria-pressed")) === "true" && await page.locator(".deep .ctile.on").count() === 1, "Hear it plays the chords and lights the current one");
+  await page.click('[data-harm="studio"][data-kind="chords"]');
+  await page.waitForTimeout(200);
+  ok((await page.getAttribute('[data-harm="studio"][data-kind="chords"]', "aria-pressed")) !== "true", "pressing again stops it");
+  const before = (await page.locator(".deep .ctile b").allTextContents()).join(" ");
+  await page.click('button:has-text("Another progression")');
+  const after = (await page.locator(".deep .ctile b").allTextContents()).join(" ");
+  ok(before !== after && /The chords/.test(await page.inputValue("#readout textarea")), `Another progression swaps the chords (${before} → ${after})`);
+  await page.screenshot({ path: join(OUT, "i-deep-dive.png"), fullPage: true });
+  // album ladder: one frequency per track
+  await page.click('.seg.modes button:has-text("Album")');
+  await page.selectOption('label:has-text("Solfeggio") select', "ladder");
+  await page.click('button:has-text("Plan it")');
+  await page.waitForSelector(".track");
+  const hzs = new Set((await page.locator(".track p.small.muted").allTextContents()).map((t) => (t.match(/(\d{3}) Hz/) || [])[1]).filter(Boolean));
+  ok(hzs.size >= 3, `Rising journey gives the tracks different frequencies (${[...hzs].join(", ")})`);
+  await page.click('.seg.modes button:has-text("One song")');
+  // new pads and their group
+  await page.click('.cat:has-text("World instruments")');
+  ok((await page.locator(".grp").allTextContents()).includes("Drones, bowls & bells") && await page.locator('.pad:has-text("Tanpura")').count() === 1, "new World group: drones, bowls and bells");
+  // the new lessons
+  await page.goto(BASE + "#learn"); await page.waitForSelector(".article h2");
+  await page.click('.toc button:has-text("Solfeggio frequencies, honestly"), button:has-text("Solfeggio frequencies, honestly")');
+  await page.waitForTimeout(150);
+  const art = await page.textContent(".article");
+  ok(/no good scientific evidence/.test(art) && /444/.test(art) && /Tuner/.test(art), "Learn: the honest solfeggio lesson with the tuning table");
+  ok((await page.textContent(".learn")).includes("The producer's ear"), "Learn: The producer's ear section is listed");
+  // the Tuner: analyse a Flow-style album zip and retune it to 528 Hz
+  await page.goto(BASE + "#tuner");
+  await page.waitForSelector("#tuneFiles", { state: "attached" });
+  await page.setInputFiles("#tuneFiles", join(root, "tests", "fixtures", "01 - Night Bus.zip"));
+  await page.waitForSelector(".tuneitem .tgrid", { timeout: 30000 });
+  const card = (await page.textContent(".tuneitem")).replace(/\s+/g, " ");
+  ok(/435\.\d|436\.\d/.test(card) && /C major/.test(card) && /96/.test(card), "Tuner measures A4 ≈ 436 Hz, C major, 96 BPM");
+  ok(/528 Hz/.test(card) && /home note/.test(card), "Tuner reads the song's brief: 528 Hz on the home note");
+  const [dl] = await Promise.all([page.waitForEvent("download", { timeout: 60000 }), page.click('.tuneitem button:has-text("Retune to 528 Hz")')]);
+  await page.waitForSelector(".tuneitem p:has-text('Checked')", { timeout: 30000 });
+  ok(/444/.test(await page.textContent(".tuneitem p:has-text('Checked')")), "after the retune it re-measures A4 = 444 Hz");
+  const buf = readFileSync(await dl.path());
+  const U = await import(join(root, "assets", "js", "tuner.js"));
+  const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+  const nch = dv.getUint16(22, true), sr = dv.getUint32(24, true), n = (buf.length - 44) / 2 / nch;
+  const chans = Array.from({ length: nch }, () => new Float32Array(n));
+  for (let i = 0; i < n; i++) for (let c = 0; c < nch; c++) chans[c][i] = dv.getInt16(44 + (i * nch + c) * 2, true) / 32768;
+  const A = U.analyse(chans, sr, { bpmHint: 96 });
+  ok(dl.suggestedFilename() === "take 1 - Night Bus (528 Hz).wav" && Math.abs(A.tuning.aRef - 444) < 0.5 && A.key.key === "C major", `the saved WAV measures A4 = ${A.tuning.aRef.toFixed(2)} Hz in ${A.key.key} (${dl.suggestedFilename()})`);
+  await page.click('.tuneitem button:has-text("▶ After")');
+  await page.waitForTimeout(400);
+  ok(await page.locator('.tuneitem [data-prev][aria-pressed="true"]').count() === 1, "preview plays the retuned song");
+  await page.goto(BASE + "#studio"); await page.waitForTimeout(200);
+  ok(await page.evaluate(() => !document.querySelector('[data-prev][aria-pressed="true"]')), "leaving the Tuner stops the preview");
+  await page.goto(BASE + "#tuner"); await page.waitForSelector(".tuneitem");
+  await page.screenshot({ path: join(OUT, "i-tuner.png"), fullPage: true });
+  await page.setViewportSize({ width: 360, height: 780 }); await page.waitForTimeout(300);
+  await noSideScroll(page, "phone tuner");
+  await page.screenshot({ path: join(OUT, "i-phone-tuner.png"), fullPage: true });
   await ctx.close();
 }
 

@@ -36,15 +36,28 @@ Stack: vanilla HTML/CSS/JS ES modules, no build step. Runs two ways from the sam
 - `assets/js/drums.js` beat-grid player: 14 Web Audio drum voices (808-style recipes), per-voice
   `LEVEL` table, soft limiter (ceiling 0.95), look-ahead scheduler, swing, accents/ghosts,
   `renderPattern()` for offline tests. Audio starts only from a click; stops off the Beats tab.
-- `assets/js/app.js` UI: Studio, Songs, Next, Library, Learn, Setup (`#setup`, never `#settings`).
+- `assets/js/theory.js` pure music theory (no imports): spelling, scales, chords (`parseChord`, `chord`), `romanOf`,
+  `FAMILIES` (style families: progressions, voicing, groove, bass, mix, arc, colour moves), `COLORS`, `blueprint`
+  (key, scale, progression, colour, roles via `orchestrate`/`ROLE_RULES`, sections, `tempo`/`tempoAuto`, solfeggio),
+  `maestroLines`, `harmonySentence`, `tuningSentence`, `maestroBrief` (for Claude), `voiceProgression`, and the
+  solfeggio set: `SOLFEGGIO`, `tuneFor`, `tuneAs`, `matchSolfeggio`, `hzForMood`, `solfeggioLadder`, `solfeggioFromPrompt`.
+- `assets/js/harmony.js` Hear it: Web Audio pad + bass voices play the voiced progression at the song's A4 (`aRef`),
+  loop with chord highlights, optional sine at the frequency; `HarmonyPlayer` (one at a time, stops off Studio/Songs);
+  `renderHarmony` for tests.
+- `assets/js/tuner.js` pure DSP for the Tuner: FFT, spectral peaks, tuning (circular mean of cents), key
+  (Krumhansl-Kessler), tempo (band onset flux, autocorrelation, beat-grid coverage filter, BPM hint), `retunePlan`,
+  windowed-sinc varispeed `resample*`, `addTone`, `limitPeak`, `targetFromBrief`, `analyse`.
+- `assets/js/app.js` UI: Studio, Songs, Next, Library, Tuner, Learn, Setup (`#setup`, never `#settings`).
 - `assets/js/conductor.js` Agent orchestration, app side (pure): the five-agent `CREW`, `parseCount` /
   `stripCount` ("6 songs" in the bar), `criticPass`, `buildJob` (the job the Conductor runs), `freshFolder`,
   `albumPath`, `crewLights` / `crewNotes` (lights computed from state), `safeSegment` (same copy as the extension).
 - `conductor/` the **Resonara Conductor** browser extension (MV3, Edge/Chrome): Operator + Librarian. See below.
 - `data/*.json` all content, schema in `data/SCHEMA.md`; check with `node tests/validate-data.mjs`.
-- Tests: `npm test` (data + engine + drum timing + bridge + Conductor + evals), `npm run smoke` (Chromium,
-  standalone + mocked artifact, every drum lane rendered and measured, Agents tab), `npm run e2e` (the real
-  extension driving a stand-in Flow Music site, `tests/mock-flow/`).
+- Tests: `npm test` (data + engine + theory + tuner + drum timing + bridge + Conductor + evals), `npm run smoke`
+  (Chromium, standalone + mocked artifact, every drum lane rendered and measured, Agents tab, Deep dive, Start new,
+  a real Tuner retune measured from the downloaded WAV), `npm run e2e` (the real extension driving a stand-in Flow
+  Music site, `tests/mock-flow/`). Tuner fixtures: `tests/fixtures/tuner-436.mp3` and `01 - Night Bus.zip`
+  (A4 = 436 Hz, C major, 96 BPM, with a brief asking for 528 Hz), made by `scripts/make-tuner-fixture.mjs` (ffmpeg).
 
 ## Albums
 - Flow makes one song per prompt (two takes), so albums are N self-contained prompts. Engine:
@@ -59,6 +72,42 @@ Stack: vanilla HTML/CSS/JS ES modules, no build step. Runs two ways from the sam
   that lines up the most sections; `relateTempo` = same / double / half / ramp / reset), `fusionText`,
   `journeyText` (concept sentence + `[mm:ss - mm:ss]` timeline). Critic adds blend checks.
 - Claude gets `PRODUCER_PLAYBOOK` on every request and `BLEND_PLAYBOOK` + the genre plan when blending.
+
+## Maestro and solfeggio (v1.8)
+- **Producer: Maestro** (default; Basic turns it off). After the featured sounds the prompt gets: a roles sentence
+  (who owns the low end, carries the chords, leads, answers), the tempo (yours, or the style's typical tempo as
+  "around N BPM" when BPM is Auto and it isn't a journey; slow/fast words move it), the key, a real progression with
+  one colour move, the solfeggio tuning sentence, the arc and a mix sentence. Word budget `PROMPT_WORDS` (single 205,
+  journey 300) trims mix → arc → roles → colour → harmony; the tuning sentence is never trimmed.
+- **Solfeggio** (Studio knob, kept by Start new): Auto (frequency from the mood via `hzForMood`, key chosen so the
+  frequency is the home note), one of the nine Hz, Rising journey (albums, `solfeggioLadder`), Off. A key you pick
+  wins: `matchSolfeggio` puts the frequency on the closest chord tone. Concert-pitch pads (A=440/432/415, 432 Hz)
+  turn Auto off. Typing "528 Hz" sets it. 528 Hz on C means A4 = 443.99 Hz. Solfeggio tone: a soft sine at the
+  frequency. **Rule: intentions are traditional labels and a creative choice; never claim healing, DNA repair or any
+  health effect** (Learn → The producer's ear says so plainly).
+- Claude gets `MAESTRO_PLAYBOOK`, the solfeggio setting and `maestroBrief` (the blueprint); if Claude drops the
+  tuning sentence it is put back word for word (`tuned` / `withTuning`); the Critic's improved prompt keeps it.
+- **Deep dive** (under the Studio prompt, album tracks and song versions): `songInsight` reads key, chords (numerals
+  via `romanOf`), colour and tuning back from the prompt text; `musicianship` = 5 checks; Hear it (chords / tone),
+  Another progression (`progPick`), Add these chords / Add the tuning sentence (`withHarmony`), a warning with
+  "Move to <key>" when a fixed frequency isn't a chord tone.
+- **Start new** clears search, pads, prompt, album and agent run, keeps `KEEP_ON_NEW` prefs, Undo for 8 s.
+- **Tuner** (`#tuner`): drop MP3s, zips or a Conductor album folder (each song's brief.json names its frequency and
+  BPM). Analyse (A4, key, BPM with the brief's BPM as hint) → plan (brief, else the smallest-shift chord tone, else a
+  chosen Hz; at most ±100 cents) → varispeed resample (pitch and tempo move together) → optional tone → peak limit →
+  re-measure → WAV "<name> (528 Hz).wav". Save next to the originals (showDirectoryPicker, standalone Chromium),
+  else download (artifact: a .zip holding the WAV). All on the device; audio is never uploaded.
+- 67 pads added in 1.8 (drones, bowls and bells, more world, orchestral colours, glass harmonica, prepared piano,
+  ondes Martenot, Shepard tone, throat singing, humming, vocalise, nature ambiences, new age, sound bath, dark
+  ambient, Celtic folk, yoga flow, four moods). Each new instrument id has a role in `ROLE_RULES`; new moods are
+  in `MOOD_HZ` and the major/minor sets; new styles are in `FAMILY_OF`.
+
+Hard-won details (keep):
+- Tuning: peaks are interpolated on log magnitude and averaged as a circular mean (one turn per semitone), so
+  436 vs 444 Hz can't wrap. Tempo: 3:2 errors are rejected by beat-grid coverage; half/double time is settled by the
+  asked-for BPM (`hint`), else accepted. The resampler is windowed-sinc (24 taps, Blackman); linear interpolation
+  dulled the highs. Artifact downloads must be .zip.
+- Typed words: "singing bowls" must not switch vocals on; labels are matched without accents (bodhrán = bodhran).
 
 ## Agent orchestration (Resonara Studio Phase 0)
 Studio's third mode, **Agent orchestration**: the user types into the same bar ("6 songs, dark lo-fi into
@@ -140,8 +189,9 @@ found, the user clicks it once; its descriptor is stored in the extension (`taug
 ## Agent spec cards (Eddie Agent Kernel, step 1)
 
 **Composer.** Turns the user's words, buttons and settings into one Flow Music prompt (+ lyrics if asked).
-- Tools: none (single structured call). Reads: Studio state, offline draft, button menu, approved lessons.
-  Writes: nothing directly; the user saves.
+- Tools: none (single structured call). Reads: Studio state, offline draft, button menu, approved lessons, the
+  Maestro blueprint (`maestroBrief`) and `MAESTRO_PLAYBOOK`. Writes: nothing directly; the user saves. The solfeggio
+  tuning sentence is enforced on its answer.
 - Stop: one call, `max_tokens` 16000, JSON schema output; daily cap; same input 3x in a row stops.
 - Approval: none needed (output is text on screen; saving is the user's click).
 
@@ -186,8 +236,8 @@ agent and the user is the router. Every call is logged as a trace.
 | 3b Receipts (hash chain) | done | every version is SHA-256 chained (`sealVersion`, Check history); every Conductor action too (`receipts.jsonl`) |
 | 3c Traces | done | `_traces` doc: per-day calls/ok/fail/ms/cost + last 40 calls |
 | 4 Context rules | done | user text fenced as data; only approved lessons; heavy work is local code |
-| 5 Safety gates | done | nothing posts, sends, spends or deletes without a click; delete asks first; API key never synced or exported; Flow credits only after the approval gate; the Conductor runs on two domains only, never on sign-in pages, writes only under `Flow Music Albums/` |
-| 6 Quality | done | rubric critic on every output; 20-case eval set (`tests/evals`); Claude eval runner with baseline |
+| 5 Safety gates | done | nothing posts, sends, spends or deletes without a click; delete asks first; API key never synced or exported; Flow credits only after the approval gate; the Conductor runs on two domains only, never on sign-in pages, writes only under `Flow Music Albums/`; the Tuner never uploads audio; solfeggio never makes health claims |
+| 6 Quality | done | rubric critic on every output; musicianship checks (Deep dive); 20-case eval set (`tests/evals`); Claude eval runner with baseline; theory and tuner unit tests (retune measured to ±0.02 Hz) |
 | 7 Production | done | daily call cap, loop guard, status light computed from traces, smoke test after builds; Conductor: daily prompt cap, step budget, max wait, pause on credits/tab closed/restart, e2e against a stand-in Flow site |
 | 7a Fallbacks | partial | API mode: server-side refusal fallback (`fallbacks: "default"`); any failure → copy & paste or offline builder. No local model. |
 | 8 Protocols | missing | no MCP server for FLOWSMITH yet (idea: expose songs/lessons to other Claude sessions) |

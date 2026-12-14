@@ -1021,6 +1021,16 @@
       "pairs": ["gt-acoustic-fingerpicked", "kb-grand-piano", "mo-wistful", "mo-cozy"]
     },
     {
+      "id": "g-celtic-folk",
+      "cat": "genre",
+      "group": "Country & folk",
+      "label": "Celtic folk",
+      "prompt": "lilting Celtic folk, tin whistle, fiddle and harp over a driving bodhran, with jigs, reels and slow airs",
+      "desc": "Traditional music of Ireland, Scotland, Brittany and beyond. Fast jigs and reels with fiddle, pipes, whistle and bodhran, and slow, aching airs on harp or uilleann pipes.",
+      "bpm": [80, 130],
+      "pairs": ["wo-tin-whistle", "wo-fiddle", "wo-bodhran", "wo-celtic-harp", "wo-uilleann-pipes"]
+    },
+    {
       "id": "g-film-score",
       "cat": "genre",
       "group": "Cinematic & classical",
@@ -1109,6 +1119,35 @@
       "desc": "The relaxed sound of modern indie and cozy games. Soft, warm instruments, simple looping melodies and gentle beats that sit comfortably under hours of play.",
       "bpm": [70, 100],
       "pairs": ["wo-kalimba", "mo-cozy", "us-game-loop", "g-lofi-hiphop"]
+    },
+    {
+      "id": "g-new-age",
+      "cat": "genre",
+      "group": "Meditative & sacred",
+      "label": "New age",
+      "prompt": "new age music: flowing synth pads, soft piano, gentle flutes and nature sounds, calm, bright and spacious",
+      "desc": "A calm, melodic style that grew out of 1970s and 80s ambient, folk and electronic music. Warm pads, piano, flutes, harps and nature recordings, made for relaxing, yoga and reflection.",
+      "bpm": [60, 90],
+      "pairs": ["sy-analog-pad", "kb-felt-piano", "wo-native-flute", "pr-forest", "us-yoga"]
+    },
+    {
+      "id": "g-sound-bath",
+      "cat": "genre",
+      "group": "Meditative & sacred",
+      "label": "Sound bath",
+      "prompt": "immersive sound bath, singing bowls, gongs and chimes ringing slowly over a deep, warm drone, beatless and spacious",
+      "desc": "A slow, beatless performance of bowls, gongs, chimes and drones, usually played live to a resting audience. Each tone is left to ring and fade before the next.",
+      "pairs": ["wo-singing-bowls", "wo-crystal-bowls", "wo-gong", "wo-shruti-box", "us-meditation"]
+    },
+    {
+      "id": "g-dark-ambient",
+      "cat": "genre",
+      "group": "Meditative & sacred",
+      "label": "Dark ambient",
+      "prompt": "dark ambient: deep, slowly shifting drones, distant metallic textures and cavernous reverb, vast and unsettling",
+      "desc": "Ambient music's shadow side: low drones, industrial and metallic sounds and huge, cave-like spaces. Used for horror, sci-fi, games and deep listening.",
+      "bpm": [50, 80],
+      "pairs": ["sy-ambient-drone", "or-sul-ponticello", "pr-wind", "mo-ominous", "us-film-trailer"]
     },
     {
       "id": "er-1950s",
@@ -1255,6 +1294,24 @@
       "pairs": ["g-g-funk", "g-funk", "ba-808-sub"]
     },
     {
+      "id": "mo-grateful",
+      "cat": "mood",
+      "group": "Bright",
+      "label": "Grateful",
+      "prompt": "grateful and warm-hearted, glowing major harmony, a gentle swelling melody and a quiet sense of thankfulness",
+      "desc": "Warm, open-hearted thanks. Major keys, a melody that rises gently, and choir or strings that swell rather than explode.",
+      "pairs": ["g-gospel", "or-strings-lush", "vo-stacked-harmonies"]
+    },
+    {
+      "id": "mo-majestic",
+      "cat": "mood",
+      "group": "Bright",
+      "label": "Majestic",
+      "prompt": "majestic and noble, broad brass and strings, timpani rolls and a grand, slowly rising theme",
+      "desc": "Grand and dignified rather than simply loud. Broad brass, full strings, timpani and a theme that climbs slowly to a royal arrival.",
+      "pairs": ["or-french-horns", "or-timpani", "or-full-orchestra", "g-film-score"]
+    },
+    {
       "id": "mo-melancholic",
       "cat": "mood",
       "group": "Dark",
@@ -1361,6 +1418,24 @@
       "prompt": "spiritual and transcendent, a soaring choir, sustained organ and drones, slow uplifting harmony and a sense of sacred, open space",
       "desc": "Reaching toward something bigger. Choirs, organs, drones and long reverbs borrowed from churches, temples and gospel, with slow harmonic movement and swelling dynamics.",
       "pairs": ["or-choir", "kb-hammond-b3", "g-gospel"]
+    },
+    {
+      "id": "mo-grounded",
+      "cat": "mood",
+      "group": "Calm",
+      "label": "Grounded",
+      "prompt": "grounded and steady, a deep, warm low end, slow simple chords and a calm, centred feeling",
+      "desc": "Rooted and stable. Low drones and bass, slow harmony and gentle repetition give a feeling of standing on solid ground.",
+      "pairs": ["wo-tanpura", "wo-didgeridoo", "us-yoga"]
+    },
+    {
+      "id": "mo-reverent",
+      "cat": "mood",
+      "group": "Calm",
+      "label": "Reverent",
+      "prompt": "reverent and sacred, a hushed choir, slow organ chords and bells in a vast, still and luminous space",
+      "desc": "Awe in a quiet room: slow chords, chant-like voices, bells and organ, and long reverb. Think of a cathedral or a mountain temple at dawn.",
+      "pairs": ["or-chant-choir", "kb-pipe-organ", "or-church-bells", "pr-cathedral"]
     },
     {
       "id": "mo-aggressive",
@@ -2301,6 +2376,16 @@
       "prompt": "meditation music, long sustained drones, resonant singing bowls, soft breathing pads and a slow, spacious, timeless flow",
       "desc": "Supports breathing and stillness. Drones, singing bowls, soft pads and a slow, steady pace; some practitioners like A=432 Hz tuning.",
       "pairs": ["mo-meditative", "ke-432hz", "g-ambient"]
+    },
+    {
+      "id": "us-yoga",
+      "cat": "usecase",
+      "group": "Focus & wellness",
+      "label": "Yoga flow",
+      "prompt": "yoga flow music, warm breathing pads, a soft steady pulse and gentle melodic movement that follows the breath",
+      "desc": "Music for a yoga class: steady and unhurried, soft enough to talk over, with a gentle pulse that helps people move with their breath.",
+      "bpm": [60, 90],
+      "pairs": ["g-new-age", "wo-tongue-drum", "pr-forest", "mo-peaceful"]
     },
     {
       "id": "us-first-dance",

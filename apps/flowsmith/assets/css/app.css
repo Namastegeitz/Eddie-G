@@ -290,3 +290,45 @@ input[type=range]{width:100%;accent-color:var(--red);min-height:32px}
 .rs.filed .ri{color:var(--ok)}.rs.failed .ri{color:var(--bad)}
 .rs .takes{display:flex;gap:10px;flex-wrap:wrap;margin-top:2px}.rs .takes a.ok{color:var(--ok)}
 .steps{margin:8px 0;padding-left:22px;display:grid;gap:4px}.steps code{font-size:13px;background:var(--creamsoft);padding:1px 5px;border-radius:5px}
+
+/* ---------- 1.8: Start new, solfeggio, Deep dive ---------- */
+.studiohead{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px}
+.studiohead .btn{flex:none;margin-top:4px}
+.toast{display:flex;align-items:center;gap:14px}
+.toastbtn{border:1.5px solid currentColor;background:transparent;color:inherit;border-radius:8px;min-height:36px;padding:0 12px;font-weight:800}
+.solnote{margin:10px 2px 0;color:var(--muted)}
+.mus{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}
+.pill{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:13px;color:var(--muted);background:var(--panel2)}
+.pill.ok{color:var(--ok);border-color:currentColor}
+.deep{margin-top:0}
+.deephead{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.deep details{border-top:1px solid var(--line);padding:6px 0}
+.deep details>summary{cursor:pointer;font-weight:650;min-height:32px;display:flex;align-items:center}
+.ctiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:6px}
+.ctile{display:flex;flex-direction:column;gap:1px;border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--panel2);transition:background .12s,border-color .12s}
+.ctile b{font:800 18px/1.1 var(--disp);font-stretch:104%}
+.ctile .rn{font-size:13px;font-weight:700;color:var(--red)}
+.ctile .fn{font-size:12px;color:var(--muted);line-height:1.25}
+.ctile.on{border-color:var(--red);background:var(--redsoft)}
+.parts{list-style:none;margin:6px 0;padding:0;display:grid;gap:8px}
+.form{list-style:none;margin:6px 0;padding:0;display:flex;flex-wrap:wrap;gap:4px}
+.form li{display:flex;flex-direction:column;font-size:12px;border-radius:8px;padding:4px 8px;background:color-mix(in srgb,var(--orange) calc(var(--e,3) * 7%),var(--panel2));min-width:64px}
+.form li span:first-child{font-weight:700}
+.solcard{border:1.5px solid var(--yellow);background:var(--yellowsoft);border-radius:10px;padding:10px 12px;margin-top:6px}
+.solhz{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.solhz b{font:800 24px/1 var(--disp);font-stretch:112%}
+.warnline{background:var(--redsoft);border-radius:8px;padding:6px 8px}
+.deepwrap{margin-top:8px}
+.deepwrap>summary{cursor:pointer;min-height:36px;display:flex;align-items:center;font-weight:650}
+.deepwrap .deep{margin-top:6px}
+@media(max-width:600px){.studiohead{flex-direction:column;gap:8px}.studiohead .btn{margin-top:0}}
+/* ---------- 1.8: Solfeggio tuner ---------- */
+.tunelist{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:10px}
+.tuneitem .tname{overflow-wrap:anywhere}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:8px}
+.tgrid>div{display:flex;flex-direction:column;gap:2px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.tgrid b{font:800 17px/1.2 var(--disp);font-stretch:104%}
+.tgrid .tgt{border-color:var(--yellow);background:var(--yellowsoft)}
+.keysel{min-height:34px;padding:2px 8px;font-weight:700;font-size:15px}
+.tuneitem .meter{margin:8px 0}
+.tunectl .field{min-width:220px}

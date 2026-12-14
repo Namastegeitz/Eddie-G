@@ -26,8 +26,31 @@ anyone who can view but not save keeps their songs in their browser).
 
 ## The tabs
 
-- **Studio**: search bar + mic, BPM / key / length / vocals / language, 600+ sound pads in 18 groups,
-  Write it (Claude) or Build (instant). Score card checks the prompt against Google's guidance.
+- **Studio**: search bar + mic, BPM / key / length / vocals / language, 670+ sound pads in 18 groups
+  (now with tanpura and shruti-box drones, singing and crystal bowls, gongs, temple bells, sarangi, guqin,
+  nyckelharpa, cimbalom, cor anglais, string harmonics, glass harmonica, throat singing, forest, ocean and
+  thunderstorm ambiences, sound bath, new age, Celtic folk and more), Write it (Claude) or Build (instant).
+  **＋ Start new** clears the search, pads and prompt for a fresh song (your settings stay; Undo for 8 s).
+  Score card checks the prompt against Google's guidance, plus five musicianship checks.
+- **Maestro producer** (on by default; Basic turns it off): every prompt is written like a session musician
+  would brief a band: who owns the low end, who carries the chords and who leads, the style's typical tempo when
+  BPM is on Auto, a key, a real chord progression with one colour move (a borrowed chord, a Picardy third, a
+  pedal point...), the arc of the song and where everything sits in the mix, inside Flow's word budget.
+- **Solfeggio** (every song): each song is tuned to one of the nine solfeggio frequencies (174, 285, 396, 417,
+  528, 639, 741, 852, 963 Hz). Auto picks the frequency that fits the mood and a key whose home note rings at
+  it (528 Hz on C means A4 = 444 Hz), and writes the tuning into the prompt. Pick a frequency yourself, type
+  "528 Hz" in the bar, give an album a Rising journey up the scale, add a soft sine tone at the frequency,
+  or turn it off. The frequencies' meanings are traditional intentions, offered as a creative choice, not a
+  health claim.
+- **Deep dive** (under every prompt, album track and song version): the key and scale, each chord with its
+  numeral and job, the colour move, who plays what, groove and form with timings, the mix and the tuning.
+  **Hear it** plays the progression (voiced smoothly, at the song's tuning) or the frequency; **Another
+  progression** swaps the chords; prompts Claude wrote can get the chords and tuning sentence added.
+- **Tuner** (new tab): Flow treats the tuning in a prompt as a wish, so drop the MP3s it made (or a zip, or a
+  whole Conductor album folder). The Tuner measures each song's real tuning, key and tempo, then retunes it so
+  the frequency lands exactly on the home note, fifth or third (like nudging a tape's speed, at most a
+  semitone), checks the result, and saves "song (528 Hz).wav" (next to the originals where the browser allows
+  it). Before/After preview; a soft tone can be added. It all happens on your device.
 - **Albums (1–20 songs)**: switch the Studio to Album, set how many songs with the bar, describe the
   sound once, and get one copy-paste Flow prompt per song (Flow makes one song per prompt). The songs
   share a sound and a recurring motif, and each has its own role (opener, lead single, slow one, peak,
@@ -76,15 +99,17 @@ anyone who can view but not save keeps their songs in their browser).
   your own snippets. The 30 beat grids **play**: Play/Stop, a tempo slider, a moving playhead, and tap
   a drum's name to mute it. Drums are synthesized in the browser (no samples), so they work offline
   and inside Claude.
-- **Learn**: theory, instruments, synths, drums, mixing, songwriting, genres, glossary, Flow guide.
+- **Learn**: theory, the producer's ear (solfeggio honestly, chord colour, voice leading and registers,
+  arrangement, tuning references, how a Maestro prompt is built, how the Tuner works, drones and world
+  instruments), instruments, synths, drums, mixing, songwriting, genres, glossary, Flow guide.
 - **Setup**: Claude connection, daily limit, lessons to approve, usage + status light, backup.
 
 ## Develop
 
 ```
 npm install          # SDK + esbuild (only needed to rebuild vendor/ or run the Claude evals)
-npm test             # data validator + engine tests + bridge + Conductor + eval cases (free)
-npm run smoke        # Chromium: standalone + mocked Claude artifact, phone widths, screenshots
+npm test             # data validator + engine, theory and tuner tests + bridge + Conductor + eval cases (free)
+npm run smoke        # Chromium: standalone + mocked Claude artifact, Deep dive, a real Tuner retune, phone widths
 npm run e2e          # the Conductor extension driving a stand-in Flow Music site (tests/mock-flow)
 npm run conductor-zip  # build tests/out/conductor.zip (publish puts one on the public site)
 npm run vendor       # rebuild vendor/anthropic-sdk.mjs from @anthropic-ai/sdk

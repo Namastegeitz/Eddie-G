@@ -164,4 +164,9 @@ Pick up to three, tell me which and why first:
   <NN - song>/. Approval gate before credits, daily prompt cap, step budget, pause on credits, click-to-
   teach when a button moves, hash-chained receipts. Never log into my Google account for me; never name
   it "Flow" anything. Test against a stand-in Flow site (tests/mock-flow) with the real extension.
+- Done (v1.8.0): Start new (with Undo); Maestro producer (roles, real progressions with one colour move, typical
+  tempo, arc, mix, inside a word budget); every song tuned to a solfeggio frequency (traditional intentions as a
+  creative choice, never health claims), with the key chosen so the frequency is a chord tone and the A4 written
+  into the prompt; Deep dive with Hear it; a Tuner that measures and retunes Flow's MP3s on the device; 67 more
+  instrument and sound pads; Learn section "The producer's ear".
 ````

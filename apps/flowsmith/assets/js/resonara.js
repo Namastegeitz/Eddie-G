@@ -3,7 +3,8 @@
 // - libraryZip: songs/albums in Resonara's library layout, one folder per song with prompt.txt + brief.json.
 // - flowPromptsZip / readPromptFiles: Eddie's "FLOW MUSIC prompts" folder format (numbered subfolders,
 //   one .txt per prompt), exported from saved songs and imported as Library presets. Import only reads.
-import { LENGTHS, blendMode, planJourney, genreOrder, vocalIntent, mmss } from "./engine.js";
+import { LENGTHS, blendMode, planJourney, genreOrder, vocalIntent, mmss, songBlueprint } from "./engine.js";
+import { solfeggioFromPrompt, chordLine, chordsInPrompt, solfeggio as solfeggioInfo } from "./theory.js";
 import { unzip, zipStore, isZip } from "./stems.js";
 
 const LANG = { English: "en", Spanish: "es", Portuguese: "pt", French: "fr", German: "de", Hindi: "hi", Japanese: "ja", Korean: "ko" };
@@ -37,7 +38,11 @@ export function toSongBrief({ title, prompt, lyrics = "", state, parentId = null
   const of = (...cats) => chips.filter((c) => cats.includes(c.cat));
   const genres = genreOrder(st, catalog).map((id) => catalog.byId.get(id)).filter(Boolean);
   const len = LENGTHS.find((l) => l.id === st.length) || LENGTHS[2];
-  const bpm = st.bpm || (genres[0]?.bpm ? Math.round((genres[0].bpm[0] + genres[0].bpm[1]) / 2) : 100);
+  let bp = null;
+  try { bp = songBlueprint(st, catalog); } catch { bp = null; }
+  // the tempo as sent: yours, else the one in the prompt ("around 80 BPM"), else the style's typical tempo
+  const promptBpm = +((/\b(\d{2,3})\s*BPM\b/i.exec(prompt || "") || [])[1] || 0);
+  const bpm = st.bpm || (promptBpm >= 40 && promptBpm <= 220 ? promptBpm : 0) || bp?.tempo || (genres[0]?.bpm ? Math.round((genres[0].bpm[0] + genres[0].bpm[1]) / 2) : 100);
   const voc = vocalIntent(st);
   const vocChips = of("vocals").filter((c) => c.id !== "vo-instrumental" && !c.id.startsWith("vo-lang-"));
   const mode = voc === "instrumental" ? "instrumental" : chips.some((c) => c.id === "vo-duet") ? "duet" : chips.some((c) => /choir|gang/.test(c.id)) ? "choir" : "lead";
@@ -64,22 +69,31 @@ export function toSongBrief({ title, prompt, lyrics = "", state, parentId = null
     const hit = structure.find((s) => s.section.toLowerCase() === name.toLowerCase() && s.lyrics === null) || structure.find((s) => s.section.toLowerCase().replace(/ \d+$/, "") === name.toLowerCase().replace(/ \d+$/, "") && s.lyrics === null);
     if (hit) hit.lyrics = text; else structure.push({ section: name, start: null, end: null, direction: "", lyrics: text });
   }
+  // Maestro: the key, chords and solfeggio tuning the prompt asked for (read from the prompt first, so a
+  // prompt Claude rewrote is described as it was sent), else the theory engine's plan for this state.
+  const sol = solfeggioFromPrompt(prompt) || (bp?.sol && /solfeggio/i.test(prompt || "") ? { hz: bp.sol.hz, aRef: Math.round(bp.sol.aRef * 100) / 100, note: bp.sol.note, degree: bp.sol.degree, tone: bp.sol.drone } : null);
+  const chordsSent = chordsInPrompt(prompt).map((c) => c.name);
+  const keyOut = st.key || ((prompt || "").match(/\bin ([A-G](?:#|b)? (?:major|minor))\b/) || [])[1] || (bp && st.depth !== "basic" ? bp.key : "");
   return {
     title: title || "",
     genre: genres[0]?.label || "",
     subgenre: genres[1]?.label || of("era")[0]?.label || "",
     mood: of("mood", "energy").map((c) => c.label),
     era: of("era")[0]?.label || "",
-    bpm, key: st.key || "", time_signature: timeSig, duration_s: len.seconds,
+    bpm, key: keyOut, time_signature: timeSig, duration_s: len.seconds,
     language: LANG[st.language] || "en",
     vocals: { mode, description: voc === "instrumental" ? "Instrumental only" : vocChips.map((c) => c.prompt.replace(/\.$/, "")).join("; ") },
     instrumentation: of("drums", "bass", "synths", "keys", "guitars", "orchestral", "world", "tuning").map((c) => c.label),
     production: of("production").map((c) => c.prompt.replace(/\.$/, "")).join("; "),
-    mix_notes: "",
+    mix_notes: bp && st.depth !== "basic" && !of("production").length ? bp.mix : "",
     structure,
     avoid: [], images: [], reference_audio: null,
     parent_song_id: parentId || null, taste_hints: [], engine: "auto",
-    x_flowsmith: { prompt: prompt || "", song_id: songId || null, chips: st.chips || [], mode: blendMode(st, catalog), exported_at: new Date().toISOString() },
+    x_flowsmith: {
+      prompt: prompt || "", song_id: songId || null, chips: st.chips || [], mode: blendMode(st, catalog), exported_at: new Date().toISOString(),
+      solfeggio: sol ? { ...sol, name: solfeggioInfo(sol.hz)?.name || "", a4_hz: sol.aRef } : null,
+      harmony: chordsSent.length ? { chords: chordLine(chordsSent.map((n) => ({ name: n }))).names, progression: bp && chordLine(bp.progression.chords).names.join(" ") === chordLine(chordsSent.map((n) => ({ name: n }))).names.join(" ") ? bp.progression.name : "" } : null,
+    },
   };
 }
 

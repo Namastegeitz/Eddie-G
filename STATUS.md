@@ -63,6 +63,19 @@
   teach a button, out-of-credits pause/resume, Real clicks mode, Stop). **Not yet run against the real
   flowmusic.app** (the sandbox can't reach it and needs Eddie's login): the first real run may ask him to
   click a button once.
+- 2026-12-14: Maestro producer + solfeggio (v1.8.0). New `theory.js` (keys, scales, chords, numerals, style
+  families with real progressions and colour moves, roles per instrument, arcs, mixes, the solfeggio set and tuning
+  maths), `harmony.js` (Hear it) and `tuner.js` (on-device DSP). Studio: ＋ Start new (with Undo), Producer
+  Maestro/Basic, Solfeggio menu (Auto / 9 frequencies / Rising journey for albums / Off) and tone, Deep dive under
+  every prompt (chord tiles with numerals, Hear it, Another progression, roles, form with timings, mix, tuning card),
+  typical tempo when BPM is Auto. Every prompt carries a tuning sentence (e.g. A4 = 444 Hz so C rings at 528 Hz);
+  Claude's prompts keep it. New Tuner tab measures Flow's MP3s (tuning, key, tempo) and retunes them so the
+  frequency is exactly a chord tone, saved as WAV next to the originals or downloaded; nothing is uploaded.
+  67 new pads (drones, bowls, bells, world strings and drums, orchestral colours, throat singing, nature
+  ambiences, new age, sound bath, dark ambient, Celtic folk, yoga flow, four moods) and a Learn section "The
+  producer's ear" (8 lessons, honest about solfeggio: tradition and creative choice, no health claims). Tests:
+  894 theory, 139 tuner, 149 browser checks (a real retune measured at A4 = 444 Hz from the downloaded WAV),
+  e2e 49, evals 26/26 average 98. Not tested on Flow's real MP3s yet (the sandbox can't reach flowmusic.app).
 - Not done / next: Supabase sync migration written but not applied (`supabase/migrations/`); not tested
   inside the real Claude app on a phone yet (audio included); no MCP server; Conductor's first real run.
 - Next: install the Conductor (Setup → Agent orchestration), log in to flowmusic.app, run a 2-song album.
