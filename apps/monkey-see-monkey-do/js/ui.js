@@ -1130,7 +1130,9 @@ export class UI {
     this.app.applyLook(look, true);
     if (cat === 'flair') this.app.monkey.play('FL', 1.0);
     else if (cat === 'skin') {
-      this.app.monkey.play('CHEER', 1.2);
+      // each animal shows off the move only it can do (js/species.js)
+      this.app.monkey.anims = this.app.monkey.anims.filter((a) => a.name !== 'SIG' && a.name !== 'CHEER');
+      this.app.monkey.play('SIG');
       document.querySelectorAll('#shop-grid .skin-card').forEach((b) => b.classList.toggle('previewing', b.dataset.skin === id));
     }
     else if (cat === 'stage') { /* environment changes in applyLook */ }

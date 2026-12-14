@@ -12,17 +12,24 @@ import { applySkin, flashMaterial, updateSkinFx, setAura, refreshSkinExtras } fr
 import { buildGear, updateGearFx } from './gear.js';
 import { getItem, GEAR_SLOTS } from './shop.js';
 import { addRim, rimAll, bakeStatic, tuftGeometry, canvas as makeCanvas } from './gfx.js';
+import { TAU, clamp01, smooth, outBack, hump, JOINTS, SIDE, newPose, resetPose, setFace, setHand } from './posekit.js';
+import { SPECIES, speciesFor } from './species.js';
+import { SIGNATURES, GROOVES } from './signatures.js';
 
-const TAU = Math.PI * 2;
-const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
-const smooth = (x) => { x = clamp01(x); return x * x * (3 - 2 * x); };
-const outBack = (x) => { x = clamp01(x); const c = 1.7; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
-// 0 -> 1 -> 0 over the move, with a quick rise and a held peak
-const hump = (t, rise = 0.3, hold = 0.65) => (t < rise ? outBack(t / rise) : t < hold ? 1 : 1 - smooth((t - hold) / (1 - hold)));
 const OUTLINE = 0.028;
 
-const JOINTS = ['hips', 'torso', 'head', 'shL', 'shR', 'elL', 'elR', 'haL', 'haR', 'hipL', 'hipR', 'knL', 'knR', 'ftL', 'ftR', 'earL', 'earR'];
-const SIDE = { L: -1, R: 1 }; // L = left of the screen (x < 0)
+// Each joint follows its target like a soft spring: [natural frequency (rad/s), damping].
+// The core of the body follows closely; elbows, hands and head trail a little and
+// settle with a small overshoot, so every move has follow-through and flows into
+// the next. Reduce motion makes them all critically damped (no overshoot).
+const JOINT_SPRING = {
+  hips: [44, 0.95], torso: [38, 0.85], head: [30, 0.72],
+  shL: [34, 0.8], shR: [34, 0.8], elL: [27, 0.66], elR: [27, 0.66], haL: [21, 0.55], haR: [21, 0.55],
+  hipL: [40, 0.9], hipR: [40, 0.9], knL: [38, 0.88], knR: [38, 0.88], ftL: [34, 0.85], ftR: [34, 0.85],
+  earL: [26, 0.5], earR: [26, 0.5],
+};
+const wrapAngle = (d) => d - Math.round(d / TAU) * TAU;
+
 const HAND_POSES = ['relax', 'open', 'fist', 'point'];
 const TAIL_SEGS = 12;
 
@@ -38,41 +45,6 @@ export function makeGradient(levels = [90, 170, 235, 255]) {
   tex.magFilter = THREE.NearestFilter;
   tex.needsUpdate = true;
   return tex;
-}
-
-function newPose() {
-  const j = {};
-  for (const n of JOINTS) j[n] = [0, 0, 0];
-  return {
-    j, y: 0, ry: 0, hipsY: 0, squash: 0, tail: 0,
-    face: { mouth: null, eyes: null, brow: 0, tilt: 0, pri: -1 },
-    hand: { L: 'relax', R: 'relax', priL: -1, priR: -1 },
-  };
-}
-
-function resetPose(p) {
-  for (const n of JOINTS) { const v = p.j[n]; v[0] = 0; v[1] = 0; v[2] = 0; }
-  p.y = 0; p.ry = 0; p.hipsY = 0; p.squash = 0; p.tail = 0;
-  p.face.mouth = null; p.face.eyes = null; p.face.brow = 0; p.face.tilt = 0; p.face.pri = -1;
-  p.hand.L = 'relax'; p.hand.R = 'relax'; p.hand.priL = -1; p.hand.priR = -1;
-}
-
-function setFace(p, pri, mouth, eyes, brow = 0, tilt = 0) {
-  if (pri < p.face.pri) return;
-  p.face.pri = pri;
-  if (mouth) p.face.mouth = mouth;
-  if (eyes) p.face.eyes = eyes;
-  p.face.brow = brow;
-  p.face.tilt = tilt;
-}
-
-/** Hand shape for side 'L', 'R' or 'B' (both). */
-function setHand(p, side, pose, pri = 1) {
-  for (const s of side === 'B' ? ['L', 'R'] : [side]) {
-    if (pri < p.hand['pri' + s]) continue;
-    p.hand['pri' + s] = pri;
-    p.hand[s] = pose;
-  }
 }
 
 // ---------------------------------------------------------------- move animations
@@ -433,6 +405,10 @@ export class Monkey {
     this.highlight = {};
     this.time = 0;
     this.danceAmp = 1;
+    this.species = 'monkey'; // which animal the skin is (js/species.js)
+    this.focus = false; // true while the player watches or copies: the animal's groove is halved
+    this.wingFlap = 0;
+    this.wingSpread = 0;
     this.rainbow = false;
     this.gradient = makeGradient();
     this.geoCache = new Map();
@@ -942,6 +918,7 @@ export class Monkey {
   setSkin(idOrSkin) {
     const skin = typeof idOrSkin === 'string' ? getSkin(idOrSkin) : idOrSkin;
     if (this.skin && this.skin.id === skin.id) return;
+    this.species = speciesFor(skin.id);
     applySkin(this, skin);
     rimAll(this.root);
     for (const g of this.extraGroups || []) g.traverse((o) => { if (o.isMesh && o.material !== this.outlineMat) o.castShadow = !o.material.transparent; });
@@ -1055,11 +1032,17 @@ export class Monkey {
 
   /** Start an animation. dur in seconds; `at` is game time (defaults to now). */
   play(name, dur, at) {
-    const fn = name === 'FL' ? FLAIRS[this.flair] : ACTIONS[name];
+    const fn = name === 'FL' ? FLAIRS[this.flair] : name === 'SIG' ? SIGNATURES[this.species] || SIGNATURES.monkey : ACTIONS[name];
     if (!fn) return null;
+    if (dur == null) dur = name === 'SIG' ? this.signatureDur() : 1;
     const a = { name, fn, start: at ?? this.time, dur: Math.max(0.15, dur), ctx: { monkey: this } };
     this.anims.push(a);
     return a;
+  }
+
+  /** How long this skin's signature move takes (seconds). */
+  signatureDur() {
+    return (SPECIES[this.species] || SPECIES.monkey).dur;
   }
 
   /** Play one step (a move, or a combo of two). */
@@ -1127,6 +1110,9 @@ export class Monkey {
     p.j.haL[0] += 0.06 * sway * amp; p.j.haR[0] += -0.06 * sway * amp;
     // breathing
     this.chest.scale.y = 1 + 0.012 * Math.sin(time * 2.1);
+    // the animal's own way of grooving (js/signatures.js), halved while the player watches or copies
+    const groove = GROOVES[this.species];
+    if (groove) groove(p, { beat, bf, bob, time, a: amp * (this.focus ? 0.5 : 1) });
 
     // look at the player's taps, with small eye darts when idle
     this.look.lerp(this.lookTarget, Math.min(1, dt * 6));
@@ -1172,22 +1158,42 @@ export class Monkey {
   }
 
   /**
-   * Blend every joint towards its target over a few hundredths of a second, so
-   * moves flow into each other (and into the groove) without any snap.
+   * Every joint follows its target on a soft spring (JOINT_SPRING), so moves
+   * flow into each other and into the groove with follow-through, never a snap.
+   * The body channels (height, squash, slide, wings, tail) ease without overshoot.
    */
   smoothPose(p, dt) {
-    const k = dt > 0 ? 1 - Math.exp(-dt / 0.035) : 1;
     let sm = this.smoothed;
-    if (!sm) {
-      sm = this.smoothed = { j: {}, hipsY: p.hipsY, ry: p.ry, squash: p.squash };
-      for (const n of JOINTS) sm.j[n] = p.j[n].slice();
+    if (!sm || dt <= 0) {
+      if (!sm) {
+        sm = this.smoothed = { j: {}, v: {}, hipsY: p.hipsY, ry: p.ry, squash: p.squash, x: p.x, z: p.z, flap: p.flap, spread: p.spread, tailWag: p.tailWag, tailCurl: p.tailCurl };
+        for (const n of JOINTS) { sm.j[n] = p.j[n].slice(); sm.v[n] = [0, 0, 0]; }
+      }
+      if (dt <= 0) return;
     }
+    const h = Math.min(dt, 0.1);
+    const steps = Math.max(1, Math.ceil(h / 0.008));
+    const sdt = h / steps;
+    const still = this.danceAmp < 1; // Reduce motion: no overshoot
     for (const n of JOINTS) {
-      const a = sm.j[n], b = p.j[n];
-      for (let i = 0; i < 3; i++) { a[i] += (b[i] - a[i]) * k; b[i] = a[i]; }
+      const [w, z0] = JOINT_SPRING[n];
+      const zeta = still ? Math.max(1, z0) : z0;
+      const a = sm.j[n], v = sm.v[n], b = p.j[n];
+      for (let i = 0; i < 3; i++) {
+        // the hips can roll right over (the panda): take the short way back
+        const target = n === 'hips' ? a[i] + wrapAngle(b[i] - a[i]) : b[i];
+        let x = a[i], vel = v[i];
+        for (let k = 0; k < steps; k++) {
+          vel += (w * w * (target - x) - 2 * zeta * w * vel) * sdt;
+          x += vel * sdt;
+        }
+        a[i] = x; v[i] = vel; b[i] = x;
+      }
     }
-    sm.hipsY += (p.hipsY - sm.hipsY) * k; p.hipsY = sm.hipsY;
-    sm.squash += (p.squash - sm.squash) * k; p.squash = sm.squash;
+    const k = 1 - Math.exp(-dt / 0.035);
+    for (const c of ['hipsY', 'squash', 'x', 'z']) { sm[c] += (p[c] - sm[c]) * k; p[c] = sm[c]; }
+    const kw = 1 - Math.exp(-dt / 0.12); // wings and tail settle a little slower
+    for (const c of ['flap', 'spread', 'tailWag', 'tailCurl']) { sm[c] += (p[c] - sm[c]) * kw; p[c] = sm[c]; }
     // turning: take the short way round, so a full spin still reads as a spin
     let d = p.ry - sm.ry;
     d -= Math.round(d / TAU) * TAU;
@@ -1228,7 +1234,11 @@ export class Monkey {
       g.rotation.set(r.x + v[0], r.y + v[1], r.z + v[2]);
     }
     this.j.hips.position.y = this.hipsRestY + p.hipsY;
+    this.j.hips.position.x = p.x;
+    this.j.hips.position.z = p.z;
     this.root.rotation.y = p.ry;
+    this.wingFlap = p.flap;
+    this.wingSpread = p.spread;
     const sq = p.squash;
     this.root.scale.set(1 + sq * 0.5, 1 - sq, 1 + sq * 0.5);
     // tail sway (plus the springy lag)
@@ -1237,8 +1247,8 @@ export class Monkey {
     for (let i = 0; i < this.tail.length; i++) {
       const g = this.tail[i];
       const droop = p.tail < 0 ? p.tail * 0.1 : 0;
-      g.rotation.x = g.userData.baseX + (i > 0 ? Math.sin(time * 1.6 + i * 0.5) * 0.04 + droop + lag * 0.08 : 0);
-      g.rotation.z = Math.sin(time * 2.2 + i * 0.45) * amp * (i === 0 ? 0.5 : 0.75);
+      g.rotation.x = g.userData.baseX + (i > 0 ? Math.sin(time * 1.6 + i * 0.5) * 0.04 + droop + lag * 0.08 + p.tailCurl * 0.09 : 0);
+      g.rotation.z = Math.sin(time * 2.2 + i * 0.45) * amp * (i === 0 ? 0.5 : 0.75) + p.tailWag * 0.16 * Math.sin(time * 15 - i * 0.6);
     }
   }
 
@@ -1316,6 +1326,23 @@ export class Monkey {
   }
 
   // ------------------------------------------------------------ picking
+
+  /** World position of the mouth (fire breath) or the top of the head (horn sparkles). */
+  mouthWorld(target = new THREE.Vector3()) {
+    this.j.head.updateMatrixWorld(true);
+    return this.j.head.localToWorld(target.set(0, 0.25, 0.7));
+  }
+
+  /** The way the mouth faces, in world space (for the dragon's fire). */
+  mouthDir(target = new THREE.Vector3()) {
+    this.j.head.updateMatrixWorld(true);
+    return target.set(0, -0.15, 1).transformDirection(this.j.head.matrixWorld);
+  }
+
+  hornWorld(target = new THREE.Vector3()) {
+    this.j.head.updateMatrixWorld(true);
+    return this.j.head.localToWorld(target.set(0, 1.3, 0.32));
+  }
 
   anchorWorld(id, target = new THREE.Vector3()) {
     const g = this.anchors[id];

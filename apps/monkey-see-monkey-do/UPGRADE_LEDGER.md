@@ -144,3 +144,27 @@ new value. Details and numbers: `UPGRADE_REPORT.md`.
   signed with it.
 - Beta pages published (terms, privacy, support) with the game update.
 
+## 2026-12-14 (evening) · Eddie: "each animal having a way only it can pull off"
+
+- New `js/posekit.js` (shared pose helpers, moved out of `js/monkey.js`),
+  `js/species.js` (which skin is which animal; 17 animals, monkey is the
+  default) and `js/signatures.js` (one signature move and one subtle groove per
+  animal). Skins stay looks only: the six dance moves are unchanged in every
+  skin, signatures never play during watch/copy, grooves are halved then and
+  can't be mistaken for a dance move (unit tests check sizes, speed, start and
+  end at rest, and Reduce motion).
+- Played: on trying on a skin, after alternate round clears (CHEER/SIG), in the
+  victory dance, as a title fidget, and on buying/unlocking a skin. Effects
+  (dust, stomp, shake, fire, sparkles, splash, dizzy stars) through
+  `game.signatureFx`.
+- Joint smoothing is now a per-joint spring (`JOINT_SPRING` in `js/monkey.js`),
+  with Reduce motion forcing no overshoot. New pose channels: body slide x/z,
+  wing flap/spread, tail wag/curl.
+- Checked on the real model, frame by frame: nothing leaves the camera view and
+  no body part sinks into the floor beyond the plain groove's own dip (the
+  panda's roll lifts the hips by a measured table, `ROLL_LIFT`).
+- Fixes found while checking: wing spread was inverted (now 1 = open flat,
+  negative = wrapped round the body; default look unchanged); the dragon's fire
+  shoots forward out of the mouth (`stage.sparks` takes an optional direction).
+- Store "What's new" mentions signature moves. Still 1.1.0 build 2 (nothing
+  uploaded to Play yet); kit bundle rebuilt and re-signed.

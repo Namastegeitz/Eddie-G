@@ -6,6 +6,7 @@ import { RULES } from './rules.js';
 import { Save } from './save.js';
 import { getItem } from './shop.js';
 import { gearThumb } from './gear.js';
+import { signatureText, SPECIES } from './species.js';
 
 export const GOLDEN_ICON = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 9c1 9 7 16 18 15 2 0 3-1 3-2-9 0-14-6-16-14-.4-2-5.4-1-5 1z" fill="#ffbf1a" stroke="#5a3a00" stroke-width="2" stroke-linejoin="round"/><path d="M8.3 10.5c1.6 5.6 5.4 9.6 11.6 11" fill="none" stroke="#fff3a6" stroke-width="2.2" stroke-linecap="round"/><path d="M5 9l1-3 3 1" fill="#8a5a10" stroke="#5a3a00" stroke-width="1.6" stroke-linejoin="round"/><path d="M24 2.5l1.3 3.2 3.2 1.3-3.2 1.3L24 11.5l-1.3-3.2L19.5 7l3.2-1.3z" fill="#fff" stroke="#c88a00" stroke-width=".8"/></svg>';
 const LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3" fill="currentColor"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>';
@@ -155,7 +156,7 @@ export function renderSkinAction(ui, bar, id) {
   const own = Save.owns('skin', id);
   const wearing = d.equipped.skin === id;
   const p = perks(s);
-  const head = `<b>${esc(s.name)}</b> · ${RARITY[s.rarity].name}${s.tier === 'premium' ? ' premium' : ''}. ${esc(s.desc || '')}${p.length ? `<span class="perks">Includes: ${esc(p.join(', '))}</span>` : ''}`;
+  const head = `<b>${esc(s.name)}</b> · ${RARITY[s.rarity].name}${s.tier === 'premium' ? ' premium' : ''}. ${esc(s.desc || '')}${p.length ? `<span class="perks">Includes: ${esc(p.join(', '))}</span>` : ''}<span class="perks">${esc(signatureText(id))}</span>`;
   let goal = '';
   let btns = '';
   if (wearing) btns = '<button class="btn small" disabled>Wearing</button>';
@@ -188,7 +189,7 @@ export function renderSkinAction(ui, bar, id) {
     ui.audio.sfx('buy');
     ui.preview = null;
     ui.app.applyLook(d.equipped);
-    ui.app.monkey.play('CHEER', 1.4);
+    ui.app.monkey.play('SIG');
     ui.toast(s.currency === 'golden' ? `Unlocked ${s.name} for ${s.price} golden bananas.` : `Bought ${s.name} for ${s.price} bananas.`);
     const res = Save.checkSkinGoals();
     ui.renderShop();
@@ -256,7 +257,7 @@ export function showUnlocks(ui, res) {
     if (i >= 0) Save.data.newSkins.splice(i, 1);
     Save.persist();
     ui.app.applyLook(Save.data.equipped);
-    ui.app.monkey.play('CHEER', 1.4);
+    ui.app.monkey.play('SIG');
     ui.closeOverlay('ov-unlock');
     if (ui.current === 'shop') ui.renderShop();
     updateGolden();
@@ -279,6 +280,9 @@ export function skinsHelp(ui) {
       <li><b>${prem.length} premium skins</b> (Epic and Legendary) add things like shiny metal, glow-in-the-dark patterns, wings, capes, halos and particle auras. Each one unlocks <b>for free</b> when you reach its goal, or <b>early</b> with golden bananas.</li>
       <li>Own every skin in a set to get +${RULES.goldSetComplete} golden bananas (once per set).</li>
     </ul>
+    <h3>Signature moves</h3>
+    <p>Every skin is a monkey, and every monkey can do the <b>${esc(SPECIES.monkey.move)}</b>. The animal skins also move like their animal, with their own groove between moves and a signature move only they can pull off. You see it when you try the skin on, after every other round you clear, in the level-complete dance and now and then on the title screen (never while you watch or copy, so the six dance moves always look the same).</p>
+    <div class="table-wrap"><table><thead><tr><th>Animal</th><th>Signature move</th></tr></thead><tbody>${Object.entries(SPECIES).filter(([id]) => id !== 'monkey').map(([, sp]) => `<tr><td>${esc(sp.name)}</td><td class="wrap"><b>${esc(sp.move)}</b>: ${esc(sp.how)}</td></tr>`).join('')}</tbody></table></div>
     <h3>Golden bananas</h3>
     <ul>
       <li>+${RULES.goldFirstThreeStar} the first time each level gets 3 stars.</li>

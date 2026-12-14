@@ -531,7 +531,14 @@ function spawn(p, cfg) {
 /** Per-frame animation for extras and the aura. */
 export function updateSkinFx(m, time, dt, energy) {
   for (const f of m.skinFx || []) {
-    if (f.type === 'wing') f.obj.rotation.y = f.s * (-0.45 - 0.28 * Math.sin(time * (3 + energy * 6)));
+    if (f.type === 'wing') {
+      // signature moves and grooves beat the wings harder (wingFlap) and open them out flat
+      // (wingSpread 1) or wrap them round the body like a cloak (wingSpread below 0)
+      const fl = m.wingFlap || 0;
+      const sp = m.wingSpread || 0;
+      const open = sp > 0 ? 0.42 * Math.min(1, sp) : 0.6 * Math.max(-1, sp);
+      f.obj.rotation.y = f.s * (-0.45 + open - (0.28 + 0.3 * fl) * Math.sin(time * (3 + energy * 6 + fl * 8)));
+    }
     else if (f.type === 'cape') f.obj.rotation.x = 0.12 + 0.08 * Math.sin(time * 2.2) + energy * 0.25;
     else if (f.type === 'bob') f.obj.position.y = f.base + Math.sin(time * 2) * 0.03;
     else if (f.type === 'wobble') f.obj.rotation.z = f.base + Math.sin(time * 5 + f.s) * 0.12;

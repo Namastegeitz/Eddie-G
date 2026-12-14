@@ -355,5 +355,76 @@ check('monthly limit allows within it', Save.overLimit({ micros: 4990000, curren
   check('Your Move!: old saves get an empty record', Save.data.yourMove && Save.data.yourMove.best === 0 && Save.data.yourMove.plays === 0);
 }
 
+// ---- Dec 2026: animals' signature moves and grooves (js/species.js, js/signatures.js)
+{
+  const { SPECIES, speciesFor, signatureText } = await import('../js/species.js');
+  const { SIGNATURES, GROOVES } = await import('../js/signatures.js');
+  const { newPose, resetPose, JOINTS, TAU: T } = await import('../js/posekit.js');
+  const ids = Object.keys(SPECIES);
+  check('every animal has a signature move and a groove', ids.every((id) => typeof SIGNATURES[id] === 'function' && typeof GROOVES[id] === 'function'));
+  check('every animal skin exists, in one animal only', ids.flatMap((id) => SPECIES[id].skins).every((sk, i, all) => SKINS.some((x) => x.id === sk) && all.indexOf(sk) === i));
+  check('the animal skins move like their animal', speciesFor('tiger') === 'tiger' && speciesFor('jazz') === 'jazzcat' && speciesFor('mermonkey') === 'mermonkey');
+  check('every other skin is a monkey', speciesFor('cocoa') === 'monkey' && speciesFor('robot') === 'monkey' && speciesFor('nope') === 'monkey');
+  check('skin cards name the move', signatureText('tiger').includes('Pounce and Roar') && signatureText('tiger').includes('Only the Tiger') && signatureText('cocoa').includes(SPECIES.monkey.move));
+  check('move names are unique', new Set(ids.map((id) => SPECIES[id].move)).size === ids.length);
+  // a pose's size: joints (whole turns of the hips or body count as none), plus the body channels
+  const size = (p) => {
+    let m = 0;
+    for (const n of JOINTS) for (let i = 0; i < 3; i++) {
+      const v = n === 'hips' ? p.j[n][i] - Math.round(p.j[n][i] / T) * T : p.j[n][i];
+      m = Math.max(m, Math.abs(v));
+    }
+    const ry = p.ry - Math.round(p.ry / T) * T;
+    return Math.max(m, Math.abs(ry), Math.abs(p.hipsY), Math.abs(p.squash), Math.abs(p.x), Math.abs(p.z), Math.abs(p.flap), Math.abs(p.spread), Math.abs(p.tailWag), Math.abs(p.tailCurl), Math.abs(p.tail));
+  };
+  const ctx = (danceAmp = 1) => ({ monkey: { danceAmp, emit() {} } });
+  for (const id of ids) {
+    const fn = SIGNATURES[id];
+    const p = newPose();
+    const at = (t, amp) => { resetPose(p); fn(p, t, t * SPECIES[id].dur, ctx(amp)); return p; };
+    // starts and ends at rest, so it flows in and out of the groove without a jump
+    const ends = Math.max(size(at(0)), size(at(0.9999)));
+    // no sudden jumps in between (0.5% of the move at a time)
+    let worst = 0, okNums = true;
+    let prev = JSON.stringify(at(0));
+    let prevP = JSON.parse(prev);
+    for (let k = 1; k <= 200; k++) {
+      const q = at(k / 200);
+      for (const n of JOINTS) for (let i = 0; i < 3; i++) {
+        if (!Number.isFinite(q.j[n][i])) okNums = false;
+        let d = q.j[n][i] - prevP.j[n][i];
+        if (n === 'hips') d -= Math.round(d / T) * T;
+        worst = Math.max(worst, Math.abs(d));
+      }
+      for (const c of ['hipsY', 'x', 'z', 'squash']) worst = Math.max(worst, Math.abs(q[c] - prevP[c]));
+      prevP = JSON.parse(JSON.stringify(q));
+    }
+    check(`${id}: signature starts and ends at rest`, ends < 0.02, ends.toFixed(3));
+    // fastest joint, in radians a second at the move's own length (a quick human limb is ~20-30;
+    // the cheetah's Sprint Blur is meant to be faster than anyone)
+    const speed = worst / (SPECIES[id].dur / 200);
+    check(`${id}: signature has no jumps and no bad numbers`, okNums && speed < (id === 'cheetah' ? 60 : 35), speed.toFixed(1) + ' rad/s');
+    // after a round clear it may be squeezed into 1.7 s (js/game.js roundCleared): still not frantic
+    const squeezed = worst / (Math.min(SPECIES[id].dur, 1.7) / 200);
+    check(`${id}: signature still smooth when squeezed after a round`, squeezed < (id === 'cheetah' ? 60 : 42), squeezed.toFixed(1) + ' rad/s');
+    // Reduce motion: still a whole move, never more than a small rock of the hips or body
+    const calmTurns = (() => { let m = 0; for (let k = 0; k <= 100; k++) { const q = at(k / 100, 0.5); m = Math.max(m, Math.abs(q.j.hips[0]), Math.abs(q.ry)); } return m; })();
+    check(`${id}: Reduce motion has no whole-body flips or spins`, calmTurns <= Math.PI + 1e-9, calmTurns.toFixed(2));
+    // grooves stay small (they play under the six dance moves)
+    // and never looks like one of the six dance moves: no raised arm, no nod, no lifted foot
+    let arms = 0, nod = 0, lift = 0, gy = 0;
+    for (let k = 0; k < 64; k++) {
+      resetPose(p);
+      GROOVES[id](p, { beat: k / 8, bf: (k / 8) % 1, bob: 0.5, time: k / 8, a: 1 });
+      arms = Math.max(arms, Math.abs(p.j.shL[2]), Math.abs(p.j.shR[2]));
+      nod = Math.max(nod, Math.abs(p.j.head[0]));
+      // a crouch bends hip -a and knee 2a; a lifted foot swings the thigh further forward than that
+      for (const sd of ['L', 'R']) lift = Math.max(lift, -(p.j['hip' + sd][0] + p.j['kn' + sd][0] / 2));
+      gy = Math.max(gy, Math.abs(p.hipsY), Math.abs(p.squash));
+    }
+    check(`${id}: groove can't be mistaken for a dance move`, arms <= 0.3 && nod <= 0.12 && lift <= 0.05 && gy <= 0.06, `arms ${arms.toFixed(2)}, nod ${nod.toFixed(2)}, lift ${lift.toFixed(2)}, height ${gy.toFixed(3)}`);
+  }
+}
+
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
