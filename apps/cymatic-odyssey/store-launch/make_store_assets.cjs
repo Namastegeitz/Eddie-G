@@ -13,7 +13,7 @@ const SETS = [
 const SHOTS = [
   ["01-home", ""],
   ["02-studio", "studio"],
-  ["03-styles", "styles"],
+  ["03-simulator", "learn/simulator"],
   ["04-style-detail", "styles/S03"],
   ["05-console", "play?style=S05"],
   ["06-show", "shows/genesis"],
@@ -22,14 +22,15 @@ const SHOTS = [
   const b = await chromium.launch();
   for (const s of SETS) {
     fs.mkdirSync(path.join(OUT, s.dir), { recursive: true });
-    const ctx = await b.newContext({ viewport: { width: s.w, height: s.h }, deviceScaleFactor: s.scale, isMobile: s.mobile, hasTouch: true });
+    // reduced motion holds the simulator still at a wave crest, so the screenshot shows the pattern fully formed
+    const ctx = await b.newContext({ viewport: { width: s.w, height: s.h }, deviceScaleFactor: s.scale, isMobile: s.mobile, hasTouch: true, reducedMotion: "reduce" });
     const p = await ctx.newPage();
     await p.goto(BASE);
     await p.evaluate(() => localStorage.setItem("clc-safety-notice-v1", "yes"));
     for (const [name, route] of SHOTS) {
       await p.goto(BASE + "#/" + route);
       await p.reload();
-      await p.waitForTimeout(route.startsWith("play") ? 3500 : 1200);
+      await p.waitForTimeout(route.startsWith("play") ? 3500 : route.includes("simulator") ? 3000 : 1200);
       const file = path.join(OUT, s.dir, `${name}.jpg`);
       await p.screenshot({ path: file, type: "jpeg", quality: 86 });
       console.log(file);

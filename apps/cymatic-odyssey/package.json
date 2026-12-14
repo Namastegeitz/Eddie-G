@@ -18,7 +18,8 @@
     "ci": "pnpm typecheck && pnpm test && pnpm claims:lint && pnpm console:safety --check && pnpm build",
     "console:safety": "node apps/web/scripts/inject-safety.mjs",
     "console:check": "node tests/console_guard.cjs",
-    "audio:check": "node tests/audio_browser.cjs"
+    "audio:check": "node tests/audio_browser.cjs",
+    "learn:check": "node tests/learn_browser.cjs"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

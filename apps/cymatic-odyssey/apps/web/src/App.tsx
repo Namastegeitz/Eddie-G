@@ -8,14 +8,15 @@ import { ShowDetail, ShowsPage, StyleDetail, StylesPage } from "./pages/Library"
 import { ConsoleFrame } from "./pages/Play";
 import { BuildPage, DevicePage, SafetyPage } from "./pages/Info";
 import { Studio } from "./pages/Studio";
+import { LearnPage } from "./pages/Learn";
 
 const NOTICE_KEY = "clc-safety-notice-v1";
 const TABS = [
   { id: "", label: "Home", icon: "home" },
   { id: "studio", label: "Studio", icon: "studio" },
   { id: "play", label: "Console", icon: "play" },
-  { id: "styles", label: "Styles", icon: "styles" },
-  { id: "shows", label: "Shows", icon: "shows" },
+  { id: "learn", label: "Learn", icon: "learn" },
+  { id: "styles", label: "Library", icon: "styles" },
   { id: "build", label: "Build", icon: "build" },
 ] as const;
 
@@ -80,6 +81,7 @@ export function App() {
   else if (top === "shows") page = route.path[1] ? <ShowDetail id={route.path[1]} /> : <ShowsPage />;
   else if (top === "build") page = <BuildPage />;
   else if (top === "studio") page = <Studio />;
+  else if (top === "learn") page = <LearnPage topic={route.path[1]} />;
   else if (top === "safety") page = <SafetyPage />;
   else if (top === "device") page = <DevicePage />;
   else if (!onPlay) page = <Home />;
@@ -93,7 +95,7 @@ export function App() {
         </a>
         <nav className="topnav" aria-label="Main">
           {TABS.map((t) => (
-            <a key={t.id} href={href(t.id)} aria-current={top === t.id || (t.id === "" && top === "home") ? "page" : undefined}>
+            <a key={t.id} href={href(t.id)} aria-current={top === t.id || (t.id === "" && top === "home") || (t.id === "styles" && top === "shows") ? "page" : undefined}>
               {t.label}
             </a>
           ))}
@@ -119,7 +121,7 @@ export function App() {
 
       <nav className="tabs" aria-label="Main">
         {TABS.map((t) => (
-          <a key={t.id} href={href(t.id)} aria-current={top === t.id || (t.id === "" && top === "home") ? "page" : undefined}>
+          <a key={t.id} href={href(t.id)} aria-current={top === t.id || (t.id === "" && top === "home") || (t.id === "styles" && top === "shows") ? "page" : undefined}>
             <Icon name={t.icon} />
             <span>{t.label}</span>
           </a>

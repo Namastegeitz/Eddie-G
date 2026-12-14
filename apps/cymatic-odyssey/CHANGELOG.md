@@ -2,6 +2,42 @@
 
 Every phase appends: what was built, what is stubbed, what is untested, and what couldn't be verified.
 
+## P2 - Physics, simulator and Learn basics (2026-12-14)
+
+**Built**
+- `packages/core-physics` (spec 5):
+  - **Bessel functions** J_n (integral form, trapezoid rule: matches scipy to 1e-15), J_n′, J_n″ and the zeros of J_n and J_n′ (incremental scanner, cached). The spec's nine j′ fixtures match **exactly to 3 decimals**.
+  - **Bowl modes**: candidate (n, m) patterns for a drive frequency, bowl radius, depth and temperature (k_nm = j′_n,m / R within 3 %, closest first, each with its exactly-resonant drive frequency); ring count k·R/π; radial profiles for the simulator. A 150 mm bowl at 200 Hz (about 80 rings) works; the first search there takes about 0.35 s, later ones under 1 ms.
+  - **Chladni's law** f = C·(m + 2n)^p with C fitted from one measured mode; square-plate nodal approximation; round-plate pictures (membrane approximation, labelled).
+  - **N-wave superposition** ψ = Σ cos(k(x cosθ_j + y sinθ_j) + φ_j) and its symmetry (even N → N-fold, odd N → 2N-fold), the crystallographic restriction, and the **Symmetry Map** data for n = 2-12 (star polygons {n/k} and compounds, roses, bowl mode, N-wave, Chladni diameters, forcing ratios, console Atlas labels).
+  - Dispersion fixtures (spec 5.2) still within 1 % at 10 and 30 mm.
+- **Water simulator** (`apps/web/src/sim`, Learn → Water simulator):
+  - WebGL2 fragment shader with analytic height, slope and curvature: bowl modes (up to 4 together, from a half-float lookup table of J, J′, J″) or an N-wave pattern (N = 2-12).
+  - Two views: **on the wall** (caustics, 1/|det(I + D·H)|, for the projection chamber) and **camera above with an LED ring** (reflection of the ring's colours, for the reflection chamber).
+  - Controls: drive, depth, bowl diameter, temperature, N, steepness, wall distance or ring angle, zoom, breathing rate, light colours (including the 30 style palettes), "Use my Studio drive" (reads the Tone Studio's drive layers and picks bowl modes or the predicted N-wave order).
+  - **Safety Guardian on screen**: the standing wave is slowed to a breath of at most 0.5 Hz (brightness changes at most once a second, checked with `guardModulationHz`); the overall brightness runs through the flicker guard every frame, and switching view, source or modes fades through dark (≥333 ms) instead of jumping; full-screen "projection mode" caps contrast at 60 % and shows a warning; `prefers-reduced-motion` freezes the motion.
+  - Always marked SIMULATION; candidates and numbers labelled Estimated with the spec's honesty note.
+  - **Quality tiers** (High, Medium, Low, Lowest render scale) chosen from the measured frame rate to hold 30 fps; an fps readout on screen. **CPU fallback** (same model, same lookup table) when WebGL2 is missing.
+- **Learn** tab: Water simulator, How big are the ripples (dispersion with an interactive chart: three depths, validated colours, crosshair tooltip, the spec's table), Bowl modes (candidate pictures), Chladni's law (prediction table, square and round plates), **Symmetry Map** (n = 2-12 side by side, crystallographic restriction, your console Atlas entries for that symmetry, labelled Measured), Binaural vs monaural, **What the science says** (every graded claim with grade, evidence summary, our wording and sources; ungraded ones hidden).
+- Navigation: Learn tab added; Styles and Shows share one **Library** tab with a switch. Home has Simulator and Tone Studio tiles.
+- App 1.2.0 (Android versionCode 3); store listing and screenshots include the simulator.
+
+**Tests**
+- Vitest 117 tests in total (new: core-physics 27: Bessel references and the spec fixtures, zeros, bowl candidates and resonances, large-bowl case, Chladni, N-wave rotations for N = 2-12, star polygons, rose petals for n = 2-12, Symmetry Map; simulator model 8: analytic gradient and Hessian against finite differences for N-wave and bowl modes, lookup table against the exact field, slope normalization, shading range, projection contrast cap, CPU renderer, shader formulas in step; Learn: shown claims pass the never-say rules).
+- Browser (`pnpm learn:check`): the WebGL2 shader compiles and runs (60 fps at 390 × 844, quality High, in headless software rendering without a GPU); SIMULATION mark visible; **the rendered picture's brightness, filmed for 9 s through a view switch, made at most 2 transitions in any second (limit 3)**; CPU fallback with WebGL off (60 fps at reduced resolution); every Learn and Library page at 390, 820 and 1440 px without horizontal scroll or errors.
+
+**Stubbed**
+- WebGPU: not used. WebGL2 covers every current browser; the spec's "WebGPU when available" is left for later.
+- The LED ring in the reflection view is a fixed three-colour ring; it follows the real ring's state once the light engine exists (P3).
+- The Symmetry Map's "your Atlas" reads the console's simple pattern log; the camera Atlas arrives in P5.
+
+**Untested**
+- **≥30 fps on a mid-range phone** (the P2 target): not measured on a real phone. Headless software rendering at phone size holds 60 fps at the top tier, and the on-screen fps readout plus the automatic tiers are there for a real check.
+- Real bowls: no pattern here has been compared with water yet (P5 calibration).
+
+**Couldn't verify**
+- How closely the "camera above" view matches a real ring-lit bowl; the geometry (ring angle and width) is a reasonable guess until it is filmed.
+
 ## P1 - Audio (2026-11-29)
 
 **Built**

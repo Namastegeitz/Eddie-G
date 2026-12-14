@@ -77,6 +77,20 @@ export function Home() {
       </section>
 
       <section className="tiles" aria-label="Sections">
+        <a className="tile" href={href("learn/simulator")}>
+          <span className="tile-n">
+            <Icon name="learn" size={28} />
+          </span>
+          <b>Water simulator</b>
+          <span>Bowl modes and wave patterns on a simulated dish, with the physics explained.</span>
+        </a>
+        <a className="tile" href={href("studio")}>
+          <span className="tile-n">
+            <Icon name="studio" size={28} />
+          </span>
+          <b>Tone Studio</b>
+          <span>Layer tones, beats and chords for your headphones or the water.</span>
+        </a>
         <a className="tile" href={href("shows")}>
           <span className="tile-n">{shows.length}</span>
           <b>Light shows</b>

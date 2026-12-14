@@ -1,8 +1,13 @@
 /**
- * @clc/core-physics - water physics (spec 5)
- * P1 (early, for the Ratio Composer): dispersion solver and the drive-pattern prediction.
- * P2: bowl modes, Chladni, N-wave simulator.
+ * @clc/core-physics - water physics (spec 5): dispersion, Bessel functions and bowl modes, Chladni's law,
+ * N-wave superposition, the Symmetry Map data and the drive-pattern prediction. Everything here is a model:
+ * its results are labelled Simulated or Estimated in the UI.
  */
 export * from "./dispersion";
 export * from "./predict";
-export const STATUS = { phase: "P2", implemented: ["dispersion", "predictDrivePattern"] } as const;
+export * from "./bessel";
+export * from "./bowl";
+export * from "./chladni";
+export * from "./nwave";
+export * from "./symmetry";
+export const STATUS = { phase: "P2", implemented: true } as const;

@@ -15,6 +15,7 @@ export function StylesPage() {
   const chips: Array<[Filter, string]> = [["all", "All 30"], ["faraday", "Whole dish"], ["dipper", "Dipper"], ["guarded", "Flicker-guarded"]];
   return (
     <div className="page">
+      <LibrarySwitch at="styles" />
       <PageHead kicker="Library" title="30 styles" sub="Each style is a printed gobo, a dish insert, a wave source and a signal. Tap one for its pictures, parts and settings." />
       <div className="chips" role="group" aria-label="Filter styles">
         {chips.map(([k, l]) => (
@@ -118,6 +119,7 @@ export function StyleDetail({ id }: { id: string }) {
 export function ShowsPage() {
   return (
     <div className="page">
+      <LibrarySwitch at="shows" />
       <PageHead kicker="Library" title="15 light shows" sub="Ten minutes each. The last minute of every show becomes the next one's opening, so all fifteen flow into one 150-minute journey." />
       <div className="grid shows">
         {shows.map((sh, i) => {
@@ -193,6 +195,15 @@ export function ShowDetail({ id }: { id: string }) {
         </div>
       </div>
     </div>
+  );
+}
+
+function LibrarySwitch({ at }: { at: "styles" | "shows" }) {
+  return (
+    <nav className="seg" aria-label="Library">
+      <a href={href("styles")} aria-current={at === "styles" ? "page" : undefined}>30 styles</a>
+      <a href={href("shows")} aria-current={at === "shows" ? "page" : undefined}>15 shows</a>
+    </nav>
   );
 }
 

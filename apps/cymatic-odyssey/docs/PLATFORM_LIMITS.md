@@ -20,6 +20,12 @@ What each platform can and can't do. The app doesn't rely on this table: `apps/w
 - **Phones with the OS "Mono Audio" accessibility setting on** collapse binaural beats into monaural. The Headphone Check (P1) catches this and keeps binaural modes off until it passes.
 - **LAN gear (WLED, ESP32 over Wi-Fi)** can't be reached from the hosted HTTPS web app; use the desktop or mobile build, BLE, or USB serial.
 
+## Water simulator (P2)
+
+- Uses **WebGL2** (all current browsers, iOS 15+). Without it, a CPU renderer draws the same model at lower resolution.
+- **WebGPU** is not used yet.
+- Quality tiers lower the resolution automatically until the frame rate holds 30 fps; the fps shows on screen. Not yet measured on real phones.
+
 ## Audio engine (P1)
 
 - Needs Web Audio with **AudioWorklet** (all current browsers, iOS 14.5+). Without it the Studio says so and stays off; the Voyage console still works.
