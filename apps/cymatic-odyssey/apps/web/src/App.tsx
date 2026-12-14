@@ -9,6 +9,7 @@ import { ConsoleFrame } from "./pages/Play";
 import { BuildPage, DevicePage, SafetyPage } from "./pages/Info";
 import { Studio } from "./pages/Studio";
 import { LearnPage } from "./pages/Learn";
+import { ChamberPage } from "./pages/Chamber";
 
 const NOTICE_KEY = "clc-safety-notice-v1";
 const TABS = [
@@ -82,6 +83,7 @@ export function App() {
   else if (top === "build") page = <BuildPage />;
   else if (top === "studio") page = <Studio />;
   else if (top === "learn") page = <LearnPage topic={route.path[1]} />;
+  else if (top === "chamber") page = <ChamberPage />;
   else if (top === "safety") page = <SafetyPage />;
   else if (top === "device") page = <DevicePage />;
   else if (!onPlay) page = <Home />;
@@ -99,6 +101,7 @@ export function App() {
               {t.label}
             </a>
           ))}
+          <a href={href("chamber")} aria-current={top === "chamber" ? "page" : undefined}>Chamber</a>
           <a href={href("safety")} aria-current={top === "safety" ? "page" : undefined}>Safety</a>
           <a href={href("device")} aria-current={top === "device" ? "page" : undefined}>Share</a>
         </nav>

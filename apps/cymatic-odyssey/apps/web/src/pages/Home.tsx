@@ -42,7 +42,7 @@ export function Home() {
         <ol className="steps3">
           <li>
             <b>Sound</b>
-            <span>An exciter shakes the dish, or a printed foot taps the surface, at 8-200 Hz.</span>
+            <span>An exciter shakes the dish, or a printed foot taps the surface, at 5-1440 Hz.</span>
           </li>
           <li>
             <b>Water</b>
@@ -83,6 +83,13 @@ export function Home() {
           </span>
           <b>Water simulator</b>
           <span>Bowl modes and wave patterns on a simulated dish, with the physics explained.</span>
+        </a>
+        <a className="tile" href={href("chamber")}>
+          <span className="tile-n">
+            <Icon name="device" size={28} />
+          </span>
+          <b>Your chamber</b>
+          <span>Connect the controller by USB or Bluetooth, test the drive and LED ring, or try a simulated one.</span>
         </a>
         <a className="tile" href={href("studio")}>
           <span className="tile-n">

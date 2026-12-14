@@ -44,7 +44,8 @@ Claims not yet graded (e.g. `C-MIND-01`, mindfulness/relaxation, awaiting a curr
 - any periodic modulation between 3 and 60 Hz is slowed to ≤3 Hz;
 - stricter limits for saturated red (1 transition per second);
 - **water-beat flicker:** two drive tones whose difference is 3-60 Hz make the reflected light flicker at that rate. The guard limits the weaker tone to 10 % amplitude, or shifts it out of the band, unless Lab mode is explicitly opted into. It also checks half the difference (the Faraday water response), which is stricter than the spec;
-- the chamber firmware will enforce the same rules independently (P3).
+- **the chamber firmware (P3)** enforces the same rules independently, so a broken or modified app can't get past them: its own flicker guard on every LED (same thresholds, ported line by line and tested with the same property test), the drive-beat guard on every `drive` message, a hard output ceiling (0.8 of full scale, soft-clipped) with a lower ceiling below 20 Hz, glides and ramps instead of jumps, a 3 s watchdog that fades sound and light to idle over 2 s, and an optional thermal cut. Unknown light modes (including any "strobe") are refused. **Any valid message counts as proof of life** for the watchdog, not only heartbeats; after the watchdog trips, the chamber stays silent until a new `drive`. The app's TypeScript and the firmware's C++ are tested against the same file of example messages (`packages/core-protocol/vectors.json`).
+- **LED colour modes (P3):** *Octave Colour* transposes the drive tone up by octaves into visible light (about 400-790 THz) and shows that colour. It is labelled "artistic metaphor, not a physical equivalence" everywhere it appears: sound and light are different kinds of waves, and nothing physical connects a 40 Hz tone to orange light. *Frequency colour* is a plain log map from 5-200 Hz to hue.
 - **on-screen simulator (P2):** the simulated water breathes at most 0.5 Hz (time is slowed on purpose; the real water moves at 5-100 Hz), so its brightness changes at most once a second; overall brightness goes through the flicker guard every frame; switching views fades through dark; full-screen projection mode caps contrast at 60 % with a warning; reduced-motion settings freeze it. A browser test films the rendered picture and counts transitions.
 - **audio (P1):** the Tone Studio's oscillator bank applies the drive-beat guard live to the frequencies playing right now (including during glides), slows isochronic pulses on the drive bus to 3 Hz, keeps binaural and bilateral layers off the drive bus, caps the drive level below 20 Hz, and keeps headphone-only modes muted until the Headphone Check passes. Lab mode (behind a warning, off by default, not saved) is the only way to let drive beats in the 3-60 Hz band through.
 
@@ -67,7 +68,7 @@ Claims not yet graded (e.g. `C-MIND-01`, mindfulness/relaxation, awaiting a curr
 
 ## 7. Platform limits
 
-See `docs/PLATFORM_LIMITS.md`. In short: iPhone/iPad browsers can't talk to chamber hardware (no Web Bluetooth/Serial), so they're listeners, remotes, Lab and Forge; hardware control on iOS needs the Capacitor app or a desktop/tablet hub.
+See `docs/PLATFORM_LIMITS.md`. In short: iPhone/iPad browsers can't talk to chamber hardware (no Web Bluetooth/Serial), so they're listeners, remotes, Lab and Forge; hardware control on iOS needs the Capacitor app or a desktop/tablet hub. The installed Android and iOS apps can't reach the chamber yet either (they need a native Bluetooth plugin); Chrome on Android and Chrome/Edge on a computer can. The **simulated chamber** on the Chamber page is a simulation of the firmware's behaviour, not a connection to anything.
 
 ## 8. Sources
 

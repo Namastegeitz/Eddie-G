@@ -336,3 +336,11 @@ select { width: 100%; }
 .proj-warn { position: absolute; left: 12px; right: 12px; bottom: 56px; margin: 0; padding: 8px 10px; border-radius: 10px; background: rgba(42, 26, 8, .9); border: 1px solid #6b4a12; color: #ffd9a0; font-size: 13px; }
 .sim-side h3 { font-size: 15px; margin: 14px 0 6px; }
 .sim-stats { margin: 0 0 8px; }
+
+/* ---------- chamber */
+.ring-wrap { display: grid; gap: 16px; align-items: start; }
+@media (min-width: 760px) { .ring-wrap { grid-template-columns: 220px 1fr; } }
+.ring { width: 100%; max-width: 220px; margin: 0 auto; display: block; }
+.status-line { font-size: 14px; color: var(--dim); }
+.log { max-height: 260px; overflow: auto; font: 12px/1.45 ui-monospace, Menlo, Consolas, monospace; background: #07081a; border: 1px solid var(--line); border-radius: 10px; padding: 10px; white-space: pre-wrap; word-break: break-all; color: var(--dim); }
+.drive-outs { margin: 8px 0; }

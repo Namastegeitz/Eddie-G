@@ -2,6 +2,8 @@
 
 Read this before building or running anything. Water, mains power, high voltage and flashing light don't mix well.
 
+Building the **smart chamber** (bowl, transducer, LED ring, ESP32 controller)? Also read [HARDWARE_SAFETY.md](HARDWARE_SAFETY.md): power, wet and dry zones, liquids, drive level, heat, and the builder checklist.
+
 ## 1. The EZ-100 Tesla coil: keep it dry and separate
 
 Your EZ-100 is a small solid-state "music Tesla coil" (plasma arc speaker). It makes a high-voltage, high-frequency arc (thousands of volts) at the wire tip. It does **not** make useful mechanical vibration. The sound comes from the arc heating the air, not from anything moving.

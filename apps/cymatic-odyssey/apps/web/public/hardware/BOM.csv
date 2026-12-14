@@ -1,0 +1,23 @@
+line,part_class,example_spec,qty,est_price_usd_low,est_price_usd_high,needed_for,verify_current_quote,notes
+1,Bowl,"Shallow bowl with a dark interior (black glass, glazed ceramic or anodised aluminium), 15-25 cm across, flat base, 3-5 cm deep",1,15,45,all builds,yes - not checked,Dark interior gives the strongest reflections. Measure the inside diameter for the app's Bowl Profile.
+2,Driver: transducer,"Bass shaker or full-range exciter, 20-50 W, 4-8 ohm, flat mounting face that can be bonded or clamped to the bowl base",1,20,60,all builds,yes - not checked,Couple it to the bowl base with its adhesive pad or a printed clamp. Bass shakers fade out above about 200 Hz; a full-range exciter also covers the top of the drive range (up to 1440 Hz).
+3,Driver alternative: woofer + membrane cup,"3-4 inch full-range woofer, 15-25 W, under a sealed membrane cup",0,10,25,optional,yes - not checked,Use instead of line 2 if you prefer the membrane-cup layout.
+4,Amplifier,"Class-D stereo amplifier board, TPA3116D2 class, 2 x 50 W, 12-24 V DC input, line-level input, gain knob",1,10,30,all builds,yes - not checked,Set the gain below the splash point (HARDWARE_SAFETY.md section 4).
+5,I2S DAC (standalone path),"Stereo I2S DAC breakout, PCM5102A class, 3.3 V logic, line out",1,5,15,standalone (ESP32 makes the sound),yes - not checked,Feeds the amplifier from the ESP32. Ground the SCK pin (most breakouts have a solder bridge).
+6,USB audio DAC (desktop path),"USB audio adapter with a 3.5 mm line or headphone out",0,8,25,optional,yes - not checked,For driving the chamber from a computer or phone through the app's Drive bus device.
+7,Controller,"ESP32-S3 development board on a pre-certified radio module (ESP32-S3-WROOM-1 class), 8 MB flash, USB-C",1,10,20,all builds,yes - not checked,A classic ESP32 DevKit also works (separate firmware image; no thermistor inputs by default).
+8,LED ring,"SK6812 RGBW addressable LEDs: a 24-LED ring, or 60 LEDs/m strip cut to the bowl's circumference (about 38 LEDs for a 20 cm bowl)",1,10,30,all builds,yes - not checked,Mount 15-30 degrees above the water surface. Set LED_COUNT in firmware/chamber-esp32/include/config.h to match.
+9,5 V buck converter,"24 V to 5 V DC-DC converter, 3 A or more",1,5,12,all builds,yes - not checked,Powers the ESP32 and the LED ring. The firmware caps LED current at 2 A (LED_MAX_MA).
+10,Power supply,"24 V DC, 3-5 A, listed (UL/ETL in the US, CE/UKCA in Europe), barrel plug",1,15,35,all builds,yes - not checked,Plug into a GFCI / RCD outlet. Stays outside the splash zone.
+11,Fuse,"Inline fuse holder + 5 A fuse (blade or glass)",1,3,8,all builds,yes - not checked,Close to the DC input jack.
+12,DC input jack,"Panel-mount barrel jack matching the supply plug",1,2,5,all builds,yes - not checked,
+13,LED data parts,"74AHCT125 level shifter (or a single 74AHCT1G125), 330 ohm resistor, 1000 uF 10 V capacitor",1,2,6,all builds,yes - not checked,Shifter lifts the 3.3 V data to 5 V; capacitor across the ring supply; resistor in series with the data line.
+14,Thermistors (optional),"2 x NTC 10 kohm at 25 C, beta 3950, + 2 x 10 kohm resistors",0,3,8,optional,yes - not checked,One on the amplifier heatsink and one on the transducer; drive cuts at 70 C / 60 C.
+15,Wiring and connectors,"Silicone hook-up wire (22 and 18 AWG), JST or screw terminals, heat shrink, cable ties",1,10,20,all builds,yes - not checked,
+16,Strain relief,"Cable glands or printed strain-relief clips, one per cable entry",1,4,10,all builds,yes - not checked,Plus a drip loop on every cable.
+17,Filament,"PETG or ASA, 0.5-1 kg",1,15,30,all builds,yes - not checked,Not PLA near the LEDs or the amplifier (softens at 55-60 C).
+18,Isolation feet,"3-4 rubber or Sorbothane feet",1,8,20,all builds,yes - not checked,Keeps table vibration out of the pattern.
+19,Glycerin and dye (optional),"Food-grade glycerin, non-toxic food dye",0,5,12,optional,yes - not checked,Never mercury or other toxic or reactive metals.
+20,Camera mount (optional),"Overhead phone/tablet mount, or a USB webcam",0,15,40,optional (camera features arrive in P5),yes - not checked,
+21,Top spotlight (optional),"Small 5 V or 12 V white LED spot shining through printed gobos",0,15,35,optional,yes - not checked,Steady light only. No strobe.
+,TOTAL (every qty-1 line; qty 0 = optional and excluded),,,134,346,,,"About $135-345. Estimated, late 2026, US retail. Verify each quote before buying."

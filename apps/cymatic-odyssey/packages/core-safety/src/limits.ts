@@ -24,7 +24,8 @@ export const AUDIO = {
   hardCeilingDbfs: -1,
   minFadeInS: 2,
   minFadeOutS: 3,
-  driveHz: [5, 200] as const,
+  /** Drive range: 5-1440 Hz (raised from the spec's 5-200 Hz at Eddie's request, Dec 2026). */
+  driveHz: [5, 1440] as const,
   listenHz: [20, 2000] as const,
   binauralCarrierHz: [100, 1000] as const,
   binauralBeatHz: [0.5, 30] as const,

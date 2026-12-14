@@ -122,7 +122,9 @@ describe("modulation and audio limits", () => {
     expect(Math.max(...Array.from(b).map(Math.abs))).toBeLessThanOrEqual(HARD_CEILING_GAIN + 1e-6);
   });
   it("clamps frequencies and binaural parameters to their ranges", () => {
-    expect(guardFrequency("drive", 250).hz).toBe(200);
+    expect(guardFrequency("drive", 250).hz).toBe(250);
+    expect(guardFrequency("drive", 1440).hz).toBe(1440);
+    expect(guardFrequency("drive", 2000).hz).toBe(1440);
     expect(guardFrequency("listen", 10).hz).toBe(20);
     expect(guardBinaural(1500, 40)).toEqual({ carrierHz: 1000, beatHz: 30, clamped: true });
   });

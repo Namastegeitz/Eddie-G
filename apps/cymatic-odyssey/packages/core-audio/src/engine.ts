@@ -3,6 +3,8 @@ import type { BankMessage, BankStatus } from "./dsp";
 import { normalizeStack } from "./stack";
 import type { Layer, StackResult } from "./types";
 
+const DEFAULT_MASTER_DB_INTERNAL = Math.round(20 * Math.log10(MASTER_DEFAULT_GAIN));
+
 /**
  * Browser audio engine (spec 4.1). One AudioContext; the oscillator bank runs in an AudioWorklet.
  *
@@ -35,6 +37,9 @@ export class AudioEngine {
   private headphonesOk = false;
   private lab = false;
   private layers: Layer[] = [];
+  private masterDb = DEFAULT_MASTER_DB_INTERNAL;
+  /** second engine that plays only the DRIVE bus on its own output device (a USB audio interface) */
+  private driveEng: AudioEngine | null = null;
   private listeners = new Set<(s: EngineState) => void>();
   analyserL: AnalyserNode | null = null;
   analyserR: AnalyserNode | null = null;
@@ -144,6 +149,7 @@ export class AudioEngine {
   /** Normalize (ranges, gates, warnings) and send the stack to the oscillator bank. */
   setLayers(layers: Layer[]): StackResult {
     this.layers = layers;
+    this.driveEng?.setLayers(layers);
     return this.push();
   }
 
@@ -159,12 +165,14 @@ export class AudioEngine {
 
   setHeadphonesOk(ok: boolean) {
     this.headphonesOk = ok;
+    this.driveEng?.setHeadphonesOk(ok);
     this.post({ type: "hrtf", on: ok });
     this.push();
   }
 
   setLab(on: boolean) {
     this.lab = on;
+    this.driveEng?.setLab(on);
     this.post({ type: "lab", on });
   }
 
@@ -173,20 +181,58 @@ export class AudioEngine {
   }
 
   setMasterDb(db: number) {
+    this.masterDb = db;
     this.post({ type: "master", gain: dbToGain(Math.min(-6, db)) });
+    this.driveEng?.setMasterDb(db);
   }
 
   start() {
     this.post({ type: "start" });
+    this.driveEng?.start();
   }
 
   stop() {
     this.post({ type: "stop" });
+    this.driveEng?.stop();
   }
 
   /** FADE ALL from the Safety Guardian: silence within 2 s. */
   fadeAll(ms = 2000) {
     this.post({ type: "fadeAll", ms });
+    this.driveEng?.fadeAll(ms);
+  }
+
+  /**
+   * DRIVE bus on its own output device (spec 4.1, "USB audio device via setSinkId"). This engine then plays
+   * only the listen bus; a second engine plays only the drive bus on the chosen device. null = back to one device.
+   * Must be called from a user gesture. Feature-detected: see canChooseOutput().
+   */
+  async setDriveDevice(deviceId: string | null): Promise<void> {
+    if (!deviceId) {
+      const d = this.driveEng;
+      this.driveEng = null;
+      this.applyRouting(0.05);
+      if (d) {
+        d.fadeAll(300);
+        setTimeout(() => void d.close(), 600);
+      }
+      return;
+    }
+    const d = this.driveEng ?? new AudioEngine(this.workletUrl);
+    await d.init();
+    await d.setOutputDevice(deviceId);
+    d.setRouting("drive");
+    d.setHeadphonesOk(this.headphonesOk);
+    d.setLab(this.lab);
+    d.setMasterDb(this.masterDb);
+    d.setLayers(this.layers);
+    if (this.state.status?.running) d.start();
+    this.driveEng = d;
+    this.applyRouting(0.05);
+  }
+
+  get hasDriveDevice() {
+    return !!this.driveEng;
   }
 
   cue(side: "L" | "R") {
@@ -202,10 +248,11 @@ export class AudioEngine {
     const ctx = this.node?.context;
     if (!ctx) return;
     const t = ctx.currentTime;
+    const r: Routing = this.driveEng ? "listen" : this.routing; // the drive bus has its own device
     const target = {
-      listenOut: this.routing === "listen" || this.routing === "mix" ? 1 : 0,
-      driveOut: this.routing === "drive" || this.routing === "mix" ? 1 : 0,
-      splitOut: this.routing === "split" ? 1 : 0,
+      listenOut: r === "listen" || r === "mix" ? 1 : 0,
+      driveOut: r === "drive" || r === "mix" ? 1 : 0,
+      splitOut: r === "split" ? 1 : 0,
     } as Record<string, number>;
     for (const [k, node] of Object.entries(this.gains)) {
       node.gain.cancelScheduledValues(t);

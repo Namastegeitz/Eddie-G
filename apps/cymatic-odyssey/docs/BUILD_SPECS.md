@@ -71,7 +71,7 @@ Build both. A switch on the amp output picks the platform or the speaker.
 | Faraday drivers | 4 x Dayton Audio DAEX32EP-4 "Thruster" 32 mm exciter, 4 ohm, 40 W RMS each; two per amp channel in series (8 ohm per channel) |
 | Dipper driver | 3-4" full-range speaker, 4-8 ohm, 15-25 W; dipper foot on the printed arm |
 | Amplifier | TPA3116D2 2 x 50 W class-D board (with Bluetooth if you want wireless), 24 V |
-| Drive range | 8-200 Hz, one or two tones, steady / pulsed / swelling (Voyage console) |
+| Drive range | 5-1440 Hz (most patterns at 20-120 Hz; above 200 Hz the ripples are under 4 mm and the tone is clearly audible), one or two tones, steady / pulsed / swelling (Voyage console) |
 | Main light | 10 W single-die white LED on a 20 mm star (e.g. Luminus SST-40 or Cree XP-L class, about 1000-1300 lm), 40 x 40 mm heatsink, constant-current driver with PWM at 20 kHz or more |
 | Colour (optional) | 3 x 3 W colour LEDs (red, green, blue) about 15 mm apart = "chromatic parallax"; or an RGBW star; ESP32 running WLED (free firmware, audio-reactive) |
 | Spectrum (optional) | holographic diffraction-grating film (500 or 1000 lines/mm) after the lens; or a glass prism; or polariser + cellophane + polariser |

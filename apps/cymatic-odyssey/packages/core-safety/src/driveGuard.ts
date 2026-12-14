@@ -53,7 +53,7 @@ export function guardDriveTones(input: DriveTone[], policy: BeatPolicy = "limit"
   }));
   const warnings: string[] = [];
   let changed = tones.some((t, k) => t.f !== input[k]!.f || t.a !== input[k]!.a);
-  if (changed) warnings.push("drive tone clamped to 5-200 Hz / amplitude 0-1");
+  if (changed) warnings.push(`drive tone clamped to ${AUDIO.driveHz[0]}-${AUDIO.driveHz[1]} Hz / amplitude 0-1`);
   const findings = findDriveBeats(tones, includeSubharmonic);
   if (findings.length === 0) return { tones, findings, warnings, changed };
   if (policy === "lab") {

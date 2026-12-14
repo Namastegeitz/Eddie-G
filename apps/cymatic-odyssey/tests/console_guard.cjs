@@ -79,6 +79,15 @@ const check = (name, ok, detail = "") => results.push({ name, ok: !!ok, detail }
   x = await sample();
   check("Stop reaches silence", x.v < 1e-4, `gain ${x.v.toExponential(2)}`);
 
+  // drive range reaches 1440 Hz (typed), and the log slider lands on its end
+  await page.fill("#fNum", "1440");
+  await page.dispatchEvent("#fNum", "change");
+  const hi = await g(() => ({ f: window.__odyssey.st.f, fA: window.__odyssey.guard.last.fA, pos: +document.getElementById("f").value, hint: document.getElementById("fHint").style.display }));
+  check("drive frequency reaches 1440 Hz (typed), slider at its end, high-range hint shown", hi.f === 1440 && hi.fA === 1440 && hi.pos === 1000 && hi.hint === "block", JSON.stringify(hi));
+  await page.evaluate(() => window.__odyssey.setF(40));
+  const lo = await g(() => +document.getElementById("f").value);
+  check("40 Hz sits a third of the way along the log slider (fine control where patterns live)", lo > 300 && lo < 400, `position ${lo} of 1000`);
+
   // FADE ALL message (same origin): 2 s emergency fade
   await page.click("#startBtn");
   await page.waitForTimeout(2600);

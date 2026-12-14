@@ -6,6 +6,7 @@ import { getEngine } from "../audio";
 import { HeadphoneCheck, type HpState } from "../studio/HeadphoneCheck";
 import { LayerCard } from "../studio/LayerCard";
 import { RatioComposer } from "../studio/RatioComposer";
+import { DriveOutputs } from "../studio/DriveOutputs";
 import { Icon, Label, PageHead } from "../ui";
 
 const STORE = "clc-studio-v1";
@@ -172,6 +173,7 @@ export function Studio() {
             }}>Choose output device</button>
           )}
         </div>
+        <DriveOutputs engine={engine} layers={res.layers} playing={playing} lab={lab} />
         {drives && (
           <p className={`guard-note ${st?.driveLimited ? "lim" : "ok"}`}>
             {lab

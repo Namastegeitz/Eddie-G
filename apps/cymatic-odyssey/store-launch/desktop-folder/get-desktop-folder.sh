@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Makes "Cymatic Light Chamber" on your Desktop with the manual, print files, gobo library, show videos
-# and the Android app (about 280 MB). Safe to run again: it only downloads what's missing.
+# and the Android app (about 280 MB), plus an app icon on the Desktop. Safe to run again: it only downloads what's missing.
 #   curl -fsSL https://namastegeitz.github.io/Eddie-G/cymatic-light-chamber/files/get-desktop-folder.sh | bash
 set -euo pipefail
 SITE="${SITE:-https://namastegeitz.github.io/Eddie-G/cymatic-light-chamber}"
@@ -17,3 +17,4 @@ curl -fsSL "$SITE/files/manifest.txt" | while IFS=$'\t' read -r path folder; do
 done
 curl -fsSL -o "$DEST/1 Start here/Start here.html" "$SITE/files/start-here.html"
 echo "Done. Open \"1 Start here/Start here.html\" in the folder on your Desktop."
+curl -fsSL "$SITE/files/add-desktop-icon.sh" | SITE="$SITE" bash

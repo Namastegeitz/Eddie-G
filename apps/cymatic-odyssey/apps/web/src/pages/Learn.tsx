@@ -8,7 +8,7 @@ import { SimulatorView } from "../learn/SimulatorView";
 import { FieldThumb } from "../learn/Thumb";
 import { RoseSvg, StarSvg } from "../learn/shapes";
 import { href } from "../router";
-import { Label, PageHead } from "../ui";
+import { FreqSlider, Label, PageHead } from "../ui";
 
 const TOPICS = [
   { id: "simulator", title: "Water simulator", text: "Bowl modes and N-wave patterns on a simulated dish: on the wall or under an LED ring." },
@@ -74,7 +74,7 @@ function Dispersion() {
       <div className="card">
         <p className="formula">ω² = (g·k + (σ/ρ)·k³) · tanh(k·h), &nbsp; λ = 2π/k</p>
         <div className="layer-grid">
-          <Num label="Drive" unit="Hz" min={5} max={200} step={1} value={f} set={setF} />
+          <FreqSlider label="Drive" value={f} onChange={setF} />
           <Num label="Depth" unit="mm" min={2} max={30} step={0.5} value={d} set={setD} />
         </div>
         <p className="big-readout">λ = {wavelengthMm(f, d).toFixed(1)} mm <Label kind="Estimated" /> · water at {f / 2} Hz · about {Math.round(150 / wavelengthMm(f, d))} rings across a 150 mm dish</p>

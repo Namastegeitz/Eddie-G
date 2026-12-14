@@ -20,6 +20,15 @@ What each platform can and can't do. The app doesn't rely on this table: `apps/w
 - **Phones with the OS "Mono Audio" accessibility setting on** collapse binaural beats into monaural. The Headphone Check (P1) catches this and keeps binaural modes off until it passes.
 - **LAN gear (WLED, ESP32 over Wi-Fi)** can't be reached from the hosted HTTPS web app; use the desktop or mobile build, BLE, or USB serial.
 
+## Chamber hardware (P3)
+
+- **Chamber page** (`#/chamber`): the Connect buttons appear only where the browser has the API (feature-detected): **Connect by USB** needs Web Serial, **Connect by Bluetooth** needs Web Bluetooth. Every browser gets the **Simulated chamber**.
+- **Chrome / Edge on a computer:** USB and Bluetooth. **Chrome on Android (the website):** Bluetooth; USB only on recent versions (verify). **iPhone / iPad:** neither.
+- **The installed Android app (Capacitor WebView) has no Web Bluetooth or Web Serial.** It needs a native Bluetooth LE plugin (an add-on question in the P3 report). Until then the page says so and points to Chrome.
+- **USB-audio drive path:** the Tone Studio's *Drive bus device* uses `AudioContext.setSinkId` (Chrome/Edge on a computer). Device names appear only after microphone permission ("Show device names"); without it the list shows numbered outputs.
+- **Wi-Fi to the chamber:** not built. A page served over HTTPS can't open `ws://` to a LAN device (mixed content), so Wi-Fi control waits for the native apps.
+- Not verified on real hardware: no ESP32 has run this firmware yet. The protocol, guard, watchdog and synth are verified by native C++ tests, both board images compile, and the app is verified end to end against the simulated chamber in a browser test (`pnpm chamber:check`).
+
 ## Water simulator (P2)
 
 - Uses **WebGL2** (all current browsers, iOS 15+). Without it, a CPU renderer draws the same model at lower resolution.
@@ -40,7 +49,7 @@ Web Audio, AudioWorklet, `setSinkId`, Web Serial, Web Bluetooth, LAN access (htt
 
 ## Native apps (built Nov 2026, ahead of P8)
 
-`apps/mobile` wraps the same web build with Capacitor 8 for Android and iOS. Today they add no native features beyond the web app (no BLE, haptics, keep-awake or background audio yet), so the table's Capacitor column describes what P8 will add, not what ships now. The Android app was built and signature-checked here but not run on a device; the iOS app is built on a cloud Mac (Codemagic).
+`apps/mobile` wraps the same web build with Capacitor 8 for Android and iOS. Today they add no native features beyond the web app (no BLE, haptics, keep-awake or background audio yet, so the Chamber page there offers the simulated chamber only), so the table's Capacitor column describes what P8 will add, not what ships now. The Android app was built and signature-checked here but not run on a device; the iOS app is built on a cloud Mac (Codemagic).
 
 ## Not verified yet
 

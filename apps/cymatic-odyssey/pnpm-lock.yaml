@@ -29,9 +29,15 @@ importers:
       '@clc/core-geometry':
         specifier: workspace:*
         version: link:../../packages/core-geometry
+      '@clc/core-light':
+        specifier: workspace:*
+        version: link:../../packages/core-light
       '@clc/core-physics':
         specifier: workspace:*
         version: link:../../packages/core-physics
+      '@clc/core-protocol':
+        specifier: workspace:*
+        version: link:../../packages/core-protocol
       '@clc/core-safety':
         specifier: workspace:*
         version: link:../../packages/core-safety
@@ -70,7 +76,14 @@ importers:
 
   packages/core-geometry: {}
 
-  packages/core-light: {}
+  packages/core-light:
+    dependencies:
+      '@clc/core-protocol':
+        specifier: workspace:*
+        version: link:../core-protocol
+      '@clc/core-safety':
+        specifier: workspace:*
+        version: link:../core-safety
 
   packages/core-physics: {}
 

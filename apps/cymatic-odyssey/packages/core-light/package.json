@@ -3,6 +3,12 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Fixture abstraction and mapping modes (spec 7). Built in P3.",
-  "exports": { ".": "./src/index.ts" }
+  "description": "Light engine (spec 7): scenes, mapping modes, fixtures; every pixel through the flicker guard.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@clc/core-protocol": "workspace:*",
+    "@clc/core-safety": "workspace:*"
+  }
 }

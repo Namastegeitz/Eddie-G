@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { beatRates, chordLayers, chordName, etFrequency, JUST_RATIOS, noteOf, type Layer } from "@clc/core-audio";
 import { PREDICTION_NOTE, predictDrivePattern } from "@clc/core-physics";
+import { AUDIO } from "@clc/core-safety";
 import { Label } from "../ui";
 import { Lissajous } from "./Lissajous";
 
@@ -31,9 +32,9 @@ export function RatioComposer({ a4, onUse }: { a4: number; onUse: (layers: Layer
   const name = chordName(freqs, a4);
   const beats = beatRates(freqs).slice(0, 6);
   const [i, j] = [Math.min(pair[0], freqs.length - 1), Math.min(pair[1], freqs.length - 1)];
-  // the water takes 5-200 Hz: move the chord down whole octaves until it fits (ratios, and so the pattern, stay the same)
+  // the water takes the drive range (5-1440 Hz): move the chord down whole octaves until it fits (ratios, and so the pattern, stay the same)
   const top = Math.max(...freqs, 0);
-  const octaves = top > 200 ? Math.ceil(Math.log2(top / 200)) : 0;
+  const octaves = top > AUDIO.driveHz[1] ? Math.ceil(Math.log2(top / AUDIO.driveHz[1])) : 0;
   const driveFreqs = freqs.map((f) => f / 2 ** octaves);
   const driveOk = driveFreqs.length > 0 && Math.min(...driveFreqs) >= 5;
   const pred = driveOk ? predictDrivePattern(driveFreqs.slice(0, 2), { depthMm: depth, diameterMm: 150 }) : null;
@@ -99,7 +100,7 @@ export function RatioComposer({ a4, onUse }: { a4: number; onUse: (layers: Layer
             <button className="btn primary" onClick={() => use("listen")} disabled={freqs.length === 0}>Play as listen layers</button>
             <button className="btn" onClick={() => use("drive")} disabled={!driveOk}>Send to the drive bus{octaves ? ` (${octaves} octave${octaves > 1 ? "s" : ""} down)` : ""}</button>
           </div>
-          {octaves > 0 && driveOk && <p className="fine">The water takes 5-200 Hz, so the drive bus gets this chord {octaves} octave{octaves > 1 ? "s" : ""} lower: {driveFreqs.map((f) => f.toFixed(1)).join(", ")} Hz.</p>}
+          {octaves > 0 && driveOk && <p className="fine">The drive range is {AUDIO.driveHz[0]}-{AUDIO.driveHz[1]} Hz, so the drive bus gets this chord {octaves} octave{octaves > 1 ? "s" : ""} lower: {driveFreqs.map((f) => f.toFixed(1)).join(", ")} Hz.</p>}
         </div>
         {freqs.length >= 2 && (
           <div className="liss-box">

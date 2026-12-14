@@ -1,5 +1,5 @@
 # Makes "Cymatic Light Chamber" on your Desktop with the manual, print files, gobo library, show videos
-# and the Android app (about 280 MB). Safe to run again: it only downloads what's missing.
+# and the Android app (about 280 MB), plus an app icon on the Desktop. Safe to run again: it only downloads what's missing.
 #   irm https://namastegeitz.github.io/Eddie-G/cymatic-light-chamber/files/get-desktop-folder.ps1 | iex
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
@@ -21,3 +21,4 @@ foreach ($line in $manifest) {
 }
 Invoke-WebRequest -UseBasicParsing -Uri "$site/files/start-here.html" -OutFile (Join-Path $dest "1 Start here\Start here.html")
 Write-Host "Done. Open '1 Start here\Start here.html' in the folder on your Desktop."
+irm "$site/files/add-desktop-icon.ps1" | iex

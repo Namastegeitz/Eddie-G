@@ -1,10 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { bowlCandidates, nWaveFold, nWaveLook, PREDICTION_NOTE, predictDrivePattern, waveNumber, wavelengthMm, sigmaWater } from "@clc/core-physics";
+import { sceneSwatch } from "@clc/core-light";
+import { AUDIO } from "@clc/core-safety";
 import { styles } from "../data";
+import { chamber } from "../hardware/client";
 import { guardian } from "../safety";
 import { Simulator, type SimSettings, type SimStats } from "../sim/Simulator";
 import { modePeak } from "../sim/field";
-import { Label } from "../ui";
+import { FreqSlider, Label } from "../ui";
 
 const PALETTES: Record<string, [string, string, string]> = {
   "Warm white": ["#ffe9c4", "#fff6e6", "#ffd9a8"],
@@ -17,7 +20,7 @@ const seeded = (n: number, seed: number) => Array.from({ length: n }, (_, i) => 
 function studioDrive(): number[] {
   try {
     const s = JSON.parse(localStorage.getItem("clc-studio-v1") || "null") as { layers?: Array<{ bus: string; mute?: boolean; carrierHz: number }> } | null;
-    return (s?.layers ?? []).filter((l) => l.bus !== "listen" && !l.mute).map((l) => l.carrierHz).filter((f) => f >= 5 && f <= 200);
+    return (s?.layers ?? []).filter((l) => l.bus !== "listen" && !l.mute).map((l) => l.carrierHz).filter((f) => f >= AUDIO.driveHz[0] && f <= AUDIO.driveHz[1]);
   } catch {
     return [];
   }
@@ -51,7 +54,9 @@ export function SimulatorView({ initialHz = 36 }: { initialHz?: number }) {
   const cands = bowl.candidates.slice(0, 12);
   const kR = waveNumber(driveHz / 2, depthMm / 1000, sigmaWater(tempC)) * (R / 1000);
   const lam = wavelengthMm(driveHz, depthMm, { tempC });
-  const palette = PALETTES[pal] ?? (styles.find((s) => s.id === pal)?.pal as [string, string, string]) ?? PALETTES.Aurora!;
+  const [ringScene, setRingScene] = useState(chamber.state.scene);
+  useEffect(() => chamber.subscribe((st) => setRingScene(st.scene)), []);
+  const palette = (pal === "chamber" && ringScene ? sceneSwatch(ringScene) : null) ?? PALETTES[pal] ?? (styles.find((s) => s.id === pal)?.pal as [string, string, string]) ?? PALETTES.Aurora!;
   // each mode scaled to the same peak height (higher orders peak well below 1)
   const modes = picked.filter((i) => i < cands.length).slice(0, 4).map((i, k) => ({ n: cands[i]!.n, jp: cands[i]!.jp, amp: (k === 0 ? 1 : 0.7) / modePeak(cands[i]!.n, cands[i]!.jp), phase: seeded(4, seed)[k]! }));
   const settings: SimSettings = {
@@ -133,7 +138,7 @@ export function SimulatorView({ initialHz = 36 }: { initialHz?: number }) {
           <button className={`chip ${view === "reflect" ? "on" : ""}`} aria-pressed={view === "reflect"} onClick={() => setView("reflect")}>Camera above, LED ring</button>
         </div>
         <div className="layer-grid">
-          <Slider label="Drive" unit="Hz" min={5} max={200} step={0.5} value={driveHz} set={setDriveHz} />
+          <FreqSlider label="Drive" value={driveHz} onChange={setDriveHz} />
           <Slider label="Water depth" unit="mm" min={2} max={30} step={0.5} value={depthMm} set={setDepthMm} />
           <Slider label="Bowl diameter" unit="mm" min={60} max={300} step={1} value={diaMm} set={setDiaMm} />
           <Slider label="Water temperature" unit="°C" min={0} max={40} step={1} value={tempC} set={setTempC} />
@@ -145,6 +150,7 @@ export function SimulatorView({ initialHz = 36 }: { initialHz?: number }) {
           <label className="sel"><span>Light colours</span>
             <select value={pal} onChange={(e) => setPal(e.target.value)}>
               {Object.keys(PALETTES).map((p) => <option key={p}>{p}</option>)}
+              {ringScene && <option value="chamber">My chamber's LED ring (last scene sent)</option>}
               <optgroup label="Style palettes">{styles.map((s) => <option key={s.id} value={s.id}>{s.id} {s.name}</option>)}</optgroup>
             </select>
           </label>

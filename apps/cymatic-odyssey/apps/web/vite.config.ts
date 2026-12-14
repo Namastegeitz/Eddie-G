@@ -59,7 +59,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ["**/*.{js,css,html,png,svg,webmanifest}", "media/styles/*-thumb.jpg"],
+        globPatterns: ["**/*.{js,css,html,png,svg,webmanifest}", "media/styles/*-thumb.jpg", "hardware/*.csv"],
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         // never answer a file download (PDF, zip, APK, video) with the app page
         navigateFallback: null,

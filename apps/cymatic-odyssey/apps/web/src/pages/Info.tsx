@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { getClaim } from "@clc/content";
 import { AUDIO, LIGHT } from "@clc/core-safety";
 import { detectCapabilities, deviceRole, type ProbeEnv } from "../capabilities";
-import { ANDROID_APK, APP_VERSION, fileUrl, GOBO_FAMILIES, isNative, MAIN_DOWNLOADS, SITE_URL, shows, styleGuard, styles, videoName } from "../data";
+import { ANDROID_APK, APP_VERSION, fileUrl, FIRMWARE, FIRMWARE_VERSION, GOBO_FAMILIES, isNative, MAIN_DOWNLOADS, SITE_URL, shows, styleGuard, styles, videoName } from "../data";
 import { href } from "../router";
 import { Icon, PageHead } from "../ui";
 
@@ -36,6 +36,30 @@ export function BuildPage() {
           </div>
         ))}
       </div>
+      <h2>The smart chamber</h2>
+      <p>A dark bowl on a transducer, an LED ring above it and an ESP32 controller that makes the tone itself and keeps its own safety rules (3 s watchdog, output ceiling, flicker guard). Connect it from <a href={href("chamber")}>Your chamber</a>.</p>
+      <p className="links">
+        <a className="chip" href="./hardware/build-guide.html">Build guide and wiring</a>
+        <a className="chip" href="./hardware/bom.html">Parts list (about $135-345, estimate)</a>
+        <a className="chip" href="./hardware/hardware-safety.html">Hardware safety and checklist</a>
+      </p>
+      <details className="more-dl">
+        <summary>Controller firmware {FIRMWARE_VERSION}: flash at address 0x0</summary>
+        <ul className="dl">
+          {FIRMWARE.map((d) => (
+            <li key={d.file}>
+              <a href={fileUrl(d.file)} download>
+                <span>
+                  <b>{d.title}</b>
+                  <span>{d.what}</span>
+                </span>
+                <span className="dl-size">{d.size}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+        <p className="fine">Flash from Chrome or Edge on a computer with Espressif's browser flasher (esptool-js), or with esptool or PlatformIO. Steps are in the build guide, section 5.</p>
+      </details>
       <h2>Downloads</h2>
       <ul className="dl">
         {MAIN_DOWNLOADS.map((d) => (
@@ -67,7 +91,7 @@ export function BuildPage() {
         </p>
       </details>
       <h2>Everything in one folder on your computer</h2>
-      <p>Makes a <b>Cymatic Light Chamber</b> folder on your Desktop with the manual, all print files, the gobo library, the show videos and the Android app (about 280 MB). Paste one line and press Enter; run it again later to fetch only what's new.</p>
+      <p>Makes a <b>Cymatic Light Chamber</b> folder on your Desktop with the manual, all print files, the gobo library, the show videos, the Android app and the chamber firmware (about 280 MB), plus an app icon. Paste one line and press Enter; run it again later to fetch only what's new.</p>
       <div className="cmd">
         <b>Mac (Terminal)</b>
         <code>curl -fsSL {fileUrl("get-desktop-folder.sh")} | bash</code>
@@ -75,6 +99,16 @@ export function BuildPage() {
       <div className="cmd">
         <b>Windows (PowerShell)</b>
         <code>irm {fileUrl("get-desktop-folder.ps1")} | iex</code>
+      </div>
+      <h2>Just an app icon on your desktop</h2>
+      <p>Puts a <b>Cymatic Light Chamber</b> icon on your Desktop that opens the app in its own window (Edge or Chrome app mode). The folder commands above add it too. Or open this site in Chrome or Edge and choose <b>Install app</b>.</p>
+      <div className="cmd">
+        <b>Windows (PowerShell)</b>
+        <code>irm {fileUrl("add-desktop-icon.ps1")} | iex</code>
+      </div>
+      <div className="cmd">
+        <b>Mac (Terminal)</b>
+        <code>curl -fsSL {fileUrl("add-desktop-icon.sh")} | bash</code>
       </div>
       <p className="fine">
         The source files, docs and generators are on GitHub: <a href="https://github.com/Namastegeitz/Eddie-G/tree/claude/peaceful-babbage-k8oen2/apps/cymatic-odyssey" target="_blank" rel="noopener">Namastegeitz/Eddie-G</a>.
@@ -112,7 +146,11 @@ export function SafetyPage() {
         <li>24 V DC only inside the chamber, from a listed adapter on a GFCI outlet. Electronics beside or above the water, never under it.</li>
         <li>The EZ-100 Tesla coil can't shake water. Keep it at least 50 cm away from the chamber, dry and ventilated. Never connect it to this app's audio.</li>
         <li>Distilled water with a drop of dish soap. Never mercury or other toxic liquids.</li>
+        <li>The chamber's controller has its own guard: if the app goes quiet for 3 seconds it fades sound and lights to idle over 2 seconds, and it cuts the drive if the amplifier or transducer gets too hot.</li>
       </ul>
+      <p className="links">
+        <a className="chip" href="./hardware/hardware-safety.html">Hardware safety and builder checklist</a>
+      </p>
       <h2>Labels you'll see</h2>
       <ul>
         <li><b>SIMULATION</b>: computed from a physics model. Every pattern picture and video here is one.</li>

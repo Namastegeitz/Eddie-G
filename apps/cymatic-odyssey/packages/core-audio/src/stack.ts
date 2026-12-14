@@ -4,7 +4,7 @@ import { needsHeadphones } from "./types";
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, Number.isFinite(v) ? v : lo));
 
-/** Frequency range a layer may use, from its bus (spec 4.2: listen 20-2000 Hz, drive 5-200 Hz). */
+/** Frequency range a layer may use, from its bus (spec 4.2: listen 20-2000 Hz; drive 5-1440 Hz, raised from 5-200 at Eddie's request). */
 export function carrierRange(l: Pick<Layer, "bus" | "mode">): readonly [number, number] {
   if (l.mode === "binaural") return AUDIO.binauralCarrierHz;
   if (l.bus === "drive") return AUDIO.driveHz;

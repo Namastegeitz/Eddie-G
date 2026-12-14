@@ -6,7 +6,7 @@ import { shows as rawShows } from "../../../catalog/content.json";
 export const SITE_URL = "https://namastegeitz.github.io/Eddie-G/cymatic-light-chamber/";
 export const fileUrl = (name: string) => `${SITE_URL}files/${name}`;
 export const media = (p: string) => `./media/${p}`;
-export const APP_VERSION = "1.2.0";
+export const APP_VERSION = "1.3.0";
 
 export type Style = LegacyStyle & { files?: string[] };
 export const styles: Style[] = legacyStyles as Style[];
@@ -88,12 +88,19 @@ export const MAIN_DOWNLOADS: Download[] = [
   { file: "inserts.zip", title: "All dish inserts", size: "0.8 MB", what: "Boundary shapes that set the pattern's symmetry." },
   { file: "dippers.zip", title: "All dipper feet", size: "0.1 MB", what: "Wave sources for the dipper mode." },
 ];
+/** Chamber controller firmware images (flash at 0x0), built by firmware/chamber-esp32/tools/package.sh. */
+export const FIRMWARE_VERSION = "1.0.0";
+export const FIRMWARE: Download[] = [
+  { file: `firmware/cymatic-light-chamber-esp32s3-${FIRMWARE_VERSION}.bin`, title: "ESP32-S3 boards", size: "1.1 MB", what: "ESP32-S3 DevKitC and similar (8 MB flash). Recommended." },
+  { file: `firmware/cymatic-light-chamber-esp32-${FIRMWARE_VERSION}.bin`, title: "Classic ESP32 boards", size: "1.3 MB", what: "ESP32 DevKit (4 MB flash). No thermistor inputs by default." },
+  { file: "firmware/SHA256SUMS.txt", title: "Checksums", size: "1 KB", what: "SHA-256 of both images, to check your download." },
+];
 export const GOBO_FAMILIES = [
   "archimedean", "catalan", "classical", "cosmic", "fractals", "harmonographs", "hyperbolic", "islamic", "knots", "lissajous", "number",
   "optics", "physics", "platonic", "polygons", "polytopes4d", "quasicrystal", "roses", "sacred", "spirals", "spirographs", "stars", "stellated",
   "superformula", "tilings",
 ];
-export const ANDROID_APK = "android/CymaticLightChamber-1.2.0.apk";
+export const ANDROID_APK = "android/CymaticLightChamber-1.3.0.apk";
 
 export function isNative(): boolean {
   const cap = (globalThis as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor;

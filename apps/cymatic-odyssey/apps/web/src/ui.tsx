@@ -1,5 +1,34 @@
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { AUDIO } from "@clc/core-safety";
 import type { GuardStatus } from "./data";
+
+/** Position (0..1) on a log scale and back: a 5-1440 Hz slider stays fine-grained in the 20-80 Hz range where most patterns live. */
+export const logPos = (v: number, lo: number, hi: number) => Math.log(Math.min(hi, Math.max(lo, v)) / lo) / Math.log(hi / lo);
+export const logVal = (u: number, lo: number, hi: number) => {
+  const v = lo * Math.pow(hi / lo, Math.min(1, Math.max(0, u)));
+  return v < 100 ? Math.round(v * 10) / 10 : Math.round(v * 2) / 2;
+};
+
+/** Drive-frequency control: a logarithmic slider plus a box for typing an exact value (e.g. 432 or 1440). */
+export function FreqSlider({ label, value, onChange, min = AUDIO.driveHz[0], max = AUDIO.driveHz[1] }: { label: string; value: number; onChange: (hz: number) => void; min?: number; max?: number }) {
+  const [text, setText] = useState(String(value));
+  useEffect(() => setText(String(value)), [value]);
+  const commit = (t: string) => {
+    const v = parseFloat(t);
+    if (Number.isFinite(v)) onChange(Math.min(max, Math.max(min, v)));
+    else setText(String(value));
+  };
+  return (
+    <label className="num freq">
+      <span>{label}</span>
+      <span className="num-row">
+        <input type="range" min={0} max={1000} step={1} value={Math.round(1000 * logPos(value, min, max))} onChange={(e) => onChange(logVal(+e.target.value / 1000, min, max))} aria-label={label} />
+        <input type="number" inputMode="decimal" min={min} max={max} step={0.1} value={text} onChange={(e) => setText(e.target.value)} onBlur={(e) => commit(e.target.value)} onKeyDown={(e) => e.key === "Enter" && commit((e.target as HTMLInputElement).value)} aria-label={`${label} in hertz`} />
+        <small>Hz</small>
+      </span>
+    </label>
+  );
+}
 
 const PATHS: Record<string, string> = {
   home: "M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z",

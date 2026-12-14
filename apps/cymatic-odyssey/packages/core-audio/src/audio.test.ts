@@ -293,7 +293,7 @@ describe("stack rules (spec 4.2)", () => {
     const { layers, warnings } = normalizeStack(many, { headphonesOk: true });
     expect(layers).toHaveLength(8);
     expect(layers[0]!.carrierHz).toBe(AUDIO.listenHz[1]);
-    expect(normalizeStack([layer("d", { bus: "drive", carrierHz: 500 })], { headphonesOk: true }).layers[0]!.carrierHz).toBe(200);
+    expect(normalizeStack([layer("d", { bus: "drive", carrierHz: 3000 })], { headphonesOk: true }).layers[0]!.carrierHz).toBe(1440);
     expect(warnings.join(" ")).toMatch(/Only 8 layers/);
   });
   it("binaural ranges: carrier 100-1000 Hz, beat 0.5-30 Hz", () => {
