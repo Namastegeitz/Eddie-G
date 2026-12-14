@@ -63,7 +63,7 @@ func _build(screen, won: bool, rows: int, berries: int, amber: int, rec: Diction
 		box.add_child(UI.label(String(e), 26, Color("9cf06a"), true, HORIZONTAL_ALIGNMENT_CENTER))
 	if rec.get("new_best", false) and cfg.mode != "tutorial":
 		box.add_child(UI.label("New best!", 34, Color("9cf06a"), true, HORIZONTAL_ALIGNMENT_CENTER))
-	if berries > 0 and cfg.mode != "tutorial":
+	if berries > 0 and cfg.mode != "tutorial" and Ads.rewards_offered():
 		var dbl := UI.button("Watch a video: double to %d Berries" % (berries * 2), func(): pass, UI.BLUE, 26, 80)
 		dbl.pressed.connect(func():
 			dbl.disabled = true

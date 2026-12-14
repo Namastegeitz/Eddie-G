@@ -87,6 +87,20 @@ view, where, steps, status) and `activity/*`.
   their drawing in `Draw.begin_batch`/`end_batch` (one draw call per figure).
   New painter code must use `Draw.*` (and `Draw.set_transform`,
   `Draw.texture_rect`) rather than `ci.draw_*`, or its shapes land under the batch.
+- **Google Play (since 2026-12-14)**: the step-by-step Play kit is the repo-root
+  folder `CANOPY-CROSSING/` (listing text, graphics, form answers, the 35
+  products, testing, signing). Owner's choices: personal account, free, **no
+  ads** (`[canopy] ads/enabled=false`), real purchases, audience includes
+  children. The "Android AAB" preset carries the custom feature `play`: the
+  store uses `scripts/platform/google_play_billing.gd` over the
+  GodotGooglePlayBilling 3.3.0 plugin (`addons/`, Play Billing Library 9.1.0;
+  without the plugin purchases show "Unavailable", never the sandbox). The
+  season pass is a new Play product per season (`expedition_pass.<pass id>`).
+  Privacy policy and terms: `content/legal/*.md`, shown in Settings, with
+  `<!-- crash -->`/`<!-- nocrash -->` blocks picked by whether a crash service
+  is built in; `tools/legal_pages.py` makes the web pages. `tools/check_android.sh`
+  checks the .aab for BILLING/INTERNET, no AD_ID, the billing classes and the
+  `play` tag (CI uses the runnable `bundletool-all` jar).
 - **Store kit**: `store-kit/` (credits, privacy answers, screenshots list,
   accessibility labels, review notes, release plan, where keys live).
 - **Roll back**: each upgrade step is its own commit; the 2026-11-27 run

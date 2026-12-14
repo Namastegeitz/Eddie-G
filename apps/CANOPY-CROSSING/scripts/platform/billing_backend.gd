@@ -33,5 +33,10 @@ func restore() -> void:
 	restored.emit([])
 
 
+## True while the store is still fetching its prices (the shop shows "...").
+func loading() -> bool:
+	return false
+
+
 func localized_price(_product_id: String) -> String:
 	return ""

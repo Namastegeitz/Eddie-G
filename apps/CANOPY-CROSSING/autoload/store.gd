@@ -3,6 +3,11 @@ extends Node
 ## content/store/live_ops.json, purchases through a BillingBackend (sandbox
 ## mock by default; Google Play / App Store behind canopy/billing/backend),
 ## grants, restore, and downloadable content packs.
+##
+## The Google Play build (export preset "Android AAB", feature tag "play")
+## always uses Google Play Billing. If the billing plugin is missing there,
+## purchases show as unavailable: a store build never falls back to the
+## sandbox, which would hand items out for free.
 
 signal purchase_finished(product_id: String, ok: bool, message: String)
 signal confirm_requested(product: Dictionary)
@@ -15,10 +20,16 @@ var _busy := ""
 
 func _ready() -> void:
 	var mode := String(ProjectSettings.get_setting("canopy/billing/backend", "mock"))
+	if OS.has_feature("play"):
+		mode = "platform"
 	if mode == "platform" and OS.get_name() == "Android" and Engine.has_singleton("GodotGooglePlayBilling"):
 		backend = load("res://scripts/platform/google_play_billing.gd").new()
 	elif mode == "platform" and OS.get_name() == "iOS" and Engine.has_singleton("InAppStore"):
 		backend = load("res://scripts/platform/app_store_billing.gd").new()
+	elif mode == "platform" and OS.has_feature("template"):
+		# a store build without its billing plugin: purchases unavailable
+		backend = BillingBackend.new()
+		backend.name_label = "unavailable"
 	else:
 		backend = load("res://scripts/platform/mock_billing.gd").new()
 	add_child(backend)
@@ -40,15 +51,30 @@ func is_sandbox() -> bool:
 func products(section: String) -> Array:
 	var out := []
 	for p in Content.catalog.get("products", []):
-		if p.get("section", "") == section:
+		if p.get("section", "") == section and sold(p):
 			out.append(p)
 	return out
+
+
+## False for products that make no sense in this build: Remove Ads while the
+## game shows no ads.
+func sold(p: Dictionary) -> bool:
+	if not Ads.enabled:
+		for g in p.get("grants", []):
+			if String(g.get("type", "")) == "flag" and String(g.get("id", "")) == "remove_ads":
+				return false
+	return true
 
 
 func price_label(product: Dictionary) -> String:
 	var local := backend.localized_price(String(product.id))
 	if local != "":
 		return local
+	if backend.name_label in ["google_play", "unavailable"]:
+		# the real store sets the price (in the player's currency); never
+		# show a made-up one while it loads or if the item isn't on sale
+		# (for example a season's pass not yet created in Play Console)
+		return "..." if backend.loading() else "Unavailable"
 	return "$%.2f" % float(product.get("price_usd", 0.0))
 
 
@@ -89,7 +115,7 @@ func product_redundant(id: String) -> bool:
 
 func purchase(id: String) -> void:
 	var p := Content.product(id)
-	if p.is_empty():
+	if p.is_empty() or not sold(p):
 		purchase_finished.emit(id, false, "Unknown product.")
 		return
 	if _busy != "":

@@ -167,9 +167,10 @@ jobs:
       - name: Build the store versions (Play .aab, iOS, Windows, macOS, Linux)
         run: tools/build_all.sh windows macos linux ios aab
 
-      - name: Google Play pre-checks (16 KB pages, target API 36, permissions)
+      - name: Google Play pre-checks (16 KB pages, target API 36, permissions, Play Billing)
         run: |
-          curl -fsSL -o "$RUNNER_TEMP/bundletool.jar" https://dl.google.com/android/maven2/com/android/tools/build/bundletool/1.18.3/bundletool-1.18.3.jar
+          # the runnable all-in-one jar (Maven's bundletool jar is a library: java -jar can't start it)
+          curl -fsSL -o "$RUNNER_TEMP/bundletool.jar" https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar
           BUNDLETOOL="$RUNNER_TEMP/bundletool.jar" tools/check_android.sh BUILDS/android/CanopyCrossing.apk BUILDS/android/CanopyCrossing.aab
 
       - uses: actions/upload-artifact@v7

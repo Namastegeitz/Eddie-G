@@ -16,7 +16,7 @@ What the game sends, as of the 2026-11-27 upgrade. Keep in step with
 
 - Collects: **App info and performance > Crash logs; Diagnostics**.
 - Shared with third parties: **No** (Sentry and Google process it for us).
-- Purpose: **App functionality**.
+- Purpose: **Analytics** (Google's own example for Analytics is "to monitor app health, to diagnose and fix bugs or crashes"; checked 14 Dec 2026). Not App functionality.
 - Optional: **Yes** (Settings > Send crash reports).
 - Encrypted in transit: **Yes**. Deletion request: not applicable (no account; nothing linked to the player).
 

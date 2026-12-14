@@ -7,6 +7,11 @@ extends Node
 ## The default backend is a mock that shows a labelled test card. Set
 ## canopy/ads/backend = "admob" and add an AdMob plugin to use real ads
 ## (see docs/STORE.md); `scripts/platform/admob_ads.gd` adapts it.
+##
+## Ads are switched off (canopy/ads/enabled = false): the game launches on
+## Google Play with no ads. Then no ad is ever shown, the reward-video
+## buttons and the Personalised ads setting are hidden, and the store doesn't
+## sell Remove Ads. Turning the setting on brings all of it back.
 
 signal finished(kind: String, placement: String, rewarded: bool)
 
@@ -15,6 +20,7 @@ const MIN_RUNS_BEFORE_ADS := 3
 
 var in_run := false
 var run_stopped := false
+var enabled := false            # canopy/ads/enabled; tests may switch it
 var backend := "mock"
 var mock_seconds := 4.0
 var auto_complete := false      # tests
@@ -23,6 +29,7 @@ var _admob: Node
 
 
 func _ready() -> void:
+	enabled = bool(ProjectSettings.get_setting("canopy/ads/enabled", true))
 	backend = String(ProjectSettings.get_setting("canopy/ads/backend", "mock"))
 	if ProjectSettings.get_setting("canopy/debug/fast_ads", false):
 		mock_seconds = 1.0
@@ -41,7 +48,13 @@ func ads_removed() -> bool:
 
 
 func _allowed() -> bool:
-	return not in_run or run_stopped
+	return enabled and (not in_run or run_stopped)
+
+
+## True when reward videos may be offered (ads on). Buttons that offer one
+## ("Watch a video to revive", "double your Berries") check this first.
+func rewards_offered() -> bool:
+	return enabled
 
 
 func interstitial_due() -> bool:

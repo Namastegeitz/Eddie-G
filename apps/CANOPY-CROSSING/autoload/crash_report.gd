@@ -60,9 +60,15 @@ func _exit_tree() -> void:
 		_logger = null
 
 
+## True when a crash service (Sentry or Crashlytics) is built into this copy.
+## Builds made without the keys have none and send nothing.
+func installed() -> bool:
+	return sentry != null or crashlytics != null
+
+
 ## True when at least one service is installed and the player allows reports.
 func active() -> bool:
-	return (sentry != null or crashlytics != null) and allowed()
+	return installed() and allowed()
 
 
 func allowed() -> bool:
