@@ -76,6 +76,11 @@
   producer's ear" (8 lessons, honest about solfeggio: tradition and creative choice, no health claims). Tests:
   894 theory, 139 tuner, 149 browser checks (a real retune measured at A4 = 444 Hz from the downloaded WAV),
   e2e 49, evals 26/26 average 98. Not tested on Flow's real MP3s yet (the sandbox can't reach flowmusic.app).
+- 2026-12-14: Daily report. A Claude scheduled task, "FLOWSMITH daily report", runs every day at 7:39 AM New York
+  time in a fresh, read-only session: it runs the tests, checks the live site and sends Eddie a Claude app push
+  notification with each task's progress (Built 25% → Tested 50% → Live 75% → Proven with real Flow Music 100%),
+  what changed and the next step. No SMS (no texting service is connected). When a version ships, update its
+  baseline and task list (`list_triggers` → `update_trigger`).
 - Not done / next: Supabase sync migration written but not applied (`supabase/migrations/`); not tested
   inside the real Claude app on a phone yet (audio included); no MCP server; Conductor's first real run.
 - Next: install the Conductor (Setup → Agent orchestration), log in to flowmusic.app, run a 2-song album.

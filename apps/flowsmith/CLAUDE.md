@@ -19,6 +19,13 @@ Stack: vanilla HTML/CSS/JS ES modules, no build step. Runs two ways from the sam
 - Claude artifact: https://claude.ai/artifact/EWvVq4N26pJoT8vtwFJC3D (slug 6d745733-da9c-448b-8ecd-3074b4b89a94),
   republish changed files with the claude-artifacts publish_files tool. Sharing it is the owner's choice in Claude.
 
+## Daily report
+- A Claude scheduled task, "FLOWSMITH daily report" (7:39 AM New York time, a fresh read-only session, push to
+  Eddie's phone through the Claude app), runs `npm test`, `npm run smoke` and `npm run e2e`, checks the live site and
+  rates 15 tasks on Built 25% → Tested 50% → Live 75% → Proven with real Flow Music 100%, each with its next step.
+- When you ship a version or add a feature, update its prompt (baseline numbers, task list) with `update_trigger`
+  (find it with `list_triggers`). It stays read-only and never texts or emails on its own.
+
 ## Files
 - `assets/js/engine.js` pure logic: query parsing, Google-order prompt builder, rubric critic, word diff,
   SHA-256 version chain, quick tweaks, offline next steps, `HOUSE_RULES`.
