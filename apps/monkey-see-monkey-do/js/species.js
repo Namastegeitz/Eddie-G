@@ -39,7 +39,6 @@ export function speciesFor(skinId) {
 export function signatureText(skinId) {
   const id = speciesFor(skinId);
   const sp = SPECIES[id];
-  return id === 'monkey'
-    ? `Signature move: ${sp.move}. Every monkey can do it; the animal skins each have their own.`
-    : `Signature move: ${sp.move}. ${sp.how} Only the ${sp.name} can do it.`;
+  // short: the skin card has little room on a phone (Wardrobe help has the full list)
+  return id === 'monkey' ? '' : `Signature move: ${sp.move}`;
 }

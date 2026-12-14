@@ -365,7 +365,7 @@ check('monthly limit allows within it', Save.overLimit({ micros: 4990000, curren
   check('every animal skin exists, in one animal only', ids.flatMap((id) => SPECIES[id].skins).every((sk, i, all) => SKINS.some((x) => x.id === sk) && all.indexOf(sk) === i));
   check('the animal skins move like their animal', speciesFor('tiger') === 'tiger' && speciesFor('jazz') === 'jazzcat' && speciesFor('mermonkey') === 'mermonkey');
   check('every other skin is a monkey', speciesFor('cocoa') === 'monkey' && speciesFor('robot') === 'monkey' && speciesFor('nope') === 'monkey');
-  check('skin cards name the move', signatureText('tiger').includes('Pounce and Roar') && signatureText('tiger').includes('Only the Tiger') && signatureText('cocoa').includes(SPECIES.monkey.move));
+  check('skin cards name the move', signatureText('tiger') === 'Signature move: Pounce and Roar' && signatureText('cocoa') === '');
   check('move names are unique', new Set(ids.map((id) => SPECIES[id].move)).size === ids.length);
   // a pose's size: joints (whole turns of the hips or body count as none), plus the body channels
   const size = (p) => {

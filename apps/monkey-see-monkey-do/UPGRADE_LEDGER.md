@@ -168,3 +168,9 @@ new value. Details and numbers: `UPGRADE_REPORT.md`.
   shoots forward out of the mouth (`stage.sparks` takes an optional direction).
 - Store "What's new" mentions signature moves. Still 1.1.0 build 2 (nothing
   uploaded to Play yet); kit bundle rebuilt and re-signed.
+- Skin cards say only "Signature move: <name>" (animal skins only): the longer
+  text squeezed the skin grid out of sight on a phone (found by the acceptance
+  run). Acceptance: the Your Move! step now accepts the mistake card moving on
+  by itself (2.2 s); with High graphics left on by the step before, the slow
+  test renderer missed the click. The same failure happened on the code from
+  before this change.

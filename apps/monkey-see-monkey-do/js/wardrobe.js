@@ -150,13 +150,21 @@ export function renderSkins(ui) {
 }
 
 /** The bar above the grid for the skin being tried on. */
+/** One short line under the skin's name: what it includes and its animal's signature move. */
+function perksLine(perks, sig) {
+  const parts = [];
+  if (perks.length) parts.push(`Includes: ${perks.join(', ')}`);
+  if (sig) parts.push(sig);
+  return parts.length ? `<span class="perks">${esc(parts.join('. '))}</span>` : '';
+}
+
 export function renderSkinAction(ui, bar, id) {
   const s = getSkin(id);
   const d = Save.data;
   const own = Save.owns('skin', id);
   const wearing = d.equipped.skin === id;
   const p = perks(s);
-  const head = `<b>${esc(s.name)}</b> · ${RARITY[s.rarity].name}${s.tier === 'premium' ? ' premium' : ''}. ${esc(s.desc || '')}${p.length ? `<span class="perks">Includes: ${esc(p.join(', '))}</span>` : ''}<span class="perks">${esc(signatureText(id))}</span>`;
+  const head = `<b>${esc(s.name)}</b> · ${RARITY[s.rarity].name}${s.tier === 'premium' ? ' premium' : ''}. ${esc(s.desc || '')}${perksLine(p, signatureText(id))}`;
   let goal = '';
   let btns = '';
   if (wearing) btns = '<button class="btn small" disabled>Wearing</button>';
