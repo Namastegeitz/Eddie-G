@@ -21,13 +21,21 @@ export const DEFAULT_SETTINGS = {
   assist: false, // free Watch again, hint after a mistake, wider combo window
   swipe: true,
   tapMonkey: true,
-  keyHints: true,
+  keyHints: 'auto', // 'auto' | true | false. Auto (14 Dec 2026, Eddie): letters with a keyboard or mouse, hidden on touch screens until a key is pressed. Saves holding true/false keep that choice.
   captions: true, // show move names during Watch
   reduceMotion: false,
   quality: 'auto', // 'auto' | 'low' | 'high' | 'ultra' (auto may use 'medium')
   latencyMs: 0, // rhythm calibration
   parentGate: true, // ask a grown-up question before any real-money purchase
   spendLimit: 0, // monthly real-money limit in the store's currency (0 = no limit)
+  // added 27 Nov 2026 (v1.1.0); every default keeps the earlier behaviour
+  prepareMaps: true, // build the next map ahead, so it opens without a pause
+  fpsCap: 0, // 0 = as fast as the screen; 60 or 30 save battery
+  renderScale: 1, // 1 | 0.85 | 0.7 of the graphics level's resolution
+  keys: null, // custom keyboard keys per move, e.g. { LA: 'j' } (null = Q W E / A S D)
+  gamepad: true, // a game controller can play and move around the menus
+  crashReports: true, // only used in builds where a crash service is set up
+  askRating: true, // phone apps: may show the store's rating box after a cleared level
 };
 
 function defaults() {
@@ -49,6 +57,7 @@ function defaults() {
     processedTx: [], // store transaction ids already delivered (never grant twice)
     levels: {}, // id -> { stars, best, clears }
     endless: { bestRounds: 0, bestScore: 0, plays: 0 },
+    yourMove: { best: 0, bestScore: 0, plays: 0 }, // Your Move! mini game (added in 1.1.0)
     owned: JSON.parse(JSON.stringify(DEFAULT_OWNED)),
     equipped: JSON.parse(JSON.stringify(DEFAULT_EQUIPPED)),
     settings: { ...DEFAULT_SETTINGS },
@@ -79,6 +88,11 @@ function defaults() {
   };
 }
 
+// Settings that take more than one type (the default's type alone can't vouch for a saved value).
+const MIXED = new Map([
+  ['keyHints', (v) => v === 'auto' || typeof v === 'boolean'], // was true/false before 14 Dec 2026
+]);
+
 function merge(base, extra) {
   if (!extra || typeof extra !== 'object' || Array.isArray(extra)) return base;
   for (const k of Object.keys(base)) {
@@ -88,7 +102,7 @@ function merge(base, extra) {
     if (b && typeof b === 'object' && !Array.isArray(b) && e && typeof e === 'object' && !Array.isArray(e)) {
       // Plain maps (levels, perMove, mixups, seenIntro) keep every key.
       base[k] = Object.keys(b).length === 0 ? { ...e } : merge(b, e);
-    } else if (typeof b === typeof e || b === null) {
+    } else if (MIXED.has(k) ? MIXED.get(k)(e) : typeof b === typeof e || b === null) {
       base[k] = e;
     }
   }

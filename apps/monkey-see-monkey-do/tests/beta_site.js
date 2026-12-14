@@ -84,8 +84,8 @@ const PROFILES = [
       expect(!errors.length, 'page errors: ' + errors.join(' | '));
     });
 
-    await run(`${prof.name}: privacy and support pages`, async () => {
-      for (const [f, word] of [['privacy.html', 'Privacy'], ['support.html', 'Support']]) {
+    await run(`${prof.name}: privacy, support and terms pages`, async () => {
+      for (const [f, word] of [['privacy.html', 'Privacy'], ['support.html', 'Support'], ['terms.html', 'Terms of use']]) {
         const p = await ctx.newPage();
         const res = await p.goto(BETA + f);
         expect(res.ok(), f + ' status ' + res.status());

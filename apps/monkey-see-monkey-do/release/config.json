@@ -1,10 +1,15 @@
 {
-  "supportEmail": "",
+  "supportEmail": "edwardgeitz365@gmail.com",
   "betaUrl": "https://namastegeitz.github.io/Eddie-G/monkey-see-monkey-do/",
   "gameUrl": "https://namastegeitz.github.io/Eddie-G/monkey-see-monkey-do/play/",
   "privacyUrl": "https://namastegeitz.github.io/Eddie-G/monkey-see-monkey-do/privacy.html",
   "supportUrl": "https://namastegeitz.github.io/Eddie-G/monkey-see-monkey-do/support.html",
+  "termsUrl": "https://namastegeitz.github.io/Eddie-G/monkey-see-monkey-do/terms.html",
   "bundleId": "com.namastegeitz.monkeydo",
-  "version": "1.0.0",
-  "_note": "Set supportEmail to the address players should write to; scripts/build_web.mjs then shows it on the support page."
+  "version": "1.1.0",
+  "_note": "supportEmail is public: the support and terms pages and the Play listing show it (Eddie chose his usual address on 14 Dec 2026). scripts/build_web.mjs puts it on the pages; make_play_folder.mjs into the Play kit.",
+  "sentryDsn": "",
+  "firebaseCrashlytics": false,
+  "_crashNote": "Crash reports (off until set up): put the Sentry project DSN in sentryDsn, and/or set firebaseCrashlytics to true after adding google-services.json and GoogleService-Info.plist (mobile/README.md). Rebuild: the privacy page and the game update to match.",
+  "build": 2
 }

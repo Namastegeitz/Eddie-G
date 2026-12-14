@@ -3,14 +3,18 @@
 **Build goes in:** `build/` (signed `app-release.aab`). Cost: $25 once.
 App ID: `com.namastegeitz.monkeydo` · targets Android 16 (API 36), runs on Android 7.0+.
 
-## Why the build isn't here yet
+## Start with the Play Store kit
 
-This cloud project can't download Google's Android tools (dl.google.com is
-blocked). Two ways round it:
+Everything for the Play Console, ready to copy and upload, is in the folder
+**`Monkey See Monkey Do/`** at the top of the repository: step-by-step guide
+(`START-HERE.md`), the app bundle, listing text, graphics, every App content
+answer, the in-app product list, tester messages and the production-access
+answers. Refresh it after any change with `node scripts/make_play_folder.mjs`.
 
-- **Your computer:** install Android Studio, open `mobile/android`, build there.
-- **This project:** allow `dl.google.com` and `maven.google.com` in the
-  project's environment; Claude then builds and tests the .aab itself.
+This project can now build the .aab itself (Android SDK in the cloud
+environment). Crashlytics is left out of the Android build while crash reports
+are off (`mobile/capacitor.config.js`), so the bundle has no unused SDK for the
+Families policy to flag.
 
 ## Build the release bundle
 
@@ -49,9 +53,10 @@ Bump `versionCode` (mobile/android/app/build.gradle) by 1 for every upload.
 2. Store listing: text from ../00-shared/store-text.md (title 30 / short 80 / full 4000),
    icon ../00-shared/icons/google-play-512.png, feature graphic
    ../00-shared/art/play-feature-graphic-1024x500.png, screenshots
-   ../00-shared/screenshots/android-phone and ipad-13 (as tablet).
+   ../00-shared/screenshots/android-phone, android-tablet-7in and android-tablet-10in.
 3. App content: [data-safety.md](data-safety.md), ads = none, content rating
-   (../00-shared/age-rating.md), target audience (all ages; Families policy applies).
+   (../00-shared/age-rating.md), target audience (all ages; Families policy applies),
+   trader status (needs the terms page: beta/terms.html).
 4. Internal testing: upload the .aab, add yourself, install from the link.
 5. In-app products: payments profile, then the 26 products in
    ../../docs/STORE_PRODUCTS.md with the same IDs. Add yourself as a license tester.
