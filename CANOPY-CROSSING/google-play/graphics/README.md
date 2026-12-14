@@ -11,10 +11,9 @@ first two or three screenshots are what most people see.
 | `phone/1-birds-eye.jpg` | 1080 x 1920 JPEG | Phone screenshot 1 | Bird's-eye view, Amazon Basin: ants, a caiman river, the Kapok Cathedral canopy ahead |
 | `phone/2-first-person.jpg` | 1080 x 1920 JPEG | Phone screenshot 2 | First person in Borneo: logging trucks and a river ahead |
 | `phone/3-from-behind.jpg` | 1080 x 1920 JPEG | Phone screenshot 3 | The view from behind in the Daintree |
-| `phone/4-waterfalls.jpg` | 1080 x 1920 JPEG | Phone screenshot 4 | Bird's-eye on the Chocó's waterfall ledges |
+| `phone/4-congo.jpg` | 1080 x 1920 JPEG | Phone screenshot 4 | First person under the Congo Basin's Mbau giants, with a forest elephant ahead |
 | `phone/5-animals.jpg` | 1080 x 1920 JPEG | Phone screenshot 5 | The animal collection (50 animals, each with an ability) |
-| `phone/6-congo.jpg` | 1080 x 1920 JPEG | Phone screenshot 6 | First person in the Congo Basin |
-| `tablet/*.jpg` | 1440 x 2560 (9:16) | 7-inch **and** 10-inch tablet screenshots (optional; Google accepts 9:16 for both) | Bird's-eye, first person, from behind, animals |
+| `tablet/1-birds-eye.jpg`, `2-first-person.jpg`, `3-from-behind.jpg`, `4-animals.jpg` | 1440 x 2560 JPEG (9:16) | 7-inch **and** 10-inch tablet screenshots (optional; Google accepts 9:16 for both, 4 or more) | The same moments at tablet resolution (Amazon, Borneo, Daintree, animals) |
 
 Rules checked (14 Dec 2026): icon 512 x 512 up to 1 MB; feature graphic
 1024 x 500 JPEG or 24-bit PNG without transparency; 2 to 8 phone screenshots,
