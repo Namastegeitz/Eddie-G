@@ -7,7 +7,7 @@ skip that part: the accounts, the Codemagic sign-in and the App Store Connect AP
 Claude has already prepared:
 
 - the **web app, live** at https://namastegeitz.github.io/Eddie-G/cymatic-light-chamber/ (works on any phone, tablet or computer, installs to the home screen, works offline);
-- the signed Android upload file `CymaticLightChamber-1.1.0-play.aab` and an installable `CymaticLightChamber-1.1.0.apk` (sent to you; the APK is also on the website);
+- the signed Android upload file `CymaticLightChamber-1.2.0-play.aab` and an installable `CymaticLightChamber-1.2.0.apk` (sent to you; the APK is also on the website);
 - the Android upload key `cymatic-light-chamber-upload.jks` and its passwords (sent to you; **keep them safe**, see G3);
 - the cloud iOS build (`codemagic.yaml` at the repository root) that signs and uploads to TestFlight;
 - the privacy policy and support pages (on the website), store text (`LISTING.md`), screenshots and graphics.
@@ -41,10 +41,10 @@ Skip if you have one from Alien Sudoku. Otherwise: https://play.google.com/conso
 3. Tick the declarations → **Create app**.
 
 ### G3. Upload the first build to internal testing
-You need `CymaticLightChamber-1.1.0-play.aab`.
+You need `CymaticLightChamber-1.2.0-play.aab`.
 1. **Test and release → Testing → Internal testing → Create new release**.
 2. App signing: choose **Use Google-generated key** (Play App Signing, the default).
-3. Upload the `.aab`. Release name `1.1.0`. Notes: `First internal test.`
+3. Upload the `.aab`. Release name `1.2.0`. Notes: `First internal test.`
 4. **Save → Review release → Start rollout to Internal testing**.
 5. **Testers** tab: an email list with your own Google account → copy the join link → open it on your Android phone → install from Play.
 
