@@ -106,3 +106,22 @@ new value. Details and numbers: `UPGRADE_REPORT.md`.
   checklist data (tester tip now asks for Your Move!), Bug Reports (Your Move!
   and game controller added as places to report from).
 - Branch not merged yet; native store builds not submitted.
+
+## 2026-12-14 · Branch merged; Google Play kit (Eddie: "yes, merge the branch")
+
+- `upgrade/2026-11-27-monkey-see-monkey-do` merged into
+  `claude/nifty-lamport-bfm2ub` (no conflicts; unit tests 780/780).
+- Release bundle built in the cloud for the first time: 1.1.0 (build 2),
+  target API 36, min API 24, Play Billing 9.0.0, no native libraries (16 KB
+  page rule met), unsigned until Eddie picks how the upload key is made.
+- `mobile/capacitor.config.js`: Crashlytics left out of the Android build while
+  crash reports are off (Families policy). Permissions now: vibrate, billing,
+  internet + network state (both from the billing library).
+- New `beta/terms.html` (Play trader declaration needs a terms link); privacy
+  page says the Android app has no crash tool; support FAQ swaps "taking turns"
+  for Your Move!. Not published yet.
+- Store art: six phone shots (Your Move! added) and new 7-inch / 10-inch tablet
+  sets; store text bullets no longer use the star symbol (Play metadata rule).
+- `scripts/make_play_folder.mjs` fills the top-level `Monkey See Monkey Do/`
+  folder: guide, bundle, listing text, graphics, App content answers, products,
+  testing messages, production-access answers, release steps, sources.

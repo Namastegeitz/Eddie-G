@@ -2,8 +2,8 @@
 //   release/00-shared/icons        Apple 1024, Google Play 512, desktop 1024/256
 //   release/00-shared/art          Play feature graphic 1024x500, itch.io cover 630x500
 //   release/06-steam/art           every Steam capsule and library image
-//   release/00-shared/screenshots  iPhone 6.9", Android phone, iPad 13", desktop 1080p, Shop (for Apple's IAP review)
-// Usage: node scripts/make_store_art.cjs [icons|art|steam|phone|android|ipad|desktop|all]
+//   release/00-shared/screenshots  iPhone 6.9", Android phone and tablets, iPad 13", desktop 1080p, Shop (for Apple's IAP review)
+// Usage: node scripts/make_store_art.cjs [icons|art|steam|phone|android|tablet|ipad|desktop|all]
 const { chromium } = require('playwright');
 const { spawn } = require('child_process');
 const fs = require('fs');
@@ -178,8 +178,8 @@ async function main() {
     }
 
     // ---------------------------------------------------------------- screenshots of real play
-    const screenshotSet = async (name, viewport, dpr, query, list) => {
-      const ctx = await browser.newContext({ viewport, deviceScaleFactor: dpr, hasTouch: viewport.width < 900, isMobile: viewport.width < 900 });
+    const screenshotSet = async (name, viewport, dpr, query, list, { touch = viewport.width < 900 } = {}) => {
+      const ctx = await browser.newContext({ viewport, deviceScaleFactor: dpr, hasTouch: touch, isMobile: touch });
       const page = await openGame(ctx, query);
       const dir = rel(`00-shared/screenshots/${name}`);
       fs.mkdirSync(dir, { recursive: true });
@@ -214,8 +214,33 @@ async function main() {
       { id: 'disco', go: async (p) => { await look(p, { skin: 'gold', eyes: 'shades', neck: 'bowtie', aura: 'sparkle' }); await level(p, 5, 'watch'); await holdWatch(p); await settle(p, 700); } },
       { id: 'wardrobe', go: async (p) => { await p.evaluate(() => { MSMD.game.quit(); MSMD.ui.hideOverlays(); }); await look(p, { skin: 'phoenix', hat: 'crown', back: 'angelwings' }); await p.evaluate(() => MSMD.ui.show('shop')); await settle(p, 1500); } },
     ];
+    // the Your Move! mini game: two turns in, at the moment you add a move of your own
+    const YOUR_MOVE = { id: 'your-move', go: async (p) => {
+      await look(p, { skin: 'tiger', hat: 'party', neck: 'bowtie' });
+      // Relaxed timer while the script plays: big pictures render so slowly here
+      // that a key press can land after the normal timer has run out
+      await p.evaluate(() => { MSMD.Save.setSetting('timer', 'relaxed'); MSMD.app.applySettings(); MSMD.game.quit(); MSMD.ui.hideOverlays(); MSMD.game.startYourMove(); });
+      for (let turn = 0; turn < 2; turn++) {
+        await p.waitForFunction(() => MSMD.game.phase === 'respond', null, { timeout: 90000 });
+        // one tap per step, waiting for the game to take it (big pictures render slowly)
+        while (await p.evaluate(() => MSMD.game.phase === 'respond')) {
+          const idx = await p.evaluate(() => MSMD.game.run.idx);
+          await tapRight(p);
+          await p.waitForFunction((i) => MSMD.game.phase !== 'respond' || MSMD.game.run.idx !== i, idx, { timeout: 120000 });
+        }
+        await p.waitForFunction(() => MSMD.game.phase === 'add', null, { timeout: 120000 });
+        if (turn === 1) break;
+        await p.keyboard.down('d'); await p.keyboard.up('d');
+      }
+      await p.evaluate(() => { if (!MSMD.game.realUpdate) MSMD.game.realUpdate = MSMD.game.update; MSMD.game.update = () => {}; MSMD.Save.setSetting('timer', 'normal'); });
+      await settle(p, 300);
+    } };
+    const PLAY_ANDROID = [...PLAY.slice(0, 3), YOUR_MOVE, ...PLAY.slice(3, 5)];
     if (on('phone')) await screenshotSet('iphone-6.9', { width: 440, height: 956 }, 3, '', PLAY);
-    if (on('android')) await screenshotSet('android-phone', { width: 360, height: 640 }, 3, '', PLAY.slice(0, 5));
+    if (on('android')) await screenshotSet('android-phone', { width: 360, height: 640 }, 3, '', PLAY_ANDROID);
+    // Google Play tablets: 16:9 (the Android app turns with the tablet; phones stay upright)
+    if (on('tablet')) await screenshotSet('android-tablet-7in', { width: 960, height: 540 }, 2, '', PLAY_ANDROID, { touch: true });
+    if (on('tablet')) await screenshotSet('android-tablet-10in', { width: 1280, height: 720 }, 2, '', PLAY_ANDROID, { touch: true });
     if (on('ipad')) await screenshotSet('ipad-13', { width: 1032, height: 1376 }, 2, '', PLAY.slice(0, 4));
     if (on('desktop')) await screenshotSet('desktop-1080p', { width: 1920, height: 1080 }, 1, '?edition=pc', PLAY);
     if (on('phone')) {

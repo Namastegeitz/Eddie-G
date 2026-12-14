@@ -16,10 +16,14 @@ Notes for reviewers who ask:
 - Google's billing library is part of Google Play; its data handling is
   covered by Google's own policy and doesn't count as the app collecting
   data.
-- Permissions in the manifest: `com.android.vending.BILLING` (in-app
-  purchases), `VIBRATE` (optional taps), and `INTERNET` /
-  `ACCESS_NETWORK_STATE`, added by the built-in Firebase Crashlytics library
-  (used only for crash reports, and only once they are set up).
+- Permissions in the manifest (checked on the 1.1.0 build 2 bundle):
+  `com.android.vending.BILLING` (in-app purchases), `VIBRATE` (optional
+  taps), and `INTERNET` / `ACCESS_NETWORK_STATE`, which come from Google Play
+  Billing Library 9.0.0 itself (its `com.google.android.datatransport`
+  dependency). The game's own code sends nothing.
+- Firebase Crashlytics is left out of the Android app while crash reports are
+  off (`mobile/capacitor.config.js`), so the bundle contains no crash SDK and
+  no advertising ID permission.
 
 ## With crash reports (once Sentry and/or Firebase Crashlytics are set up)
 

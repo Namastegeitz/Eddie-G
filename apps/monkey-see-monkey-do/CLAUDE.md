@@ -26,7 +26,13 @@ node scripts/build_single.mjs     # single-file builds (claude.ai game page)
 node scripts/build_release.mjs    # web zip, itch.io zip, desktop app folder
 node scripts/set_version.mjs 1.2.0   # version everywhere, build number + 1
 node scripts/vendor_sentry.mjs    # refresh js/vendor/sentry.min.js
+node scripts/make_play_folder.mjs # refresh the Google Play kit (top-level "Monkey See Monkey Do/")
 ```
+Android: `mobile/capacitor.config.js` wraps `capacitor.config.json` and leaves
+Crashlytics out of the Android build unless `release/config.json` sets
+`firebaseCrashlytics: true` (Google Play Families policy: no unused SDKs). Run
+`npx cap sync android` after changing it. `node scripts/make_store_art.cjs tablet`
+renders the 7-inch and 10-inch Play tablet screenshots.
 
 ## Test (the test machine renders in software: slow but consistent)
 ```

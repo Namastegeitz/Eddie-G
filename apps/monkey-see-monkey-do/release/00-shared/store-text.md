@@ -85,12 +85,12 @@ Watch the monkey dance. Copy the moves. Keep the beat.
 
 Monkey See, Monkey Do is a rhythm memory game for the whole family. A cheerful 3D monkey shows you a little dance on the beat. Then it's your turn: tap Left Arm, Right Arm, Head Bob, Left Leg, Right Leg or Flair in the same order before the timer runs out. Get it right and the monkey cheers. Slip up and it stumbles, rubs its head, and lets you try the same dance again.
 
-★ Watch the monkey, then copy its dance in the same order, on the beat.
-★ 40 levels across four worlds, with a showdown at the end of each.
-★ A new map every level: jungle clearing, beach at sunset, temple disco, party on the moon.
-★ Combos, build-up rounds, speed-up rounds and backwards rounds.
-★ Endless mode, the Your Move! mini game (take turns with the monkey) and Free Dance.
-★ 100 skins and 88 pieces of gear: hats, capes, wings, jetpacks, rocket boots, sparkly auras. Save six outfits.
+• Watch the monkey, then copy its dance in the same order, on the beat.
+• 40 levels across four worlds, with a showdown at the end of each.
+• A new map every level: jungle clearing, beach at sunset, temple disco, party on the moon.
+• Combos, build-up rounds, speed-up rounds and backwards rounds.
+• Endless mode, the Your Move! mini game (take turns with the monkey) and Free Dance.
+• 100 skins and 88 pieces of gear: hats, capes, wings, jetpacks, rocket boots, sparkly auras. Save six outfits.
 
 Made for everyone
 • Timer settings (Normal, Relaxed, Off), slower speeds and an Assist mode with hints.
