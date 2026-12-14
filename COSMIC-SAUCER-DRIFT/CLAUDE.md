@@ -20,6 +20,10 @@ After any change to the game is tested, committed and pushed, without asking aga
    `game/tools/web_tap_test.sh` on that folder, then commit and push `gh-pages` (it goes live in
    about a minute; the rest of that branch belongs to Eddie's other apps, leave it alone).
 5. Tell Eddie it's live, and that closing and reopening the page loads the new version.
+6. A second copy of the game page, made on 14 Dec 2026 at Eddie's request ("create the artifact
+   here"): https://claude.ai/artifact/JauLCcKsoJb2vC9MB1jEWb (slug
+   `8e6726da-e134-44bd-a3b2-46449fac9658`), private. Republish it the same way as step 3 until
+   Eddie says which one to keep.
 This covers the game page only; making any page public still needs his go.
 
 ## Rules from Eddie (standing)
