@@ -1,6 +1,6 @@
 # **CANOPY CROSSING: STORE LAUNCH CHECKLIST**
 
-**14 of 92 steps done (15%)** · snapshot 2026-11-28
+**14 of 93 steps done (15%)** · snapshot 2026-12-14
 
 **Live checklist (tick steps, log bugs, see builds):** https://claude.ai/artifact/W8GbYN7jifz6X6fRE4QSNR
 
@@ -14,8 +14,8 @@ like, the usual mistakes, and the official page to check.
 **Requirements researched:** 17 Nov 2026, from Apple, Google, Amazon, Samsung, Valve, GOG, itch.io, Epic and Microsoft pages, checked against the project as it is today. Store rules change; each step links
 the official page to re-check on the day you do it.
 
-> **Next step:** Decide who publishes: you as a person, or a company (e.g. Aethertek)  
-> It decides the seller name on every store, the paperwork, and whether your home address is shown.
+> **Next step:** Google Play kit in its own folder: CANOPY-CROSSING (rules re-checked 14 Dec 2026)  
+> One place with every file and answer Google Play asks for, in the order you'll need them.
 
 ## Folders
 
@@ -33,7 +33,7 @@ the official page to re-check on the day you do it.
 
 ## Phases
 
-- [Phase 0: Set up the project for launch](#phase-0-set-up-the-project-for-launch): 13/13
+- [Phase 0: Set up the project for launch](#phase-0-set-up-the-project-for-launch): 13/14
 - [Phase 1: Decide](#phase-1-decide): 0/8
 - [Phase 2: Accounts, contracts and money](#phase-2-accounts-contracts-and-money): 0/18
 - [Phase 3: Legal and privacy](#phase-3-legal-and-privacy): 1/10
@@ -46,7 +46,7 @@ the official page to re-check on the day you do it.
 
 ## Phase 0: Set up the project for launch
 
-_13 of 13 done._ One folder for everything, builds for every platform, the research and the paperwork drafts. Claude did these today.
+_13 of 14 done._ One folder for everything, builds for every platform, the research and the paperwork drafts. Claude did these today.
 
 - [x] ✅ **Put all of Canopy Crossing in one folder: CANOPY-CROSSING**  
   _Claude_
@@ -209,6 +209,20 @@ _13 of 13 done._ One folder for everything, builds for every platform, the resea
   **Done when:** You can tick a step and see it turn green.
 
   **Done ✅** Next is yours: Phase 1 decisions.
+
+- [ ] **Google Play kit in its own folder: CANOPY-CROSSING (rules re-checked 14 Dec 2026)**  
+  _Claude · Google Play_
+
+  **Why:** One place with every file and answer Google Play asks for, in the order you'll need them.
+
+  **How:**
+  1. CANOPY-CROSSING/README.md at the top of the repo: what's ready and what's yours.
+  2. google-play/STEP-BY-STEP.md: account to live store in 12 steps; listing text, graphics, form answers, the 35 products, signing, testing (with the tester invite and production-application answers) and after-launch dates.
+  3. Corrections since November: Play Billing Library 8 is now the minimum, crash reports go under 'Analytics' in Data safety, and products are created by hand (no CSV import).
+
+  **Done when:** Every Play Console page has its answer or file in the kit.
+
+  **Official pages:** [The kit](https://github.com/Namastegeitz/Eddie-G/tree/claude/nifty-lamport-bfm2ub/CANOPY-CROSSING)
 
 ## Phase 1: Decide
 

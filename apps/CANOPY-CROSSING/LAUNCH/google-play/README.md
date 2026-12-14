@@ -131,6 +131,20 @@ Researched requirements, with sources: [requirements.md](requirements.md)
 
   **Done ✅** Next is yours: Phase 1 decisions.
 
+- [ ] **Google Play kit in its own folder: CANOPY-CROSSING (rules re-checked 14 Dec 2026)**  
+  _Claude · Google Play_
+
+  **Why:** One place with every file and answer Google Play asks for, in the order you'll need them.
+
+  **How:**
+  1. CANOPY-CROSSING/README.md at the top of the repo: what's ready and what's yours.
+  2. google-play/STEP-BY-STEP.md: account to live store in 12 steps; listing text, graphics, form answers, the 35 products, signing, testing (with the tester invite and production-application answers) and after-launch dates.
+  3. Corrections since November: Play Billing Library 8 is now the minimum, crash reports go under 'Analytics' in Data safety, and products are created by hand (no CSV import).
+
+  **Done when:** Every Play Console page has its answer or file in the kit.
+
+  **Official pages:** [The kit](https://github.com/Namastegeitz/Eddie-G/tree/claude/nifty-lamport-bfm2ub/CANOPY-CROSSING)
+
 ## Phase 1: Decide
 
 - [ ] **Decide who publishes: you as a person, or a company (e.g. Aethertek)**  

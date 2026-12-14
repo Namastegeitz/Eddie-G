@@ -28,13 +28,15 @@ func _ready() -> void:
 	box.add_child(_toggle("Reduce motion", "reduce_motion", "No screen shake."))
 	box.add_child(_toggle("Pause when you switch away", "auto_pause", "A call, a notification or another app pauses the run."))
 	box.add_child(_toggle("Per-move timer on harder maps", "move_timer", "Some regions (like Bwindi) time each forward move."))
-	box.add_child(_toggle("Personalised ads", "ads_personalised", "Off by default. Only affects optional ads."))
-	box.add_child(_toggle("Send crash reports", "crash_reports", "Helps us fix crashes and bugs. Reports say what went wrong and on which device, never who you are."))
+	if Ads.enabled:
+		box.add_child(_toggle("Personalised ads", "ads_personalised", "Off by default. Only affects optional ads."))
+	if CrashReport.installed():   # no switch in builds without a crash service (they send nothing)
+		box.add_child(_toggle("Send crash reports", "crash_reports", "Helps us fix crashes and bugs. Reports say what went wrong and on which device, never who you are."))
 	box.add_child(_silly_faces())
 	box.add_child(_toggle("Mini-map", "mini_map", "A live map of the rows around you, and where you are in the level. Tap it to resize."))
 	box.add_child(_toggle("Show FPS counter", "show_fps", "For checking smoothness on your device."))
 	box.add_child(UI.label("Controls", 30, UI.ACCENT, true))
-	box.add_child(UI.wrap_label("Tap anywhere to hop forward. Swipe up, down, left or right to hop that way. The round button uses your animal's ability; the eye button (tap or click) switches between bird's-eye and first person. Keyboard: arrows/WASD, Space for the ability, X to switch view, Q/E for power-ups, R to restart, Esc to pause. Gamepad: Y switches view.", 24, UI.TEXT))
+	box.add_child(UI.wrap_label("Tap anywhere to hop forward. Swipe up, down, left or right to hop that way. The round button uses your animal's ability; the eye button (tap or click) steps through bird's-eye, the view from behind and first person. Keyboard: arrows/WASD, Space for the ability, X to switch view, Q/E for power-ups, R to restart, Esc to pause. Gamepad: Y switches view.", 24, UI.TEXT))
 	box.add_child(UI.button("Replay the tutorial", func(): Game.start_tutorial(), UI.PANEL_3, 26, 80))
 	box.add_child(UI.button("Restore purchases", func():
 		Store.restore()
@@ -48,6 +50,8 @@ func _ready() -> void:
 				Game.boot())
 		Game.modal(card), Color("5a2a22"), 26, 80))
 	box.add_child(UI.button("Credits and licences", func(): Game.modal(_credits_card()), UI.PANEL_3, 26, 80))
+	box.add_child(UI.button("Privacy policy", func(): Game.modal(legal_card("privacy-policy")), UI.PANEL_3, 26, 80))
+	box.add_child(UI.button("Terms of use", func(): Game.modal(legal_card("terms-of-use")), UI.PANEL_3, 26, 80))
 	box.add_child(UI.label("About", 30, UI.ACCENT, true))
 	box.add_child(UI.wrap_label("Canopy Crossing %s. Animals and places are real; facts are simplified for play. Conservation statuses follow the IUCN Red List where available.\nFont: Fredoka (SIL Open Font License). Globe outline: Natural Earth (public domain)." % String(ProjectSettings.get_setting("application/config/version")), 22, UI.MUTED))
 	var dbg := UI.label("Analytics events this session: %d · billing: %s · ads: %s" % [Analytics.buffer.size(), Store.backend.name_label, Ads.backend], 20, UI.MUTED)
@@ -263,6 +267,61 @@ func _toggle(label: String, key: String, hint: String) -> Control:
 
 ## Credits and licences: who made what, and the licence texts the game must
 ## carry (Godot's MIT licence and its third-party notices come from the engine).
+## The privacy policy or terms of use (content/legal/<name>.md), the same
+## text as the web pages made from it by tools/legal_pages.py.
+static func legal_text(legal_name: String) -> String:
+	var f := FileAccess.open("res://content/legal/%s.md" % legal_name, FileAccess.READ)
+	if f == null:
+		return ""
+	var dev := String(ProjectSettings.get_setting("canopy/legal/developer", ""))
+	var email := String(ProjectSettings.get_setting("canopy/legal/email", ""))
+	return keep_variant(f.get_as_text(), "crash" if CrashReport.installed() else "nocrash").format({
+		"developer": dev if dev != "" else "the developer named on its Google Play page",
+		"email": email if email != "" else "the contact email on the game's Google Play page"})
+
+
+## Keeps the lines between <!-- variant --> and <!-- /variant --> for the
+## chosen variant and drops other marked blocks (the policy describes crash
+## reports only in builds that can send them; tools/legal_pages.py does the same).
+static func keep_variant(text: String, variant: String) -> String:
+	var out: Array[String] = []
+	var block := ""
+	for line in text.split("\n"):
+		var t := line.strip_edges()
+		if t.begins_with("<!-- /") and t.ends_with("-->"):
+			block = ""
+			continue
+		if t.begins_with("<!-- ") and t.ends_with("-->"):
+			block = t.trim_prefix("<!-- ").trim_suffix("-->").strip_edges()
+			continue
+		if block == "" or block == variant:
+			out.append(line)
+	return "\n".join(out)
+
+
+static func legal_card(legal_name: String) -> Control:
+	var title := ""
+	var out: Array[String] = []
+	for line in legal_text(legal_name).split("\n"):
+		if line.begins_with("# "):
+			title = line.substr(2)
+		elif line.begins_with("## "):
+			out.append("\n" + line.substr(3).to_upper())
+		elif line.begins_with("- "):
+			out.append("•  " + line.substr(2))
+		else:
+			out.append(line)
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(540, 640)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	var lab := UI.label("\n".join(out).strip_edges(), 20, UI.TEXT)
+	lab.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lab.custom_minimum_size.x = 520
+	lab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(lab)
+	return PromptCard.make(title.trim_prefix("Canopy Crossing "), "", [{"id": "ok", "text": "Close", "color": UI.ACCENT}], scroll)
+
+
 func _credits_card() -> Control:
 	var lines: Array[String] = [
 		"Canopy Crossing %s" % String(ProjectSettings.get_setting("application/config/version")),
@@ -279,6 +338,8 @@ func _credits_card() -> Control:
 		lines.append("Crash reports: Firebase Crashlytics (Google).")
 	if Engine.has_singleton("InappReviewPlugin"):
 		lines.append("Rating card: Godot In-app Review plugin, MIT licence.")
+	if Engine.has_singleton("GodotGooglePlayBilling"):
+		lines.append("Purchases: Godot Google Play Billing plugin, MIT licence.")
 	var text := "\n".join(lines) + "\n\n--- Godot Engine licence ---\n" + Engine.get_license_text()
 	text += "\n--- Third-party licences in Godot ---\n"
 	for part in Engine.get_copyright_info():

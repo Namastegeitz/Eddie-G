@@ -32,6 +32,7 @@ func _ready() -> void:
 		Store.backend.clear_receipts()
 	Save.wipe()
 	Ads.auto_complete = true
+	Ads.enabled = true          # the ad machinery is tested switched on; _play_store() checks it off
 	var only := ""
 	for a in OS.get_cmdline_user_args():
 		if a == "--core":
@@ -65,6 +66,8 @@ func _ready() -> void:
 				await _hd_terrain()
 			"stability":
 				await _stability()
+			"play":
+				await _play_store()
 		print("phase audit (%s): %d passed, %d failed" % [only, passed, failed])
 		Save.wipe()
 		Save.path = real_save
@@ -86,6 +89,7 @@ func _ready() -> void:
 	await _silly_faces()
 	await _hd_terrain()
 	await _stability()
+	await _play_store()
 	_phase8()
 	Save.wipe()
 	Save.path = real_save
@@ -2091,7 +2095,15 @@ func _stability() -> void:
 	add_child(st)
 	await get_tree().process_frame
 	var labels: Array = st.find_children("*", "CheckButton", true, false).map(func(c): return String(c.text))
-	check("Settings has the Send crash reports switch", labels.any(func(t): return "crash reports" in t.to_lower()), str(labels.size()))
+	check("Settings shows no Send crash reports switch in a build without a crash service (it would do nothing)", not CrashReport.installed() and not labels.any(func(t): return "crash reports" in t.to_lower()), str(labels.size()))
+	st.queue_free()
+	CrashReport.crashlytics = fake
+	st = load("res://scripts/ui/settings_screen.gd").new()
+	add_child(st)
+	await get_tree().process_frame
+	labels = st.find_children("*", "CheckButton", true, false).map(func(c): return String(c.text))
+	CrashReport.crashlytics = keep_c
+	check("...and shows it when one is built in", labels.any(func(t): return "crash reports" in t.to_lower()), str(labels.size()))
 	check("Settings has the Pause when you switch away switch (on by default)", labels.any(func(t): return "switch away" in t.to_lower()) and bool(Save.setting("auto_pause", false)))
 	var credits: Control = st._credits_card()
 	var ctext := " ".join(credits.find_children("*", "Label", true, false).map(func(l): return String(l.text)))
@@ -2448,3 +2460,141 @@ func _phase8() -> void:
 	check("analytics written to disk", FileAccess.file_exists(Analytics.LOG))
 	check("AdMob adapter present", ResourceLoader.exists("res://scripts/platform/admob_ads.gd"))
 	check("app icon", ResourceLoader.exists("res://assets/icons/icon.png"))
+
+
+# ====================================================================== Google Play
+## A stand-in for the billing plugin's BillingClient: records what the game
+## asks Google Play to do, so the purchase rules can be checked off-device.
+class FakePlayClient extends Node:
+	var calls: Array = []
+	var consumed: Array = []
+	var acknowledged: Array = []
+	func start_connection() -> void: calls.append("connect")
+	func query_product_details(ids, _type) -> void: calls.append(["details", Array(ids)])
+	func query_purchases(_type) -> void: calls.append("purchases")
+	func purchase(id: String) -> Dictionary:
+		calls.append(["buy", id])
+		return {"response_code": 0}
+	func consume_purchase(token: String) -> void: consumed.append(token)
+	func acknowledge_purchase(token: String) -> void: acknowledged.append(token)
+
+
+func _play_store() -> void:
+	begin("Google Play build: real purchases, no ads, privacy")
+	# --- no ads (canopy/ads/enabled = false is what ships)
+	check("ads are switched off in the shipped settings", not bool(ProjectSettings.get_setting("canopy/ads/enabled", true)))
+	Ads.enabled = false
+	Save.wipe()
+	Save.data.stats["runs"] = 10
+	Save.data.runs_since_ad = 10
+	var shown := [false]
+	Ads.in_run = false
+	Ads.rewarded("double_rewards", func(ok): shown[0] = ok)
+	check("ads off: no interstitial and no reward video, even when one would be due", not Ads.interstitial_due() and not shown[0] and not Ads.rewards_offered())
+	var featured := []
+	for p in Store.products("featured"):
+		featured.append(String(p.id))
+	check("ads off: the store doesn't sell Remove Ads", not "remove_ads" in featured and "starter_bundle" in featured, str(featured))
+	Store.purchase("remove_ads")
+	check("ads off: Remove Ads can't be bought", not Save.flag("remove_ads"))
+	var settings: Control = load("res://scripts/ui/settings_screen.gd").new()
+	add_child(settings)
+	await get_tree().process_frame
+	var texts := []
+	for b in settings.find_children("*", "Button", true, false):
+		texts.append(String(b.text))
+	for l in settings.find_children("*", "Label", true, false):
+		texts.append(String(l.text))
+	var joined := " | ".join(texts)
+	check("Settings has Privacy policy and Terms of use, and no ads setting", "Privacy policy" in joined and "Terms of use" in joined and not "Personalised ads" in joined)
+	settings.queue_free()
+	# --- privacy policy and terms read in the game
+	for n in ["privacy-policy", "terms-of-use"]:
+		var t: String = load("res://scripts/ui/settings_screen.gd").legal_text(n)
+		check("%s: in the game, complete, nothing left to fill in" % n, t.length() > 1500 and not "{" in t and not "[FILL" in t and "Google Play" in t, str(t.length()))
+	var legal: GDScript = load("res://scripts/ui/settings_screen.gd")
+	var pp: String = legal.legal_text("privacy-policy")
+	check("privacy policy says: no ads, purchases through Google Play, children", "There are no ads" in pp and "Restore purchases" in pp and "including children" in pp)
+	check("...and, in a build with no crash service, that nothing is sent (no crash report section)", not CrashReport.installed() and "doesn't send crash reports" in pp and not "## Crash reports" in pp and not "<!--" in pp)
+	var raw := FileAccess.get_file_as_string("res://content/legal/privacy-policy.md")
+	var with_crash: String = legal.keep_variant(raw, "crash")
+	check("...and the version for builds with crash reports explains them and the Settings switch", "## Crash reports" in with_crash and "Send crash reports" in with_crash and "Sentry" in with_crash and not "doesn't send crash reports" in with_crash and not "<!--" in with_crash)
+	# --- the Play build picks Google Play Billing and never the sandbox
+	# (source and export settings: checked in the project, not in a pack)
+	if FileAccess.file_exists("res://export_presets.cfg"):
+		check("the Play Store export is tagged 'play' and asks for internet", _preset_has("Android AAB", 'custom_features="play"') and _preset_has("Android AAB", "permissions/internet=true"))
+		check("the billing plugin is installed and enabled (Play Billing Library 9.1)", FileAccess.file_exists("res://addons/GodotGooglePlayBilling/bin/release/GodotGooglePlayBilling-release.aar") and "GodotGooglePlayBilling" in str(ProjectSettings.get_setting("editor_plugins/enabled")) and "billing-ktx:9.1.0" in FileAccess.get_file_as_string("res://addons/GodotGooglePlayBilling/export_plugin.gd"))
+		var store_src := FileAccess.get_file_as_string("res://autoload/store.gd")
+		check("a store build without its billing plugin shows purchases as unavailable (never the free sandbox)", 'OS.has_feature("play")' in store_src and 'backend.name_label = "unavailable"' in store_src)
+	# --- purchase rules, against a stand-in for Google Play
+	var gp: BillingBackend = load("res://scripts/platform/google_play_billing.gd").new()
+	var fake := FakePlayClient.new()
+	gp.add_child(fake)
+	gp.set("_client", fake)
+	gp.set("_connected", true)
+	gp.init_catalog(Content.catalog.get("products", []))
+	var got := []
+	var fails := []
+	var back := []
+	gp.purchased.connect(func(id, _t): got.append(id))
+	gp.failed.connect(func(id, msg): fails.append([id, msg]))
+	gp.restored.connect(func(ids): back.append(ids))
+	var pass_id := String(Progress.current_season().get("pass", ""))
+	check("the Expedition Pass is a new Play product each season", gp.store_id(Content.product("expedition_pass")) == "expedition_pass." + pass_id and gp.local_id("expedition_pass." + pass_id) == "expedition_pass" and gp.local_id("expedition_pass.some_old_season") == "", gp.store_id(Content.product("expedition_pass")))
+	gp.call("_on_connected")
+	var asked: Array = fake.calls[0][1] if fake.calls.size() > 0 and fake.calls[0] is Array else []
+	check("on connecting it asks Play for every product and for past purchases", asked.size() == Content.catalog.products.size() and "map_congo" in asked and "purchases" in fake.calls)
+	gp.purchase(Content.product("map_congo"))
+	check("no buying before Play has priced the item", fails.size() == 1 and not ["buy", "map_congo"] in fake.calls)
+	check("while Play's prices load the shop says so", gp.loading())
+	gp.call("_on_details", {"response_code": 0, "product_details": [
+		{"product_id": "map_congo", "one_time_purchase_offer_details_list": [{"formatted_price": "2,99 €"}]},
+		{"product_id": "amber_100", "one_time_purchase_offer_details_list": [{"formatted_price": "0,99 €"}]},
+		{"product_id": "expedition_pass." + pass_id, "one_time_purchase_offer_details_list": [{"formatted_price": "7,99 €"}]}]})
+	check("prices come from Play, in the player's currency", gp.localized_price("map_congo") == "2,99 €" and gp.localized_price("expedition_pass") == "7,99 €")
+	var keep_backend = Store.backend
+	Store.backend = gp
+	check("an item Play doesn't sell (say, a season pass not yet created) shows Unavailable, not a price or a spinner", not gp.loading() and Store.price_label(Content.product("map_borneo")) == "Unavailable" and Store.price_label(Content.product("map_congo")) == "2,99 €", Store.price_label(Content.product("map_borneo")))
+	Store.backend = keep_backend
+	gp.purchase(Content.product("map_congo"))
+	check("buying opens Google Play's own purchase sheet", ["buy", "map_congo"] in fake.calls)
+	var bought := {"response_code": 0, "purchases": [{"purchase_token": "tok-map", "product_ids": ["map_congo"], "purchase_state": 1, "is_acknowledged": false}]}
+	gp.call("_on_purchase_updated", bought)
+	gp.call("_on_purchase_updated", bought)
+	check("a one-time item is granted once, then acknowledged (so Play doesn't refund it)", got == ["map_congo"] and fake.acknowledged == ["tok-map"], "%s %s" % [got, fake.acknowledged])
+	gp.call("_on_purchase_updated", {"response_code": 0, "purchases": [{"purchase_token": "tok-pend", "product_ids": ["map_borneo"], "purchase_state": 2, "is_acknowledged": false}]})
+	check("a pending payment grants nothing yet and says so", not "map_borneo" in got and "pending" in String(fails[-1][1]))
+	got.clear()
+	gp.call("_on_purchase_updated", {"response_code": 0, "purchases": [{"purchase_token": "tok-amb", "product_ids": ["amber_100"], "purchase_state": 1, "is_acknowledged": false}]})
+	check("Amber is consumed first and granted only when Play confirms", got.is_empty() and fake.consumed == ["tok-amb"])
+	gp.call("_on_consumed", {"response_code": 0, "token": "tok-amb"})
+	gp.call("_on_consumed", {"response_code": 0, "token": "tok-amb"})
+	check("...then granted exactly once", got == ["amber_100"], str(got))
+	gp.call("_on_purchase_updated", {"response_code": 1, "debug_message": ""})
+	check("cancelling says so and grants nothing", String(fails[-1][1]) == "Purchase cancelled." and got == ["amber_100"])
+	Save.data.owned_products = []
+	gp.restore()
+	gp.call("_on_query_purchases", {"response_code": 0, "purchases": [
+		{"purchase_token": "tok-map", "product_ids": ["map_congo"], "purchase_state": 1, "is_acknowledged": true},
+		{"purchase_token": "tok-old", "product_ids": ["expedition_pass.some_old_season"], "purchase_state": 1, "is_acknowledged": true}]})
+	check("Restore purchases brings back one-time items (not a past season's pass)", back.size() == 1 and back[0] == ["map_congo"], str(back))
+	back.clear()
+	Save.data.owned_products = ["map_congo"]
+	gp.call("_on_query_purchases", {"response_code": 0, "purchases": [{"purchase_token": "tok-map", "product_ids": ["map_congo"], "purchase_state": 1, "is_acknowledged": true}]})
+	check("the start-up check is silent when nothing is missing", back.is_empty())
+	gp.free()
+	Store.backend.set("name_label", "google_play")
+	check("no made-up prices in the Play build", Store.price_label(Content.product("map_borneo")) in ["...", "Unavailable"], Store.price_label(Content.product("map_borneo")))
+	Store.backend.set("name_label", "sandbox")
+	Ads.enabled = true
+	Save.wipe()
+
+
+func _preset_has(preset: String, line: String) -> bool:
+	var s := FileAccess.get_file_as_string("res://export_presets.cfg")
+	var i := s.find('name="%s"' % preset)
+	if i < 0:
+		return false
+	var j := s.find("[preset.", s.find("[preset.", i) + 1)
+	var block := s.substr(i, (j - i) if j > 0 else -1)
+	return line in block

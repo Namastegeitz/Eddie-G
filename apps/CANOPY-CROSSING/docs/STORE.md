@@ -18,6 +18,19 @@ Project settings (Project > Project Settings > canopy):
 |---|---|---|
 | `canopy/billing/backend` | `mock` | `platform` uses Google Play / App Store when the plugin is in the build |
 | `canopy/ads/backend` | `mock` | `admob` uses the AdMob plugin |
+| `canopy/ads/enabled` | `false` | The owner chose no ads (14 Dec 2026): no ad buttons, no Remove Ads item, no ads setting. `true` brings the ad code back |
+| `canopy/legal/developer`, `canopy/legal/email` | `""` | Name and support email in the privacy policy and terms (Settings and `tools/legal_pages.py`) |
+
+**The Google Play build** (the "Android AAB" export preset) has the custom
+feature `play`, which switches the store to `platform` mode: purchases go
+through `google_play_billing.gd` and the GodotGooglePlayBilling 3.3.0 plugin
+(Play Billing Library 9.1.0). Prices are Google's (shown as "..." while they
+load and "Unavailable" for anything Play doesn't sell); purchases waiting for
+payment unlock when Google confirms them; Amber is consumed before it's added;
+everything else is acknowledged and restored with Settings > Restore purchases.
+The season pass is a new Play product each season:
+`expedition_pass.<pass id from live_ops.json>`. Step-by-step store setup:
+the repo-root `CANOPY-CROSSING/` folder.
 | `canopy/analytics/endpoint` | empty | URL to POST `{"events": [...]}` batches to |
 
 ## Sandbox (works today)

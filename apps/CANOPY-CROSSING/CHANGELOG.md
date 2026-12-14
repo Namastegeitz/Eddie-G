@@ -4,6 +4,13 @@ What changed for players, newest first. Version numbers follow
 `MAJOR.MINOR.PATCH`; every store build also gets a build number (the commit
 count, set by the release workflow).
 
+## Unreleased: ready for Google Play (1.0.0)
+
+- **Real purchases on Google Play:** Amber, map packs, animal packs, bundles and the Expedition Pass are bought through Google Play's own payment sheet, with prices in your currency. Settings > Restore purchases brings back everything you own after a reinstall. Purchases that are waiting for payment (for example, cash at a shop) unlock as soon as Google Play confirms them.
+- **No ads:** the game has no adverts, so there's no Remove Ads item, no "watch a video" buttons and no ads setting.
+- **Privacy policy and terms of use** in Settings, readable offline.
+- Every jungle still opens by playing: the packs only open jungles sooner.
+
 ## Unreleased: three views
 
 - **New view from behind:** tap the eye once to follow your own animal in 3D, from behind and above (it hops, turns, swims, rides logs and wears its shield; under a canopy the camera drops below the leaves). Tap again for first person, and again to fly back up to bird's-eye. Every one of the 50 animals has a 3D body in its own colours and skin.

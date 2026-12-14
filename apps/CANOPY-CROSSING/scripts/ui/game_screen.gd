@@ -929,7 +929,7 @@ func _revive_offer() -> void:
 	if Save.item_count("revive") > 0:
 		btns.append({"id": "item", "text": "Use a Revive (%d)" % Save.item_count("revive"), "color": UI.ACCENT})
 	btns.append({"id": "amber", "text": "Revive: %d Amber" % cost, "color": UI.AMBER, "disabled": Economy.amber() < cost})
-	if not revive_ad_used:
+	if not revive_ad_used and Ads.rewards_offered():
 		btns.append({"id": "ad", "text": "Watch a video to revive", "color": UI.BLUE})
 	btns.append({"id": "no", "text": "No thanks"})
 	var text := String(sim.cause_text) + "\n" + String(rv.get("text", "")).format({"cost": cost})
