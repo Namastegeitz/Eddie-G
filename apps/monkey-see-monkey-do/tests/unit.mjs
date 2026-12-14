@@ -63,36 +63,34 @@ check('World 1 visits all four maps', new Set(LEVELS.slice(0, 10).map((l) => l.s
 check('level 4 is the first new map', LEVELS[3].stage !== 'jungle');
 for (const w of WORLDS) check(`World ${w.id} starts on its home map`, LEVELS[(w.id - 1) * 10 + (w.id === 1 ? 0 : 0)].stage === w.stage);
 
-// ---- take turns (levels 2 and 3, and two on the moon)
-check('levels 2 and 3 take turns', LEVELS[1].twist === 'trade' && LEVELS[2].twist === 'trade');
-for (const l of LEVELS.filter((x) => x.twist === 'trade')) {
-  const start = l.tradeStart || 1;
+// ---- take turns is out of the main game (its code is kept for the coming mini game)
+const tradeIn = (l) => (Array.isArray(l.twist) ? l.twist : [l.twist]).includes('trade');
+check('no level takes turns', LEVELS.every((l) => !tradeIn(l) && !l.tradeStart));
+check('levels 2 and 3 are plain copy levels again', LEVELS[1].twist === null && LEVELS[2].twist === null && JSON.stringify(LEVELS[1].rounds) === '[2,3,3]' && JSON.stringify(LEVELS[2].rounds) === '[3,3,3]');
+check('level 3 brings in Head Bob in round 1', generateRound(LEVELS[2], 0, 4242).steps.some((st) => st.includes('HD')));
+{
+  // the kept take-turns code still works, on a pretend take-turns level
+  const l = { ...LEVELS[36], rounds: [7, 9, 9], twist: 'trade', tradeStart: 5 };
   for (const [r, n] of l.rounds.entries()) {
     const g = generateRound(l, r, 777 + r);
-    check(`L${l.id} r${r + 1}: monkey opens with ${start}`, g.steps.length === start && g.target === n, `${g.steps.length}/${g.target}`);
-    check(`L${l.id} r${r + 1}: target reachable by trading`, (n - start) % 2 === 0 && n > start, `${start}->${n}`);
-    const copies = tradeCopies(start, n);
-    check(`L${l.id} r${r + 1}: you copy ${copies.join(', ')}`, copies[0] === start && copies[copies.length - 1] === n);
+    check(`take-turns code r${r + 1}: monkey opens with 5`, g.steps.length === 5 && g.target === n, `${g.steps.length}/${g.target}`);
+    const copies = tradeCopies(5, n);
+    check(`take-turns code r${r + 1}: you copy ${copies.join(', ')}`, copies[0] === 5 && copies[copies.length - 1] === n);
   }
-}
-check('level 3 opens with the new Head Bob', JSON.stringify(generateRound(LEVELS[2], 0, 4242).steps) === '[["HD"]]');
-{
-  // the monkey's added moves follow the routine rules, even after your moves
-  const l = LEVELS[36];
   const rng = makeRng(99);
   let chain = generateRound(l, 0, 5).steps;
   let bad = 0;
   for (let i = 0; i < 400; i++) {
     chain = [...chain, ['LA'], tradeMove(rng, l, [...chain, ['LA']])];
     const n = chain.length;
-    const s = chain[n - 1];
-    if (n >= 3 && JSON.stringify(s) === JSON.stringify(chain[n - 2]) && JSON.stringify(s) === JSON.stringify(chain[n - 3])) bad++;
-    if (s.length > 1 && !l.chords.some((c) => CHORDS[c].parts.slice().sort().join() === s.slice().sort().join())) bad++;
+    const st = chain[n - 1];
+    if (n >= 3 && JSON.stringify(st) === JSON.stringify(chain[n - 2]) && JSON.stringify(st) === JSON.stringify(chain[n - 3])) bad++;
+    if (st.length > 1 && !l.chords.some((c) => CHORDS[c].parts.slice().sort().join() === st.slice().sort().join())) bad++;
     if (chain.length > 40) chain = chain.slice(-6);
   }
-  check('monkey trade moves: never 3 in a row, only allowed combos', bad === 0, bad);
+  check('take-turns code: monkey moves never 3 in a row, only allowed combos', bad === 0, bad);
 }
-check('Take turns twist explained', !!TWISTS.trade && TWISTS.trade.text.length > 40);
+check('Take turns twist kept and explained (for the mini game)', !!TWISTS.trade && TWISTS.trade.text.length > 40);
 
 // ---- generator rules, over many seeds
 let triples = 0, doubleChords = 0, outside = 0;
@@ -124,7 +122,6 @@ for (const l of LEVELS) {
   let prev = null;
   l.rounds.forEach((n, r) => {
     const g = generateRound(l, r, 1000 + r * 7, prev);
-    if (l.twist === 'trade') { prev = g.steps; return; } // checked above: the dance grows by trading
     check(`L${l.id} r${r + 1} length`, g.steps.length === n, `${g.steps.length} vs ${n}`);
     if (twistFor(l, r) === 'buildup' && prev) check(`L${l.id} r${r + 1} builds on the last round`, JSON.stringify(g.steps.slice(0, prev.length)) === JSON.stringify(prev));
     prev = g.steps;
@@ -282,6 +279,63 @@ Save.data.settings.spendLimit = 5;
 check('monthly limit blocks going over', Save.overLimit({ micros: 9990000, currency: 'USD' }) === true);
 Save.data.purchases = [];
 check('monthly limit allows within it', Save.overLimit({ micros: 4990000, currency: 'USD' }) === false);
+
+// ---- 1.1.0: old saves still load, with the new settings at their defaults
+{
+  const fs = await import('node:fs');
+  const old = JSON.parse(fs.readFileSync(new URL('./fixtures/save-first-release.json', import.meta.url), 'utf8'));
+  const code = Buffer.from(JSON.stringify(old), 'utf8').toString('base64');
+  Save.importCode(code);
+  const d = Save.data;
+  check('old save: bananas kept', d.bananas === 1234 && d.earned === 1500 && d.spent === 266);
+  check('old save: stars and best scores kept', d.levels[1].stars === 3 && d.levels[2].best === 3900 && d.levels[3].clears === 1);
+  check('old save: Endless record kept', d.endless.bestRounds === 7 && d.endless.bestScore === 9100);
+  check('old save: fur colours become skins', d.owned.skin.includes('rainbow') && d.equipped.skin === 'rainbow' && !('fur' in d.owned));
+  check('old save: gear kept', d.owned.hat.includes('party') && d.equipped.hat === 'party');
+  check('old save: settings kept', d.settings.music === 0.4 && d.settings.naming === 'monkey' && d.settings.timer === 'relaxed' && d.settings.quality === 'low' && d.settings.latencyMs === 40 && d.settings.reduceMotion === true);
+  check('old save: new settings start at their no-change defaults', d.settings.prepareMaps === true && d.settings.fpsCap === 0 && d.settings.renderScale === 1 && d.settings.keys === null && d.settings.gamepad === true && d.settings.crashReports === true && d.settings.askRating === true);
+  check('old save: stats kept', d.stats.mixups['LA>RA'] === 2 && d.tutorialDone === true);
+  check('old save: level unlocks follow the stars', Save.unlockedLevel() === 4);
+  const again = JSON.parse(Buffer.from(Save.exportCode(), 'base64').toString('utf8'));
+  check('old save: survives a save-code round trip', again.bananas === 1234 && again.levels[1].stars === 3 && again.settings.fpsCap === 0);
+}
+
+// ---- 1.1.0: keyboard keys
+{
+  const { keyFor, keyMap, checkKey, keySummary } = await import('../js/keys.js');
+  check('default keys Q W E / A S D', keySummary({}) === 'Q W E / A S D' && keyFor('LA', {}) === 'q');
+  check('custom key wins', keyFor('LA', { keys: { LA: 'j' } }) === 'j' && keyMap({ keys: { LA: 'j' } }).j === 'LA');
+  check('old key freed when changed', keyMap({ keys: { LA: 'j' } }).q === undefined);
+  check('number row still works', keyMap({ keys: { LA: 'j' } })['7'] === 'LA');
+  check('duplicate key refused', checkKey('w', 'LA', {}) !== '' && checkKey('w', 'HD', {}) === '');
+  check('pause and browser keys refused', checkKey('p', 'LA', {}) !== '' && checkKey('escape', 'LA', {}) !== '' && checkKey('tab', 'LA', {}) !== '');
+  check('a free letter is fine', checkKey('j', 'LA', {}) === '');
+}
+
+// ---- 1.1.0: game controllers
+{
+  const { PLAY_BUTTONS, padFamily, glyphFor, nearestInDirection } = await import('../js/gamepad.js');
+  check('shoulders are arms, triggers legs', PLAY_BUTTONS[4] === 'LA' && PLAY_BUTTONS[5] === 'RA' && PLAY_BUTTONS[6] === 'LL' && PLAY_BUTTONS[7] === 'RL');
+  check('Y is Head Bob, A is Flair, D-pad plays', PLAY_BUTTONS[3] === 'HD' && PLAY_BUTTONS[0] === 'FL' && PLAY_BUTTONS[12] === 'HD' && PLAY_BUTTONS[14] === 'LA');
+  check('every move has a controller button', ['LA', 'HD', 'RA', 'LL', 'FL', 'RL'].every((m) => Object.values(PLAY_BUTTONS).includes(m)));
+  check('controller families', padFamily('DualSense Wireless Controller (STANDARD GAMEPAD Vendor: 054c)') === 'playstation' && padFamily('Pro Controller (Vendor: 057e)') === 'nintendo' && padFamily('Xbox 360 Controller') === 'xbox' && padFamily('') === 'xbox');
+  check('button names per family', glyphFor('LA', 'xbox') === 'LB' && glyphFor('FL', 'playstation') === '✕' && glyphFor('RL', 'nintendo') === 'ZR');
+  const box = (x, y) => ({ rect: { left: x, top: y, width: 10, height: 10 } });
+  const a = box(0, 0), right = box(100, 0), below = box(0, 100), diag = box(100, 100);
+  check('menu navigation goes the right way', nearestInDirection(a.rect, [right, below, diag], 'right') === right && nearestInDirection(a.rect, [right, below, diag], 'down') === below && nearestInDirection(a.rect, [right, below], 'up') === null);
+}
+
+// ---- Your Move! mini game (rules)
+{
+  const { yourMoveBananas, yourMoveBpm, RULES: R } = await import('../js/rules.js');
+  check('Your Move!: nothing for no copied dance', yourMoveBananas({ moves: 0, newBest: true }).total === 0);
+  check('Your Move!: 1 banana a move', yourMoveBananas({ moves: 3, newBest: false }).total === 3);
+  check('Your Move!: milestone every 5 moves and a best bonus', yourMoveBananas({ moves: 11, newBest: true }).total === 11 + 2 * R.yourMoveMilestoneBananas + R.yourMoveBestBonus);
+  check('Your Move!: itemised total adds up', (() => { const b = yourMoveBananas({ moves: 17, newBest: true }); return b.items.reduce((t, i) => t + i.amount, 0) === b.total; })());
+  check('Your Move!: tempo starts gentle and rises', yourMoveBpm(1) === R.yourMoveStartBpm && yourMoveBpm(9) > yourMoveBpm(3));
+  check('Your Move!: tempo has a ceiling', yourMoveBpm(500) === R.yourMoveMaxBpm);
+  check('Your Move!: old saves get an empty record', Save.data.yourMove && Save.data.yourMove.best === 0 && Save.data.yourMove.plays === 0);
+}
 
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
