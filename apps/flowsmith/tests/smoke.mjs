@@ -444,6 +444,8 @@ function E_ok(score) { return score >= 90; }
   await page.goto(BASE + "#studio"); await page.waitForSelector(".pad");
   await page.click('.seg.modes button:has-text("Agent orchestration")');
   ok((await page.textContent("h1")).includes("agents"), "Agent orchestration tab sits next to Album");
+  // Studio() fills the readout on the next tick (setTimeout 0), so wait for it before counting.
+  await page.waitForSelector(".crew .agent:nth-child(5)", { timeout: 5000 }).catch(() => {});
   ok(await page.locator(".crew .agent").count() === 5, "five agents shown");
   ok(/isn't in this browser yet/.test(await page.textContent("#condcard")), "says the Conductor isn't installed");
   await page.fill("#ask", "4 songs, dreamy synthwave into house, night drive, juno");
