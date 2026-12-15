@@ -1,7 +1,9 @@
 class_name PhysicsProp
 extends RigidBody3D
 ## Pushable / knockable household object (pea, grape, mug, cereal box, ball,
-## a glass, a teacup, a potted plant, a domino).
+## a glass, a teacup, a potted plant, a domino; salt and pepper shakers, a
+## soda can, an egg, a marble, soup cans, toy blocks, a toy car, a book, an
+## apple, a pinecone, a clay pot, a garden gnome).
 ## Lands with a clatter that threats investigate, stuns any threat it hits
 ## hard, and (trip hazard) trips a human who steps on it. Knocked off a table
 ## or counter it crashes (commotion): everyone in the room stops to look at
@@ -27,7 +29,15 @@ extends RigidBody3D
 ## Tall and thin (a domino): a push lands this high above its middle, so it
 ## topples over instead of sliding.
 @export var tip_height: float = 0.0
+## Played (with a little noise) when a tall thing falls over onto its side
+## where it stood (a book, a salt shaker). Empty = silent, as before.
+@export var topple_sound: StringName = &""
+## Leaves a puddle where it broke (an egg: white and yolk). See Splat.
+@export var splat: bool = false
 var broken := false
+## Has fallen over (only tracked when it has a topple_sound).
+var toppled := false
+var _rest_frames := 0
 
 var _last_speed := 0.0
 var _cd := 0.0
@@ -39,6 +49,7 @@ var _played := 0.0
 
 
 func _ready() -> void:
+	var placed_asleep := sleeping
 	add_to_group(Phys.GROUP_PROP)
 	collision_layer = Phys.PROP
 	collision_mask = Phys.WORLD | Phys.PROP | Phys.PLAYER | Phys.THREAT
@@ -46,9 +57,17 @@ func _ready() -> void:
 	max_contacts_reported = 4
 	can_sleep = true
 	body_entered.connect(_on_body_entered)
+	# Placed at rest by the level (LevelGeo.resting_prop, a stack): the setup
+	# above can wake the body, so it is put back to sleep over its first two
+	# physics frames (once it has surely been stepped) and stays asleep until
+	# something disturbs it.
+	_rest_frames = 2 if placed_asleep else 0
 
 
 func _physics_process(delta: float) -> void:
+	if _rest_frames > 0:
+		_rest_frames -= 1
+		sleeping = true
 	_last_speed = linear_velocity.length()
 	if _cd > 0.0:
 		_cd -= delta
@@ -58,12 +77,17 @@ func _physics_process(delta: float) -> void:
 		_played -= delta
 	if _npc_cd > 0.0:
 		_npc_cd -= delta
+	if topple_sound != &"" and not toppled and not broken and global_basis.y.y < 0.35:
+		toppled = true
+		AudioManager.play_at(topple_sound, global_position, -2.0, randf_range(0.9, 1.1))
+		PerceptionSystem.emit_world_noise(global_position, noise_on_impact * 0.6)
 
 
 ## Pushed by the player (USE or walking into it).
 func nudge(from: Vector3, strength_mult: float = 1.0) -> void:
 	freeze = false
 	sleeping = false
+	_rest_frames = 0
 	var dir := global_position - from
 	dir.y = 0.0
 	if dir.length_squared() < 0.0001:
@@ -79,6 +103,7 @@ func push_by_npc(from: Vector3, strength_mult: float = 1.0) -> void:
 		return
 	freeze = false
 	sleeping = false
+	_rest_frames = 0
 	var dir := global_position - from
 	dir.y = 0.0
 	if dir.length_squared() < 0.0001:
@@ -102,10 +127,16 @@ func is_in_play() -> bool:
 	return _played > 0.0
 
 
+## Pushed by the player in the last few seconds (so its crash is your trick)?
+func was_touched_by_player() -> bool:
+	return _touched_by_player > 0.0
+
+
 ## Pushed by a bug walking into it (BugBase._push_props).
 func push_by_bug(impulse: Vector3) -> void:
 	freeze = false
 	sleeping = false
+	_rest_frames = 0
 	if tip_height > 0.0:
 		apply_impulse(impulse, Vector3.UP * tip_height)
 	else:
@@ -168,6 +199,8 @@ func _shatter() -> void:
 					mats.append(m)
 	var parent: Node = Level.current if Level.current else get_parent()
 	Shards.burst(parent, global_position, mats, 9)
+	if splat:
+		Splat.spawn(parent, global_position)
 	visible = false
 	freeze = true
 	collision_layer = 0

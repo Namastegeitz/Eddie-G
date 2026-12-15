@@ -547,7 +547,34 @@ def build_crash_sfx():
     write("domino", clack, peak=0.6)
 
 
+def build_prop_sfx():
+    """Household props: an egg cracking open on the floor (a sharp crack of
+    shell, then a wet slap that spreads out)."""
+    os.makedirs(SFX, exist_ok=True)
+    n = lambda d: int(RATE * d)
+    rng = np.random.default_rng(43)
+    crack = highpass(rng.uniform(-1, 1, n(0.035)), 3000) * env(n(0.035), 0.0005, 0.03)
+    dur = 0.32
+    wet = lowpass(rng.uniform(-1, 1, n(dur)), 700) * env(n(dur), 0.004, 0.26)
+    wet *= 1 + 0.6 * np.sin(2 * math.pi * 22 * t_axis(dur))
+    slap = wet + tone(lambda t: 220 - 260 * t, dur) * env(n(dur), 0.002, 0.12) * 0.35
+    out = np.zeros(n(0.38))
+    out[:len(crack)] += crack * 0.9
+    at = n(0.02)
+    out[at:at + len(slap)] += slap[:len(out) - at]
+    write("splat", out, peak=0.75)
+
+
 if __name__ == "__main__":
+    import sys
+    # --only=prop_sfx,crash_sfx builds just those groups (leaves every other
+    # file as it is).
+    only = [a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--only=")]
+    if only:
+        for part in only[0].split(","):
+            globals()["build_" + part]()
+        print("assets generated:", only[0])
+        sys.exit(0)
     build_sfx()
     build_item_sfx()
     build_people_sfx()
@@ -557,6 +584,7 @@ if __name__ == "__main__":
     build_climb_sfx()
     build_revolver_sfx()
     build_crash_sfx()
+    build_prop_sfx()
     build_addon_icons()
     build_view_overlays()
     build_icons()

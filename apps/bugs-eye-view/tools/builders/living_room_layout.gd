@@ -99,6 +99,15 @@ static func build(tree: SceneTree) -> void:
 	g.light_zone("TankGlow", Vector3(65, 4, 30), Vector3(28, 8, 16), 2, 2, [], ["lights_out"], true, 1.0)
 	g.prop("ball", Vector3(55, 1.6, -8))
 
+	# --- Things to push, knock over and roll into each other ---
+	# Chain reaction: a toy car parked on the coffee table at the top of the
+	# blanket, pointing down it. Push it off the edge: it rolls down the
+	# blanket and across the floor into the tower of toy blocks.
+	g.resting_prop("toy_car", Vector3(5, 17.27, -8))
+	g.block_tower("BlockTower", Vector3(40, 0, -8), 7)
+	# A hardback standing on the TV stand: tip it over the front edge.
+	g.resting_prop("book", Vector3(3, 24.4, 40.2))
+
 	# --- Warm air for the fly: radiator under the window, the lamps ---
 	g.box("Radiator", Vector3(112, 9, -12), Vector3(4, 16, 22), "metal", &"metal")
 	g.thermal("RadiatorHeat", Vector3(108, 36, -12), Vector3(10, 38, 20), 7.0)

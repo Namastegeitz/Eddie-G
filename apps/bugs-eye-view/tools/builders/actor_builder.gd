@@ -1461,3 +1461,327 @@ static func props(force: bool) -> void:
 	_crash_props(force)
 	_prop(force, "ball", sphere(1.6), sphere_shape(1.6), "ball", 0.6, true, 1.0, "thud")
 	_prop(force, "acorn", sphere(0.7, 1.0), sphere_shape(0.6), "dark_wood", 0.2, false, 1.2, "clatter")
+	_household_props(force)
+
+
+static func _phys(friction: float, bounce: float = 0.0) -> PhysicsMaterial:
+	var m := PhysicsMaterial.new()
+	m.friction = friction
+	m.bounce = bounce
+	return m
+
+
+## `m` with every vertex painted `c` (several colours in one merged mesh).
+static func _painted(m: Mesh, c: Color) -> ArrayMesh:
+	var arrays := m.surface_get_arrays(0)
+	var cols := PackedColorArray()
+	cols.resize((arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
+	cols.fill(c)
+	arrays[Mesh.ARRAY_COLOR] = cols
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return out
+
+
+static func _body(node_name: String, values: Dictionary) -> RigidBody3D:
+	var p := scripted(RigidBody3D.new(), "res://scripts/stealth/physics_prop.gd", node_name) as RigidBody3D
+	_set_all(p, values)
+	return p
+
+
+## The points of a mesh (each once), placed by `xf`, as a convex collision
+## shape: an egg or an apple rolls the way its real shape does.
+static func _hull(m: Mesh, xf: Transform3D = Transform3D.IDENTITY) -> ConvexPolygonShape3D:
+	var pts := PackedVector3Array()
+	var seen := {}
+	for v: Vector3 in m.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+		var at := xf * v
+		var key := at.snapped(Vector3.ONE * 0.001)
+		if not seen.has(key):
+			seen[key] = true
+			pts.append(at)
+	var s := ConvexPolygonShape3D.new()
+	s.points = pts
+	return s
+
+
+## Circles of points (radius, height) as a convex shape: a flower pot, a gnome.
+static func _rings_hull(rings: Array, apex: float = INF) -> ConvexPolygonShape3D:
+	var pts := PackedVector3Array()
+	for r: Vector2 in rings:
+		for i in 12:
+			var a := TAU * i / 12.0
+			pts.append(Vector3(cos(a) * r.x, r.y, sin(a) * r.x))
+	if apex < INF:
+		pts.append(Vector3(0, apex, 0))
+	var s := ConvexPolygonShape3D.new()
+	s.points = pts
+	return s
+
+
+## Household things to push, knock over, roll, or roll into each other: salt
+## and pepper shakers, a soda can, an egg, a marble and soup cans (kitchen);
+## toy blocks, a toy car and a book (living room); an apple, a pinecone, a
+## clay pot and a garden gnome (backyard). 1 unit ~ 2.5 cm.
+static func _household_props(force: bool) -> void:
+	_shaker(force, "salt_shaker", "salt")
+	_shaker(force, "pepper_shaker", "pepper")
+	_soda_can(force)
+	_egg(force)
+	_marble(force)
+	_stack_pieces(force)
+	_toy_car(force)
+	_book(force)
+	_apple(force)
+	_pinecone(force)
+	_clay_pot(force)
+	_garden_gnome(force)
+
+
+## Thick glass with a column of salt (or pepper) and a domed steel cap. Tall
+## and light: a push near the top tips it over, then it rolls.
+static func _shaker(force: bool, id: String, fill: String) -> void:
+	var sh := CylinderShape3D.new()
+	sh.radius = 0.8
+	sh.height = 3.5
+	var p := _body(id.to_pascal_case(), {"mass": 0.25, "noise_on_impact": 1.2, "impact_sound": &"clink", "impact_speed": 4.0,
+		"commotion": 2.0, "crash_sound": &"clatter", "crash_speed": 14.0, "tip_height": 1.2, "topple_sound": &"clink",
+		"physics_material_override": _phys(0.5)})
+	shape(p, sh)
+	var v := node3d(p, "Visual")
+	mesh(v, "Glass", cyl(0.8, 2.8, 0.74), "glass", Vector3(0, -0.35, 0))
+	mesh(v, "Fill", cyl(0.66, 1.9), fill, Vector3(0, -0.68, 0))
+	mesh(v, "Cap", cyl(0.8, 0.36), "metal", Vector3(0, 1.23, 0))
+	mesh(v, "Cap", sphere(0.8), "metal", Vector3(0, 1.41, 0), Vector3.ZERO, Vector3(1.0, 0.4, 1.0))
+	merge_meshes(v)
+	_cull_far(p, 60.0)
+	pack(p, "res://scenes/props/%s.tscn" % id, force)
+
+
+## A full can of soda: slides along upright, rolls once it's on its side.
+static func _soda_can(force: bool) -> void:
+	var sh := CylinderShape3D.new()
+	sh.radius = 1.32
+	sh.height = 4.9
+	var p := _body("SodaCan", {"mass": 0.9, "noise_on_impact": 1.8, "impact_sound": &"clang", "impact_speed": 4.0,
+		"commotion": 2.5, "crash_sound": &"clang", "crash_speed": 14.0, "physics_material_override": _phys(0.35)})
+	shape(p, sh)
+	var v := node3d(p, "Visual")
+	mesh(v, "Body", cyl(1.32, 4.1), "soda_red", Vector3(0, -0.05, 0))
+	# The brand's white swoosh round the middle.
+	mesh(v, "Wave", cyl(1.335, 0.5), "plastic_white", Vector3(0, 0.45, 0), Vector3(0.12, 0, 0.05))
+	mesh(v, "Tin", cyl(1.0, 0.35, 1.32), "metal", Vector3(0, -2.275, 0))
+	mesh(v, "Tin", cyl(1.32, 0.38, 1.1), "metal", Vector3(0, 2.19, 0))
+	mesh(v, "Tin", cyl(1.08, 0.06), "metal", Vector3(0, 2.36, 0))
+	var rim := TorusMesh.new()
+	rim.inner_radius = 1.0
+	rim.outer_radius = 1.16
+	mesh(v, "Tin", rim, "metal", Vector3(0, 2.38, 0))
+	mesh(v, "Tin", box(Vector3(0.55, 0.05, 0.32)), "metal", Vector3(0.25, 2.42, 0))
+	merge_meshes(v)
+	_cull_far(p, 70.0)
+	pack(p, "res://scenes/props/soda_can.tscn", force)
+
+
+## A hen's egg lying on its side. Its real (lopsided) shape is its collision
+## shape, so it rolls round in an arc; off a counter it cracks open with a
+## splat, leaves a puddle and everyone turns to look.
+static func _egg(force: bool) -> void:
+	var rings: Array = []
+	var n := 12
+	for k in n + 1:
+		var u := -cos(PI * k / n)
+		var r := 0.9 * sqrt(maxf(1.0 - u * u, 0.0)) * (1.0 - 0.13 * u)
+		rings.append([u * 1.15, r, r])
+	var egg := SmoothMesh.lathe(rings, 16)
+	# On its side: the pointed end towards +X.
+	var lie := Vector3(0, 0, -PI * 0.5)
+	var p := _body("Egg", {"mass": 0.3, "noise_on_impact": 0.7, "impact_sound": &"clink", "impact_speed": 4.0,
+		"stuns_threats": false, "commotion": 3.5, "fragile": true, "splat": true, "crash_sound": &"splat",
+		"crash_speed": 9.0, "physics_material_override": _phys(0.7)})
+	shape(p, _hull(egg, Transform3D(Basis.from_euler(lie), Vector3.ZERO)))
+	var v := node3d(p, "Visual")
+	mesh(v, "Shell", egg, "eggshell", Vector3.ZERO, lie)
+	merge_meshes(v)
+	_cull_far(p, 55.0)
+	pack(p, "res://scenes/props/egg.tscn", force)
+
+
+## A big glass shooter marble: light and round, it rolls off fast and far,
+## and a person who steps on one goes flying (trip hazard).
+static func _marble(force: bool) -> void:
+	var p := _body("Marble", {"mass": 0.15, "noise_on_impact": 1.0, "impact_sound": &"clink", "impact_speed": 3.0,
+		"trip_hazard": true, "physics_material_override": _phys(0.4, 0.3)})
+	shape(p, sphere_shape(0.55))
+	var v := node3d(p, "Visual")
+	mesh(v, "Glass", sphere(0.55), "glass")
+	mesh(v, "Swirl", sphere(0.42), "marble_core", Vector3.ZERO, Vector3(0.5, 0.3, 0.9), Vector3(1.0, 0.22, 0.62))
+	mesh(v, "Swirl", sphere(0.36), "marble_core", Vector3.ZERO, Vector3(-0.7, 1.2, 0.2), Vector3(0.95, 0.2, 0.5))
+	merge_meshes(v)
+	_cull_far(p, 45.0)
+	pack(p, "res://scenes/props/marble.tscn", force)
+
+
+## Pieces of a stack (LevelGeo.can_pyramid / block_tower): just the bodies,
+## the stack draws them all at once.
+static func _stack_pieces(force: bool) -> void:
+	var can_shape := CylinderShape3D.new()
+	can_shape.radius = 1.5
+	can_shape.height = 4.0
+	# Tins on a stone counter slide easily (a roll of the soda can shifts one).
+	var sc := _body("SoupCan", {"mass": 0.4, "noise_on_impact": 1.6, "impact_sound": &"clang", "impact_speed": 4.0,
+		"commotion": 3.0, "crash_sound": &"clang", "crash_speed": 14.0, "physics_material_override": _phys(0.2)})
+	shape(sc, can_shape)
+	pack(sc, "res://scenes/props/soup_can.tscn", force)
+	var tb := _body("ToyBlock", {"mass": 0.2, "noise_on_impact": 0.8, "impact_sound": &"domino", "impact_speed": 3.0,
+		"stuns_threats": false, "physics_material_override": _phys(0.6)})
+	shape(tb, box_shape(Vector3.ONE * 1.8))
+	pack(tb, "res://scenes/props/toy_block.tscn", force)
+
+
+## A die-cast toy car (faces +X): rolls a long way when pushed from behind,
+## grips sideways (ToyCar). Step on it and you go flying.
+static func _toy_car(force: bool) -> void:
+	var car := scripted(RigidBody3D.new(), "res://scripts/stealth/toy_car.gd", "ToyCar") as RigidBody3D
+	_set_all(car, {"mass": 0.35, "noise_on_impact": 1.2, "impact_sound": &"clatter", "impact_speed": 4.0,
+		"trip_hazard": true, "physics_material_override": _phys(0.05)})
+	shape(car, box_shape(Vector3(3.0, 0.8, 1.25)), Vector3(0, 0.22, 0), Vector3.ZERO, "Body")
+	for x in [-0.95, 0.95]:
+		for z in [-0.55, 0.55]:
+			shape(car, sphere_shape(0.3), Vector3(x, -0.22, z), Vector3.ZERO,
+				"Wheel%s%s" % ["F" if x > 0.0 else "R", "L" if z < 0.0 else "R"])
+	var v := node3d(car, "Visual")
+	mesh(v, "Paint", box(Vector3(3.0, 0.42, 1.2)), "toy_car", Vector3(0, -0.02, 0))
+	mesh(v, "Paint", box(Vector3(1.45, 0.42, 1.04)), "toy_car", Vector3(-0.15, 0.4, 0))
+	mesh(v, "Paint", box(Vector3(0.5, 0.14, 1.1)), "toy_car", Vector3(1.25, 0.24, 0), Vector3(0, 0, -0.35))
+	mesh(v, "Windows", box(Vector3(1.47, 0.24, 1.06)), "goggles", Vector3(-0.15, 0.4, 0))
+	for x in [-0.95, 0.95]:
+		for z in [-0.6, 0.6]:
+			mesh(v, "Tyre", cyl(0.3, 0.22), "rubber", Vector3(x, -0.22, z), Vector3(PI * 0.5, 0, 0))
+			mesh(v, "Chrome", cyl(0.15, 0.24), "metal", Vector3(x, -0.22, z), Vector3(PI * 0.5, 0, 0))
+	for x in [-1.52, 1.52]:
+		mesh(v, "Chrome", box(Vector3(0.12, 0.16, 1.22)), "metal", Vector3(x, -0.1, 0))
+	for z in [-0.4, 0.4]:
+		mesh(v, "Chrome", sphere(0.1), "metal", Vector3(1.5, 0.08, z))
+	merge_meshes(v)
+	_cull_far(car, 60.0)
+	pack(car, "res://scenes/props/toy_car.tscn", force)
+
+
+## A hardback standing on its end (cover to the front): a light push tips it
+## over with a slap; off a shelf it lands with a thud everyone hears.
+static func _book(force: bool) -> void:
+	var bk := _body("Book", {"mass": 1.2, "noise_on_impact": 2.0, "impact_sound": &"thud", "impact_speed": 4.0,
+		"commotion": 3.0, "crash_sound": &"thud", "crash_speed": 14.0, "tip_height": 3.0, "topple_sound": &"smack",
+		"physics_material_override": _phys(0.6)})
+	shape(bk, box_shape(Vector3(6.0, 8.8, 1.0)))
+	# One material, the colours painted on, so the whole book is one mesh.
+	var cloth := Color(0.16, 0.38, 0.22)
+	var pages := Color(0.92, 0.9, 0.84)
+	var gold := Color(0.85, 0.65, 0.25)
+	var v := node3d(bk, "Visual")
+	mesh(v, "Cover", _painted(box(Vector3(6.0, 8.8, 0.1)), cloth), "bookbinding", Vector3(0, 0, -0.45))
+	mesh(v, "BackCover", _painted(box(Vector3(6.0, 8.8, 0.1)), cloth), "bookbinding", Vector3(0, 0, 0.45))
+	mesh(v, "Spine", _painted(box(Vector3(0.12, 8.8, 1.0)), cloth), "bookbinding", Vector3(-2.94, 0, 0))
+	mesh(v, "Pages", _painted(box(Vector3(5.8, 8.56, 0.82)), pages), "bookbinding", Vector3(0.04, 0, 0))
+	# A gold title on the front and on the spine.
+	mesh(v, "Title", _painted(box(Vector3(3.6, 0.5, 0.04)), gold), "bookbinding", Vector3(0.2, 2.6, -0.51))
+	mesh(v, "SpineTitle", _painted(box(Vector3(0.04, 1.8, 0.6)), gold), "bookbinding", Vector3(-3.01, 1.6, 0))
+	merge_meshes(v)
+	_cull_far(bk, 55.0)
+	pack(bk, "res://scenes/props/book.tscn", force)
+
+
+## A red apple (stalk and leaf): its own lopsided shape rolls it a little off
+## line. Heavy enough to knock a clay pot off a table.
+static func _apple(force: bool) -> void:
+	var prof := [[-1.36, 0.0], [-1.34, 0.42], [-1.25, 0.82], [-1.04, 1.18], [-0.66, 1.48], [-0.16, 1.63], [0.34, 1.66],
+		[0.8, 1.53], [1.1, 1.25], [1.27, 0.88], [1.34, 0.5], [1.37, 0.2], [1.38, 0.0]]
+	var rings: Array = []
+	for r: Array in prof:
+		rings.append([r[0], r[1], float(r[1]) * 0.96])
+	var apple := SmoothMesh.lathe(rings, 14)
+	var p := _body("Apple", {"mass": 0.8, "noise_on_impact": 1.4, "impact_sound": &"thud", "impact_speed": 4.0,
+		"commotion": 2.0, "crash_sound": &"thud", "crash_speed": 16.0, "physics_material_override": _phys(0.6)})
+	shape(p, _hull(apple))
+	var v := node3d(p, "Visual")
+	mesh(v, "Peel", apple, "apple_red")
+	mesh(v, "Stalk", cyl(0.07, 0.6, 0.045), "dark_wood", Vector3(0.06, 1.55, 0), Vector3(0, 0, -0.25))
+	mesh(v, "Leaf", sphere(0.3), "leaf_green", Vector3(0.42, 1.6, 0.1), Vector3(0.0, 0.4, 0.35), Vector3(1.6, 0.18, 0.7))
+	merge_meshes(v)
+	_cull_far(p, 70.0)
+	pack(p, "res://scenes/props/apple.tscn", force)
+
+
+## A pine cone lying on its side: ridged scales, light (even the ant can
+## roll it), and it wobbles off in an arc.
+static func _pinecone(force: bool) -> void:
+	var rings: Array = []
+	var n := 14
+	for k in n + 1:
+		var u := float(k) / n
+		var r := pow(sin(PI * pow(u, 0.75)), 0.8) * (1.0 - 0.35 * u)
+		if k % 2 == 1:
+			r *= 0.82
+		rings.append([-1.6 + 3.2 * u, r, r])
+	var cone := SmoothMesh.lathe(rings, 10)
+	var lie := Vector3(0, 0, -PI * 0.5)
+	var p := _body("Pinecone", {"mass": 0.12, "noise_on_impact": 0.6, "impact_sound": &"clatter", "impact_speed": 3.0,
+		"stuns_threats": false, "physics_material_override": _phys(0.7)})
+	shape(p, _hull(cone, Transform3D(Basis.from_euler(lie), Vector3.ZERO)))
+	var v := node3d(p, "Visual")
+	mesh(v, "Scales", cone, "pinecone", Vector3.ZERO, lie)
+	merge_meshes(v)
+	_cull_far(p, 50.0)
+	pack(p, "res://scenes/props/pinecone.tscn", force)
+
+
+## A small terracotta pot with a seedling. Slides easily (glazed clay on a
+## table) and breaks when it falls.
+static func _clay_pot(force: bool) -> void:
+	var p := _body("ClayPot", {"mass": 0.5, "noise_on_impact": 1.6, "impact_sound": &"thud", "impact_speed": 4.0,
+		"commotion": 4.0, "fragile": true, "crash_sound": &"pot_crash", "crash_speed": 12.0,
+		"physics_material_override": _phys(0.25)})
+	shape(p, _rings_hull([Vector2(1.4, -1.8), Vector2(2.15, 1.85)]))
+	var v := node3d(p, "Visual")
+	mesh(v, "Pot", cyl(1.4, 3.4, 1.95), "terracotta", Vector3(0, -0.1, 0))
+	mesh(v, "Pot", cyl(2.05, 0.55), "terracotta", Vector3(0, 1.35, 0))
+	var lip := TorusMesh.new()
+	lip.inner_radius = 1.7
+	lip.outer_radius = 2.2
+	mesh(v, "Pot", lip, "terracotta", Vector3(0, 1.6, 0))
+	mesh(v, "Soil", cyl(1.85, 0.04), "soil", Vector3(0, 1.645, 0))
+	mesh(v, "Sprout", cyl(0.06, 0.9), "leaf_green", Vector3(0, 2.1, 0))
+	for side in [-1.0, 1.0]:
+		mesh(v, "Sprout", sphere(0.35), "leaf_green", Vector3(side * 0.35, 2.5, 0), Vector3(0, 0, side * 0.4), Vector3(1.4, 0.15, 0.7))
+	merge_meshes(v)
+	_cull_far(p, 60.0)
+	pack(p, "res://scenes/props/clay_pot.tscn", force)
+
+
+## A little glazed garden gnome (17 cm): heavy, so only the strongest pusher
+## (the cockroach) can tip it, or something knocked into it. Off a rock it
+## shatters.
+static func _garden_gnome(force: bool) -> void:
+	var p := _body("GardenGnome", {"mass": 5.0, "noise_on_impact": 2.5, "impact_sound": &"thud", "impact_speed": 4.0,
+		"commotion": 4.0, "fragile": true, "crash_sound": &"pot_crash", "crash_speed": 13.0, "tip_height": 2.5,
+		"topple_sound": &"thud", "nudge_strength": 1.0, "physics_material_override": _phys(0.8)})
+	shape(p, _rings_hull([Vector2(1.3, -3.5), Vector2(1.28, -1.6), Vector2(0.95, 1.0)], 3.5))
+	var v := node3d(p, "Visual")
+	mesh(v, "Stump", cyl(1.3, 0.35, 1.2), "dark_wood", Vector3(0, -3.325, 0))
+	var coat := SmoothMesh.lathe([[-3.15, 1.15, 1.1], [-2.4, 1.22, 1.17], [-1.6, 1.25, 1.2], [-0.8, 1.12, 1.07],
+		[-0.2, 0.92, 0.88], [0.2, 0.7, 0.68], [0.35, 0.0, 0.0]], 16)
+	mesh(v, "Coat", coat, "ceramic_blue")
+	for side in [-1.0, 1.0]:
+		bone(v, "Coat", Vector3(side * 0.85, 0.0, 0.1), Vector3(side * 0.78, -1.15, 0.72), 0.27, 0.22, "ceramic_blue")
+		mesh(v, "Face", sphere(0.25), "ceramic_skin", Vector3(side * 0.72, -1.3, 0.85))
+	mesh(v, "Stump", cyl(1.27, 0.22), "dark_wood", Vector3(0, -1.3, 0))
+	mesh(v, "Buckle", box(Vector3(0.38, 0.3, 0.08)), "brass", Vector3(0, -1.3, 1.27))
+	mesh(v, "Beard", sphere(0.8), "ceramic_white", Vector3(0, -0.25, 0.62), Vector3(0.12, 0, 0), Vector3(1.0, 1.45, 0.55))
+	mesh(v, "Beard", sphere(0.3), "ceramic_white", Vector3(0, 0.5, 0.64), Vector3.ZERO, Vector3(1.7, 0.55, 0.6))
+	mesh(v, "Face", sphere(0.72), "ceramic_skin", Vector3(0, 0.75, 0.05))
+	mesh(v, "Face", sphere(0.24), "ceramic_skin", Vector3(0, 0.72, 0.74))
+	mesh(v, "Hat", cyl(0.86, 2.6, 0.02), "ceramic_red", Vector3(0, 2.2, -0.05), Vector3(-0.12, 0, 0.08))
+	merge_meshes(v)
+	_cull_far(p, 80.0)
+	pack(p, "res://scenes/props/garden_gnome.tscn", force)

@@ -65,6 +65,8 @@ const TEXTURED := {
 	"spider_band": ["chitin", 1.0, 0.5], "fly": ["chitin", 1.0, 0.5], "fly_belly": ["chitin", 1.0, 0.5],
 	"fly_stripe": ["chitin", 1.0, 0.5], "ladybug_red": ["chitin", 1.0, 0.25], "firefly_body": ["chitin", 1.0, 0.5],
 	"firefly_orange": ["chitin", 1.0, 0.5],
+	# Household props
+	"toy_paint": ["wood", 6.0, 0.3], "pinecone": ["wood", 3.0, 0.9], "bookbinding": ["fabric", 4.0, 0.4],
 }
 ## Edge sheen (rim light strength) for fur, cloth, hair and bug shells.
 const SHEEN := {
@@ -245,6 +247,27 @@ static func materials(force: bool) -> void:
 		"power_radar": _mat(Color(1.0, 0.55, 0.15), 0.25, 0.3, false, false, Color(1.0, 0.5, 0.1, 1.6)),
 		"power_double": _mat(Color(1.0, 0.85, 0.2), 0.25, 0.6, false, false, Color(1.0, 0.8, 0.2, 1.6)),
 		"power_shrink": _mat(Color(0.85, 0.4, 1.0), 0.25, 0.3, false, false, Color(0.8, 0.35, 1.0, 1.6)),
+		# Household things to push, knock over and roll.
+		"salt": _mat(Color(0.97, 0.97, 0.95), 0.95),
+		"pepper": _mat(Color(0.14, 0.12, 0.11), 0.95),
+		"soda_red": _mat(Color(0.75, 0.06, 0.08), 0.25, 0.55),
+		"eggshell": _mat(Color(0.95, 0.89, 0.78), 0.55),
+		"egg_white": _mat(Color(0.98, 0.97, 0.9, 0.7), 0.05),
+		"yolk": _mat(Color(1.0, 0.66, 0.08), 0.15),
+		"marble_core": _mat(Color(0.1, 0.45, 0.95), 0.2),
+		# White, so a stack's multimesh paints each piece its own colour.
+		"can_label": _mat(Color(1.0, 1.0, 1.0), 0.5),
+		"toy_paint": _mat(Color(1.0, 1.0, 1.0), 0.45),
+		# A hardback in one mesh: cloth cover, pages and gold title painted on.
+		"bookbinding": _mat(Color(1.0, 1.0, 1.0), 0.75),
+		"toy_car": _mat(Color(0.1, 0.38, 0.9), 0.18, 0.5),
+		"rubber": _mat(Color(0.06, 0.06, 0.06), 0.85),
+		"apple_red": _mat(Color(0.7, 0.09, 0.07), 0.3),
+		"pinecone": _mat(Color(0.42, 0.28, 0.15), 0.95),
+		"ceramic_red": _mat(Color(0.8, 0.12, 0.1), 0.25),
+		"ceramic_blue": _mat(Color(0.16, 0.34, 0.7), 0.25),
+		"ceramic_white": _mat(Color(0.96, 0.95, 0.91), 0.3),
+		"ceramic_skin": _mat(Color(0.96, 0.76, 0.62), 0.3),
 	}
 	for k: String in defs.keys():
 		var mat: StandardMaterial3D = defs[k]

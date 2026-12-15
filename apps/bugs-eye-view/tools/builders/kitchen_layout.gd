@@ -122,6 +122,23 @@ static func build(tree: SceneTree) -> void:
 	g.light_zone("SunbeamEast", Vector3(98, 2, 30), Vector3(22, 4, 22), 3, 2, ["sunbeam"], ["lights_out"])
 	g.prop("ball", Vector3(75, 1.6, 66))
 
+	# --- Things to push, knock over and roll into each other ---
+	# Salt and pepper by the table's edge: tip one over and it rolls off.
+	g.resting_prop("salt_shaker", Vector3(-12, 33.25, 26.3))
+	g.resting_prop("pepper_shaker", Vector3(-9.8, 33.25, 26.5))
+	# A soda can slides along the island top; an egg rolls in an arc along
+	# the counter and splats if it goes over the edge.
+	g.resting_prop("soda_can", Vector3(54, 32.45, 27))
+	g.resting_prop("egg", Vector3(-18, 38.91, -21.6), Vector3(0, 0.3, 0))
+	# Marbles on the floor: they roll off fast and trip the cook.
+	g.resting_prop("marble", Vector3(22, 0.55, -4))
+	g.resting_prop("marble", Vector3(-48, 0.55, 4))
+	# Chain reaction: a pyramid of soup cans at the front of the second
+	# counter, and a soda can on its side behind it - roll the soda can into
+	# the bottom row and the pyramid clatters down (everyone looks).
+	g.can_pyramid("CanPyramid", Vector3(97, 38, -20.6))
+	g.resting_prop("soda_can", Vector3(97, 39.32, -27.6), Vector3(0, 0, PI * 0.5))
+
 	# --- Warm air for the fly: over the stove while cooking, over the toaster ---
 	g.thermal("StoveHeat", Vector3(13, 56, -30), Vector3(22, 36, 20), 7.0, ["breakfast", "lunch", "late_snack", "midnight_snack"])
 	g.thermal("ToasterHeat", Vector3(93, 62, -36), Vector3(12, 28, 10), 6.0, ["breakfast"])

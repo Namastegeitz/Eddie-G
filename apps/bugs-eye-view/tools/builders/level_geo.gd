@@ -822,6 +822,15 @@ func prop(kind: String, pos: Vector3, rot: Vector3 = Vector3.ZERO) -> RigidBody3
 	return p
 
 
+## A prop placed exactly at rest on a surface: it starts asleep, so it costs
+## nothing (and doesn't count toward the level's awake-prop budget, which
+## would freeze other props) until a bug, a pet or a person disturbs it.
+func resting_prop(kind: String, pos: Vector3, rot: Vector3 = Vector3.ZERO) -> RigidBody3D:
+	var p := prop(kind, pos, rot)
+	p.sleeping = true
+	return p
+
+
 ## A row of toy dominoes standing on a surface: the first at `start` (on the
 ## surface), the rest along `dir`. Push the first over and the row goes down
 ## and everyone turns to look (DominoRun). Drawn as one multimesh.
@@ -855,6 +864,105 @@ func domino_run(n: String, start: Vector3, dir: Vector3, count: int = 8, spacing
 	mmi.visibility_range_end_margin = 12.0
 	run.add_child(mmi)
 	return run
+
+
+## A tower of painted wooden toy blocks standing on a surface at `base`, each
+## a little off true the way a child stacks them. Knock it (or roll a toy car
+## into it) and it topples; once a few blocks are down everyone looks.
+func block_tower(n: String, base: Vector3, count: int = 7, yaw: float = 0.0) -> PropStack:
+	var s := 1.8
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(n)
+	var spots: Array[Transform3D] = []
+	for i in count:
+		spots.append(Transform3D(Basis(Vector3.UP, rng.randf_range(-0.18, 0.18)),
+			Vector3(rng.randf_range(-0.12, 0.12), s * 0.5 + i * s, rng.randf_range(-0.12, 0.12))))
+	var cube := BoxMesh.new()
+	cube.size = Vector3.ONE * s
+	var colors := PackedColorArray([Color(0.88, 0.2, 0.16), Color(0.2, 0.45, 0.88), Color(1.0, 0.78, 0.15),
+		Color(0.25, 0.7, 0.3), Color(0.96, 0.92, 0.82), Color(1.0, 0.5, 0.12), Color(0.6, 0.3, 0.75)])
+	return _prop_stack(n, "toy_block", base, yaw, spots, [[cube, "toy_paint", true, "Blocks"]], colors, &"clatter", 3)
+
+
+## A supermarket-style pyramid of soup cans standing upright on a surface at
+## `base` (rows of 3, 2, 1 along local X). Pull one out of the bottom row and
+## the lot comes down; off a counter they crash to the floor.
+func can_pyramid(n: String, base: Vector3, rows: int = 3, yaw: float = 0.0) -> PropStack:
+	var h := 4.0
+	var gap := 3.04
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(n)
+	var spots: Array[Transform3D] = []
+	for row in rows:
+		var count := rows - row
+		for i in count:
+			spots.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU),
+				Vector3((i - (count - 1) * 0.5) * gap, h * 0.5 + row * h, 0)))
+	# Paper label (painted per can), a white band, steel rims top and bottom.
+	var label := CylinderMesh.new()
+	label.top_radius = 1.5
+	label.bottom_radius = 1.5
+	label.height = 3.3
+	label.radial_segments = 18
+	var band := CylinderMesh.new()
+	band.top_radius = 1.505
+	band.bottom_radius = 1.505
+	band.height = 0.9
+	band.radial_segments = 18
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for y: float in [-1.825, 1.825]:
+		var rim := CylinderMesh.new()
+		rim.bottom_radius = 1.42 if y < 0.0 else 1.5
+		rim.top_radius = 1.5 if y < 0.0 else 1.42
+		rim.height = 0.35
+		rim.radial_segments = 18
+		st.append_from(rim, 0, Transform3D(Basis.IDENTITY, Vector3(0, y, 0)))
+	var tins := st.commit()
+	var colors := PackedColorArray([Color(0.8, 0.16, 0.12), Color(0.95, 0.82, 0.45), Color(0.25, 0.55, 0.3),
+		Color(0.85, 0.45, 0.15), Color(0.2, 0.4, 0.75), Color(0.8, 0.16, 0.12)])
+	return _prop_stack(n, "soup_can", base, yaw, spots,
+		[[label, "can_label", true, "Labels"], [band, "paper", false, "Bands"], [tins, "metal", false, "Tins"]],
+		colors, &"clang", 3)
+
+
+## A stack of loose pieces of one prop kind (see PropStack): `spots` are the
+## pieces' transforms in the stack's space, `layers` the meshes that draw them
+## all at once ([mesh, material, painted per piece, node name]). The pieces
+## start asleep, so a stack costs nothing until something disturbs it.
+func _prop_stack(n: String, kind: String, base: Vector3, yaw: float, spots: Array[Transform3D], layers: Array,
+		colors: PackedColorArray, sound: StringName, needed: int) -> PropStack:
+	var stack := PropStack.new()
+	stack.name = uniq(n)
+	stack.position = base
+	stack.rotation.y = yaw
+	stack.colors = colors
+	stack.collapse_sound = sound
+	stack.needed = needed
+	props.add_child(stack)
+	var scene := load("res://scenes/props/%s.tscn" % kind) as PackedScene
+	for i in spots.size():
+		var piece := scene.instantiate() as RigidBody3D
+		piece.name = "%s%d" % [kind.capitalize().replace(" ", ""), i + 1]
+		piece.transform = spots[i]
+		piece.sleeping = true
+		stack.add_child(piece)
+	for layer: Array in layers:
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = bool(layer[2])
+		mm.mesh = layer[0]
+		mm.instance_count = spots.size()
+		for i in spots.size():
+			mm.set_instance_transform(i, spots[i])
+		var mmi := MultiMeshInstance3D.new()
+		mmi.name = String(layer[3])
+		mmi.multimesh = mm
+		mmi.material_override = mat(String(layer[1]))
+		mmi.visibility_range_end = 90.0
+		mmi.visibility_range_end_margin = 12.0
+		stack.add_child(mmi)
+	return stack
 
 
 func passage(n: String, entry: Vector3, exit: Vector3, allowed: Array, label: String,
