@@ -1,7 +1,8 @@
 # 02 · The app file (Android App Bundle)
 
 Google Play takes the game as an **Android App Bundle** (`.aab`). The one in
-this folder was built from the game's code on 14 December 2026, **signed with
+this folder was built from the game's code on 14 December 2026 (rebuilt that
+evening with the animals' signature moves), **signed with
 your upload key** and checked with Google's own `bundletool`. Upload
 `monkey-see-monkey-do-1.1.0-build2.aab` as it is.
 
@@ -19,7 +20,7 @@ your upload key** and checked with Google's own `bundletool`. Upload
 | Crash-report tool | Firebase Crashlytics is **left out** of this build (crash reports are off). It's added back automatically if you ever switch crash reports on | Families policy: no SDKs that aren't approved for children: **met** |
 | Size | 4.7 MB bundle (players download about 5 MB) | Limit 200 MB |
 | Icon, splash screen, name | The monkey icon, "Monkey See, Monkey Do" splash, home-screen name **Monkey Do** | |
-| Game inside | Version 1.1.0 with the Your Move! mini game; keyboard letters hidden on touch screens | |
+| Game inside | Version 1.1.0 with the Your Move! mini game, a signature move for every animal skin, and keyboard letters hidden on touch screens | |
 | Signature | Signed with your upload key (alias `upload`, SHA-256 `3A:90:FC:49:83:95:DD:12:44:66:2C:C8:DC:87:A5:62:FB:C1:BD:B4:9C:AC:A8:CA:D7:1E:EE:B4:9E:65:AF:4D`) | Uploads must be signed: **met** |
 
 Not checked here: running on a real phone (this computer can't run Android).

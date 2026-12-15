@@ -17,6 +17,16 @@ Written for players. The newest version is at the top.
   letters (if you had turned them on or off, that choice is kept).
 
 **New**
+- **Signature moves**: every animal has a move only it can pull off. The tiger
+  pounces and roars, the panda rolls right over, the cheetah sprints on the
+  spot, the giraffe stretches up to the treetops, the dragon breathes fire, the
+  phoenix rises from the ashes, and more (17 in all). See one when you try on
+  a skin, after you clear a round and in the victory dance; the skin card in
+  the Wardrobe names it, and Wardrobe help lists them all. Between moves each
+  animal also dances a little in its own way. Signature moves never play while
+  you watch or copy, and the six dance moves look the same in every skin. With
+  Reduce motion on, the panda rocks instead of rolling, the Dalmatian makes a
+  half turn and the cow jumps lower.
 - **Your Move!** mini game (button on the title screen): take turns with the
   monkey. Copy its dance, add any move of your own, and watch it copy you and
   add another. The dance grows two moves a turn and speeds up until one slip.
@@ -33,6 +43,8 @@ Written for players. The newest version is at the top.
 - On the web: when a new version is ready, a small bar offers to reload.
 
 **Smoother**
+- The monkey moves on soft springs now: arms, legs and head follow through and
+  settle, so one move flows into the next.
 - New maps open without a pause: the next map gets ready while you read your
   results (Settings > Display > Get maps ready ahead).
 - Auto graphics keeps an eye on things while you play, and lowers the graphics

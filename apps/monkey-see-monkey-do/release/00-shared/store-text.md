@@ -167,5 +167,5 @@ Watch the monkey dance, then copy its moves on the beat. 40 levels on four maps,
 
 ### whats-new (limit 500)
 ```
-New: the Your Move! mini game (take turns with the monkey), game controller support, custom keys, smoother maps and a lush new jungle. 40 levels on four maps, Endless and Free Dance, 100 skins and 88 pieces of gear to earn.
+New: every animal skin has a signature move only it can pull off (the panda rolls, the tiger pounces, the dragon breathes fire), the Your Move! mini game (take turns with the monkey), game controller support, custom keys, smoother maps and a lush new jungle. 40 levels on four maps, Endless and Free Dance, 100 skins and 88 pieces of gear to earn.
 ```

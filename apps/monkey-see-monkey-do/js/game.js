@@ -33,6 +33,8 @@ export class Game {
       this.audio.sfx('stomp');
     });
     monkey.on('dizzy', () => this.stage.dizzy(1.3));
+    // effects for the animals' signature moves (js/signatures.js)
+    monkey.on('sig', (e) => this.signatureFx(e));
   }
 
   get s() {
@@ -567,7 +569,11 @@ export class Game {
     this.audio.sfx('round');
     this.haptic('success');
     this.audio.sfx('cheer', this.now() + 0.1);
-    this.monkey.play('CHEER', 1.5, this.now() + 0.1);
+    // every other round, the skin's animal does its signature move instead of a cheer:
+    // close to its own speed, and over before the next round's count-in
+    this.cheers = (this.cheers || 0) + 1;
+    if (this.cheers % 2) this.monkey.play('CHEER', 1.5, this.now() + 0.1);
+    else this.monkey.play('SIG', Math.min(this.monkey.signatureDur(), this.mode === 'adventure' ? 2.0 : 1.7), this.now() + 0.1);
     this.stage.confetti(0.35);
     this.stage.punch(1);
     this.ui.timer(null);
@@ -638,7 +644,7 @@ export class Game {
   }
 
   victoryDance() {
-    const seq = [['CHEER', 1.5], ['FL', 1.0], ['BA', 0.8], ['HD', 0.7], ['CHEER', 1.5]];
+    const seq = [['CHEER', 1.5], ['FL', 1.0], ['SIG', this.monkey.signatureDur()], ['BA', 0.8], ['HD', 0.7], ['CHEER', 1.5]];
     let t = this.now() + 0.3;
     for (const [name, dur] of seq) {
       const tt = t;
@@ -784,6 +790,8 @@ export class Game {
 
   update(now) {
     if (this.paused) return;
+    // while the player watches or copies, the animal's own groove is kept small
+    this.monkey.focus = this.phase === 'watch' || this.phase === 'respond' || this.phase === 'add' || this.phase === 'countin';
     if (this.events.length) {
       const due = this.events.filter((e) => e.t <= now).sort((a, b) => a.t - b.t);
       if (due.length) {
@@ -813,8 +821,31 @@ export class Game {
       if (Number.isFinite(r.limit)) this.ui.timer((r.deadline - now) / r.limit, r.deadline - now);
     }
     if ((this.mode === 'menu') && now > this.nextFidget && now - this.lastActivity > 6 && !this.monkey.anims.length) {
-      this.monkey.play(FIDGETS[Math.floor(Math.random() * FIDGETS.length)], 1.8);
+      // half the time, the skin's animal shows off its signature move
+      if (Math.random() < 0.5) this.monkey.play('SIG');
+      else this.monkey.play(FIDGETS[Math.floor(Math.random() * FIDGETS.length)], 1.8);
       this.nextFidget = now + 9 + Math.random() * 6;
+    }
+  }
+
+  /** Dust, sparks and sound for the animals' signature moves. */
+  signatureFx(e) {
+    const m = this.monkey;
+    const st = this.stage;
+    const feet = () => { st.dust(m.anchorWorld('LL')); st.dust(m.anchorWorld('RL')); };
+    switch (e.kind) {
+      case 'dust': st.dust(m.anchorWorld(e.side === 'R' ? 'RL' : 'LL')); break;
+      case 'land': feet(); this.audio.sfx('stomp'); break;
+      case 'thud': feet(); st.shake(0.12); this.audio.sfx('stomp'); break;
+      case 'leap': this.audio.sfx('whoosh'); break;
+      case 'roar': st.shake(0.1); st.punch(0.6); break;
+      case 'fire': st.sparks(m.mouthWorld(), Math.random() < 0.5 ? '#ff7a1a' : '#ffd23f', e.big ? 1 : 0.6, m.mouthDir()); break;
+      case 'burst': st.sparks(m.anchorWorld('FL'), '#ffb020', 1); this.audio.sfx('whoosh'); break;
+      case 'ember': st.sparks(m.anchorWorld('FL'), '#ff6a1a', 0.4); break;
+      case 'sparkle': st.sparks(m.hornWorld(), `hsl(${Math.floor(Math.random() * 360)}, 90%, 65%)`, 0.6); break;
+      case 'splash': feet(); st.sparks(m.anchorWorld('LL'), '#8fe0ff', 0.8); st.sparks(m.anchorWorld('RL'), '#bfefff', 0.8); break;
+      case 'dizzy': st.dizzy(1.0); break;
+      default: break;
     }
   }
 

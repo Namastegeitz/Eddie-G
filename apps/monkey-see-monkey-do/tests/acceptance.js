@@ -587,7 +587,9 @@ let passes = 0;
     const right = await ev(() => MSMD.game.run.expected[0][0]);
     await page.keyboard.press(keyFor[['LA', 'RA', 'LL', 'RL'].find((m) => m !== right)]);
     await page.waitForSelector('#mistake:not([hidden])', { timeout: 15000 });
-    await page.click('#mistake-go');
+    // the card moves on by itself after 2.2 s; on the slow test renderer (with High graphics left
+    // on by the step before) that can happen before the click lands, which is fine
+    try { await page.click('#mistake-go', { timeout: 4000 }); } catch (e) { if (await page.isVisible('#mistake-go')) throw e; }
     await page.waitForSelector('#ov-result.show', { timeout: 15000 });
     const card = await page.textContent('#result-card');
     const y = await ev(() => MSMD.Save.data.yourMove);

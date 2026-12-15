@@ -1396,8 +1396,11 @@ export class Stage {
     m.visible = true;
   }
 
-  /** Sparkles burst from a limb. power: 0.4 good, 0.7 great, 1 perfect. */
-  sparks(pos, color, power = 0.7) {
+  /**
+   * Sparkles burst from a limb. power: 0.4 good, 0.7 great, 1 perfect.
+   * With `dir` (a unit vector) they shoot out that way in a cone instead, like a jet of fire.
+   */
+  sparks(pos, color, power = 0.7, dir = null) {
     if (this.reduceMotion) power *= 0.5;
     const n = Math.round(8 + 22 * power);
     const c = new THREE.Color(color);
@@ -1407,7 +1410,10 @@ export class Stage {
       d.p.copy(pos);
       const a = Math.random() * TAU, u = Math.random() * 2 - 1, s = Math.sqrt(1 - u * u);
       const sp = (1.4 + Math.random() * 2.2) * (0.6 + power * 0.6);
-      d.v.set(Math.cos(a) * s * sp, u * sp + 1.2, Math.sin(a) * s * sp * 0.6);
+      if (dir) {
+        const jet = 3.2 + Math.random() * 2.4;
+        d.v.set(dir.x * jet + Math.cos(a) * s * 0.9, dir.y * jet + u * 0.9 + 0.4, dir.z * jet + Math.sin(a) * s * 0.9);
+      } else d.v.set(Math.cos(a) * s * sp, u * sp + 1.2, Math.sin(a) * s * sp * 0.6);
       d.max = 0.35 + Math.random() * 0.35 + power * 0.2;
       d.life = d.max;
       d.c.copy(c).lerp(new THREE.Color(1, 1, 1), Math.random() * 0.6);
