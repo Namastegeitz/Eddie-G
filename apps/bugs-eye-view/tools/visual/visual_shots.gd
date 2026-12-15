@@ -90,3 +90,92 @@ func _shot_kitchen() -> void:
 	lv.player.visual.visible = true
 	await _save("kitchen")
 	await unload(lv)
+
+
+## A room from behind the bug or through its eyes (realism comparisons).
+func _room_shot(room: StringName, bug: StringName, fp: bool, yaw: float, shot: String) -> void:
+	var lv := await load_level(room, bug)
+	if fp and lv.camera:
+		lv.camera.set_first_person(true)
+	face(lv, yaw)
+	await frames(45)
+	lv.player.invuln = 0.0
+	lv.player.visual.visible = true
+	await _save(shot)
+	if fp and lv.camera:
+		lv.camera.set_first_person(false)
+	await unload(lv)
+
+
+func _shot_kitchen_fp() -> void:
+	await _room_shot(&"kitchen", &"cockroach", true, 0.4, "kitchen_fp")
+
+
+## Every bug's own first-person view (lens and antennae), in the kitchen;
+## "fp_sense" adds the cockroach sensing and the stink bug in its cloud.
+func _shot_fp_all() -> void:
+	for id in GameManager.BUG_IDS:
+		await _room_shot(&"kitchen", StringName(id), true, 0.4, "fp_" + id)
+
+
+func _shot_fp_sense() -> void:
+	for id in [&"cockroach", &"stink_bug"]:
+		var lv := await load_level(&"kitchen", id)
+		lv.camera.set_first_person(true)
+		face(lv, 0.4)
+		await frames(10)
+		if id == &"stink_bug":
+			(lv.player as StinkBug).release_stink()
+		else:
+			lv.player.sense_active = true
+		await frames(60)
+		lv.player.invuln = 0.0
+		await _save("fp_sense_" + id)
+		lv.camera.set_first_person(false)
+		await unload(lv)
+
+
+func _shot_living() -> void:
+	await _room_shot(&"living_room", &"cockroach", false, 0.9, "living")
+
+
+func _shot_living_fp() -> void:
+	await _room_shot(&"living_room", &"cockroach", true, 0.9, "living_fp")
+
+
+func _shot_backyard() -> void:
+	await _room_shot(&"backyard", &"cockroach", false, 0.3, "backyard")
+
+
+func _shot_backyard_fp() -> void:
+	await _room_shot(&"backyard", &"cockroach", true, 0.3, "backyard_fp")
+
+
+## A wide view of a room from a fixed spot (lighting, sunbeams, sky).
+func _wide(room: StringName, from: Vector3, to: Vector3, shot: String) -> void:
+	var lv := await load_level(room, &"cockroach")
+	var cam := Camera3D.new()
+	cam.fov = 62.0
+	cam.far = 900.0
+	lv.add_child(cam)
+	cam.look_at_from_position(from, to, Vector3.UP)
+	cam.make_current()
+	await frames(45)
+	await _save(shot)
+	await unload(lv)
+
+
+func _shot_kitchen_wide() -> void:
+	await _wide(&"kitchen", Vector3(70, 30, 60), Vector3(-30, 12, -10), "kitchen_wide")
+
+
+func _shot_living_wide() -> void:
+	await _wide(&"living_room", Vector3(-40, 30, 50), Vector3(80, 15, 0), "living_wide")
+
+
+func _shot_backyard_wide() -> void:
+	await _wide(&"backyard", Vector3(0, 12, 60), Vector3(0, 18, -40), "backyard_wide")
+
+
+func _shot_kitchen_beam() -> void:
+	await _wide(&"kitchen", Vector3(30, 22, 45), Vector3(-40, 14, -5), "kitchen_beam")

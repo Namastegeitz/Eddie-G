@@ -83,6 +83,22 @@ extends Resource
 @export_group("Bug's-eye view")
 ## Field of view (degrees, vertical) through this bug's eyes.
 @export var fp_fov: float = 86.0
+## Lens (bug_lens.gdshader, Medium+; Dec 2026). Defaults = the old soft
+## dark vignette.
+@export var lens_vignette: float = 0.7
+## Hex compound-eye facets toward the edges, clear centre (the fly).
+@export var lens_facets: float = 0.0
+## Colour fringe toward the edges.
+@export var lens_fringe: float = 0.0
+## Barrel (fisheye) distortion.
+@export var lens_barrel: float = 0.0
+## Night sight: lifts the darks and adds fine grain.
+@export var lens_low_light: float = 0.0
+@export var lens_tint: Color = Color(1, 1, 1)
+## First-person antennae (FirstPersonAntennae): beaded, elbowed, hair,
+## bristle, feather, club, banded or none.
+@export var fp_antenna: String = "beaded"
+@export var fp_antenna_color: Color = Color(0.4, 0.22, 0.1)
 
 @export_group("Small bugs")
 ## Fits the gaps cockroaches use (under appliances, cracks).

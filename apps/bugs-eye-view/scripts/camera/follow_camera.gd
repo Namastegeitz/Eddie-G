@@ -12,6 +12,12 @@ extends Node3D
 ## (Visual/EyePoint), the body turns with your view, and you see your own
 ## antennae, mouthparts and front legs move. A gentle bob follows the gait.
 ## The spider's view follows the wall or ceiling it's on (up is the surface).
+##
+## Medium and up (realism pass, Dec 2026): each species sees through its own
+## lens (bug_lens.gdshader: facets, fringe, night sight, ability states) and
+## its own antennae are drawn for the camera (FirstPersonAntennae) in place
+## of the body's. Low keeps the flat overlay images. Reduced motion turns off
+## the gait bob.
 
 @export var distance: float = 8.0
 @export var height: float = 1.6
@@ -30,6 +36,14 @@ var _fp_basis := Basis.IDENTITY
 var _fp_eye: Node3D
 var _overlay: CanvasLayer
 var _tp_fov := 62.0
+## Off: every quality level uses the flat overlay images (as before Dec 2026).
+static var realism_lens := true
+var _lens_mat: ShaderMaterial
+var _lens_on := false
+var _fp_ant: FirstPersonAntennae
+var _sense := 0.0
+var _haze := 0.0
+var _glow := 0.0
 ## How quickly a touch drag turns the view: lower = smoother and slower.
 @export var touch_look_smoothing: float = 9.0
 var yaw := 0.0
@@ -154,6 +168,7 @@ func _process(delta: float) -> void:
 		target.camera_yaw_basis = Basis(Vector3.UP, yaw)
 		_place_fp(delta, false)
 		_shake_tick(delta)
+		_lens_tick(delta)
 		return
 	pitch = clampf(pitch - look.y * look_scale, min_pitch, max_pitch)
 	rotation = Vector3(pitch, yaw, 0.0)
@@ -193,7 +208,7 @@ func _place_fp(delta: float, instant: bool) -> void:
 	# Bob with the gait: down as the legs push off, a slight side-to-side sway.
 	var rig := target.get_node_or_null("Rig") as BugRig
 	var bob := Vector3.ZERO
-	if rig:
+	if rig and bool(SaveSystem.get_setting("screen_shake", true)):
 		var moving := clampf(target.motion_speed() / 3.0, 0.0, 1.0)
 		var size := target.size_mult()
 		bob = up * (-absf(sin(rig.phase)) * FP_BOB * moving * size) + look_basis.x * (sin(rig.phase) * FP_BOB * 0.5 * moving * size)
@@ -202,8 +217,9 @@ func _place_fp(delta: float, instant: bool) -> void:
 	camera.rotation = Vector3.ZERO
 
 
-## Fly: compound-eye facets at the edge of view; everyone else a soft dark
-## vignette (you're looking out from inside a tiny head).
+## Low: the fly sees compound-eye facets at the edge of view, everyone else
+## a soft dark vignette (you're looking out from inside a tiny head). Medium
+## and up: the species' own lens and antennae.
 func _update_overlay() -> void:
 	if _overlay == null:
 		_overlay = CanvasLayer.new()
@@ -216,12 +232,95 @@ func _update_overlay() -> void:
 		rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		_overlay.add_child(rect)
+		var lens := ColorRect.new()
+		lens.name = "Lens"
+		lens.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		lens.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_lens_mat = ShaderMaterial.new()
+		_lens_mat.shader = load("res://shaders/bug_lens.gdshader")
+		lens.material = _lens_mat
+		_overlay.add_child(lens)
 		add_child(_overlay)
+	_lens_on = lens_active()
 	var compound := target != null and target is Fly
 	var tex := _overlay.get_node("Tex") as TextureRect
 	tex.texture = load("res://assets/ui/compound_eye.png" if compound else "res://assets/ui/vignette.png")
 	tex.modulate = Color(1, 1, 1, 0.85 if compound else 0.7)
+	tex.visible = not _lens_on
+	(_overlay.get_node("Lens") as ColorRect).visible = _lens_on
 	_overlay.visible = first_person
+	if _lens_on and target and target.stats:
+		var st := target.stats
+		_lens_mat.set_shader_parameter("vignette", st.lens_vignette)
+		_lens_mat.set_shader_parameter("facets", st.lens_facets)
+		_lens_mat.set_shader_parameter("fringe", st.lens_fringe)
+		_lens_mat.set_shader_parameter("barrel", st.lens_barrel)
+		_lens_mat.set_shader_parameter("low_light", st.lens_low_light)
+		_lens_mat.set_shader_parameter("tint", st.lens_tint)
+		_lens_aspect()
+	_update_fp_antennae()
+
+
+## The species lens and first-person antennae are in use (first person,
+## Medium and up).
+func lens_active() -> bool:
+	return realism_lens and first_person and GameManager.quality_at_least("medium")
+
+
+func _lens_aspect() -> void:
+	if _lens_mat:
+		var s := get_viewport().get_visible_rect().size
+		_lens_mat.set_shader_parameter("aspect", s.x / maxf(s.y, 1.0))
+
+
+## Build (or remove) the camera's own antennae, and hide (or show) the
+## body's, which would otherwise poke through the view from behind.
+func _update_fp_antennae() -> void:
+	var want := _lens_on and target != null and target.stats != null and target.stats.fp_antenna != "none"
+	if want and camera and (_fp_ant == null or _fp_ant.bug != target):
+		if _fp_ant:
+			_fp_ant.queue_free()
+		_fp_ant = FirstPersonAntennae.new()
+		camera.add_child(_fp_ant)
+		_fp_ant.setup(target, camera)
+	elif not want and _fp_ant:
+		_fp_ant.queue_free()
+		_fp_ant = null
+	var rig := target.get_node_or_null("Rig") as BugRig if target else null
+	if rig:
+		for a in rig.antennae:
+			if is_instance_valid(a):
+				a.visible = not want
+
+
+## Each frame in first person: follow the quality setting, and feed the lens
+## the bug's state (sensing, inside a stink cloud, glowing).
+func _lens_tick(delta: float) -> void:
+	if lens_active() != _lens_on:
+		_update_overlay()
+	if not _lens_on:
+		return
+	var k := clampf(4.0 * delta, 0.0, 1.0)
+	_sense = lerpf(_sense, 1.0 if target.sense_active else 0.0, k)
+	_haze = lerpf(_haze, _cloud_at(target.global_position), clampf(2.0 * delta, 0.0, 1.0))
+	_glow = lerpf(_glow, 1.0 if target is Firefly and (target as Firefly).is_glowing() else 0.0, k)
+	_lens_mat.set_shader_parameter("sense", _sense)
+	_lens_mat.set_shader_parameter("haze", _haze)
+	_lens_mat.set_shader_parameter("glow", _glow)
+	_lens_mat.set_shader_parameter("motion", 1.0 if bool(SaveSystem.get_setting("screen_shake", true)) else 0.0)
+
+
+## How deep in a stink (or smoke) cloud a point is: 0 outside, 1 at its heart.
+func _cloud_at(p: Vector3) -> float:
+	var best := 0.0
+	for c in get_tree().get_nodes_in_group(&"stink_clouds"):
+		var cloud := c as StinkCloud
+		if cloud == null or cloud.time_left <= 0.0:
+			continue
+		var d := Vector2(p.x - cloud.global_position.x, p.z - cloud.global_position.z).length()
+		var inside := 1.0 - smoothstep(cloud.radius * 0.25, cloud.radius * 0.7, d)
+		best = maxf(best, inside * clampf(cloud.time_left, 0.0, 1.0))
+	return best
 
 
 ## Pull in fast when something blocks the view, drift back out gently.
@@ -261,3 +360,6 @@ func _on_resize() -> void:
 	else:
 		camera.keep_aspect = Camera3D.KEEP_HEIGHT
 		camera.fov = fp_fov if first_person else 62.0
+	_lens_aspect()
+	if _fp_ant:
+		_fp_ant.frame(camera)

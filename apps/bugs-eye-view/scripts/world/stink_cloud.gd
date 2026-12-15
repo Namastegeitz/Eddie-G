@@ -14,6 +14,7 @@ var _t := 0.0
 
 
 func _ready() -> void:
+	add_to_group(&"stink_clouds")
 	var m: Material = load("res://assets/materials/%s.tres" % ("smoke" if smoke else "stink_cloud"))
 	for i in 5:
 		var puff := MeshInstance3D.new()

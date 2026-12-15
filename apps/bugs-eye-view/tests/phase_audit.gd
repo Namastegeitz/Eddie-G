@@ -61,6 +61,8 @@ func _ready() -> void:
 		await _phase22()
 	if only in [0, 23]:
 		await _phase23()
+	if only in [0, 25]:
+		await _phase25()
 	finish("phase audit")
 
 
@@ -993,6 +995,7 @@ func _phase6() -> void:
 		await frames(240)
 		var ms := (Time.get_ticks_usec() - t0) / 240.0 / 1000.0
 		var meshes := 0
+		var light_fx := 0
 		var cam_pos := lvl.camera.camera.global_position
 		for m in lvl.find_children("*", "GeometryInstance3D", true, false):
 			var gi := m as GeometryInstance3D
@@ -1000,6 +1003,12 @@ func _phase6() -> void:
 			# steady-state budget.
 			var path := String(gi.get_path())
 			if path.contains("/Lids/") or path.contains("/PhoneHold/"):
+				continue
+			# Window light (a beam and its dust per window, Medium and up)
+			# has its own small budget, checked below.
+			if path.contains("/Atmosphere/"):
+				if gi.is_visible_in_tree():
+					light_fx += 1
 				continue
 			# Beyond its draw distance the renderer skips it (pickups, props).
 			if gi.visibility_range_end > 0.0 and gi.global_position.distance_to(cam_pos) > gi.visibility_range_end + gi.visibility_range_end_margin:
@@ -1011,6 +1020,7 @@ func _phase6() -> void:
 		# Budget: most of it is placeholder characters (a person ~34, a pet ~20,
 		# your bug ~28). Generated models replace each with one or two meshes.
 		check(meshes < 185, "%s keeps visible meshes low for phones (%d)" % [level, meshes])
+		check(light_fx <= 6, "%s: window light costs at most 6 draws (%d)" % [level, light_fx])
 		await unload(lvl)
 
 	# Pools: a long fight doesn't keep creating objects.
@@ -4484,7 +4494,7 @@ func _phase22_settings() -> void:
 	var env := (lv.find_children("*", "WorldEnvironment", true, false)[0] as WorldEnvironment).environment
 	check(env.ssao_enabled and env.glow_enabled, "Ultra adds ambient occlusion on top of High's glow")
 	SaveSystem.set_setting("quality", "high")
-	check(not env.ssao_enabled and env.glow_enabled, "High keeps glow without ambient occlusion")
+	check(env.ssao_enabled and env.glow_enabled, "High has glow and (since the realism pass) ambient occlusion")
 	GameManager.auto_quality_enabled = true
 	SaveSystem.set_setting("auto_quality", true)
 	SaveSystem.set_setting("quality", "ultra")
@@ -4658,6 +4668,141 @@ func _phase23() -> void:
 	menu.queue_free()
 	await frames(2)
 	SaveSystem.data = SaveSystem.default_data()
+
+
+# --- Phase 25: realism pass - light, surfaces, the bug's own eyes ----------------
+
+func _phase25() -> void:
+	print("-- Phase 25: realism pass (light, surfaces, bug's-eye lens)")
+	SaveSystem.data = SaveSystem.default_data()
+	SaveSystem.set_setting("quality", "medium")
+	GameManager.apply_quality()
+	# Light: a sky dome lights every room; sunbeams through the windows.
+	var lvl := await load_level(&"kitchen", &"cockroach")
+	HouseClock.set_hour(10.0)
+	await frames(4)
+	var atm := lvl.atmosphere
+	check(atm != null and lvl._env.environment.background_mode != Environment.BG_SKY
+		and lvl._env.environment.ambient_light_source == Environment.AMBIENT_SOURCE_SKY
+		and lvl._env.environment.sky != null, "indoors: lit by a sky dome (ambient and reflections), backdrop unchanged")
+	check(atm != null and atm.beams.size() >= 2 and atm.beams.size() == atm.dusts.size(),
+		"the kitchen's windows each cast a sunbeam with drifting dust (%d)" % (atm.beams.size() if atm else 0))
+	check(atm != null and atm.beams[0].visible and atm.dusts[0].visible and not atm.pools[0].visible,
+		"Medium: beams and dust; no extra light pools")
+	SaveSystem.set_setting("quality", "high")
+	GameManager.apply_quality()
+	check(atm.pools[0].visible and atm.pools[0].shadow_enabled and lvl._env.environment.ssao_enabled,
+		"High: sunlit pools on the floor (with shadows) and ambient occlusion")
+	var tile := load("res://assets/materials/tile.tres") as StandardMaterial3D
+	check(tile.detail_albedo != null and tile.detail_enabled and tile.uv2_triplanar,
+		"High: close-up micro detail on floors and counters")
+	SaveSystem.set_setting("quality", "low")
+	GameManager.apply_quality()
+	check(not atm.beams[0].visible and not atm.pools[0].visible and not tile.detail_enabled
+		and not lvl._env.environment.ssao_enabled, "Low: no beams, pools, micro detail or ambient occlusion (as before)")
+	SaveSystem.set_setting("quality", "medium")
+	GameManager.apply_quality()
+	atm.set_daylight(0.0)
+	check(not atm.beams[0].visible, "no sunbeams at night")
+	SaveSystem.set_setting("screen_shake", false)
+	atm.set_daylight(1.0)
+	atm.apply_quality()
+	check(atm.dusts[0].speed_scale == 0.0, "reduced motion: the dust holds still")
+	SaveSystem.set_setting("screen_shake", true)
+	atm.apply_quality()
+	await unload(lvl)
+	lvl = await load_level(&"backyard", &"cockroach")
+	await frames(2)
+	check(lvl.atmosphere != null and lvl.atmosphere.outdoor and lvl._env.environment.background_mode == Environment.BG_SKY,
+		"outdoors: a real sky")
+	await unload(lvl)
+
+	# The bug's own eyes: each species' lens and antennae (Medium and up).
+	var bad: PackedStringArray = []
+	var styles := {}
+	for id in GameManager.BUG_IDS:
+		SaveSystem.unlock_bug(id)
+		SaveSystem.set_setting("first_person", true)
+		lvl = await load_level(&"kitchen", id)
+		var p := lvl.player
+		p.invuln = 1000.0
+		var fc := lvl.camera as FollowCamera
+		await frames(6)
+		var lens := fc.get_node("EyeOverlay/Lens") as ColorRect
+		var tex := fc.get_node("EyeOverlay/Tex") as TextureRect
+		var st := p.stats
+		var mat := lens.material as ShaderMaterial
+		var lens_ok := lens.visible and not tex.visible and is_equal_approx(float(mat.get_shader_parameter("facets")), st.lens_facets)
+		var want_ant := st.fp_antenna != "none"
+		var ant_ok := (fc._fp_ant != null and fc._fp_ant.arms.size() == 2) == want_ant
+		var rig := p.get_node_or_null("Rig") as BugRig
+		var body_hidden := true
+		if rig and want_ant:
+			for a in rig.antennae:
+				body_hidden = body_hidden and not a.visible
+		# The antenna tips frame the view: on screen, away from the centre.
+		var framed := true
+		if want_ant:
+			var vp := get_viewport().get_visible_rect().size
+			for arm in fc._fp_ant.arms:
+				var mi := arm.get_child(0) as MeshInstance3D
+				var tip_local := _far_vertex(mi.mesh as ArrayMesh) * 0.25
+				var tip := fc.camera.global_transform * (arm.transform * tip_local)
+				var sp := fc.camera.unproject_position(tip)
+				framed = framed and Rect2(Vector2.ZERO, vp).has_point(sp) and absf(sp.x - vp.x * 0.5) > vp.x * 0.25
+		styles[st.fp_antenna] = true
+		if not (lens_ok and ant_ok and body_hidden and framed):
+			bad.append("%s(%s %s %s %s)" % [id, lens_ok, ant_ok, body_hidden, framed])
+		if id == &"cockroach":
+			# Sensing glows at the edges; the arms sweep in.
+			var rest_yaw := fc._fp_ant.arms[1].rotation.y
+			p.sense_active = true
+			await frames(30)
+			check(float(mat.get_shader_parameter("sense")) > 0.6 and fc._fp_ant.arms[1].rotation.y > rest_yaw + 0.05,
+				"sensing: a scent glow creeps in at the edges and the antennae sweep inward")
+			p.sense_active = false
+			SaveSystem.set_setting("screen_shake", false)
+			await frames(2)
+			check(float(mat.get_shader_parameter("motion")) == 0.0, "reduced motion: the lens grain and pulse hold still")
+			SaveSystem.set_setting("screen_shake", true)
+			# Low keeps the flat overlay images.
+			SaveSystem.set_setting("quality", "low")
+			GameManager.apply_quality()
+			await frames(2)
+			var body_back := rig == null or rig.antennae.all(func(a: Node3D) -> bool: return a.visible)
+			check(tex.visible and not lens.visible and fc._fp_ant == null and body_back,
+				"Low: the flat eye overlay, the body's own antennae (as before)")
+			SaveSystem.set_setting("quality", "medium")
+			GameManager.apply_quality()
+			await frames(2)
+			check(lens.visible and fc._fp_ant != null, "back on Medium: the lens and antennae return")
+		if id == &"stink_bug":
+			(p as StinkBug).release_stink()
+			await frames(90)
+			check(float(mat.get_shader_parameter("haze")) > 0.4, "inside your own stink cloud the view hazes over")
+		await unload(lvl)
+	check(bad.is_empty(), "every bug sees through its own lens, its own antennae framing the view %s" % str(bad))
+	check(styles.size() >= 7, "the antennae differ by species (%d kinds)" % styles.size())
+	FollowCamera.realism_lens = false
+	SaveSystem.set_setting("first_person", true)
+	lvl = await load_level(&"kitchen", &"fly")
+	await frames(4)
+	var fc2 := lvl.camera as FollowCamera
+	check((fc2.get_node("EyeOverlay/Tex") as TextureRect).visible and fc2._fp_ant == null,
+		"with the lens switched off, every quality uses the old overlay")
+	FollowCamera.realism_lens = true
+	await unload(lvl)
+	SaveSystem.data = SaveSystem.default_data()
+	GameManager.apply_quality()
+
+
+## The vertex farthest from the origin (an antenna's tip).
+func _far_vertex(mesh: ArrayMesh) -> Vector3:
+	var best := Vector3.ZERO
+	for v in mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+		if (v as Vector3).length() > best.length():
+			best = v
+	return best
 
 
 func _rig_pose(rig: BugRig) -> String:

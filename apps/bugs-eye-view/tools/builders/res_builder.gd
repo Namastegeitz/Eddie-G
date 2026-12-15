@@ -397,6 +397,36 @@ static func configs(force: bool) -> void:
 	save(ScoringConfig.new(), "res://resources/config/scoring_config.tres", force)
 
 
+## Each bug's eyes (realism pass, Dec 2026): lens look and first-person
+## antennae. See BugStats "Bug's-eye view" and bug_lens.gdshader.
+const LENS := {
+	# Night sight, beaded antennae, glossy amber-brown.
+	"cockroach": {"lens_vignette": 0.6, "lens_low_light": 0.55, "lens_fringe": 0.25, "lens_tint": Color(1.0, 0.97, 0.92),
+		"fp_antenna": "beaded", "fp_antenna_color": Color(0.42, 0.22, 0.09)},
+	# Compound eye: hex facets toward the edges, a clear centre, wide and bent.
+	"fly": {"lens_vignette": 0.45, "lens_facets": 1.0, "lens_barrel": 0.18, "lens_fringe": 0.6,
+		"fp_antenna": "bristle", "fp_antenna_color": Color(0.16, 0.15, 0.14)},
+	# Eight eyes, hunter at night: grainy night sight, wide, no antennae.
+	"spider": {"lens_vignette": 0.75, "lens_low_light": 0.7, "lens_barrel": 0.1, "lens_tint": Color(0.94, 0.97, 1.0),
+		"fp_antenna": "none", "fp_antenna_color": Color(0.12, 0.1, 0.09)},
+	"ant": {"lens_vignette": 0.65, "lens_fringe": 0.2, "lens_tint": Color(1.0, 0.96, 0.93),
+		"fp_antenna": "elbowed", "fp_antenna_color": Color(0.16, 0.08, 0.05)},
+	"cricket": {"lens_vignette": 0.7, "lens_low_light": 0.3, "lens_tint": Color(0.98, 1.0, 0.94),
+		"fp_antenna": "hair", "fp_antenna_color": Color(0.28, 0.2, 0.1)},
+	"ladybug": {"lens_vignette": 0.6, "lens_fringe": 0.3, "lens_tint": Color(1.0, 0.95, 0.95),
+		"fp_antenna": "club", "fp_antenna_color": Color(0.1, 0.08, 0.08)},
+	"firefly": {"lens_vignette": 0.65, "lens_low_light": 0.25, "lens_tint": Color(1.0, 1.0, 0.92),
+		"fp_antenna": "feather", "fp_antenna_color": Color(0.2, 0.16, 0.1)},
+	"stink_bug": {"lens_vignette": 0.7, "lens_fringe": 0.2, "lens_tint": Color(0.97, 1.0, 0.95),
+		"fp_antenna": "banded", "fp_antenna_color": Color(0.36, 0.3, 0.18)},
+}
+
+
+static func _lens(st: BugStats, id: String) -> void:
+	for k: String in LENS.get(id, {}):
+		st.set(k, LENS[id][k])
+
+
 static func bugs(force: bool) -> void:
 	var r := BugStats.new()
 	r.id = &"cockroach"
@@ -431,6 +461,7 @@ static func bugs(force: bool) -> void:
 		"sense|Smell: your antennae point to the nearest crumb",
 		"tip|Stand still to blend in. Near a suspicious threat you play dead.",
 	])
+	_lens(r, "cockroach")
 	save(r, "res://resources/bugs/cockroach.tres", force)
 
 	var f := BugStats.new()
@@ -474,6 +505,7 @@ static func bugs(force: bool) -> void:
 		"sense|Slow motion (kicks in by itself when a swat is coming)",
 		"tip|Let go to hover. Warm air over the stove and lamps refills your wings.",
 	])
+	_lens(f, "fly")
 	save(f, "res://resources/bugs/fly.tres", force)
 
 	var s := BugStats.new()
@@ -516,6 +548,7 @@ static func bugs(force: bool) -> void:
 	s.dodge_speed = 14.0
 	s.dodge_duration = 0.15
 	s.dodge_cooldown = 0.8
+	_lens(s, "spider")
 	save(s, "res://resources/bugs/spider.tres", force)
 	_new_bugs(force)
 
@@ -558,6 +591,7 @@ static func _new_bugs(force: bool) -> void:
 		"sense|Scout: your antennae point to the nearest crumb",
 		"tip|You're tiny: any gap hides you without squeezing, and you're hard to see.",
 	])
+	_lens(a, "ant")
 	save(a, "res://resources/bugs/ant.tres", force)
 
 	var c := BugStats.new()
@@ -592,6 +626,7 @@ static func _new_bugs(force: bool) -> void:
 		"sense|Antennae: point to the nearest crumb",
 		"tip|A full charge lands you on a chair seat. Steer a little in the air.",
 	])
+	_lens(c, "cricket")
 	save(c, "res://resources/bugs/cricket.tres", force)
 
 	var l := BugStats.new()
@@ -627,6 +662,7 @@ static func _new_bugs(force: bool) -> void:
 		"sense|Antennae: point to the nearest crumb",
 		"tip|Lucky: people won't swat a ladybug until the alarm is full. Pets don't care.",
 	])
+	_lens(l, "ladybug")
 	save(l, "res://resources/bugs/ladybug.tres", force)
 
 	var f := BugStats.new()
@@ -672,6 +708,7 @@ static func _new_bugs(force: bool) -> void:
 		"interact|Pester a person or pet by their head",
 		"tip|You glow while flying (easy to spot in the dark). Land or cling to go dark.",
 	])
+	_lens(f, "firefly")
 	save(f, "res://resources/bugs/firefly.tres", force)
 
 	var k := BugStats.new()
@@ -708,6 +745,7 @@ static func _new_bugs(force: bool) -> void:
 		"sense|Antennae: point to the nearest crumb",
 		"tip|Slow but takes three hits. Your smell lingers - dogs track you easily.",
 	])
+	_lens(k, "stink_bug")
 	save(k, "res://resources/bugs/stink_bug.tres", force)
 
 
