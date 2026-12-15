@@ -61,7 +61,7 @@ Welcome to Canopy Crossing! 50 real rainforest animals, 22 jungles and 220 level
 | Website | Optional: where the privacy policy lives is fine |
 | Phone | Optional for the listing, but as a **trader** Google shows a phone number (see the step-by-step guide, step 1) |
 | External marketing | Leave on unless you object to Google advertising the game outside Play |
-| Privacy policy URL | The public link to `policy/privacy-policy.html` once it is hosted |
+| Privacy policy URL | https://namastegeitz.github.io/Eddie-G/canopy-crossing/privacy-policy.html |
 
 ## Graphics
 

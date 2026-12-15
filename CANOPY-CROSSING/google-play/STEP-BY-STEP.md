@@ -80,14 +80,17 @@ permissions, no advertising ID, billing classes inside, target API 36, 16 KB pag
 3. The step "Google Play pre-checks" must say `ANDROID CHECKS OK`.
 4. If the log warns it used a **throwaway test key**, the secrets from step 3 are missing: don't upload that build.
 
-## Step 5 · Put the privacy policy and terms online (👤 decide · 🤖 ready)
+## Step 5 · Put the privacy policy and terms online (🤖 done 15 Dec 2026 · 👤 name and email)
 
 Google needs a **public web link** to the privacy policy (not a PDF, no sign-in),
 and, because you're a trader, a link to the terms of use.
 
 - 🤖 Ready: `policy/privacy-policy.html` and `policy/terms-of-use.html` (the same text the game shows in Settings).
 - 👤 Fill in your developer name and support email first: tell Claude, or set `legal/developer` and `legal/email` under `[canopy]` in `apps/CANOPY-CROSSING/project.godot` and run `python3 tools/legal_pages.py --out ../../CANOPY-CROSSING/google-play/policy`. The game shows the same values.
-- 👤 Choose where to host them (any public page works): GitHub Pages (this repo's site), Google Sites, or your own website. Claude can publish them for you once you say where.
+- 🤖 Live on GitHub Pages (this repo's site, the `gh-pages` branch, folder `canopy-crossing/`):
+  - Privacy policy: https://namastegeitz.github.io/Eddie-G/canopy-crossing/privacy-policy.html
+  - Terms of use: https://namastegeitz.github.io/Eddie-G/canopy-crossing/terms-of-use.html
+- Until you give a name and email, the pages point readers to the developer name and contact email on the game's Google Play page, which Play shows anyway. Once you give them, Claude rebuilds both pages and pushes them to the same links (the links don't change).
 
 ## Step 6 · Create the app in Play Console (👤, 10 min)
 

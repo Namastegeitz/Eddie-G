@@ -7,7 +7,8 @@ honestly on the day; if the game changes, the answers change.
 
 ## Privacy policy
 
-The public link to `policy/privacy-policy.html` (step 5 of the guide). The
+https://namastegeitz.github.io/Eddie-G/canopy-crossing/privacy-policy.html
+(the same text as `policy/privacy-policy.html`; step 5 of the guide). The
 game also shows it in **Settings > Privacy policy**, which Google requires.
 
 ## App access
@@ -88,7 +89,8 @@ Other answers on the form:
 
 ## Terms of service (trader)
 
-The public link to `policy/terms-of-use.html`, and tick the self-certification
+https://namastegeitz.github.io/Eddie-G/canopy-crossing/terms-of-use.html
+(the same text as `policy/terms-of-use.html`), and tick the self-certification
 that you comply with EU law (Google asks traders for both).
 
 ## AI-generated content in store graphics
@@ -113,5 +115,5 @@ switch in Settings, and its privacy policy says nothing is sent.
 If you add them later:
 
 1. Check each service's terms allow use in apps for children; set Crashlytics and Sentry to collect no identifiers.
-2. Rebuild the policy pages with `python3 tools/legal_pages.py --crash-reports` and re-host them (the game switches its own text automatically).
+2. Rebuild the policy pages with `python3 tools/legal_pages.py --crash-reports` and push them to the `canopy-crossing/` folder of the `gh-pages` branch, so the same links show the new text (the game switches its own text automatically).
 3. Data safety: **Yes**, collects **App info and performance > Crash logs** and **Diagnostics**, plus **Device or other IDs** if Crashlytics is used (it sends a Firebase installation ID). Collected, not shared (service providers), processed off the device, **optional** (Settings switch), purpose **Analytics** (Google's own example: "to monitor app health, to diagnose and fix bugs or crashes").
