@@ -16,7 +16,7 @@ is built by GitHub Actions from that folder; it's too big for git.
 | 🛒 In-app products | [`google-play/in-app-products.md`](google-play/in-app-products.md) and [`.csv`](google-play/in-app-products.csv): the 35 products with exact IDs and prices |
 | 🔏 Signing and builds | [`google-play/signing-and-builds.md`](google-play/signing-and-builds.md): upload key, GitHub secrets, the build workflow |
 | 🧪 Testing | [`google-play/testing.md`](google-play/testing.md): internal test, the 12-tester closed test, invite message, production-application answers |
-| 📄 Privacy policy and terms | [`google-play/policy/`](google-play/policy/): web pages to host (same text as in the game's Settings) |
+| 📄 Privacy policy and terms | Online: [privacy policy](https://namastegeitz.github.io/Eddie-G/canopy-crossing/privacy-policy.html) · [terms of use](https://namastegeitz.github.io/Eddie-G/canopy-crossing/terms-of-use.html). Source pages in [`google-play/policy/`](google-play/policy/) (same text as in the game's Settings) |
 | 🚀 After launch | [`google-play/after-launch.md`](google-play/after-launch.md): updates, seasons, deadlines |
 | 🔗 Sources | [`google-play/sources.md`](google-play/sources.md) |
 | ✅ Live launch checklist and bug log | https://claude.ai/artifact/W8GbYN7jifz6X6fRE4QSNR |
@@ -32,7 +32,7 @@ is built by GitHub Actions from that folder; it's too big for git.
 
 - ✅ The game buys through Google Play (Godot Google Play Billing 3.3.0, Play Billing Library 9.1.0): Google's prices in the player's currency, purchases that wait for payment, consumable Amber, Restore purchases, a new pass product per season, and no "free sandbox" in the store build.
 - ✅ Ads switched off for good: no Remove Ads item, no video buttons, no ad setting, no advertising ID.
-- ✅ Privacy policy and terms of use inside the game (Settings), and as web pages.
+- ✅ Privacy policy and terms of use inside the game (Settings), and online on GitHub Pages.
 - ✅ Version 1.0.0, target Android 16 (API 36), 16 KB memory pages; a test bundle built and passed every Play pre-check on 14 Dec 2026.
 - ✅ Listing text, icon, feature graphic, screenshots, every form answer, the product list, the tester invite and the production-application answers.
 
@@ -41,7 +41,7 @@ is built by GitHub Actions from that folder; it's too big for git.
 1. Create the developer account (US$25, ID check) and declare trader status. *(step 1)*
 2. Set up the payments profile and bank account. *(step 2)*
 3. Make the upload key and add 3 GitHub secrets. *(step 3)*
-4. Tell Claude your **developer name** and **support email** for the policy pages and the game, and **where to host** the policy pages. *(step 5)*
+4. Tell Claude your **developer name** and **support email** for the policy pages and the game. The pages are already online on GitHub Pages; the links stay the same when they're updated. *(step 5)*
 5. Run the release workflow, upload to internal testing, create the 35 products, test purchases. *(steps 4, 9)*
 6. Find 12+ testers for a 14-day closed test, then apply for production. *(steps 10, 11)*
 7. Decide the Expedition seasons after 31 Jan 2027 (each needs its own product). *(in-app-products.md)*

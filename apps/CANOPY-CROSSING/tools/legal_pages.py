@@ -10,8 +10,8 @@ HTML pages to host anywhere public (not a PDF, not behind a sign-in).
                                  [--crash-reports]
 
 --developer and --email default to [canopy] legal/developer and legal/email in
-project.godot (the same values the game uses). Left empty, the pages carry
-visible [FILL IN] marks and the script says so.
+project.godot (the same values the game uses). Left empty, the pages say
+"the developer named on its Google Play page", as the game does.
 --crash-reports keeps the crash-report sections: use it only when the store
 build has Sentry or Crashlytics keys (SENTRY_DSN / FIREBASE_ANDROID_CONFIG),
 so the web page matches what the game says in that build.
@@ -113,8 +113,9 @@ def main() -> None:
     a = ap.parse_args()
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
-    dev = a.developer or "[FILL IN: developer name]"
-    email = a.email or "[FILL IN: support email]"
+    # until they're set, the same wording the game shows (settings_screen.gd)
+    dev = a.developer or "the developer named on its Google Play page"
+    email = a.email or "the contact email on the game's Google Play page"
     for name, title in NAMES.items():
         md = (ROOT / "content" / "legal" / f"{name}.md").read_text()
         md = keep_variant(md, "crash" if a.crash_reports else "nocrash")
@@ -123,7 +124,7 @@ def main() -> None:
         (out / f"{name}.html").write_text(to_html(md, title, other))
         print(f"wrote {out / (name + '.html')}")
     if not (a.developer and a.email):
-        print("NOTE: no developer name or support email yet: the pages say [FILL IN]. "
+        print("NOTE: no developer name or support email yet: the pages point to the game's Google Play page, as the game does. "
               "Set [canopy] legal/developer and legal/email in project.godot (the game uses them too) or pass --developer/--email.")
 
 

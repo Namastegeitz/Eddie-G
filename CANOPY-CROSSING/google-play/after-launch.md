@@ -5,7 +5,7 @@
 1. Claude changes the game; tests run; you say go.
 2. Raise the version when players should notice (`python3 tools/set_version.py 1.0.1`); the build number goes up by itself.
 3. Run **Canopy Crossing release builds**, upload the `.aab` to **Production** with release notes, and use a **staged rollout**: 5% > 20% > 50% > 100%, a day or more each, moving on only while Play vitals stay healthy (crash rate under 1.09%, ANR rate under 0.47%). Halt the rollout if they don't. Full plan: `apps/CANOPY-CROSSING/store-kit/release-plan.md`.
-4. Remote switches can turn a shipped feature off without an update (`apps/CANOPY-CROSSING/docs/REMOTE_CONFIG.md`). The switch file is served from GitHub Pages, which isn't live for this game yet (the beta site workflow last failed on 6 Nov 2026); until it is, the game simply uses its built-in settings.
+4. Remote switches can turn a shipped feature off without an update (`apps/CANOPY-CROSSING/docs/REMOTE_CONFIG.md`). The switch file goes on the same GitHub Pages site as the policy pages (`https://namastegeitz.github.io/Eddie-G/canopy-crossing/config.json`), but it isn't published there yet; until it is, the game simply uses its built-in settings.
 
 ## Seasons and the Expedition Pass
 
