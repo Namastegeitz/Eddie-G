@@ -21,6 +21,39 @@ static var _ground: Shader
 static var _cache := {}
 
 
+## Level growth (see lush()), set for each run by set_growth().
+static var _grow_mode := ""
+static var _grow := 0.0
+
+
+## Each level of a jungle looks richer than the one before. Level 1 is a
+## tidy meadow; every level after it grows more flowers, plants and stones,
+## flowering shrubs, ferns and mossy logs along the banks, more creatures,
+## and its light turns from morning towards a warm afternoon, up to level
+## 10, the lushest. Endless runs grow a step richer every 60 rows; daily
+## runs sit in the middle. Remote switch "level_growth" off: every level
+## looks like level 1. Both views and both 3D views read it.
+static func set_growth(gen: LaneGenerator) -> void:
+	_grow_mode = gen.mode
+	_grow = 0.0
+	match gen.mode:
+		"journey":
+			var last := maxi(1, (gen.map.get("stages", []) as Array).size() - 1)
+			_grow = clampf(float(gen.stage_no) / last, 0.0, 1.0)
+		"daily":
+			_grow = 0.5
+	if not RemoteConfig.enabled("level_growth"):
+		_grow_mode = ""
+		_grow = 0.0
+
+
+## How lush the scenery is on this row: 0 (level 1) to 1 (level 10).
+static func lush(row: int) -> float:
+	if _grow_mode == "endless":
+		return clampf(floorf(maxf(0.0, row) / 60.0) * 0.2, 0.0, 1.0)
+	return _grow
+
+
 static func _cached(key: String, build: Callable) -> ArrayMesh:
 	if _cache.has(key):
 		return _cache[key]
@@ -231,17 +264,19 @@ static func lane_decor(lane: Lane, up: String, down: String, map: Dictionary, de
 	if detail <= 0 or lane.covered:
 		return null
 	var variant := lane.deco % 8
-	var key := "d|%s|%s|%s|%d|%d|%s|%s|%d|%s|%d|%d" % [String(map.get("id", "")), lane.type, lane.layout, lane.row % 2, variant, up, down, detail, str(lane.tiles.keys()), int(x0), int(w)]
-	return _cached(key, func(): return _lane_decor(lane, up, down, map, detail, x0, w, T, variant))
+	var lu := lush(lane.row)
+	var key := "d|%s|%s|%s|%d|%d|%s|%s|%d|%s|%d|%d|%.2f" % [String(map.get("id", "")), lane.type, lane.layout, lane.row % 2, variant, up, down, detail, str(lane.tiles.keys()), int(x0), int(w), lu]
+	return _cached(key, func(): return _lane_decor(lane, up, down, map, detail, x0, w, T, variant, lu))
 
 
-static func _lane_decor(lane: Lane, up: String, down: String, map: Dictionary, detail: int, x0: float, w: float, T: float, variant: int) -> ArrayMesh:
+static func _lane_decor(lane: Lane, up: String, down: String, map: Dictionary, detail: int, x0: float, w: float, T: float, variant: int, lu := 0.0) -> ArrayMesh:
 	var pal: Dictionary = map.get("palette", {})
 	var st := style(map)
 	var k := Kit2.new()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = variant * 7919 + (lane.row % 2) * 977 + 5
-	var rich := 1.0 if detail > 1 else 0.6
+	# later levels grow thicker: up to 1.7x the plants, stones and reeds
+	var rich := (1.0 if detail > 1 else 0.6) * (1.0 + 0.7 * lu)
 	var g := Color(String(pal.get("safe_alt" if lane.row % 2 == 0 else "safe", "#3c9a3a")))
 	var leafc := Color(String(pal.get("canopy", "#1e5a2a"))).lightened(0.12)
 	var soil := Color(String(pal.get("ground", "#8a6a44")))
@@ -344,7 +379,8 @@ static func _lane_decor(lane: Lane, up: String, down: String, map: Dictionary, d
 				if not free.call(p8.x):
 					continue
 				var bc: Color = blooms[rng.randi() % blooms.size()]
-				var cluster := 1 + rng.randi() % 3
+				# drifts of wildflowers on later levels
+				var cluster := 1 + rng.randi() % (3 + int(lu * 3.0))
 				for j in cluster:
 					k.flower(p8 + Vector2(rng.randf_range(-9.0, 9.0), rng.randf_range(-7.0, 7.0)) * float(mini(j, 1)), rng.randf_range(3.6, 5.4), bc, 5 + rng.randi() % 2, rng.randf() * TAU)
 			# mushrooms in the damp

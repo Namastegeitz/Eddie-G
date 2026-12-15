@@ -37,6 +37,7 @@ var roof: CanopyRoof
 func setup(run: RunSim, animal_def: Dictionary, look: Dictionary, trail_def: Dictionary) -> void:
 	sim = run
 	map = run.world.map
+	Terrain.set_growth(run.world.gen)
 	pal = map.get("palette", {})
 	animal = animal_def
 	look_override = look

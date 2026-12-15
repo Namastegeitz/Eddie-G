@@ -85,6 +85,7 @@ var _sf_base := 0.0
 var _sf_size := 0.3
 var _sf_limit := 1.5
 var _fog0 := Color.WHITE
+var _lu := 0.0                    # the level's growth (Terrain.lush), eased: the light warms with it
 var _fog_d0 := 0.05
 var mode := "fpv"                 # fpv (through its eyes) | chase (from behind and above)
 var look_override: Dictionary = {}    # the equipped skin's look, for your own animal
@@ -97,6 +98,8 @@ var _stand := 0.0                 # height of what your animal stands on
 func setup(run: RunSim, animal_def: Dictionary) -> void:
 	sim = run
 	map = run.world.map
+	Terrain.set_growth(run.world.gen)
+	_lu = Terrain.lush(run.row)
 	pal = map.get("palette", {})
 	animal = animal_def
 	stretch = false
@@ -313,9 +316,14 @@ func update_view(dt: float) -> void:
 	var dim := 0.3 + float(scene.get("shafts", 0.4)) * 0.16
 	env.ambient_light_energy = lerpf(0.42 if _sky_mat else 0.5, dim, shade)
 	env.ambient_light_color = Color(0.85, 0.92, 0.82).lerp(light, shade * 0.35)
-	sun.light_energy = lerpf(0.8, 0.25 + float(scene.get("shafts", 0.4)) * 0.25, shade)
-	sun.light_color = Color.WHITE.lerp(light, shade * 0.6)
-	env.fog_light_color = _fog0.lerp(fog, shade)
+	# level by level the day moves on: the sun sinks a little and its light
+	# warms from morning white towards a golden afternoon
+	_lu = move_toward(_lu, Terrain.lush(sim.row), dt * 0.1)
+	var warm := Color(1.0, 0.86, 0.68)
+	sun.rotation_degrees.x = -58.0 + 8.0 * _lu
+	sun.light_energy = lerpf(0.8 + 0.08 * _lu, 0.25 + float(scene.get("shafts", 0.4)) * 0.25, shade)
+	sun.light_color = Color.WHITE.lerp(warm, 0.4 * _lu).lerp(light, shade * 0.6)
+	env.fog_light_color = _fog0.lerp(warm, 0.1 * _lu).lerp(fog, shade)
 	var mist := 1.0 if "mist" in Array(scene.get("particles", [])) else 0.0
 	# thicker air under the leaves, but capped so hazards a few rows ahead stay readable
 	env.fog_density = lerpf(_fog_d0, minf(0.075, _fog_d0 + 0.015 * mist + 0.008), shade) * float(CHASE.fog if mode == "chase" else vw.fog)
@@ -324,7 +332,7 @@ func update_view(dt: float) -> void:
 		# under the leaves the sky closes in: dim green overhead, misty below
 		var dark := color("canopy_dark", "#0b3a1a")
 		_sky_mat.sky_top_color = _sky.darkened(0.25).lerp(Color("4a86b8"), 0.35).lerp(dark, shade * 0.9)
-		_sky_mat.sky_horizon_color = _sky.lightened(0.25).lerp(fog.darkened(0.2), shade * 0.8)
+		_sky_mat.sky_horizon_color = _sky.lightened(0.25).lerp(warm, 0.2 * _lu).lerp(fog.darkened(0.2), shade * 0.8)
 		_sky_mat.sky_energy_multiplier = lerpf(1.0, 0.45, shade)
 	var lo := sim.row - (CHASE_BEHIND if mode == "chase" else BEHIND)
 	var hi := sim.row + AHEAD
@@ -770,10 +778,10 @@ func mat(c: Color, emissive := false) -> StandardMaterial3D:
 ## High-definition ground (not on Low): turf, a rutted road, the litter of the
 ## forest floor or wet rock, shaded per pixel (assets/shaders/ground3d).
 ## kind: 0 grass, 1 dirt, 2 forest floor, 3 rock.
-func ground_mat(kind: int, a: Color, b: Color) -> Material:
+func ground_mat(kind: int, a: Color, b: Color, lu := 0.0) -> Material:
 	if _grain == null or not RemoteConfig.enabled("hd_terrain"):
 		return surface(a, [0.5, 0.35, 0.8, 0.6][kind])
-	var key := "g3d%d%s%s" % [kind, a.to_html(), b.to_html()]
+	var key := "g3d%d%s%s%.2f" % [kind, a.to_html(), b.to_html(), lu]
 	if _mats.has(key):
 		return _mats[key]
 	if _ground3d == null:
@@ -792,6 +800,7 @@ func ground_mat(kind: int, a: Color, b: Color) -> Material:
 	m.set_shader_parameter("moss", float(_style.get("moss", 0.0)))
 	m.set_shader_parameter("dry", float(_style.get("dry", 0.0)))
 	m.set_shader_parameter("hq", 1.0 if Gfx.level() == "high" else 0.0)
+	m.set_shader_parameter("lush", lu)
 	_mats[key] = m
 	return m
 
@@ -956,7 +965,7 @@ func _build_lane(l: Lane, r: int) -> Node3D:
 				box(Vector3(26, 0.3, 1.0), floor_c, Vector3(MID, -0.15, 0), n).material_override = ground_mat(2, litter_c.darkened(0.1), litter_c.lerp(Color("5a4428"), 0.5))
 			else:
 				var turf := g.lerp(Color("5a7a3a"), 0.32).darkened(0.22)
-				box(Vector3(26, 0.3, 1.0), g, Vector3(MID, -0.15, 0), n).material_override = ground_mat(0, turf.darkened(0.05), turf.lightened(0.08).lerp(Color(0.62, 0.72, 0.2), 0.08))
+				box(Vector3(26, 0.3, 1.0), g, Vector3(MID, -0.15, 0), n).material_override = ground_mat(0, turf.darkened(0.05), turf.lightened(0.08).lerp(Color(0.62, 0.72, 0.2), 0.08), Terrain.lush(r))
 	for col in l.tiles:
 		var tile: Dictionary = l.tiles[col]
 		var hz := Content.hazard(String(tile.hazard))
@@ -1152,7 +1161,8 @@ func _critters(l: Lane, n: Node3D) -> void:
 	if list.is_empty():
 		return
 	var made := []
-	for k in mini(int(l.deco % 5), 2):
+	# later levels: a little more life on the banks
+	for k in mini(int(l.deco % 5), 2 + (1 if Terrain.lush(l.row) >= 0.55 else 0)):
 		var cr: Dictionary = list[(l.deco / 7 + k * 3) % list.size()]
 		var col := int((l.deco / 13 + k * 4) % Lane.COLS)
 		if l.tiles.has(col):

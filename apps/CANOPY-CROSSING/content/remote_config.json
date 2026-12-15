@@ -6,6 +6,7 @@
     "chase_view": true,
     "silly_faces": true,
     "hd_terrain": true,
+    "level_growth": true,
     "review_prompt": true,
     "crash_reports": true,
     "between_run_ads": true

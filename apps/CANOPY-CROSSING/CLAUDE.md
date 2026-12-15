@@ -83,6 +83,13 @@ view, where, steps, status) and `activity/*`.
   straight into one with `--play=... --chase` or `--fpv`. Remote switches:
   `first_person` (all 3D) and `chase_view`. The benchmark, perf gate and
   visual check cover all three.
+- **Level growth (since 2026-12-15)**: `Terrain.lush(row)` (0 on a jungle's
+  level 1 .. 1 on level 10; endless +0.2 every 60 rows; daily 0.5) makes each
+  level richer: more ground cover and edge plants in both views, fuller canopy
+  rows, more critters, and warmer light in 3D. Set per run by
+  `Terrain.set_growth()` in both views' `setup`; every cache key that depends
+  on it includes it. Remote switch `level_growth`. Tests: phase audit
+  `--only=growth`. Keep anything new inside the play columns ankle-high.
 - **2D drawing**: painters draw through `Draw.*` helpers; entity views wrap
   their drawing in `Draw.begin_batch`/`end_batch` (one draw call per figure).
   New painter code must use `Draw.*` (and `Draw.set_transform`,
