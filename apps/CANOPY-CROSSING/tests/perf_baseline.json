@@ -1,21 +1,21 @@
 {
   "bird": {
-    "draw_calls": 316.4,
-    "draw_calls_max": 359.0,
-    "objects": 2599.5,
-    "primitives": 47530
+    "draw_calls": 317.5,
+    "draw_calls_max": 358.0,
+    "objects": 2600.7,
+    "primitives": 50369
   },
   "fpv": {
-    "draw_calls": 333.1,
-    "draw_calls_max": 345.0,
-    "objects": 722.1,
-    "primitives": 630061
+    "draw_calls": 335.1,
+    "draw_calls_max": 348.0,
+    "objects": 724.1,
+    "primitives": 656038
   },
   "chase": {
-    "draw_calls": 317.7,
-    "draw_calls_max": 335.0,
-    "objects": 611.9,
-    "primitives": 615980
+    "draw_calls": 321.2,
+    "draw_calls_max": 343.0,
+    "objects": 615.4,
+    "primitives": 653563
   },
   "setup": {
     "graphics": "medium",

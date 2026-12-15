@@ -4,6 +4,12 @@ What changed for players, newest first. Version numbers follow
 `MAJOR.MINOR.PATCH`; every store build also gets a build number (the commit
 count, set by the release workflow).
 
+## Unreleased: richer levels
+
+- **Every level looks better, and each one richer than the last:** the grass is thicker and fuller, with drifts of wildflowers, clover, leafy plants, pebbles and fallen leaves, and its green changes in broad sunlit and shady sweeps instead of one flat colour. Level by level more grows: ferns along the banks from the start, then flowering shrubs, mossy rocks, tall heliconias and fallen logs with mushrooms, more plants and creatures by the paths, and under the canopy more trees, ferns, vines and sunbeams. The light moves on through the day too, from morning white on level 1 to a warm afternoon glow on level 10. Endless runs grow richer the further you go.
+- Phones and the web player (Medium graphics) now get the flowers and clover in the grass as well.
+- Everything inside the nine columns you hop along stays ankle-high, so nothing new hides what's coming.
+
 ## Unreleased: ready for Google Play (1.0.0)
 
 - **Real purchases on Google Play:** Amber, map packs, animal packs, bundles and the Expedition Pass are bought through Google Play's own payment sheet, with prices in your currency. Settings > Restore purchases brings back everything you own after a reinstall. Purchases that are waiting for payment (for example, cash at a shop) unlock as soon as Google Play confirms them.

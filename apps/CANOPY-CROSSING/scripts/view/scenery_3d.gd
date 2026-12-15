@@ -448,13 +448,14 @@ static func warm_row(lane: Lane, sc: Dictionary, pal: Dictionary, detail: int, z
 ## scene; the zone's middle row (with its landmark) is keyed by itself.
 static func _row_key(lane: Lane, sc: Dictionary, pal: Dictionary, detail: int, mid: int) -> String:
 	var variant := ("lm%d" % lane.row) if lane.row == mid else str(lane.row % 4)
-	return "%s|%s|%s|%d|%s|%s" % [String(sc.get("id", "")), String(pal.get("canopy", "")), lane.type, detail, variant, str(lane.tiles.keys())]
+	return "%s|%s|%s|%d|%s|%s|%.2f" % [String(sc.get("id", "")), String(pal.get("canopy", "")), lane.type, detail, variant, str(lane.tiles.keys()), Terrain.lush(lane.row)]
 
 
 ## The static part of a canopy row: [opaque mesh or null, glow mesh or null,
 ## specs for the few parts that need their own node (a waterfall's sheet)].
 static func _row_meshes(lane: Lane, sc: Dictionary, pal: Dictionary, detail: int, mid: int) -> Array:
 	var landmark := lane.row == mid
+	var lu := Terrain.lush(lane.row)        # later levels: a fuller, wilder forest
 	var k := Kit.new()
 	var g := Kit.new()
 	var rng := RandomNumberGenerator.new()
@@ -471,7 +472,7 @@ static func _row_meshes(lane: Lane, sc: Dictionary, pal: Dictionary, detail: int
 	# side dressing, weighted by the scene's prop mix and what suits the lane
 	var props: Dictionary = sc.get("props", {"fern": 1.0, "giant_tree": 0.4, "liana": 0.6})
 	for side in [-1.0, 1.0]:
-		var budget := 2 if lane.type == "safe" else 1
+		var budget := (2 if lane.type == "safe" else 1) + (1 if lu >= 0.6 else 0)
 		for i in budget:
 			var kind := _pick(props, rng, lane.type, i > 0)
 			if kind == "":
@@ -479,13 +480,15 @@ static func _row_meshes(lane: Lane, sc: Dictionary, pal: Dictionary, detail: int
 			var x := -0.95 - rng.randf_range(0.0, 0.35) if side < 0.0 else 9.95 + rng.randf_range(0.0, 0.35)
 			_prop(ctx, kind, Vector3(x, 0.0, rng.randf_range(-0.3, 0.3)), side)
 		# a low fringe so the side never reads as a bare wall
-		for j in (3 if detail > 0 else 1):
+		var nf := (3 + int(lu * 2.0)) if detail > 0 else 1
+		for j in nf:
 			var fx := (-1.3 if side < 0.0 else 10.3) + rng.randf_range(-0.15, 0.15)
-			_fern(ctx, Vector3(fx, 0.0, -0.4 + j * 0.4), rng.randf_range(0.5, 0.8))
+			_fern(ctx, Vector3(fx, 0.0, -0.4 + j * 0.8 / maxf(1.0, nf - 1.0)), rng.randf_range(0.5, 0.8) + 0.15 * lu)
 	# leaf litter on the forest floor: flat, so it never hides a hazard
 	if detail > 0 and lane.type != "water":
 		var litter := [leaf.darkened(0.35), Color("7a5a2a"), Color("8a6a32"), leaf.darkened(0.15).lerp(Color("6a5a2a"), 0.5)]
-		for i in (14 if detail > 1 else 7):
+		var nl := int((14.0 if detail > 1 else 7.0) * (1.0 + 0.6 * lu))
+		for i in nl:
 			var lp := Vector3(rng.randf_range(-0.4, 9.4), 0.006 + i * 0.0004, rng.randf_range(-0.47, 0.47))
 			k.blade(xf(lp, rng.randf() * TAU), rng.randf_range(0.12, 0.22), rng.randf_range(0.06, 0.1), litter[i % 4], Color(litter[(i + 1) % 4]).darkened(0.1), 0.0, 1)
 		# small plants tucked along the lane's edges
@@ -503,11 +506,11 @@ static func _row_meshes(lane: Lane, sc: Dictionary, pal: Dictionary, detail: int
 			if rng.randf() < 0.5:
 				_frond(ctx, Vector3(sx2, 1.9, -z2), Vector3(-side2, 0.25, rng.randf_range(-0.3, 0.3)), rng.randf_range(1.1, 1.5), leaf.darkened(0.08))
 	# lianas hanging over the play area (high enough to see under)
-	var lianas := float(props.get("liana", 0.4))
+	var lianas := float(props.get("liana", 0.4)) + 0.3 * lu
 	if rng.randf() < lianas:
 		_liana(ctx, Vector3(rng.randf_range(0.5, 8.5), 2.55, rng.randf_range(-0.3, 0.3)), rng.randf_range(0.55, 1.0))
 	# light shafts and mist
-	var shafts := float(sc.get("shafts", 0.4))
+	var shafts := float(sc.get("shafts", 0.4)) + 0.2 * lu
 	if detail > 0 and rng.randf() < shafts:
 		var lc := col(sc, pal, "light", "#fff2b0")
 		var sx := rng.randf_range(0.0, 9.0)
@@ -552,20 +555,21 @@ static func open_lane(lane: Lane, pal: Dictionary, detail: int, trees: Array = [
 
 static func _open_key(lane: Lane, pal: Dictionary, detail: int, trees: Array, plants: Array, banks := 0) -> String:
 	# row % 6 covers both the trees (every 3rd row) and the two grass colours
-	return "open|%s|%s|%s|%d|%d|%s|%s|%s|%d" % [String(pal.get("safe", "")), String(pal.get("canopy", "")), lane.type, detail, lane.row % 6, str(lane.tiles.keys()), ",".join(trees), ",".join(plants), banks]
+	return "open|%s|%s|%s|%d|%d|%s|%s|%s|%d|%.2f" % [String(pal.get("safe", "")), String(pal.get("canopy", "")), lane.type, detail, lane.row % 6, str(lane.tiles.keys()), ",".join(trees), ",".join(plants), banks, Terrain.lush(lane.row)]
 
 
 static func _open_entry(lane: Lane, pal: Dictionary, detail: int, trees: Array, plants: Array, banks := 0) -> Array:
 	var variant := lane.row % 6
-	var specs := _open_models(lane, detail, variant, trees, plants)
+	var lu := Terrain.lush(lane.row)
+	var specs := _open_models(lane, detail, variant, trees, plants, lu)
 	var has_trees := false
 	for sp in specs:
 		if float(sp.height) > 2.0:
 			has_trees = true
-	return [_open_mesh(lane, pal, detail, variant, has_trees, banks), specs]
+	return [_open_mesh(lane, pal, detail, variant, has_trees, banks, lu), specs]
 
 
-static func _open_models(lane: Lane, detail: int, variant: int, trees: Array, plants: Array) -> Array:
+static func _open_models(lane: Lane, detail: int, variant: int, trees: Array, plants: Array, lu := 0.0) -> Array:
 	var out := []
 	if detail <= 0 or lane.type == "water":
 		return out
@@ -588,7 +592,8 @@ static func _open_models(lane: Lane, detail: int, variant: int, trees: Array, pl
 				"yaw": PI * 0.5 * side + rng.randf_range(-0.2, 0.2), "height": float(edge.height) * rng.randf_range(0.9, 1.15)})
 	if lane.type == "safe" and not plants.is_empty():
 		for side in [-1.0, 1.0]:
-			if rng.randf() < 0.35:
+			# a plant on most banks, on nearly all of them by the last levels
+			if rng.randf() < 0.35 - 0.2 * lu:
 				continue
 			var kind2 := String(plants[rng.randi() % plants.size()])
 			var md2 := scenery_def(kind2)
@@ -599,7 +604,7 @@ static func _open_models(lane: Lane, detail: int, variant: int, trees: Array, pl
 	return out
 
 
-static func _open_mesh(lane: Lane, pal: Dictionary, detail: int, variant: int, model_trees := false, banks := 0) -> Mesh:
+static func _open_mesh(lane: Lane, pal: Dictionary, detail: int, variant: int, model_trees := false, banks := 0, lu := 0.0) -> Mesh:
 	var k := Kit.new()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = variant * 977 + 5
@@ -615,62 +620,77 @@ static func _open_mesh(lane: Lane, pal: Dictionary, detail: int, variant: int, m
 				var c := leaf.lightened(0.05 * j).darkened(rng.randf_range(0.0, 0.15))
 				k.blob(xf(p + Vector3(rng.randf_range(-0.35, 0.35), 2.45 + j * 0.25, rng.randf_range(-0.25, 0.25))), Vector3(0.75 - j * 0.1, 0.42, 0.62 - j * 0.08), c, seg, 0.3)
 	if lane.type == "safe" and detail > 0:
-		_ground_cover(k, lane, rng, g, accent, leaf, detail, banks)
+		_ground_cover(k, lane, rng, g, accent, leaf, detail, banks, lu)
 	return k.mesh() if not k.empty() else null
 
 
 ## Ground cover for an open grassy row, all in the row's one mesh: dense
-## tufts of grass, flowers, small leafy plants, pebbles and fallen leaves,
-## and reeds, cattails and stones along a riverbank. Inside the nine play
-## columns everything stays ankle-high, so it never hides what is coming;
-## the tall reeds grow only beyond the edges. Nothing grows on a tile that
-## holds an obstacle.
-static func _ground_cover(k: Kit, lane: Lane, rng: RandomNumberGenerator, g: Color, accent: Color, leaf: Color, detail: int, banks: int) -> void:
+## tufts of grass, flowers and drifts of wildflowers, small leafy plants,
+## pebbles and fallen leaves, reeds, cattails and stones along a riverbank,
+## and beyond the play columns ferns, flowering shrubs, mossy rocks, tall
+## flowers and fallen logs. Inside the nine play columns everything stays
+## ankle-high, so it never hides what is coming; the tall things grow only
+## beyond the edges. Nothing grows on a tile that holds an obstacle.
+## `lu` (Terrain.lush, 0 on level 1 .. 1 on level 10): each level grows
+## more of everything, and the bigger plants join in level by level.
+static func _ground_cover(k: Kit, lane: Lane, rng: RandomNumberGenerator, g: Color, accent: Color, leaf: Color, detail: int, banks: int, lu := 0.0) -> void:
 	var hi := detail > 1
-	var blooms := [accent.lerp(Color.WHITE, 0.15), Color("fbf7ee"), accent.lerp(Color("e8443a"), 0.6), Color("c88ae8")]
+	var blooms := [accent.lerp(Color.WHITE, 0.15), Color("fbf7ee"), accent.lerp(Color("e8443a"), 0.6), Color("c88ae8"), Color("f29ac0")]
 	var free := func(x: float) -> bool:
 		var c := int(floorf(x))
 		return not (c >= 0 and c < Lane.COLS and lane.tiles.has(c))
 	# tufts of grass: fine blades in the turf's own green, sunlit at the tips
 	var turf := g.lerp(Color("5a7a3a"), 0.32).darkened(0.16)
-	for i in (84 if hi else 30):
+	for i in int((90.0 if hi else 60.0) * (1.0 + lu)):
 		var x := rng.randf_range(-1.4, 10.4)
 		if not free.call(x):
 			continue
 		var p := Vector3(x, 0.0, rng.randf_range(-0.47, 0.47))
 		var gc := turf.lerp(Color("9ab040"), rng.randf_range(0.0, 0.3)).lightened(rng.randf_range(-0.04, 0.08))
-		var nb := (9 + rng.randi() % 5) if hi else 6
-		var tall := 1.0 if x > -0.2 and x < 9.2 else 1.6
+		var nb := (9 + rng.randi() % 5) if hi else 7
+		var tall := (1.0 + 0.12 * lu) if x > -0.2 and x < 9.2 else 1.6 + 0.3 * lu
 		var lean := rng.randf() * TAU
 		for b in nb:
 			var a := TAU * b / nb + rng.randf() * 0.7
 			var droop := -1.32 + rng.randf_range(-0.25, 0.15) + 0.12 * cos(a - lean)
 			k.blade(xf(p + Vector3(cos(a), 0, sin(a)) * 0.014, a, droop), rng.randf_range(0.08, 0.19) * tall, 0.018, gc.darkened(0.12), gc.lightened(rng.randf_range(0.18, 0.36)), -0.4, 2, 0.85)
-		if rng.randf() < 0.2:
+		if rng.randf() < 0.2 + 0.2 * lu:
 			# a flower on a thin stem
 			var fc: Color = blooms[rng.randi() % blooms.size()]
 			var sh := rng.randf_range(0.1, 0.17)
+			if not hi:
+				_bloom(k, p + Vector3(0.03, 0, 0), sh, fc, gc)
+				continue
 			var fp := p + Vector3(0.03, sh, 0.0)
 			k.cylinder(xf(p + Vector3(0.03, 0, 0)), 0.006, 0.005, sh, gc.darkened(0.2), gc, 3)
 			for j in 5:
 				var a2 := TAU * j / 5.0 + rng.randf() * 0.3
 				k.blob(xf(fp + Vector3(cos(a2) * 0.026, 0.002, sin(a2) * 0.026), a2), Vector3(0.026, 0.008, 0.016), fc, 5, 0.0, 0.15)
 			k.blob(xf(fp + Vector3(0, 0.006, 0)), Vector3.ONE * 0.012, Color("f6c21a"), 5)
-	if not hi:
-		return
+	# drifts of wildflowers, each patch one colour: more of them every level
+	for i in int(roundf(lu * (6.0 if hi else 4.0))) + (1 if hi else 0):
+		var cx := rng.randf_range(-1.2, 10.2)
+		var cz := rng.randf_range(-0.34, 0.34)
+		var dc: Color = blooms[rng.randi() % blooms.size()]
+		for j in 4 + rng.randi() % 4:
+			var fx := cx + rng.randf_range(-0.24, 0.24)
+			if not free.call(fx):
+				continue
+			var fz := clampf(cz + rng.randf_range(-0.13, 0.13), -0.46, 0.46)
+			_bloom(k, Vector3(fx, 0.0, fz), rng.randf_range(0.07, 0.15), dc.lightened(rng.randf_range(-0.06, 0.08)), turf)
 	# small leafy plants: a rosette of broad leaves
-	for i in 6:
+	for i in int((6.0 if hi else 3.0) + lu * (6.0 if hi else 4.0)):
 		var x2 := rng.randf_range(-1.2, 10.2)
 		if not free.call(x2):
 			continue
 		var p2 := Vector3(x2, 0.0, rng.randf_range(-0.4, 0.4))
 		var lc := leaf.lerp(g, rng.randf_range(0.45, 0.75)).lightened(0.12)
-		var nl := 4 + rng.randi() % 3
+		var nl := (4 + rng.randi() % 3) if hi else 4
 		for j in nl:
 			var a3 := TAU * j / nl + rng.randf() * 0.4
 			k.blade(xf(p2, a3, -0.7 + rng.randf_range(-0.1, 0.15)), rng.randf_range(0.11, 0.16), 0.085, lc, lc.lightened(0.24), 0.6, 3, 0.85)
 	# pebbles and a few bigger stones
-	for i in 8:
+	for i in (8 if hi else 4):
 		var x3 := rng.randf_range(-1.3, 10.3)
 		if not free.call(x3):
 			continue
@@ -679,11 +699,12 @@ static func _ground_cover(k: Kit, lane: Lane, rng: RandomNumberGenerator, g: Col
 		k.blob(xf(Vector3(x3, r * 0.25, rng.randf_range(-0.46, 0.46)), rng.randf() * TAU), Vector3(r * 1.3, r * 0.7, r), sc, 6, 0.25, 0.45)
 	# fallen leaves lying flat
 	var litter := [Color("b08a3a"), Color("8a5a2a"), Color("c4a24a"), leaf.lerp(Color("9a7a2a"), 0.5)]
-	for i in 7:
+	for i in int((7.0 if hi else 3.0) + lu * 5.0):
 		var x4 := rng.randf_range(-1.2, 10.2)
 		if not free.call(x4):
 			continue
 		k.blade(xf(Vector3(x4, 0.004 + i * 0.0003, rng.randf_range(-0.46, 0.46)), rng.randf() * TAU), rng.randf_range(0.09, 0.15), rng.randf_range(0.05, 0.08), litter[i % 4], Color(litter[(i + 1) % 4]).darkened(0.1), 0.0, 1)
+	_meadow_edges(k, rng, g, leaf, accent, blooms, detail, lu)
 	# a riverbank: reeds and cattails beyond the play columns, sedge and
 	# half-sunk stones along the waterline inside them
 	for edge in [1, 2]:
@@ -691,8 +712,8 @@ static func _ground_cover(k: Kit, lane: Lane, rng: RandomNumberGenerator, g: Col
 			continue
 		var ez := -0.47 if edge == 1 else 0.47
 		var rc := leaf.lerp(Color("6a8a3a"), 0.4)
-		for i in 9:
-			var outside := i < 5
+		for i in (9 if hi else 6):
+			var outside := i < (5 if hi else 4)
 			var x5 := (rng.randf_range(-1.5, -0.3) if i % 2 == 0 else rng.randf_range(9.3, 10.5)) if outside else rng.randf_range(0.0, 9.0)
 			if not free.call(x5):
 				continue
@@ -709,6 +730,70 @@ static func _ground_cover(k: Kit, lane: Lane, rng: RandomNumberGenerator, g: Col
 			if not outside:
 				var sr := rng.randf_range(0.04, 0.07)
 				k.blob(xf(Vector3(x5 + 0.12, -0.01, ez), rng.randf() * TAU), Vector3(sr * 1.3, sr * 0.6, sr), Color("6a6a60").lerp(Color("4f8a3a"), rng.randf_range(0.0, 0.4)), 7, 0.2, 0.4)
+
+
+## A small flower, cheap enough to plant by the hundred: a thin stem, a
+## frilled head and a golden eye (about 20 triangles).
+static func _bloom(k: Kit, p: Vector3, h: float, c: Color, stem: Color) -> void:
+	k.cylinder(xf(p), 0.006, 0.005, h, stem.darkened(0.2), stem, 3)
+	var tilt := fposmod(p.x * 7.31 + p.z * 3.7, 1.0) - 0.5
+	k.disc(xf(p + Vector3(0, h, 0), p.x * 5.0, tilt * 0.6, tilt * 0.4), 0.034, c, 10, 0.22)
+	k.disc(xf(p + Vector3(0, h + 0.006, 0), 0.0, tilt * 0.6, tilt * 0.4), 0.012, Color("f6c21a"), 6)
+
+
+## Beyond the play columns of an open row: a fern on every bank, then, level
+## by level, flowering shrubs (level 3 on), mossy rocks (5 on), tall
+## flowering heliconias (6 on) and fallen logs with mushrooms (8 on).
+## All of it stands well outside the columns you hop along.
+static func _meadow_edges(k: Kit, rng: RandomNumberGenerator, g: Color, leaf: Color, accent: Color, blooms: Array, detail: int, lu: float) -> void:
+	var hi := detail > 1
+	var ctx := {"k": k, "g": k, "rng": rng, "seg": 8 if hi else 6, "leaf": leaf.lerp(g, 0.35), "flower": accent,
+		"detail": detail, "sc": {}, "bark": Color("5a4230"), "dark": leaf.darkened(0.4)}
+	for side in [-1.0, 1.0]:
+		var edge := func(near: float, far: float) -> Vector3:
+			var d := rng.randf_range(near, far)
+			return Vector3(-d if side < 0.0 else 9.0 + d, 0.0, rng.randf_range(-0.32, 0.32))
+		if hi or lu >= 0.15:
+			_fern(ctx, edge.call(0.85, 1.6), rng.randf_range(0.45, 0.65) + 0.2 * lu)
+		if lu >= 0.2 and rng.randf() < 0.45 + 0.5 * lu:
+			_shrub(k, rng, edge.call(0.75, 1.5), leaf.lerp(g, rng.randf_range(0.2, 0.5)), blooms[rng.randi() % blooms.size()], hi)
+		if lu >= 0.4 and rng.randf() < 0.3 + 0.4 * lu:
+			_moss_rock(ctx, edge.call(1.0, 1.6))
+		if lu >= 0.55 and rng.randf() < 0.25 + 0.4 * lu:
+			_heliconia(ctx, edge.call(1.1, 1.7))
+		if lu >= 0.75 and rng.randf() < 0.45:
+			_fallen_log(k, rng, edge.call(0.95, 1.4), leaf, hi)
+
+
+## A flowering shrub: leafy mounds dotted with blooms.
+static func _shrub(k: Kit, rng: RandomNumberGenerator, p: Vector3, c: Color, bloom: Color, hi: bool) -> void:
+	var seg := 7 if hi else 6
+	var n := 3 + rng.randi() % 3
+	for i in n:
+		var q := p + Vector3(rng.randf_range(-0.18, 0.18), 0.0, rng.randf_range(-0.18, 0.18))
+		var r := rng.randf_range(0.16, 0.26)
+		k.blob(xf(q + Vector3(0, r * 0.75, 0), rng.randf() * TAU), Vector3(r, r * 0.85, r), c.darkened(rng.randf_range(0.0, 0.15)), seg, 0.35, 0.45)
+	for j in (12 if hi else 8):
+		var a := rng.randf() * TAU
+		var up := rng.randf_range(0.2, 0.95)
+		var d := Vector3(cos(a) * sqrt(1.0 - up * up), up, sin(a) * sqrt(1.0 - up * up))
+		var fp := p + Vector3(0, 0.2, 0) + d * rng.randf_range(0.22, 0.3)
+		k.disc(xf(fp, a, d.z * 1.2, -d.x * 1.2), 0.035, bloom.lightened(rng.randf_range(-0.05, 0.1)), 8, 0.2)
+
+
+## A fallen log lying across the bank, moss on its back and mushrooms at its foot.
+static func _fallen_log(k: Kit, rng: RandomNumberGenerator, p: Vector3, leaf: Color, hi: bool) -> void:
+	var bark := Color("5a4230").lerp(Color("6a5a3a"), rng.randf())
+	var r := rng.randf_range(0.09, 0.13)
+	var yaw := rng.randf_range(-0.4, 0.4)
+	var lxf := xf(p + Vector3(0, r * 0.8, 0), yaw, PI * 0.5)
+	k.cylinder(lxf.translated_local(Vector3(0, -0.42, 0)), r, r * 0.92, 0.84, bark.darkened(0.15), bark, 8 if hi else 6)
+	k.blob(xf(p + Vector3(0, r * 1.6, 0), yaw), Vector3(r * 0.8, r * 0.35, 0.34), leaf.lerp(Color("5a8a2a"), 0.6), 6, 0.4, 0.3)
+	for i in 3:
+		var q := p + Vector3(rng.randf_range(-0.12, 0.12) + r * 1.2, 0, rng.randf_range(-0.3, 0.3))
+		var h := rng.randf_range(0.05, 0.11)
+		k.cylinder(xf(q), 0.012, 0.01, h, Color("e8e0c8"), Color("f2ece0"), 4)
+		k.blob(xf(q + Vector3(0, h, 0)), Vector3(0.04, 0.02, 0.04), Color("e8a83a").lerp(Color("c8442a"), rng.randf() * 0.5), 6)
 
 
 static func _pick(props: Dictionary, rng: RandomNumberGenerator, lane_type: String, second: bool) -> String:

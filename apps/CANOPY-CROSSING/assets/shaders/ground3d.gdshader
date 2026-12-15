@@ -22,7 +22,8 @@ uniform int kind = 0;            // 0 grass, 1 dirt, 2 forest floor, 3 rock
 uniform float wet = 0.0;
 uniform float moss = 0.0;
 uniform float dry = 0.0;
-uniform float hq = 1.0;          // 1 High: bumps and small details; 0 Medium
+uniform float hq = 1.0;          // 1 High: bumps and fine weave; 0 Medium
+uniform float lush = 0.0;        // the level's growth: 0 level 1 .. 1 level 10 (Terrain.lush)
 
 varying vec3 wp;
 varying vec3 wn;
@@ -74,6 +75,12 @@ void fragment() {
 		if (kind == 0) {
 			col = mix(base.rgb, alt.rgb, smoothstep(0.36, 0.64, m));
 			col *= 0.84 + 0.3 * m2;
+			// broad sweeps of tone, so a field never reads as one flat green:
+			// deep, cool hollows and warm, sunlit rises
+			float big = texture(n_soft, q * 0.07 + vec2(0.61, 0.27)).r;
+			col *= mix(vec3(0.8, 0.9, 0.86), vec3(1.08, 1.05, 0.88), smoothstep(0.25, 0.75, big));
+			// later levels: a deeper, richer green
+			col = mix(col, col * vec3(0.86, 1.0, 0.84), lush * 0.4);
 			col = mix(col, col * vec3(1.18, 1.08, 0.72), dry * smoothstep(0.45, 0.75, m2) * 0.6);
 			col = mix(col, col * vec3(0.82, 0.94, 0.86), wet * 0.3);
 			float b0 = texture(n_fine, q * vec2(4.2, 4.6)).r;
@@ -81,33 +88,40 @@ void fragment() {
 			col += vec3(0.04, 0.06, 0.0) * smoothstep(0.6, 0.85, b0);
 			// close up: the fine weave of blades, lit tips over shaded roots
 			float b2 = texture(n_fine, q * vec2(13.0, 15.0)).r;
-			col *= 0.9 + 0.22 * b2 * hq;
-			col += vec3(0.05, 0.07, 0.01) * smoothstep(0.66, 0.86, b2) * hq;
-			h = b0 * 0.6 + f0 * 0.4;
+			col *= 0.9 + 0.22 * b2;
+			col += vec3(0.05, 0.07, 0.01) * smoothstep(0.66, 0.86, b2);
 			if (hq > 0.5) {
-				vec2 g = q * 5.0;
-				vec2 id = floor(g);
-				float hh = hash(id);
-				vec2 d = fract(g) - 0.5 - (hash2(id) - 0.5) * 0.46;
-				float r = length(d);
-				float aa = fwidth(g.x) * 1.2;
-				if (hh < 0.06) {
-					float ang = atan(d.y, d.x);
-					float petal = 0.09 + 0.045 * cos(ang * 5.0 + hh * 90.0);
-					float fl = smoothstep(petal + aa, petal - aa, r) * far_fade;
-					vec3 pc = mix(accent.rgb, vec3(1.0, 0.98, 0.94), step(0.03, hh) * 0.75);
-					col = mix(col, pc, fl);
-					col = mix(col, vec3(0.99, 0.78, 0.18), smoothstep(0.035 + aa, 0.035 - aa, r) * far_fade);
-					h += fl * 0.6;
-				} else if (hh < 0.18 + moss * 0.12) {
-					float lf = 0.0;
-					for (int i = 0; i < 3; i++) {
-						vec2 o = d - rot(vec2(0.08, 0.0), hh * 60.0 + float(i) * 2.094);
-						lf = max(lf, smoothstep(0.075 + aa, 0.075 - aa, length(o)));
-					}
-					col = mix(col, mix(base.rgb, alt.rgb, 0.5) * vec3(0.74, 0.98, 0.74), lf * 0.9 * far_fade);
-					h += lf * 0.3;
-				}
+				// and finer still, on High: single blades catching the light
+				float b3 = texture(n_fine, q * vec2(31.0, 37.0) + vec2(0.4, 0.9)).r;
+				col *= 0.94 + 0.12 * b3 * far_fade;
+			}
+			h = b0 * 0.6 + f0 * 0.4;
+			// small flowers and clover leaves painted into the turf (High and
+			// Medium). Flowers grow in drifts, more of them every level.
+			vec2 g = q * 5.0;
+			vec2 id = floor(g);
+			float hh = hash(id);
+			vec2 d = fract(g) - 0.5 - (hash2(id) - 0.5) * 0.46;
+			float r = length(d);
+			float aa = fwidth(g.x) * 1.2;
+			float drift = smoothstep(0.38, 0.68, texture(n_soft, q * 0.19 + vec2(0.13, 0.71)).r);
+			float fl_n = (0.04 + 0.1 * lush) * (0.4 + 1.2 * drift);
+			if (hh < fl_n) {
+				float ang = atan(d.y, d.x);
+				float petal = 0.09 + 0.045 * cos(ang * 5.0 + hh * 90.0);
+				float fl = smoothstep(petal + aa, petal - aa, r) * far_fade;
+				float pick = hash(id + 7.0);
+				vec3 pc = pick < 0.4 ? accent.rgb : (pick < 0.7 ? vec3(1.0, 0.98, 0.94) : (pick < 0.85 ? vec3(0.95, 0.6, 0.78) : vec3(0.76, 0.6, 0.95)));
+				col = mix(col, pc, fl);
+				col = mix(col, vec3(0.99, 0.78, 0.18), smoothstep(0.035 + aa, 0.035 - aa, r) * far_fade);
+				h += fl * 0.6;
+			} else if (hh < fl_n + 0.12 + moss * 0.12 + lush * 0.06) {
+				// a clover: three round leaves about the cell's centre
+				float ang = atan(d.y, d.x) + hh * 60.0;
+				float lobe = 0.11 * (0.45 + 0.55 * abs(cos(ang * 1.5)));
+				float lf = smoothstep(lobe + aa, lobe - aa, r);
+				col = mix(col, mix(base.rgb, alt.rgb, 0.5) * vec3(0.74, 0.98, 0.74), lf * 0.9 * far_fade);
+				h += lf * 0.3;
 			}
 			rough = 0.9;
 		} else if (kind == 1) {

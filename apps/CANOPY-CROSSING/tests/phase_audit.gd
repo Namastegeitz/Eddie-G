@@ -64,6 +64,8 @@ func _ready() -> void:
 				await _silly_faces()
 			"terrain":
 				await _hd_terrain()
+			"growth":
+				_level_growth()
 			"stability":
 				await _stability()
 			"play":
@@ -88,6 +90,7 @@ func _ready() -> void:
 	await _trade_roads()
 	await _silly_faces()
 	await _hd_terrain()
+	_level_growth()
 	await _stability()
 	await _play_store()
 	_phase8()
@@ -2195,6 +2198,75 @@ class FakeCrashlytics extends RefCounted:
 
 	func setCollectionEnabled(on: bool) -> void:
 		enabled = on
+
+
+## Each level of a jungle looks richer than the one before (Terrain.lush).
+func _level_growth() -> void:
+	begin("Level growth: each level richer than the one before")
+	var gen := LaneGenerator.new()
+	gen.map = Content.map("amazon")
+	var at := func(mode: String, stage: int, row := 0) -> float:
+		gen.mode = mode
+		gen.stage_no = stage
+		Terrain.set_growth(gen)
+		return Terrain.lush(row)
+	var ladder := []
+	for st in 10:
+		ladder.append(at.call("journey", st))
+	var rising := true
+	for i in 9:
+		rising = rising and float(ladder[i + 1]) > float(ladder[i])
+	check("a jungle's levels grow from 0 (level 1) to 1 (level 10), every level richer", is_zero_approx(float(ladder[0])) and is_equal_approx(float(ladder[9]), 1.0) and rising, str(ladder))
+	check("endless runs grow a step every 60 rows; daily runs sit in the middle; the tutorial stays plain",
+		is_zero_approx(float(at.call("endless", 0, 30))) and is_equal_approx(float(at.call("endless", 0, 130)), 0.4) and is_equal_approx(float(at.call("endless", 0, 2000)), 1.0)
+		and is_equal_approx(float(at.call("daily", 0)), 0.5) and is_zero_approx(float(at.call("tutorial", 0))))
+	RemoteConfig.config.flags["level_growth"] = false
+	var off := float(at.call("journey", 9))
+	RemoteConfig.config.flags["level_growth"] = true
+	check("remote switch level_growth off: every level looks like level 1", is_zero_approx(off))
+	# first person, an open grassy row with an obstacle in columns 3 and 4
+	var grassy := Lane.new()
+	grassy.row = 6
+	grassy.type = "safe"
+	grassy.deco = 1234
+	grassy.tiles = {3: {"kind": "brush", "hazard": "fallen_tree"}, 4: {"kind": "brush", "hazard": "fallen_tree"}}
+	var pal: Dictionary = Content.map("amazon").get("palette", {})
+	var count := func(m: Mesh) -> int:
+		return 0 if m == null else (m.surface_get_arrays(0)[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
+	var tall_inside := 0
+	var on_tiles := 0
+	var tris := {}
+	for detail in [1, 2]:
+		for st2 in [0, 9]:
+			at.call("journey", st2)
+			var m: Mesh = Scenery3D._open_mesh(grassy, pal, detail, 0, true, 3, Terrain.lush(grassy.row))
+			tris["%d/%d" % [detail, st2]] = count.call(m)
+			for v in (m.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array):
+				if v.x > 0.0 and v.x < 9.0 and v.y > 0.26:
+					tall_inside += 1
+				# (leaves from the next tile may lean a hand's width over the edge)
+				if v.x > 3.2 and v.x < 4.8 and v.y > 0.002:
+					on_tiles += 1
+	check("open rows: level 10 carries at least 1.5x level 1's plants and flowers (Medium and High)",
+		tris["1/9"] >= tris["1/0"] * 1.5 and tris["2/9"] >= tris["2/0"] * 1.5, str(tris))
+	check("Medium's open rows carry tufts, flowers, leafy plants, pebbles and leaves (over 2000 triangles on level 1)", tris["1/0"] > 2000, str(tris["1/0"]))
+	check("inside the nine columns everything stays ankle-high on every level (tall plants grow beyond the edges)", tall_inside == 0, str(tall_inside))
+	check("nothing grows on an obstacle's tiles on any level", on_tiles == 0, str(on_tiles))
+	# under the canopy and in the bird's-eye view too
+	var covered := Lane.new()
+	covered.row = 21
+	covered.type = "safe"
+	covered.covered = true
+	var sc: Dictionary = (Content.map("amazon").get("fpv_scenes", [{}]) as Array)[0]
+	var ctr := {}
+	var two := {}
+	for st3 in [0, 9]:
+		at.call("journey", st3)
+		ctr[st3] = count.call(Scenery3D._row_meshes(covered, sc, pal, 2, 99)[0])
+		two[st3] = count.call(Terrain.lane_decor(grassy, "water", "ground", Content.map("amazon"), 2, -220.0, 1160.0, WorldView.T))
+	check("under the canopy, level 10's rows are fuller than level 1's", ctr[9] > ctr[0], str(ctr))
+	check("bird's-eye: level 10's rows carry more plants and flowers than level 1's", two[9] > int(two[0] * 1.3), str(two))
+	at.call("tutorial", 0)
 
 
 ## High-definition terrain on every map, in both views.

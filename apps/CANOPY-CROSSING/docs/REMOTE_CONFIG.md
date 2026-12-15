@@ -5,7 +5,7 @@ file on the project's GitHub Pages site (no extra service, free).
 
 - **The file:** `content/remote_config.json`. The game ships with it, and the
   beta workflow (*Actions > Canopy Crossing beta (web + Android)*) publishes
-  it to `https://namastegeitz.github.io/eddie-g/canopy-crossing/config.json`
+  it to `https://namastegeitz.github.io/Eddie-G/canopy-crossing/config.json`
   (project setting `canopy/remote_config/url`). GitHub Pages must be switched
   on once: repository *Settings > Pages > Source: GitHub Actions*.
 - **When the game reads it:** at start-up, in the background (6 s time-out, two
@@ -21,6 +21,7 @@ file on the project's GitHub Pages site (no extra service, free).
 | `chase_view` | The eye button skips the view from behind (bird's-eye and first person only) |
 | `silly_faces` | Animals never pull faces |
 | `hd_terrain` | The earlier, plainer ground, water and foliage (lighter on old phones) |
+| `level_growth` | Every level looks like level 1: no extra flowers, plants, creatures or warmer light as the levels rise (lighter on old phones) |
 | `review_prompt` | Never asks for a store rating |
 | `crash_reports` | No crash reports are sent, whatever the player's setting |
 | `between_run_ads` | No ads between runs (reward videos the player chooses stay) |

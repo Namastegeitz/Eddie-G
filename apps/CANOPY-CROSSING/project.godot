@@ -32,7 +32,7 @@ Game="*res://autoload/game.gd"
 [canopy]
 
 build_number="1"
-remote_config/url="https://namastegeitz.github.io/eddie-g/canopy-crossing/config.json"
+remote_config/url="https://namastegeitz.github.io/Eddie-G/canopy-crossing/config.json"
 
 billing/backend="mock"
 ads/backend="mock"
