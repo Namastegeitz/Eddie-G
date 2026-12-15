@@ -1,7 +1,9 @@
 [gd_resource type="StandardMaterial3D" format=3]
 
 [ext_resource type="Texture2D" path="res://assets/textures/carpet.png" id="1_fxxi2"]
+[ext_resource type="Texture2D" path="res://assets/textures/micro_loops.png" id="2_j6pjd"]
 [ext_resource type="Texture2D" path="res://assets/textures/carpet_n.png" id="2_y1x40"]
+[ext_resource type="Texture2D" path="res://assets/textures/micro_loops_n.png" id="3_d377d"]
 
 [resource]
 vertex_color_use_as_albedo = true
@@ -10,7 +12,14 @@ albedo_texture = ExtResource("1_fxxi2")
 normal_enabled = true
 normal_scale = 0.8
 normal_texture = ExtResource("2_y1x40")
+detail_blend_mode = 3
+detail_uv_layer = 1
+detail_albedo = ExtResource("2_j6pjd")
+detail_normal = ExtResource("3_d377d")
 uv1_scale = Vector3(0.0625, 0.0625, 0.0625)
 uv1_triplanar = true
 uv1_triplanar_sharpness = 4.0
+uv2_scale = Vector3(0.375, 0.375, 0.375)
+uv2_triplanar = true
+uv2_triplanar_sharpness = 4.0
 texture_filter = 5

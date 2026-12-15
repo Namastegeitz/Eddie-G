@@ -56,6 +56,8 @@ var batch_stats: Dictionary = {}
 var _elapsed := 0.0
 var _sun: DirectionalLight3D
 var _env: WorldEnvironment
+## Sky-dome light, sunbeams and dust (RoomAtmosphere, Dec 2026).
+var atmosphere: RoomAtmosphere
 var _bg_base := Color(0.1, 0.1, 0.1)
 var _prop_timer := 0.0
 var _props: Array[PhysicsProp] = []
@@ -112,6 +114,10 @@ func _ready() -> void:
 	_env = find_child("Environment", true, false) as WorldEnvironment
 	if _env and _env.environment:
 		_bg_base = _env.environment.background_color
+		if RoomAtmosphere.enabled:
+			atmosphere = RoomAtmosphere.new()
+			add_child(atmosphere)
+			atmosphere.setup(self, _env.environment, _bg_base)
 	refresh_quality()
 	for p in get_tree().get_nodes_in_group(Phys.GROUP_PROP):
 		if p is PhysicsProp:
@@ -231,7 +237,8 @@ func warm_up_shaders() -> int:
 
 ## After a quality change (Settings or auto quality).
 func refresh_quality() -> void:
-	var q := GameManager.quality()
+	if atmosphere:
+		atmosphere.apply_quality()
 	if _sun:
 		_sun.shadow_enabled = GameManager.shadows_enabled()
 		# High: two shadow cascades (crisp up close) and softer edges.
@@ -242,8 +249,9 @@ func refresh_quality() -> void:
 		var e := _env.environment
 		# A soft glow around bright things (gems, lamps, the firefly) on high.
 		e.glow_enabled = GameManager.quality_at_least("high")
-		# Ultra: soft contact shadows where things meet (ambient occlusion).
-		e.ssao_enabled = q == "ultra"
+		# High+: soft contact shadows where things meet (ambient occlusion;
+		# Ultra-only before the Dec 2026 realism pass).
+		e.ssao_enabled = GameManager.quality_at_least("high")
 		e.ssao_radius = 1.2
 		e.ssao_intensity = 1.6
 		e.glow_intensity = 0.55
@@ -253,8 +261,8 @@ func refresh_quality() -> void:
 		e.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
 		# Richer colour: a touch more saturation and contrast on every setting.
 		e.adjustment_enabled = true
-		e.adjustment_saturation = 1.12
-		e.adjustment_contrast = 1.06
+		e.adjustment_saturation = 1.04 if atmosphere else 1.12
+		e.adjustment_contrast = 1.09 if atmosphere else 1.06
 		e.adjustment_brightness = 1.0
 		# A faint haze gives the giant rooms depth (cheap on every setting).
 		e.fog_enabled = true
@@ -559,11 +567,15 @@ func _update_ambient() -> void:
 	if HouseClock.is_active(&"lights_out"):
 		amb = minf(amb, 0.2)
 	PerceptionSystem.ambient_light = amb
+	var amb_scale := RoomAtmosphere.AMBIENT_SCALE if atmosphere else 1.0
+	var sun_scale := RoomAtmosphere.SUN_SCALE if atmosphere else 1.0
 	if _env and _env.environment:
-		_env.environment.ambient_light_energy = lerpf(0.15, 0.6, amb)
+		_env.environment.ambient_light_energy = lerpf(0.15, 0.6, amb) * amb_scale
 		_env.environment.background_color = Color(_bg_base.r, _bg_base.g, _bg_base.b) * lerpf(0.2, 1.0, amb)
 	if _sun:
-		_sun.light_energy = 0.1 + amb * 0.75
+		_sun.light_energy = (0.1 + amb * 0.75) * sun_scale
+	if atmosphere:
+		atmosphere.set_daylight(clampf((amb - 0.25) / 0.45, 0.0, 1.0))
 
 
 ## Keeps at most PROP_AWAKE_CAP far-away props simulating; nearby props wake.

@@ -2,6 +2,8 @@
 
 [ext_resource type="Texture2D" path="res://assets/textures/wood.png" id="1_0e4ox"]
 [ext_resource type="Texture2D" path="res://assets/textures/wood_n.png" id="2_e0qfr"]
+[ext_resource type="Texture2D" path="res://assets/textures/micro_wood.png" id="2_xs5s6"]
+[ext_resource type="Texture2D" path="res://assets/textures/micro_wood_n.png" id="3_lyiph"]
 
 [resource]
 vertex_color_use_as_albedo = true
@@ -10,7 +12,14 @@ albedo_texture = ExtResource("1_0e4ox")
 roughness = 0.8
 normal_enabled = true
 normal_texture = ExtResource("2_e0qfr")
+detail_blend_mode = 3
+detail_uv_layer = 1
+detail_albedo = ExtResource("2_xs5s6")
+detail_normal = ExtResource("3_lyiph")
 uv1_scale = Vector3(0.016666668, 0.016666668, 0.016666668)
 uv1_triplanar = true
 uv1_triplanar_sharpness = 4.0
+uv2_scale = Vector3(0.16666667, 0.16666667, 0.16666667)
+uv2_triplanar = true
+uv2_triplanar_sharpness = 4.0
 texture_filter = 5

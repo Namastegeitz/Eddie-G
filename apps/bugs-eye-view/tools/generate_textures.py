@@ -76,9 +76,13 @@ def save(name, albedo, height, strength):
     print("  %-8s %dpx  mean %.2f" % (name, a.shape[0], a.mean()))
 
 
+## Realism pass (Dec 2026): a bit more contrast in every surface's detail.
+CONTRAST = 1.25
+
+
 def detail(base, amount, mean=0.93):
     """Map a 0..1 pattern to near-white detail around `mean`."""
-    return mean + (base - base.mean()) * amount
+    return mean + (base - base.mean()) * amount * CONTRAST
 
 
 # --- Surfaces -----------------------------------------------------------------
@@ -268,7 +272,53 @@ def soil(n=256):
     save("soil", alb, clumps + pebbles * 2.0, 3.0)
 
 
+# --- Micro detail (close-up grain at bug scale) ---------------------------------
+# Layered over a surface at a much finer scale on High/Ultra (StandardMaterial3D
+# detail maps, multiplied in): what you see with your face on the floor.
+
+def micro_wood(n=256):
+    fibres = noise(n, 1.1, aspect=(0.04, 1.0))
+    pores = (noise(n, 0.7, aspect=(0.3, 1.0)) > 0.78) * 1.0
+    base = fibres * 0.8 + noise(n, 6, aspect=(0.1, 1.0)) * 0.2
+    save("micro_wood", detail(base, 0.32, 0.95) - pores * 0.12, base * 0.6 - pores * 0.8, 3.0)
+
+
+def micro_glaze(n=256):
+    wave = fbm(n, 24, 2)
+    pits = (noise(n, 0.7) > 0.86) * 1.0
+    specks = (noise(n, 0.6) > 0.9) * 1.0
+    save("micro_glaze", detail(wave, 0.08, 0.98) - pits * 0.14 - specks * 0.06, wave * 0.3 - pits, 2.0)
+
+
+def micro_grit(n=256):
+    grit = fbm(n, 2.0, 3)
+    specks = (noise(n, 0.6) > 0.8) * 1.0 - (noise(n, 0.6) > 0.84) * 1.0
+    save("micro_grit", detail(grit, 0.4, 0.95) + specks * 0.1, grit + specks * 0.5, 3.0)
+
+
+def micro_loops(n=256):
+    y, x = np.mgrid[0:n, 0:n].astype(float)
+    loops = (np.sin(x / n * 2 * np.pi * 32) * np.sin(y / n * 2 * np.pi * 32)) ** 2
+    fuzz = noise(n, 1.0)
+    base = loops * 0.7 + fuzz * 0.3
+    save("micro_loops", detail(base, 0.36, 0.94), base, 3.5)
+
+
+def micro_blades(n=256):
+    blades = noise(n, 1.0, aspect=(1.0, 0.04))
+    clumps = noise(n, 10)
+    base = blades * 0.75 + clumps * 0.25
+    save("micro_blades", detail(base, 0.4, 0.93), base, 3.0)
+
+
+def micro_grain(n=256):
+    base = fbm(n, 1.6, 3)
+    save("micro_grain", detail(base, 0.14, 0.97), base, 1.5)
+
+
 if __name__ == "__main__":
     print("Generating textures into", OUT)
     for f in (wood, tile, patio, grass, fabric, denim, fur, chitin, carpet, stone, plaster, skin, hair, leaf, metal, soil):
+        f()
+    for f in (micro_wood, micro_glaze, micro_grit, micro_loops, micro_blades, micro_grain):
         f()

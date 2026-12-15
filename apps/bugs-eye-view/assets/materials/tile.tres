@@ -2,6 +2,8 @@
 
 [ext_resource type="Texture2D" path="res://assets/textures/tile.png" id="1_kj5ev"]
 [ext_resource type="Texture2D" path="res://assets/textures/tile_n.png" id="2_3dwog"]
+[ext_resource type="Texture2D" path="res://assets/textures/micro_glaze.png" id="2_vam43"]
+[ext_resource type="Texture2D" path="res://assets/textures/micro_glaze_n.png" id="3_h1h5m"]
 
 [resource]
 vertex_color_use_as_albedo = true
@@ -10,7 +12,14 @@ albedo_texture = ExtResource("1_kj5ev")
 roughness = 0.6
 normal_enabled = true
 normal_texture = ExtResource("2_3dwog")
+detail_blend_mode = 3
+detail_uv_layer = 1
+detail_albedo = ExtResource("2_vam43")
+detail_normal = ExtResource("3_h1h5m")
 uv1_scale = Vector3(0.020833334, 0.020833334, 0.020833334)
 uv1_triplanar = true
 uv1_triplanar_sharpness = 4.0
+uv2_scale = Vector3(0.20833333, 0.20833333, 0.20833333)
+uv2_triplanar = true
+uv2_triplanar_sharpness = 4.0
 texture_filter = 5

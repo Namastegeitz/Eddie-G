@@ -415,9 +415,13 @@ func apply_quality() -> void:
 		vp.scaling_3d_scale = clampf(float(scale), 0.5, 1.5)
 	apply_text_size()
 	RenderingServer.directional_shadow_atlas_set_size(4096 if quality_at_least("high") else 2048, true)
-	# Bump detail on every textured surface; off on low for speed.
+	# Bump detail on every textured surface; off on low for speed. Close-up
+	# micro grain (detail maps) on High and Ultra.
+	var micro := quality_at_least("high")
 	for m in _textured_materials():
 		m.normal_enabled = q != "low"
+		if m.detail_albedo:
+			m.detail_enabled = micro
 	if Level.current and is_instance_valid(Level.current):
 		Level.current.refresh_quality()
 

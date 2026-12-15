@@ -2,6 +2,8 @@
 
 [ext_resource type="Texture2D" path="res://assets/textures/stone.png" id="1_0113i"]
 [ext_resource type="Texture2D" path="res://assets/textures/stone_n.png" id="2_o7n2m"]
+[ext_resource type="Texture2D" path="res://assets/textures/micro_grit.png" id="2_s8f70"]
+[ext_resource type="Texture2D" path="res://assets/textures/micro_grit_n.png" id="3_hxcvm"]
 
 [resource]
 vertex_color_use_as_albedo = true
@@ -11,6 +13,13 @@ roughness = 0.95
 normal_enabled = true
 normal_scale = 0.8
 normal_texture = ExtResource("2_o7n2m")
+detail_blend_mode = 3
+detail_uv_layer = 1
+detail_albedo = ExtResource("2_s8f70")
+detail_normal = ExtResource("3_hxcvm")
 uv1_scale = Vector3(0.033333335, 0.033333335, 0.033333335)
 uv1_triplanar = true
 uv1_triplanar_sharpness = 4.0
+uv2_scale = Vector3(0.26666668, 0.26666668, 0.26666668)
+uv2_triplanar = true
+uv2_triplanar_sharpness = 4.0

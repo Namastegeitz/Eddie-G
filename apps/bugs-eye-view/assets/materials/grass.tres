@@ -1,7 +1,9 @@
 [gd_resource type="StandardMaterial3D" format=3]
 
 [ext_resource type="Texture2D" path="res://assets/textures/grass.png" id="1_vgjhr"]
+[ext_resource type="Texture2D" path="res://assets/textures/micro_blades.png" id="2_c82c8"]
 [ext_resource type="Texture2D" path="res://assets/textures/grass_n.png" id="2_gjj3c"]
+[ext_resource type="Texture2D" path="res://assets/textures/micro_blades_n.png" id="3_8xqkc"]
 
 [resource]
 vertex_color_use_as_albedo = true
@@ -10,7 +12,14 @@ albedo_texture = ExtResource("1_vgjhr")
 normal_enabled = true
 normal_scale = 0.8
 normal_texture = ExtResource("2_gjj3c")
+detail_blend_mode = 3
+detail_uv_layer = 1
+detail_albedo = ExtResource("2_c82c8")
+detail_normal = ExtResource("3_8xqkc")
 uv1_scale = Vector3(0.045454547, 0.045454547, 0.045454547)
 uv1_triplanar = true
 uv1_triplanar_sharpness = 4.0
+uv2_scale = Vector3(0.22727273, 0.22727273, 0.22727273)
+uv2_triplanar = true
+uv2_triplanar_sharpness = 4.0
 texture_filter = 5

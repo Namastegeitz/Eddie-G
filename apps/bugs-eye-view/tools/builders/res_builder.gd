@@ -79,6 +79,30 @@ const SHEEN := {
 const ANISOTROPIC := ["tile", "wood", "dark_wood", "carpet", "rug", "grass", "soil", "patio", "wall_paint", "wall_blue", "fence"]
 
 
+## Close-up grain for the surfaces you see with your face on them
+## (realism pass, Dec 2026): material -> [micro map, repeats per base repeat].
+## A detail layer on UV2 (triplanar) multiplied over the base; GameManager
+## switches it on for High/Ultra only.
+const MICRO := {
+	"tile": ["micro_glaze", 10.0], "wood": ["micro_wood", 8.0], "dark_wood": ["micro_wood", 8.0],
+	"fence": ["micro_wood", 10.0], "counter_stone": ["micro_grit", 8.0], "patio": ["micro_grit", 14.0],
+	"concrete": ["micro_grit", 8.0], "soil": ["micro_grit", 6.0], "carpet": ["micro_loops", 6.0],
+	"rug": ["micro_loops", 6.0], "grass": ["micro_blades", 5.0], "wall_paint": ["micro_grain", 10.0],
+	"wall_blue": ["micro_grain", 10.0], "drywall": ["micro_grain", 8.0], "cardboard": ["micro_grain", 4.0],
+}
+
+
+static func _micro(m: StandardMaterial3D, spec: Array, base_units: float) -> void:
+	m.detail_enabled = false
+	m.detail_albedo = load("res://assets/textures/%s.png" % spec[0])
+	m.detail_normal = load("res://assets/textures/%s_n.png" % spec[0])
+	m.detail_blend_mode = BaseMaterial3D.BLEND_MODE_MUL
+	m.detail_uv_layer = BaseMaterial3D.DETAIL_UV_2
+	m.uv2_triplanar = true
+	m.uv2_triplanar_sharpness = 4.0
+	m.uv2_scale = Vector3.ONE * float(spec[1]) / base_units
+
+
 static func _texture(m: StandardMaterial3D, spec: Array) -> void:
 	var tex := String(spec[0])
 	var units := float(spec[1])
@@ -259,6 +283,8 @@ static func materials(force: bool) -> void:
 			mat.rim_tint = 0.6
 		if TEXTURED.has(k):
 			_texture(mat, TEXTURED[k])
+			if MICRO.has(k):
+				_micro(mat, MICRO[k], float(TEXTURED[k][1]))
 			if k in ANISOTROPIC:
 				mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 		if k in ["web", "beacon", "shadow_tint", "light_tint", "gust", "spray", "fog", "heat", "stink_cloud", "rarity_beam", "rarity_beam_epic", "smoke"]:

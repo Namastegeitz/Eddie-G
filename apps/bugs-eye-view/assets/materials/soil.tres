@@ -1,7 +1,9 @@
 [gd_resource type="StandardMaterial3D" format=3]
 
 [ext_resource type="Texture2D" path="res://assets/textures/soil.png" id="1_dcuui"]
+[ext_resource type="Texture2D" path="res://assets/textures/micro_grit.png" id="2_2lmn1"]
 [ext_resource type="Texture2D" path="res://assets/textures/soil_n.png" id="2_qfalp"]
+[ext_resource type="Texture2D" path="res://assets/textures/micro_grit_n.png" id="3_wd0c0"]
 
 [resource]
 vertex_color_use_as_albedo = true
@@ -10,7 +12,14 @@ albedo_texture = ExtResource("1_dcuui")
 normal_enabled = true
 normal_scale = 0.9
 normal_texture = ExtResource("2_qfalp")
+detail_blend_mode = 3
+detail_uv_layer = 1
+detail_albedo = ExtResource("2_2lmn1")
+detail_normal = ExtResource("3_wd0c0")
 uv1_scale = Vector3(0.041666668, 0.041666668, 0.041666668)
 uv1_triplanar = true
 uv1_triplanar_sharpness = 4.0
+uv2_scale = Vector3(0.25, 0.25, 0.25)
+uv2_triplanar = true
+uv2_triplanar_sharpness = 4.0
 texture_filter = 5

@@ -2,6 +2,8 @@
 
 [ext_resource type="Texture2D" path="res://assets/textures/patio.png" id="1_fvdpd"]
 [ext_resource type="Texture2D" path="res://assets/textures/patio_n.png" id="2_376gf"]
+[ext_resource type="Texture2D" path="res://assets/textures/micro_grit.png" id="2_plo4x"]
+[ext_resource type="Texture2D" path="res://assets/textures/micro_grit_n.png" id="3_2dfd7"]
 
 [resource]
 vertex_color_use_as_albedo = true
@@ -10,7 +12,14 @@ albedo_texture = ExtResource("1_fvdpd")
 roughness = 0.9
 normal_enabled = true
 normal_texture = ExtResource("2_376gf")
+detail_blend_mode = 3
+detail_uv_layer = 1
+detail_albedo = ExtResource("2_plo4x")
+detail_normal = ExtResource("3_2dfd7")
 uv1_scale = Vector3(0.014285714, 0.014285714, 0.014285714)
 uv1_triplanar = true
 uv1_triplanar_sharpness = 4.0
+uv2_scale = Vector3(0.2, 0.2, 0.2)
+uv2_triplanar = true
+uv2_triplanar_sharpness = 4.0
 texture_filter = 5

@@ -1,7 +1,9 @@
 [gd_resource type="StandardMaterial3D" format=3]
 
 [ext_resource type="Texture2D" path="res://assets/textures/plaster.png" id="1_ljs46"]
+[ext_resource type="Texture2D" path="res://assets/textures/micro_grain.png" id="2_epgox"]
 [ext_resource type="Texture2D" path="res://assets/textures/plaster_n.png" id="2_xgw3t"]
+[ext_resource type="Texture2D" path="res://assets/textures/micro_grain_n.png" id="3_6p7d6"]
 
 [resource]
 vertex_color_use_as_albedo = true
@@ -11,6 +13,13 @@ roughness = 0.95
 normal_enabled = true
 normal_scale = 0.4
 normal_texture = ExtResource("2_xgw3t")
+detail_blend_mode = 3
+detail_uv_layer = 1
+detail_albedo = ExtResource("2_epgox")
+detail_normal = ExtResource("3_6p7d6")
 uv1_scale = Vector3(0.033333335, 0.033333335, 0.033333335)
 uv1_triplanar = true
 uv1_triplanar_sharpness = 4.0
+uv2_scale = Vector3(0.26666668, 0.26666668, 0.26666668)
+uv2_triplanar = true
+uv2_triplanar_sharpness = 4.0
