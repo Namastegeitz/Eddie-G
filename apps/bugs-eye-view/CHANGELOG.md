@@ -2,6 +2,20 @@
 
 Written for players. Newest first.
 
+## Graphics update - 15 Dec 2026
+- **A new home screen:** a bug's-eye diorama with the bug you played last,
+  lit by window light.
+- **Real daylight in every room:** sunbeams with drifting dust pour through
+  the windows and pool on the floor, the backyard has a real sky, and
+  shadows settle into corners (Medium and up; strongest on High).
+- **Surfaces up close:** at bug height you now see wood grain, tile glaze,
+  stone grit, carpet loops and grass blades (High and up).
+- **See through each bug's own eyes:** in first person every bug has its own
+  eyes - the fly's compound facets, the spider's and cockroach's night
+  sight - and its own antennae framing the view, which sweep in when you
+  sense. Your stink cloud hazes the view; the firefly glows. (Medium and
+  up; Low keeps the simple view.) Reduced motion also stops the walking bob.
+
 ## 1.0.0 - upgrade of 28 Nov 2026
 - **Your progress is safer:** saving can no longer wipe your progress if the
   game or device crashes mid-save (a backup is kept), and progress from
