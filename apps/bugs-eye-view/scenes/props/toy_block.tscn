@@ -1,0 +1,21 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/stealth/physics_prop.gd" id="1_qkxtk"]
+
+[sub_resource type="PhysicsMaterial" id="PhysicsMaterial_s52m8"]
+friction = 0.6
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_sdhv7"]
+size = Vector3(1.8, 1.8, 1.8)
+
+[node name="ToyBlock" type="RigidBody3D" unique_id=528993534]
+mass = 0.2
+physics_material_override = SubResource("PhysicsMaterial_s52m8")
+script = ExtResource("1_qkxtk")
+noise_on_impact = 0.8
+impact_speed = 3.0
+stuns_threats = false
+impact_sound = &"domino"
+
+[node name="Shape" type="CollisionShape3D" parent="." unique_id=1042054483]
+shape = SubResource("BoxShape3D_sdhv7")

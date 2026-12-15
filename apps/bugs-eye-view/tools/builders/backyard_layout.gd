@@ -85,6 +85,19 @@ static func build(tree: SceneTree) -> void:
 	g.prop("glass", Vector3(-10, 28.6, 6.9))
 	g.prop("potted_plant", Vector3(-30, 16.4, 25.0))
 
+	# --- Things to push, knock over and roll into each other ---
+	# Chain reaction: an apple on the picnic table lined up with a seedling
+	# in a clay pot at the table's end - roll the apple into it and the pot
+	# goes over the edge and breaks.
+	g.resting_prop("apple", Vector3(-9, 28.11, 11))
+	g.resting_prop("clay_pot", Vector3(-2.9, 28.55, 11))
+	# Another pot on the bird bath's rim, pinecones by the woodpile, and a
+	# heavy little gnome on a rock (only the cockroach can tip it off).
+	g.resting_prop("clay_pot", Vector3(55, 24.8, 78.5))
+	g.resting_prop("pinecone", Vector3(-68, 0.9, 64), Vector3(0, 0.7, 0))
+	g.resting_prop("pinecone", Vector3(-50, 0.9, 66), Vector3(0, -0.4, 0))
+	g.resting_prop("garden_gnome", Vector3(7.6, 7.5, 53))
+
 	# --- Vegetable garden (soil camo, shade under the leaves) ---
 	g.box("VeggieBed", Vector3(95, -0.2, 28), Vector3(24, 0.5, 44), "soil", &"soil", &"soil", 0.0, false)
 	g.light_zone("VeggieShade", Vector3(95, 3, 28), Vector3(24, 6, 44), 1, 2)

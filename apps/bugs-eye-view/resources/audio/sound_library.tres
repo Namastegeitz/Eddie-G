@@ -71,6 +71,7 @@
 [ext_resource type="AudioStream" path="res://assets/sfx/switch.wav" id="47_2bok5"]
 [ext_resource type="AudioStream" path="res://assets/sfx/win.wav" id="47_o1k2y"]
 [ext_resource type="AudioStream" path="res://assets/sfx/yelp.wav" id="48_54ysb"]
+[ext_resource type="AudioStream" path="res://assets/sfx/splat.wav" id="49_xfmrt"]
 [ext_resource type="AudioStream" path="res://assets/sfx/treasure.wav" id="51_4p8jt"]
 [ext_resource type="AudioStream" path="res://assets/sfx/treasure_legendary.wav" id="52_2bok5"]
 
@@ -124,6 +125,7 @@ sounds = {
 &"snap": ExtResource("43_yvme6"),
 &"sniff": ExtResource("34_ewecc"),
 &"snore": ExtResource("34_18mw2"),
+&"splat": ExtResource("49_xfmrt"),
 &"spray": ExtResource("28_0r01i"),
 &"sprinkler": ExtResource("29_cy23i"),
 &"squelch": ExtResource("30_b08cr"),
