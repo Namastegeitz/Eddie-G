@@ -196,6 +196,10 @@ func apply_quality() -> void:
 	var high := GameManager.quality_at_least("high")
 	var still := not bool(SaveSystem.get_setting("screen_shake", true))
 	var lit := _daylight > 0.05
+	# Low has no sunbeams adding light: a touch more exposure keeps it as
+	# bright as before the realism pass.
+	if env:
+		env.tonemap_exposure = 1.0 if med else 1.2
 	for b in beams:
 		b.visible = med and lit
 	for d in dusts:

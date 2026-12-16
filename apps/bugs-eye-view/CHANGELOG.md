@@ -3,6 +3,10 @@
 Written for players. Newest first.
 
 ## Graphics update - 15 Dec 2026
+- **More things to knock over:** salt and pepper shakers, soda cans, an egg
+  that cracks, marbles, a soup-can pyramid, a toy car, a block tower, a
+  book, an apple, clay pots, pinecones and a garden gnome - and a chain
+  reaction to set off in every room.
 - **A new home screen:** a bug's-eye diorama with the bug you played last,
   lit by window light.
 - **Real daylight in every room:** sunbeams with drifting dust pour through
