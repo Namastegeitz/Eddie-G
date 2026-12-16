@@ -261,7 +261,7 @@ func refresh_quality() -> void:
 		e.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
 		# Richer colour: a touch more saturation and contrast on every setting.
 		e.adjustment_enabled = true
-		e.adjustment_saturation = 1.04 if atmosphere else 1.12
+		e.adjustment_saturation = 1.14 if atmosphere else 1.12
 		e.adjustment_contrast = 1.09 if atmosphere else 1.06
 		e.adjustment_brightness = 1.0
 		# A faint haze gives the giant rooms depth (cheap on every setting).

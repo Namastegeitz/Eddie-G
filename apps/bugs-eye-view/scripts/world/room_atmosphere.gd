@@ -15,8 +15,10 @@ static var enabled := true
 ## Share of the old ambient light that stays (the dome adds direction).
 const AMBIENT_SCALE := 0.7
 ## The sun carries more of the light.
-const SUN_SCALE := 1.3
-const BEAM_INTENSITY := 0.42
+const SUN_SCALE := 1.15
+## How brightly the indoor dome fills the shade.
+const INDOOR_FILL := 0.55
+const BEAM_INTENSITY := 0.8
 const DUST_MEDIUM := 40
 const DUST_HIGH := 80
 
@@ -55,14 +57,15 @@ func _build_sky(background: Color, ambient: Color) -> void:
 	else:
 		# Indoors the "sky" is the room around you: light from the ceiling and
 		# windows above, the walls at eye level, dark floor bounce below.
-		m.sky_top_color = ambient.lightened(0.12)
+		m.sky_top_color = ambient
 		m.sky_horizon_color = ambient * 0.78
 		m.sky_curve = 0.3
 		m.ground_horizon_color = (ambient * 0.5).lerp(background, 0.3)
 		m.ground_bottom_color = (ambient * 0.26).lerp(Color(0.3, 0.2, 0.12), 0.3)
 		m.sun_angle_max = 0.01
 		m.sun_curve = 0.01
-	m.sky_energy_multiplier = 1.0
+	# Indoors the dome only fills the shade a little: keep the deep shadows.
+	m.sky_energy_multiplier = 1.0 if outdoor else INDOOR_FILL
 	var sky := Sky.new()
 	sky.sky_material = m
 	sky.radiance_size = Sky.RADIANCE_SIZE_64
@@ -72,8 +75,8 @@ func _build_sky(background: Color, ambient: Color) -> void:
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	# Filmic with more headroom: bright floors no longer wash out to white.
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_white = 5.0
-	env.tonemap_exposure = 1.08
+	env.tonemap_white = 2.0
+	env.tonemap_exposure = 1.0
 
 
 ## Every "Window..." box in the room gets a sunbeam slanting down into it.
@@ -83,7 +86,7 @@ func _build_window_beams(level: Node3D) -> void:
 	if floor_node:
 		center = floor_node.global_position
 	_beam_mat = ShaderMaterial.new()
-	_beam_mat.shader = load("res://shaders/light_shaft.gdshader")
+	_beam_mat.shader = load("res://shaders/sunbeam.gdshader")
 	_beam_mat.set_shader_parameter("intensity", BEAM_INTENSITY)
 	_beam_mat.set_shader_parameter("beam_color", Color(1.0, 0.86, 0.62))
 	for n in level.find_children("Window*", "MeshInstance3D", true, false):
