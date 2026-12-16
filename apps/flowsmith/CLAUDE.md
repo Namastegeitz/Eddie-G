@@ -22,7 +22,7 @@ Stack: vanilla HTML/CSS/JS ES modules, no build step. Runs two ways from the sam
 ## Daily report
 - A Claude scheduled task, "FLOWSMITH daily report" (7:39 AM New York time, a fresh read-only session, push to
   Eddie's phone through the Claude app), runs `npm test`, `npm run smoke` and `npm run e2e`, checks the live site and
-  rates 15 tasks on Built 25% → Tested 50% → Live 75% → Proven with real Flow Music 100%, each with its next step.
+  rates 16 tasks (16 = the Prompter) on Built 25% → Tested 50% → Live 75% → Proven with real Flow Music 100%, each with its next step.
 - When you ship a version or add a feature, update its prompt (baseline numbers, task list) with `update_trigger`
   (find it with `list_triggers`). It stays read-only for the project and never emails.
 - It ends with "Prompts for you": up to 2 ready-to-paste, additive Claude Code prompts when something important is
