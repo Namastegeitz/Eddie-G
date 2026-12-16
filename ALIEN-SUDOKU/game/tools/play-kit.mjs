@@ -132,7 +132,7 @@ const STEPS = [
       { type: 'answers', title: '3. Ads', rows: [['Does your app contain ads?', 'Yes, my app contains ads']] },
       { type: 'copy', label: '4. Content rating: email address', value: EMAIL },
       { type: 'answers', title: '4. Content rating: questionnaire (category: Game)', rows: [
-        ['Violence', 'No'],
+        ['Violence, blood, or gory images', 'Yes, then the mildest answers: references or threats only, cartoon fantasy aliens, nothing shown happening to anyone, no blood, no gore (the Alien-level aliens joke that you are a "snack" and that "the hunt" goes on)'],
         ['Scary or frightening content', 'Yes, the mildest option: non-realistic cartoon monsters (the Gnarly Horde, the visitors\' ship)'],
         ['Sexual content or nudity', 'No'],
         ['Bad language, crude humor', 'No'],
@@ -142,7 +142,7 @@ const STEPS = [
         ['Shares location with other users', 'No'],
         ['Digital purchases', 'Yes: in-app purchases (optional hint packs). The rating stays the same; the listing adds "In-app purchases"'],
         ['Unrestricted web access or search', 'No'],
-        ['Expected rating', 'Everyone / PEGI 3 or 7 / IARC 3+ or 7+'],
+        ['Expected rating', 'Everyone or Everyone 10+ / PEGI 7 / IARC 7+'],
       ] },
       { type: 'do', text: 'Content rating: Save → Next → Submit. The rating shows up straight away.' },
       { type: 'answers', title: '5. Target audience and content', rows: [
