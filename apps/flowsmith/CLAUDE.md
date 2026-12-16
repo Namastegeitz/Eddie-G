@@ -24,7 +24,25 @@ Stack: vanilla HTML/CSS/JS ES modules, no build step. Runs two ways from the sam
   Eddie's phone through the Claude app), runs `npm test`, `npm run smoke` and `npm run e2e`, checks the live site and
   rates 15 tasks on Built 25% → Tested 50% → Live 75% → Proven with real Flow Music 100%, each with its next step.
 - When you ship a version or add a feature, update its prompt (baseline numbers, task list) with `update_trigger`
-  (find it with `list_triggers`). It stays read-only and never texts or emails on its own.
+  (find it with `list_triggers`). It stays read-only for the project and never emails.
+- It ends with "Prompts for you": up to 2 ready-to-paste, additive Claude Code prompts when something important is
+  worth doing (none on quiet days).
+- Text message: once Eddie connects the Inkbox connector (free plan: iMessage only, about 2,000 a month, no phone
+  number) and adds it to the scheduled task, each run sends ONE iMessage to Eddie's own number, which is kept in the
+  scheduled task only, never in this repo. Never buy a number, upgrade a plan or message anyone else. Paid SMS: no.
+- Quality history: when the environment has `PHOENIX_BASE_URL` (Eddie's Phoenix Cloud space link; his key saved as a
+  network secret for app.phoenix.arize.com), each run does `npm run phoenix` (see below).
+
+## Quality history in Arize Phoenix (free)
+- `scripts/phoenix-evals.mjs` (`npm run phoenix`, needs `PHOENIX_BASE_URL`; `PHOENIX_API_KEY` is sent as a Bearer
+  token when set, else the cloud proxy adds the saved key) logs the eval set to Phoenix: the dataset
+  `flowsmith-evals` (one example per case in `tests/evals/cases.json`, new cases appended) and one experiment per run
+  ("<date> v<version> <commit>": each case's prompt, plus "score" as 0-1 labelled 0-100, and "pass" 1/0 with the
+  problems). Only the saved cases and the engine's prompts are sent, nothing private.
+- Works with the free open-source server (`pip install arize-phoenix`, `phoenix serve`, http://localhost:6006) or a
+  Phoenix Cloud free space. Checked by hand against Phoenix 23.0.0; `tests/phoenix.test.mjs` uses a stand-in server
+  with the same required fields.
+- `tests/evals/engine-evals.mjs` holds the eval logic (`runEngineEvals`), shared by `run-engine-evals.mjs` and Phoenix.
 
 ## Files
 - `assets/js/engine.js` pure logic: query parsing, Google-order prompt builder, rubric critic, word diff,
@@ -60,7 +78,7 @@ Stack: vanilla HTML/CSS/JS ES modules, no build step. Runs two ways from the sam
   `albumPath`, `crewLights` / `crewNotes` (lights computed from state), `safeSegment` (same copy as the extension).
 - `conductor/` the **Resonara Conductor** browser extension (MV3, Edge/Chrome): Operator + Librarian. See below.
 - `data/*.json` all content, schema in `data/SCHEMA.md`; check with `node tests/validate-data.mjs`.
-- Tests: `npm test` (data + engine + theory + tuner + drum timing + bridge + Conductor + evals), `npm run smoke`
+- Tests: `npm test` (data + engine + theory + tuner + drum timing + bridge + Conductor + Phoenix logger + evals), `npm run smoke`
   (Chromium, standalone + mocked artifact, every drum lane rendered and measured, Agents tab, Deep dive, Start new,
   a real Tuner retune measured from the downloaded WAV), `npm run e2e` (the real extension driving a stand-in Flow
   Music site, `tests/mock-flow/`). Tuner fixtures: `tests/fixtures/tuner-436.mp3` and `01 - Night Bus.zip`
@@ -244,7 +262,7 @@ agent and the user is the router. Every call is logged as a trace.
 | 3c Traces | done | `_traces` doc: per-day calls/ok/fail/ms/cost + last 40 calls |
 | 4 Context rules | done | user text fenced as data; only approved lessons; heavy work is local code |
 | 5 Safety gates | done | nothing posts, sends, spends or deletes without a click; delete asks first; API key never synced or exported; Flow credits only after the approval gate; the Conductor runs on two domains only, never on sign-in pages, writes only under `Flow Music Albums/`; the Tuner never uploads audio; solfeggio never makes health claims |
-| 6 Quality | done | rubric critic on every output; musicianship checks (Deep dive); 20-case eval set (`tests/evals`); Claude eval runner with baseline; theory and tuner unit tests (retune measured to ±0.02 Hz) |
+| 6 Quality | done | rubric critic on every output; musicianship checks (Deep dive); 26-case eval set (`tests/evals`) with a history in Arize Phoenix (`npm run phoenix`); Claude eval runner with baseline; theory and tuner unit tests (retune measured to ±0.02 Hz) |
 | 7 Production | done | daily call cap, loop guard, status light computed from traces, smoke test after builds; Conductor: daily prompt cap, step budget, max wait, pause on credits/tab closed/restart, e2e against a stand-in Flow site |
 | 7a Fallbacks | partial | API mode: server-side refusal fallback (`fallbacks: "default"`); any failure → copy & paste or offline builder. No local model. |
 | 8 Protocols | missing | no MCP server for FLOWSMITH yet (idea: expose songs/lessons to other Claude sessions) |

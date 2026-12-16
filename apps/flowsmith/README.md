@@ -108,9 +108,10 @@ anyone who can view but not save keeps their songs in their browser).
 
 ```
 npm install          # SDK + esbuild (only needed to rebuild vendor/ or run the Claude evals)
-npm test             # data validator + engine, theory and tuner tests + bridge + Conductor + eval cases (free)
+npm test             # data validator + engine, theory and tuner tests + bridge + Conductor + Phoenix logger + eval cases (free)
 npm run smoke        # Chromium: standalone + mocked Claude artifact, Deep dive, a real Tuner retune, phone widths
 npm run e2e          # the Conductor extension driving a stand-in Flow Music site (tests/mock-flow)
+PHOENIX_BASE_URL=http://localhost:6006 npm run phoenix  # log the eval set to Arize Phoenix (free; quality history)
 npm run conductor-zip  # build tests/out/conductor.zip (publish puts one on the public site)
 npm run vendor       # rebuild vendor/anthropic-sdk.mjs from @anthropic-ai/sdk
 npm run share-assets # remake the QR code and the 1200x630 link-preview card (assets/share/)

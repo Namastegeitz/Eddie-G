@@ -81,6 +81,13 @@
   notification with each task's progress (Built 25% → Tested 50% → Live 75% → Proven with real Flow Music 100%),
   what changed and the next step. No SMS (no texting service is connected). When a version ships, update its
   baseline and task list (`list_triggers` → `update_trigger`).
+- 2026-12-16: Daily report additions and Arize Phoenix. The report now ends with "Prompts for you" (up to 2
+  ready-to-paste, additive Claude Code prompts when something is worth doing), sends ONE iMessage to Eddie's phone
+  once he connects Inkbox (free plan: iMessage only; paid SMS skipped) and adds it to the scheduled task, and logs
+  the eval set to his Phoenix once `PHOENIX_BASE_URL` and his key are saved. New `npm run phoenix`
+  (`scripts/phoenix-evals.mjs`): dataset `flowsmith-evals` + one experiment per run (score 0-1, pass), checked against
+  open-source Phoenix 23.0.0 and by `tests/phoenix.test.mjs` (18 checks). Waiting on Eddie: Inkbox sign-up, Phoenix
+  Cloud sign-up (free) and his space link + key. AudioPod and Midify hosts allowed in the environment.
 - Not done / next: Supabase sync migration written but not applied (`supabase/migrations/`); not tested
   inside the real Claude app on a phone yet (audio included); no MCP server; Conductor's first real run.
 - Next: install the Conductor (Setup → Agent orchestration), log in to flowmusic.app, run a 2-song album.
