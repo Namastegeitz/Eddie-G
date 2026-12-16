@@ -212,5 +212,79 @@ for (const lf of ["learn.json", "flow-guide.json"]) {
   console.log(`${lf}: ${(j.sections || []).length} sections, ${n} articles`);
 }
 
+// ---- Prompter: five albums, sound-first instruments, lyric banks, refine moves, release terms ----
+if (targets.includes("prompter.json")) {
+  const f = "prompter.json";
+  const j = load(f);
+  if (j) {
+    const P = (where, s, opt = {}) => checkText(f, where, s, { max: 60, prompt: true, ...opt });
+    if (!Array.isArray(j.albums) || j.albums.length !== 5) err(f, "needs exactly 5 albums");
+    const inst = new Map((j.instruments || []).map((i) => [i.id, i]));
+    const fams = Object.keys(j.families || {});
+    if (j.albums.filter((a) => !a.lyrical).length !== 1) err(f, "exactly one album is instrumental (the rest carry lyrics)");
+    for (const a of j.albums || []) {
+      const at = `album ${a.id}`;
+      if (!ID_RE.test(a.id || "") || !isStr(a.title)) err(f, `${at}: id/title`);
+      for (const k of ["style", "groove"]) if (!Array.isArray(a[k]) || a[k].length !== 5) err(f, `${at}: ${k} needs 5 energy levels`); else a[k].forEach((s, i) => P(`${at}.${k}[${i}]`, s));
+      if (a.lyrical && (!Array.isArray(a.vocal) || a.vocal.length !== 5)) err(f, `${at}: vocal needs 5 energy levels`);
+      (a.vocal || []).forEach((s, i) => P(`${at}.vocal[${i}]`, s));
+      P(`${at}.scene`, a.scene);
+      if (!Array.isArray(a.bpm) || a.bpm.length !== 2 || a.bpm[0] >= a.bpm[1]) err(f, `${at}: bpm range`);
+      for (const id of a.palette || []) if (!inst.has(id)) err(f, `${at}: palette -> unknown instrument ${id}`);
+      if (a.solo && (a.palette || []).some((id) => !inst.get(id)?.solo)) err(f, `${at}: solo album palette must be solo instruments`);
+      for (const id of a.genreChips || []) if (!allChipIds.has(id)) err(f, `${at}: unknown genre pad ${id}`);
+      for (const k of a.keys || []) if (!/^[A-G](#|b)? (major|minor)$/.test(k)) err(f, `${at}: bad key ${k}`);
+      for (const id of a.images || []) if (!(j.images || []).some((im) => im.id === id)) err(f, `${at}: unknown image ${id}`);
+    }
+    for (const i of j.instruments || []) {
+      const at = `instrument ${i.id}`;
+      if (!ID_RE.test(i.id || "")) err(f, `${at}: bad id`);
+      if (!fams.includes(i.family)) err(f, `${at}: unknown family ${i.family}`);
+      if (i.chip && !allChipIds.has(i.chip)) err(f, `${at}: unknown pad ${i.chip}`);
+      P(`${at}.name`, i.name); P(`${at}.sound`, i.sound, { max: 22 });
+      if (!Array.isArray(i.words) || !i.words.length) err(f, `${at}: words`);
+    }
+    for (const [k, v] of Object.entries(j.families || {})) for (const t of ["pristine", "wild", "register"]) P(`family ${k}.${t}`, v[t]);
+    for (const e of j.emotions || []) { if (!allChipIds.has(e.moodChip)) err(f, `emotion ${e.id}: unknown mood pad ${e.moodChip}`); P(`emotion ${e.id}.mood`, e.mood); }
+    if ((j.energy || []).length !== 5) err(f, "energy needs 5 levels");
+    for (const e of j.energy || []) P(`energy ${e.id}.mood`, e.mood);
+    const lines4 = (h, at) => { if (!Array.isArray(h.lines) || h.lines.length !== 4) err(f, `${at}: a hook has 4 lines`); if (!isStr(h.title)) err(f, `${at}: hook title`); (h.lines || []).forEach((l, k) => checkText(f, `${at}[${k}]`, l, { max: 14 })); };
+    const couplets = (xs, at, min) => { if (!Array.isArray(xs) || xs.length < min) err(f, `${at}: at least ${min} couplets`); (xs || []).forEach((c, k) => { if (!Array.isArray(c) || c.length !== 2) err(f, `${at}[${k}]: a couplet has 2 lines`); else c.forEach((l) => checkText(f, `${at}[${k}]`, l, { max: 14 })); }); };
+    for (const im of j.images || []) {
+      const at = `image ${im.id}`;
+      couplets(im.verse, `${at}.verse`, 3); couplets(im.bridge, `${at}.bridge`, 2);
+      if (!Array.isArray(im.hook) || im.hook.length < 2) err(f, `${at}: at least 2 hooks`);
+      (im.hook || []).forEach((h, k) => lines4(h, `${at}.hook[${k}]`));
+      if (!Array.isArray(im.titles) || im.titles.length < 4) err(f, `${at}: 4 instrumental titles`);
+    }
+    couplets(j.sacred?.verse, "sacred.verse", 8); couplets(j.sacred?.bridge, "sacred.bridge", 4);
+    (j.sacred?.hook || []).forEach((h, k) => lines4(h, `sacred.hook[${k}]`));
+    for (const t of Object.values(j.timelines || {}).flat()) P("timeline", t.replace(/\{\w+\}/g, "x"), { max: 20 });
+    for (const t of Object.values(j.arcs || {}).flat()) P("arc", t);
+    for (const r of j.refine || []) { if (r.arc) P(`refine ${r.id}.arc`, r.arc); if (r.vocal) P(`refine ${r.id}.vocal`, r.vocal); if (!isStr(r.skill) || !isStr(r.note)) err(f, `refine ${r.id}: note and skill`); }
+    P("soundFirst.lead", j.soundFirst?.lead); P("soundFirst.tail", j.soundFirst?.tail);
+    if ((j.project?.thread || []).some((id) => !(j.images || []).some((im) => im.id === id && im.thread))) err(f, "project.thread must name thread images");
+    if ((j.statuses || []).map((s) => s.id).join() !== "seed,prompted,generated,listened,kept") err(f, "statuses must be seed, prompted, generated, listened, kept");
+    if ((j.release?.terms || []).length < 8) err(f, "release needs the terms checklist");
+    const nHooks = (j.images || []).reduce((s, im) => s + (im.hook || []).length, 0);
+    console.log(`${f}: ${j.albums.length} albums, ${(j.instruments || []).length} instruments, ${(j.images || []).length} images (${nHooks} hooks), ${(j.sacred?.hook || []).length} scripture hooks, ${(j.refine || []).length} refine moves, ${(j.release?.terms || []).length} release terms`);
+  }
+}
+if (targets.includes("prompter-seeds.json")) {
+  const f = "prompter-seeds.json";
+  const j = load(f), pj = load("prompter.json");
+  if (j && pj) {
+    const albums = new Set([...pj.albums.map((a) => a.id), "@bible"]);
+    const slots = new Set();
+    for (const t of j.tracks || []) {
+      if (!ID_RE.test(t.id || "") || !isStr(t.intake)) err(f, `${t.id}: id and intake`);
+      if (!albums.has(t.album)) err(f, `${t.id}: unknown album ${t.album}`);
+      if (!["seed", "prompted", "generated", "listened", "kept"].includes(t.status)) err(f, `${t.id}: bad status`);
+      if (slots.has(`${t.album}#${t.slot}`)) err(f, `${t.id}: slot taken`); slots.add(`${t.album}#${t.slot}`);
+    }
+    console.log(`${f}: ${(j.tracks || []).length} seeded tracks`);
+  }
+}
+
 console.log(`\n${errors} errors, ${warnings} warnings`);
 process.exit(errors ? 1 : 0);

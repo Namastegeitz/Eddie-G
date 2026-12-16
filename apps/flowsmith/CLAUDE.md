@@ -72,13 +72,16 @@ Stack: vanilla HTML/CSS/JS ES modules, no build step. Runs two ways from the sam
 - `assets/js/tuner.js` pure DSP for the Tuner: FFT, spectral peaks, tuning (circular mean of cents), key
   (Krumhansl-Kessler), tempo (band onset flux, autocorrelation, beat-grid coverage filter, BPM hint), `retunePlan`,
   windowed-sinc varispeed `resample*`, `addTone`, `limitPeak`, `targetFromBrief`, `analyse`.
-- `assets/js/app.js` UI: Studio, Songs, Next, Library, Tuner, Learn, Setup (`#setup`, never `#settings`).
+- `assets/js/app.js` UI: Studio, Prompter, Songs, Next, Library, Tuner, Learn, Setup (`#setup`, never `#settings`).
+- `assets/js/prompter.js` the Prompter's pure logic (intake → intent → packs, batch, five decors, refine, tracker,
+  queue, release gate, skills, `enforcePack`, `PROMPTER_PLAYBOOK`); `assets/js/prompter-ui.js` its screen
+  (`createPrompter(ctx)`: app.js passes its helpers in, so there is no circular import). See `PROMPTER.md`.
 - `assets/js/conductor.js` Agent orchestration, app side (pure): the five-agent `CREW`, `parseCount` /
   `stripCount` ("6 songs" in the bar), `criticPass`, `buildJob` (the job the Conductor runs), `freshFolder`,
   `albumPath`, `crewLights` / `crewNotes` (lights computed from state), `safeSegment` (same copy as the extension).
 - `conductor/` the **Resonara Conductor** browser extension (MV3, Edge/Chrome): Operator + Librarian. See below.
 - `data/*.json` all content, schema in `data/SCHEMA.md`; check with `node tests/validate-data.mjs`.
-- Tests: `npm test` (data + engine + theory + tuner + drum timing + bridge + Conductor + Phoenix logger + evals), `npm run smoke`
+- Tests: `npm test` (data + engine + theory + tuner + drum timing + bridge + Conductor + Prompter + Phoenix logger + both eval sets), `npm run smoke`
   (Chromium, standalone + mocked artifact, every drum lane rendered and measured, Agents tab, Deep dive, Start new,
   a real Tuner retune measured from the downloaded WAV), `npm run e2e` (the real extension driving a stand-in Flow
   Music site, `tests/mock-flow/`). Tuner fixtures: `tests/fixtures/tuner-436.mp3` and `01 - Night Bus.zip`
@@ -133,6 +136,23 @@ Hard-won details (keep):
   asked-for BPM (`hint`), else accepted. The resampler is windowed-sinc (24 taps, Blackman); linear interpolation
   dulled the highs. Artifact downloads must be .zip.
 - Typed words: "singing bowls" must not switch vocals on; labels are matched without accents (bodhrán = bodhran).
+
+## Prompter (v1.9)
+Ed's build prompt: `prompts/claude/flowsmith-prompter.md`. Roles, rules and the loop: `PROMPTER.md`. Session guide: README.
+- Five albums (`data/prompter.json`): Folk & Americana, Jazz/Big Band/Lounge, Rock & Indie Pop, Electronic/Ambient/Chill
+  (all lyrical, structured lyrics) and Instrumental: Pristine Solo Instruments (the only instrumental album). One lyrical
+  album is the uproaring, cheerful, Bible-rooted one: `settings.bibleAlbum`, default `rock` (Ed's decision to confirm).
+  15-20 slots per album (default 15), statuses seed → prompted → generated → listened → kept.
+- Every pack: a "Sound-first, hear the sounds themselves: ..." sentence (Ed's directive) and an "It continues “X”: now
+  <thread step>" / "It begins the Seed of Potentiality thread" sentence; `enforcePack` puts both back (and the exact
+  solfeggio sentence) when Claude drops them. Prompt ≤ 210 words (`PROMPT_BUDGET`); lyrics separate.
+- Seeds (`data/prompter-seeds.json`): Seed of Potentiality (Folk #1), Whispering Trees (Electronic #1), The Rising
+  (`@bible` #1), Wild Bow (Pristine #1), and two suggested wild seeds (cello, flute). Ed's original prompt texts were not
+  in the repo, so they were rebuilt from his words; he can paste the originals (Albums → song → Paste my original).
+- Storage: doc `prompter` (settings, queue, skills, release, ticks, albumNames, albumSlots) + list `prompter-tracks`
+  (`putList`, chunked under the 256 KB limit); exported/imported with the backup (tracks merge by id).
+- Never publishes: the Release tab is Ed's checklist; "Published (by you)" is only selectable once the gate is green.
+- `npm run prompter -- "words"` runs the same engine in the terminal (`--batch N --album id`, `--five`, `--refine "..."`, `--json`).
 
 ## Agent orchestration (Resonara Studio Phase 0)
 Studio's third mode, **Agent orchestration**: the user types into the same bar ("6 songs, dark lo-fi into
@@ -246,8 +266,26 @@ DNA and a recurring motif, each with its own role, featured sound, mood, tempo a
   (no lyrics blocks, BPM clamped, unknown keys replaced). Album checks: count, motif in every song,
   distinctness, tempo/key variety, every prompt passing the prompt check.
 
+**Pack writer** (Prompter). Polishes a Prompter pack: sound-first prompt + original structured lyrics, or an
+instrumental directive.
+- Tools: none. Reads: Ed's intake (fenced), the intent line, album rules, the thread step, the engine's draft, approved
+  lessons, `PROMPTER_PLAYBOOK`. Writes: nothing until Ed adds the pack to an album.
+- Stop: one call, JSON (`title, prompt, lyrics, why`); daily cap; loop guard. `enforcePack` restores the sound-first,
+  thread and tuning sentences, splits lyrics out, empties lyrics for the instrumental album, falls back to the draft's
+  lyrics if the tags are missing. Approval: none (Ed's click runs it).
+
+**Refiner** (Prompter). Rewrites a pack from Ed's listening notes and names the skill.
+- Tools: none. Reads: the current version, Ed's notes (fenced), the engine's own refine, album rules, lessons,
+  `PROMPTER_PLAYBOOK`. Writes: a new sealed version only when Ed presses Refine with Claude.
+- Stop: one call, JSON (`+ changeNote, skill`); same caps and `enforcePack`. The skill lands in quarantine (pending)
+  until Ed approves it in Prompter → Skills; approved skills become lessons for every agent.
+
+Built-in (no model) Prompter roles: **Intake reader** (`comprehend`, one question at most via `clarify`), **Batch & decor
+producer** (`batchAlbum`, `fiveDecors`), **Skill librarian** (`proposeSkill` → Ed), **Release clerk** (`releaseGate`).
+
 Crew pattern (step 2): **hand-off chain**, Composer or Tweaker → deterministic rubric critic → user
-save; Librarian → quarantine → user. Five agents but no LLM router: each button maps to exactly one
+save; Librarian → quarantine → user. Prompter: Intake reader → Pack writer → `packChecks` critic → album slot → queue →
+Conductor (credits confirm) → Refiner → Skill librarian → Ed. Five agents but no LLM router: each button maps to exactly one
 agent and the user is the router. Every call is logged as a trace.
 
 ## Kernel checklist (steps 1 to 8)
@@ -257,12 +295,12 @@ agent and the user is the router. Every call is logged as a trace.
 | 1 Spec cards | done | this file |
 | 2 Crew pattern | done | hand-off chain; button = router; traces log every call |
 | 3 Shared memory | done (artifact db / IndexedDB); Supabase Bridge DB optional | `store.js`; `supabase/migrations/0001_flowsmith_bridge.sql` (not applied) |
-| 3a Quarantine → ledger | done | lessons `pending` → `approved` only by the user |
-| 3b Receipts (hash chain) | done | every version is SHA-256 chained (`sealVersion`, Check history); every Conductor action too (`receipts.jsonl`) |
+| 3a Quarantine → ledger | done | lessons `pending` → `approved` only by the user; Prompter skills `pending` → approved by Ed (then a lesson) |
+| 3b Receipts (hash chain) | done | every version is SHA-256 chained (`sealVersion`, Check history), Prompter track versions too; every Conductor action too (`receipts.jsonl`) |
 | 3c Traces | done | `_traces` doc: per-day calls/ok/fail/ms/cost + last 40 calls |
 | 4 Context rules | done | user text fenced as data; only approved lessons; heavy work is local code |
-| 5 Safety gates | done | nothing posts, sends, spends or deletes without a click; delete asks first; API key never synced or exported; Flow credits only after the approval gate; the Conductor runs on two domains only, never on sign-in pages, writes only under `Flow Music Albums/`; the Tuner never uploads audio; solfeggio never makes health claims |
-| 6 Quality | done | rubric critic on every output; musicianship checks (Deep dive); 26-case eval set (`tests/evals`) with a history in Arize Phoenix (`npm run phoenix`); Claude eval runner with baseline; theory and tuner unit tests (retune measured to ±0.02 Hz) |
+| 5 Safety gates | done | nothing posts, sends, spends or deletes without a click; the Prompter never publishes (release gate is Ed's checklist); delete asks first; API key never synced or exported; Flow credits only after the approval gate; the Conductor runs on two domains only, never on sign-in pages, writes only under `Flow Music Albums/`; the Tuner never uploads audio; solfeggio never makes health claims |
+| 6 Quality | done | rubric critic on every output; musicianship checks (Deep dive); 26-case eval set (`tests/evals`) with a history in Arize Phoenix; 22-case Prompter eval set (`tests/evals/prompter-cases.json`, part of `npm test`); Prompter `packChecks` (sound-first, thread, album rule, Bible album, word tonality) (`npm run phoenix`); Claude eval runner with baseline; theory and tuner unit tests (retune measured to ±0.02 Hz) |
 | 7 Production | done | daily call cap, loop guard, status light computed from traces, smoke test after builds; Conductor: daily prompt cap, step budget, max wait, pause on credits/tab closed/restart, e2e against a stand-in Flow site |
 | 7a Fallbacks | partial | API mode: server-side refusal fallback (`fallbacks: "default"`); any failure → copy & paste or offline builder. No local model. |
 | 8 Protocols | missing | no MCP server for FLOWSMITH yet (idea: expose songs/lessons to other Claude sessions) |

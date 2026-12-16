@@ -32,6 +32,11 @@ anyone who can view but not save keeps their songs in their browser).
   thunderstorm ambiences, sound bath, new age, Celtic folk and more), Write it (Claude) or Build (instant).
   **＋ Start new** clears the search, pads and prompt for a fresh song (your settings stay; Undo for 8 s).
   Score card checks the prompt against Google's guidance, plus five musicianship checks.
+- **Prompter** (new in 1.9, its own tab): say or type a raw intake ("bird, seeds, whispering trees") and get a
+  Flow-Music-ready pack in one press: a sound-first prompt, original lyrics with verse, pre-chorus, chorus and
+  bridge (or an instrumental directive with a timeline), album placement and the thread it continues. One song,
+  a whole album at once, or five genre decors of one seed; a five-album tracker; a queue; a release checklist.
+  See **The Prompter: a session at speed** below.
 - **Maestro producer** (on by default; Basic turns it off): every prompt is written like a session musician
   would brief a band: who owns the low end, who carries the chords and who leads, the style's typical tempo when
   BPM is on Auto, a key, a real chord progression with one colour move (a borrowed chord, a Picardy third, a
@@ -104,12 +109,71 @@ anyone who can view but not save keeps their songs in their browser).
   instruments), instruments, synths, drums, mixing, songwriting, genres, glossary, Flow guide.
 - **Setup**: Claude connection, daily limit, lessons to approve, usage + status light, backup.
 
+## The Prompter: a session at speed
+
+The Prompter is for one thing: Ed says what he hears in his head, and a paste-ready Flow Music pack comes back
+before the feeling fades. Five albums share one thread, the **Seed of Potentiality** (bird, seed, light):
+
+| Album | Words | Notes |
+|---|---|---|
+| Folk & Americana | lyrics | acoustic guitar always plays; birdsong when birds are in the words |
+| Jazz, Big Band & Lounge | lyrics | from a smoky trio ballad to a roaring big band |
+| Rock & Indie Pop | lyrics | **the uproaring, cheerful, Bible-rooted album** (my default; change it in Albums → Prompter settings) |
+| Electronic, Ambient & Chill | lyrics | pads, field recordings, soft pulse |
+| Instrumental: Pristine Solo Instruments | none | the only instrumental album: one instrument alone, a [mm:ss] timeline |
+
+**A session, start to finish (about a minute a song):**
+
+1. **Intake.** Open **Prompter**, tap 🎙 (or type) and say it the way it comes: *"violin, wild, no words"*.
+   Press Enter.
+2. **Check the one line.** Under the bar: *Heard: Instrumental · violin · wildness · Uproaring 5/5 · secular*.
+   Wrong? Tap that part once (album, words or instrumental, feeling, energy, sacred) and the pack rewrites.
+   If the Prompter needs to know something it asks **one** question with buttons; one tap answers it.
+3. **The pack.** Prompt and lyrics are separate blocks: **Copy prompt** goes into Flow's "Let's create..." box,
+   **Copy lyrics** goes under it (or **Copy both**). Every prompt names the sounds themselves
+   ("Sound-first, hear the sounds themselves: rosin grain on the bow hair...") and what it continues
+   ("It continues “Seed of Potentiality”: now the seed falls into the dark ground").
+   **Another take** gives a different pack from the same words; **Polish with Claude** has Claude rewrite it
+   under the same rules; **Open in Studio** opens it with its pads for hands-on tweaking.
+4. **Add to the album.** One press puts it in the album's next free slot (or the slot you tapped in Albums),
+   saves it as sealed v1 and adds it to the **Queue**.
+5. **Faster:** switch to **Album batch** (one intake → every free slot of an album, each song continuing the
+   one before, keys walking, energy following the album's arc → **Add all**) or **Five decors** (the same seed
+   as folk, jazz, rock, electronic and a solo instrumental).
+6. **Generate.** **Queue** → **Copy prompt** / **Copy lyrics** song by song into Flow Music, or **Copy everything**,
+   or hand the whole queue to the Resonara Conductor (**Send to the Conductor** on the public link; **Copy
+   Conductor job** inside Claude). The checklist under the queue covers credits, login and downloads; the
+   Conductor asks before it uses any credits. Press **Made in Flow ✓** as each one is done.
+7. **Listen and refine.** **Albums** → tap the song → set **Listened**, then say what you heard: tap
+   *More wild*, *More pristine*, *Lift the chorus*, *Slower*, *Fewer words*... or type it, and press
+   **Make v2**. New words (*"rewrite the bridge about my grandmother's garden"*) need **Refine with Claude**.
+   Each version is sealed with what changed, what you heard and the **skill gained**; **Compare** shows the
+   word-level changes; **Check history** proves nothing was altered. A refined song goes back on the queue.
+8. **Keep.** Mark the keepers **Kept**. **Skills**: name each skill your way and approve it (Claude's agents
+   follow approved skills from then on) or reject it.
+9. **Give it away.** **Release** shows each album's gate: every track Kept and every terms item ticked
+   (Flow Music terms, YouTube and TikTok AI labels, licence, original lyrics, no names, scripture, no health
+   claims). FLOWSMITH never publishes, uploads, pays or signs up for anything: when the gate is green you
+   publish by hand.
+
+From a terminal the same engine works without the app:
+
+```
+npm run prompter -- "bird, seeds, whispering trees"
+npm run prompter -- "violin, wild, no words" --refine "more pristine, slower"
+npm run prompter -- "uproaring cheerful, rising of Christ" --five
+npm run prompter -- "bird, seeds, whispering trees" --batch 16 --album folk
+```
+
+How it works, the crew and the skills: `PROMPTER.md`.
+
 ## Develop
 
 ```
 npm install          # SDK + esbuild (only needed to rebuild vendor/ or run the Claude evals)
-npm test             # data validator + engine, theory and tuner tests + bridge + Conductor + Phoenix logger + eval cases (free)
-npm run smoke        # Chromium: standalone + mocked Claude artifact, Deep dive, a real Tuner retune, phone widths
+npm test             # data validator + engine, theory and tuner tests + bridge + Conductor + Prompter + Phoenix logger + both eval sets (free)
+npm run prompter -- "words"   # the Prompter in the terminal (--batch N, --five, --refine "notes", --album id, --json)
+npm run smoke        # Chromium: standalone + mocked Claude artifact, Deep dive, a real Tuner retune, the Prompter loop, phone widths
 npm run e2e          # the Conductor extension driving a stand-in Flow Music site (tests/mock-flow)
 PHOENIX_BASE_URL=http://localhost:6006 npm run phoenix  # log the eval set to Arize Phoenix (free; quality history)
 npm run conductor-zip  # build tests/out/conductor.zip (publish puts one on the public site)

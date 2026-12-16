@@ -160,6 +160,8 @@ export async function exportAll(store, songs) {
   for (const s of songs) out.songs.push({ ...s, versions: await store.listVersions(s.id) });
   for (const name of ["settings", "lessons"]) out.docs[name] = await store.getDoc(name, null);
   out.docs.snippets = await getList(store, "snippets");
+  out.docs.prompter = await store.getDoc("prompter", null);
+  out.docs.prompterTracks = await getList(store, "prompter-tracks");
   if (out.docs.settings) delete out.docs.settings.apiKey; // never export the key
   return out;
 }
@@ -188,5 +190,15 @@ export async function importAll(store, data, existingIds, { overwrite = false } 
     cur.items.push(...data.docs.snippets.items.filter((l) => l && l.id && !have.has(l.id)));
     await putList(store, "snippets", cur.items);
   }
-  return { added, skipped };
+  // Prompter: the tracker's settings, queue and skills come in only if this device has none; songs merge by id
+  let prompter = 0;
+  if (data.docs?.prompter?.kind === "flowsmith.prompter") {
+    const cur = await store.getDoc("prompter", null);
+    if (!cur) await store.putDoc("prompter", data.docs.prompter);
+    const have = await getList(store, "prompter-tracks");
+    const ids = new Set(have.items.map((t) => t.id));
+    const fresh = (data.docs.prompterTracks?.items || []).filter((t) => t && t.id && !ids.has(t.id) && Array.isArray(t.versions));
+    if (fresh.length) { await putList(store, "prompter-tracks", [...have.items, ...fresh]); prompter = fresh.length; }
+  }
+  return { added, skipped, prompter };
 }

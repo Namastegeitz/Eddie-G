@@ -88,6 +88,18 @@
   (`scripts/phoenix-evals.mjs`): dataset `flowsmith-evals` + one experiment per run (score 0-1, pass), checked against
   open-source Phoenix 23.0.0 and by `tests/phoenix.test.mjs` (18 checks). Waiting on Eddie: Inkbox sign-up, Phoenix
   Cloud sign-up (free) and his space link + key. AudioPod and Midify hosts allowed in the environment.
+- 2026-12-16: FLOWSMITH Prompter (v1.9.0), from `prompts/claude/flowsmith-prompter.md`. New Prompter tab: say it raw
+  ("bird, seeds, whispering trees") → one-line intent with tappable parts and at most one question → a pack (sound-first
+  prompt, structured original lyrics or an instrumental directive, decor, instruments, vocal, tempo/key, album slot,
+  thread line). One song / Album batch / Five decors; refine by moves or listening notes (sealed versions, word diff);
+  five albums × 15-20 slots (Folk, Jazz, Rock, Electronic, Instrumental: Pristine Solo; the Bible-rooted album defaults
+  to Rock); queue in generation order with copy and Conductor job; release tracker (download page, YouTube, TikTok) behind
+  an 11-item terms checklist, never publishes; skills quarantine → Ed approves. Claude agents: Pack writer, Refiner
+  (`enforcePack` keeps the sound-first, thread and tuning sentences). Seeded: Seed of Potentiality, Whispering Trees,
+  The Rising, Wild Bow + two suggested wild seeds. CLI `npm run prompter`. Docs: `PROMPTER.md`, README session guide.
+  Tests: 343 Prompter checks, 22-case Prompter eval set (avg 100), 4,410-pack stress run 0 failures; all earlier suites
+  pass; smoke 202 (was 149), Conductor e2e 49. Not published (Ed's call); open questions for Ed in the Prompter's
+  "Questions only you can answer" card.
 - Not done / next: Supabase sync migration written but not applied (`supabase/migrations/`); not tested
   inside the real Claude app on a phone yet (audio included); no MCP server; Conductor's first real run.
 - Next: install the Conductor (Setup → Agent orchestration), log in to flowmusic.app, run a 2-song album.

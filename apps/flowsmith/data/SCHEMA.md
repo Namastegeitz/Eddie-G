@@ -140,3 +140,58 @@ Category ids and where they land in Google's prompt order
   ]
 }
 ```
+
+## prompter.json (the Prompter: five albums, sound-first instruments, lyric banks, refine moves, release)
+
+Everything the Prompter (`assets/js/prompter.js`) reads. Checked by `node tests/validate-data.mjs`.
+Prompt-bound text (styles, scenes, grooves, vocals, sound details, timelines, arcs, refine notes) must be
+positive (no negative words) and name no artists.
+
+```json
+{
+  "project": { "id": "seed-cycle", "title": "Seed of Potentiality", "thread": ["bird", "seed", "light"],
+    "summary": "one sentence", "steps": ["the bird carries the seed", "... 8 steps of the thread"] },
+  "soundFirst": { "directive": "Hear just the sounds being played, not just the playing of the sounds.",
+    "lead": "Sound-first, hear the sounds themselves", "tail": "close-miked and pristine, ..." },
+  "energy": [{ "level": 1, "id": "serene", "label": "Serene", "mood": "calm, serene and hushed", "bpmAt": 0.05, "words": ["serene", "..."] }],
+  "emotions": [{ "id": "joy", "label": "joy", "mood": "...", "moodChip": "mo-joyful", "minor": false, "energy": 4, "words": ["..."] }],
+  "albums": [{ "id": "folk", "title": "Folk & Americana", "short": "Folk", "lyrical": true, "solo": false, "color": "#c8873a",
+    "style": ["5 strings, one per energy level"], "scene": "where it is played", "palette": ["acoustic-guitar", "... instrument ids; [0] always plays"],
+    "vocal": ["5 vocal directions"], "groove": ["5 grooves"], "bpm": [72, 132], "keys": ["G major", "..."],
+    "genreChips": ["g-americana"], "words": ["folk", "americana", "..."], "images": ["tree", "..."] }],
+  "families": { "bow": { "pristine": "...", "wild": "...", "register": "..." } },
+  "instruments": [{ "id": "violin", "name": "solo violin", "short": "violin", "family": "bow", "solo": true, "chip": "st-violin",
+    "words": ["violin", "fiddle solo"], "sound": "how it physically sounds: rosin grain on the bow hair, ..." }],
+  "images": [{ "id": "bird", "thread": true, "words": ["bird", "birds", "..."], "texture": "birdsong", "titles": ["4 instrumental titles"],
+    "verse": [["line", "line"]], "hook": [{ "title": "Carry Me Home", "lines": ["4 lines"] }], "bridge": [["line", "line"]] }],
+  "sacred": { "words": ["christ", "risen", "..."], "verse": [["line", "line"]], "hook": [{ "title": "The Rising", "lines": ["4 lines"] }], "bridge": [["line", "line"]], "titles": ["..."] },
+  "pre": { "rising": [["line", "line"]], "gentle": [["line", "line"]] },
+  "outro": { "gentle": ["..."], "bright": ["..."], "sacred": ["..."] },
+  "arcs": { "song": ["5 arcs"], "short": ["5 short arcs"] },
+  "timelines": { "calm": ["[00:00] the {inst} alone, ..."], "flowing": ["..."], "wild": ["... {technique} ... {register}"] },
+  "refine": [{ "id": "more-wild", "label": "More wild", "words": ["wild", "wilder", "..."], "energy": 1, "texture": "wild",
+    "note": "change note ({wild} is filled from the lead's family)", "skill": "the reusable skill this move teaches" }],
+  "statuses": [{ "id": "seed", "label": "Seed", "desc": "..." }, "prompted", "generated", "listened", "kept"],
+  "conductor": [{ "id": "credits", "label": "Enough Flow credits for {n} prompts (two takes each)" }],
+  "release": { "channels": [{ "id": "page", "label": "...", "hint": "..." }], "states": [{ "id": "planned", "label": "Planned" }],
+    "terms": [{ "id": "flow-terms", "label": "what Ed verifies", "where": "where to look" }] }
+}
+```
+
+Rules the validator enforces: exactly 5 albums, exactly one of them instrumental (`lyrical: false`), every
+palette id is an instrument, a solo album's palette is solo instruments, every `chip` / `genreChips` /
+`moodChip` is a real pad id, keys are like `F# minor`, every hook has a title and 4 lines, couplets have 2 lines,
+each image has 3+ verse couplets, 2+ hooks, 2+ bridges and 4 titles, the thread images exist, the five statuses
+are in order, 8+ release terms. Refine moves may carry `energy`, `texture`, `sparse`, `bpm` (fraction),
+`mode` (`minor` / `major`), `arc`, `vocal`, `lyrics: "trim"`, `instrumental` (true / false).
+
+## prompter-seeds.json (Ed's existing packs, placed on first run)
+
+```json
+{ "tracks": [{ "id": "rising-of-christ", "album": "@bible", "slot": 1, "title": "The Rising", "status": "prompted",
+  "intake": "uproaring cheerful, rising of Christ", "pack": "The Rising of Christ",
+  "prompt": "(optional) Ed's original prompt, saved word for word as v1", "lyrics": "(optional)", "suggested": false }] }
+```
+
+`album` is an album id or `@bible` (whichever album Setup names as the Bible-rooted one). `status: "seed"` places
+the words without a version. No two seeds share an album slot.

@@ -1,0 +1,28 @@
+{
+  "note": "Prompter eval set (Eddie Agent Kernel step 6): raw intakes as Ed speaks them, with what the Intake reader must understand and what the pack must contain. Rerun before every release: npm test runs it; a drop blocks the release. Add a case whenever a real session shows a miss.",
+  "minScore": 90,
+  "cases": [
+    { "id": "seed-folk", "intake": "bird, seeds, whispering trees", "expect": { "album": "folk", "instrumental": false, "sacred": false, "energyMax": 3, "images": ["bird", "seed", "tree"], "question": "album" }, "promptHas": ["Sound-first", "It begins", "acoustic guitar", "birdsong"] },
+    { "id": "rising", "intake": "uproaring cheerful, rising of Christ", "expect": { "album": "rock", "instrumental": false, "sacred": true, "energyMin": 5, "question": null }, "promptHas": ["scripture", "gospel choir"], "lyricsHas": ["[Bridge]"] },
+    { "id": "wild-violin", "intake": "violin, wild, no words", "expect": { "album": "pristine", "instrumental": true, "instruments": ["violin"], "emotion": "wild", "question": null }, "promptHas": ["violin alone", "Instrumental", "Timeline:"], "title": "Wild Violin" },
+    { "id": "wild-cello", "intake": "cello, wild, no words, river", "expect": { "album": "pristine", "instrumental": true, "instruments": ["cello"], "images": ["river"] }, "promptHas": ["cello alone", "Timeline:"] },
+    { "id": "wild-flute", "intake": "flute, wild, no words, birds at first light", "expect": { "album": "pristine", "instrumental": true, "instruments": ["flute"], "images": ["bird"] }, "promptHas": ["flute alone", "breath"] },
+    { "id": "seed-ambient", "intake": "bird, seeds, whispering trees, ambient chill", "expect": { "album": "electronic", "instrumental": false, "question": null }, "promptHas": ["Sound-first"] },
+    { "id": "big-band", "intake": "big band swing, stars over the city, joyful", "expect": { "album": "jazz", "emotion": "joy", "energyMin": 4, "images": ["stars"] }, "promptHas": ["swing"] },
+    { "id": "jazz-ballad", "intake": "jazz ballad, tender, the light in the kitchen", "expect": { "album": "jazz", "emotion": "tender", "energyMax": 3 }, "promptHas": ["ballad"] },
+    { "id": "indie-sea", "intake": "indie pop, the sea, joyful", "expect": { "album": "rock", "images": ["sea"], "question": "sacred" } },
+    { "id": "rain-longing", "intake": "ambient chill, rain on the window, longing", "expect": { "album": "electronic", "emotion": "longing", "images": ["rain"] } },
+    { "id": "americana-dawn", "intake": "americana porch song about the dawn, hopeful", "expect": { "album": "folk", "emotion": "hope", "images": ["dawn"], "question": null } },
+    { "id": "harp-stars", "intake": "harp, serene, no words, stars", "expect": { "album": "pristine", "instrumental": true, "instruments": ["harp"], "energyMax": 1 }, "promptHas": ["harp alone"] },
+    { "id": "jazz-no-words", "intake": "jazz, no words, piano at midnight", "expect": { "album": "pristine", "instrumental": true, "question": "words" } },
+    { "id": "hallelujah-folk", "intake": "folk hallelujah, the sower, seed in the ground", "expect": { "album": "folk", "sacred": true, "images": ["seed"] }, "lyricsHas": ["[Chorus]"] },
+    { "id": "grief", "intake": "grief, the old house, rain", "expect": { "emotion": "grief", "images": ["rain"], "instrumental": false } },
+    { "id": "courage", "intake": "rock anthem, courage, roll the stone", "expect": { "album": "rock", "energyMin": 4, "sacred": true } },
+    { "id": "oboe-tender", "intake": "oboe, tender, no words, rain", "expect": { "album": "pristine", "instruments": ["oboe"], "instrumental": true } },
+    { "id": "bpm-key", "intake": "folk song 96 bpm in G major called \"Porch Light\"", "expect": { "album": "folk", "bpm": 96, "key": "G major", "title": "Porch Light" }, "promptHas": ["96 BPM in G major"], "title": "Porch Light" },
+    { "id": "wind-peace", "intake": "wind in the wheat, peace", "expect": { "emotion": "peace", "images": ["wind"], "energyMax": 2 } },
+    { "id": "electronic-wild", "intake": "electronic, wild, euphoric, the wind", "expect": { "album": "electronic", "emotion": "wild", "energyMin": 4 } },
+    { "id": "mustard-seed", "intake": "mustard seed, praise, uproaring", "expect": { "album": "rock", "sacred": true, "energyMin": 5 } },
+    { "id": "empty", "intake": "", "expect": { "instrumental": false, "question": "album" }, "promptHas": ["It begins the Seed of Potentiality thread"] }
+  ]
+}

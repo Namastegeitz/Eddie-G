@@ -218,6 +218,8 @@ const MOCK = ({ canWrite = true } = {}) => {
     Album: (input) => { const n = +((input.match(/Number of songs: (\d+)/) || [])[1] || 1); return { albumTitle: "Night Bus", concept: "A night ride across the city.", dna: "Lo-fi drums, Rhodes, tape warmth.", motif: "A rising three-note figure.", tracks: Array.from({ length: n }, (_, i) => ({ n: i + 1, title: `Stop ${i + 1}`, role: i === 0 ? "Opener" : "Deep cut", bpm: 80 + i, key: "F minor", prompt: `Lo-fi hip-hop with TR-808 drums and warm Rhodes, recurring motif returns, ${80 + i} BPM, in F minor, nostalgic mood, instrumental, track ${i + 1}.`, why: "Adds a new colour." })) }; },
     "Next-step": { items: [{ kind: "extend", label: "Add an outro", prompt: "Extend with a 16-bar instrumental outro.", why: "Clean ending." }, { kind: "next-song", label: "Track two, faster", prompt: "Companion boom bap at 96 BPM in Ab major, same SP-1200 drums and Rhodes, brighter.", why: "Same DNA." }] },
     Librarian: { lesson: "Keep intros under 8 bars for boom bap.", scope: "boom bap", evidence: "Said the intro was too long." },
+    Pack: { title: "Morning Breaks Open", prompt: "Uproarious gospel-tinged indie rock anthem, joyful and triumphant, a joyful song of praise rooted in scripture. The mood is jubilant and bright. Featuring driving electric guitars, a pounding drum kit, warm bass and a gospel choir. 148 BPM in D major. Vocals: a soaring lead voice with gang vocals, sung in English, with original lyrics in verses, pre-choruses, choruses and a bridge.", lyrics: "Lyrics:\n[Verse 1]\nThe stone rolled back before the dawn\nThe night is over, the night is gone\n\n[Pre-Chorus]\nCan you feel it rise\n\n[Chorus]\nMorning breaks open, sing it loud\nHe is risen, shout it now\n\n[Bridge]\nOh grave, where is your sting\nLet the whole wide valley sing", why: "A bigger, more singable chorus." },
+    Refiner: { title: "Morning Breaks Open", prompt: "Uproarious gospel-tinged indie rock anthem, joyful and triumphant. Featuring driving electric guitars, pounding drums and a gospel choir. 148 BPM in D major. Vocals: a soaring lead voice, sung in English.", lyrics: "Lyrics:\n[Verse 1]\nThe stone rolled back before the dawn\n\n[Chorus]\nMorning breaks open\n\n[Bridge]\nThe linen folded, the tomb is bare\nAnd morning singing everywhere", why: "", changeNote: "New bridge about the empty tomb.", skill: "Give the bridge one concrete image from the story." },
   };
   const sample = async () => ({ text: "x", truncated: false });
   window.__inputs = [];
@@ -702,6 +704,176 @@ function E_ok(score) { return score >= 90; }
   await page.setViewportSize({ width: 360, height: 780 }); await page.waitForTimeout(300);
   await noSideScroll(page, "phone tuner");
   await page.screenshot({ path: join(OUT, "i-phone-tuner.png"), fullPage: true });
+  await ctx.close();
+}
+
+// ---------- Run P: the Prompter (standalone): intake → intent → pack → album → refine → queue → release → skills ----------
+{
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, permissions: ["clipboard-read", "clipboard-write"] });
+  await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
+  const page = await ctx.newPage(); watch(page, "P");
+  const clip = () => page.evaluate(() => navigator.clipboard.readText());
+  const tab = (name) => page.click(`.ptabs button:has-text("${name}")`);
+  await page.goto(BASE + "#prompter");
+  await page.waitForSelector("#intake", { timeout: 15000 });
+  ok(await page.locator('.tabs a[href="#prompter"]').count() === 1 && await page.locator('.botnav a[href="#prompter"]').count() === 1, "Prompter is in both navs");
+  const tr0 = await page.evaluate(() => window.__flowsmith.prompter.tracker);
+  ok(tr0.tracks.length === 6 && tr0.tracks.some((t) => t.title === "The Rising" && t.album === "rock") && tr0.tracks.some((t) => t.title === "Seed of Potentiality"), "tracker seeded with Ed's existing packs");
+  ok((await page.textContent(".prompter")).includes("Your tracker is seeded"), "first run says the tracker is seeded");
+  // 1. intake → one-line intent → one question
+  await page.fill("#intake", "bird, seeds, whispering trees");
+  await page.waitForTimeout(350);
+  const line = (await page.textContent(".intentline")).replace(/\s+/g, " ");
+  ok(/Folk & Americana/.test(line) && /bird \+ seed \+ tree/.test(line) && /Gentle 2\/5/.test(line) && /secular/.test(line), "intent read in one line: " + line);
+  ok(await page.locator(".notice.question").count() === 1 && /Which album/.test(await page.textContent(".notice.question")), "exactly one question");
+  await page.click('.notice.question button:has-text("Folk & Americana")');
+  ok(await page.locator(".notice.question").count() === 0, "one tap answers it");
+  // 2. the pack
+  await page.click('button:has-text("Make the pack")');
+  await page.waitForSelector(".pack");
+  const promptText = (await page.locator(".pack .pblock").nth(0).locator(".prompttext").textContent()).trim();
+  const lyricsText = (await page.locator(".pack .pblock").nth(1).locator(".prompttext").textContent()).trim();
+  ok(promptText.includes("Sound-first, hear the sounds themselves") && /It continues “Seed of Potentiality”/.test(promptText), "pack: sound-first and continues the seeded song");
+  ok(["[Verse 1]", "[Pre-Chorus]", "[Chorus]", "[Bridge]"].every((t) => lyricsText.includes(t)) && !promptText.includes("Lyrics:"), "lyrics with structure, separate from the prompt");
+  await page.click('.pack button:has-text("Copy prompt")');
+  ok((await clip()) === promptText, "Copy prompt copies exactly the prompt");
+  await page.click('.pack button:has-text("Copy lyrics")');
+  ok((await clip()) === lyricsText, "Copy lyrics copies exactly the lyrics");
+  // one-tap correction: words ↔ instrumental
+  await page.click(".ipart.k-words");
+  await page.waitForTimeout(200);
+  ok(/Instrumental/.test(await page.textContent(".intentline")) && await page.locator(".pack .pblock").count() === 1 && /\[00:00\]/.test(await page.textContent(".pack")), "tap: instrumental pack, no lyrics, a timeline");
+  await page.click(".ipart.k-words");
+  await page.waitForTimeout(200);
+  ok(await page.locator(".pack .pblock").count() === 2, "tap again: lyrics back");
+  // 3. into the album
+  await page.click('.pack button:has-text("Add to Folk")');
+  await page.waitForTimeout(400);
+  let tr = await page.evaluate(() => window.__flowsmith.prompter.tracker);
+  const added = tr.tracks.find((t) => t.album === "folk" && t.slot === 2);
+  ok(added && added.status === "prompted" && added.versions.length === 1 && tr.queue.includes(added.id), "added to Folk #2, prompted, queued");
+  ok(/In Folk #2/.test(await page.textContent(".pack")), "pack shows where it went");
+  // 4. album tracker, status, refine → v2, compare, skill
+  await tab("Albums");
+  await page.waitForSelector(".slots");
+  ok(await page.locator(".slots .slot").count() === 15, "15 slots by default");
+  await page.click(".slot:not(.empty-slot) >> nth=1");
+  await page.waitForSelector("#trackpanel");
+  await page.click('.stepper button:has-text("Generated")');
+  await page.waitForTimeout(200);
+  ok((await page.evaluate(() => window.__flowsmith.prompter.tracker.tracks.find((t) => t.slot === 2 && t.album === "folk").status)) === "generated", "status stepper sets Generated");
+  await page.click('.moves button:has-text("More wild")');
+  ok((await page.inputValue("#refine")) === "more wild", "quick note fills the refine box");
+  await page.click('#trackpanel button:has-text("Make v2")');
+  await page.waitForSelector('.vseg button:has-text("v2")');
+  tr = await page.evaluate(() => window.__flowsmith.prompter.tracker);
+  const t2 = tr.tracks.find((t) => t.album === "folk" && t.slot === 2);
+  ok(t2.versions.length === 2 && t2.versions[1].feedback === "more wild" && t2.versions[1].learned && t2.versions[1].prevHash === t2.versions[0].hash, "v2 sealed with what you heard and what was learned");
+  ok(t2.status === "prompted" && tr.queue.includes(t2.id), "a refined song goes back to Prompted and the queue");
+  ok(/Skill gained/.test(await page.textContent("#trackpanel")), "the skill is named on the version");
+  await page.click('#trackpanel button:has-text("Compare with v1")');
+  ok(await page.locator("#trackpanel ins.add").count() > 0, "compare shows what changed");
+  await page.click('#trackpanel button:has-text("Check history")');
+  await page.waitForSelector('.toast:has-text("History intact")');
+  ok(true, "history verifies");
+  await page.screenshot({ path: join(OUT, "p-albums.png"), fullPage: true });
+  // 5. queue
+  await tab("Queue");
+  await page.waitForSelector(".queue");
+  const qn = await page.locator(".queue .qitem").count();
+  ok(qn === tr.queue.length && qn >= 5, `queue lists ${qn} songs in order`);
+  await page.click('button:has-text("Copy everything")');
+  const all = await clip();
+  ok(/^01\. /.test(all) && all.includes("Lyrics:\n[Verse 1]") && all.includes("Timeline:"), "Copy everything: numbered prompts with lyrics, instrumentals with timelines");
+  ok(await page.locator('button:has-text("Send to the Conductor")').count() === 0 && await page.locator('button:has-text("Copy Conductor job")').count() === 1, "no Conductor: copy the job instead");
+  await page.click('button:has-text("Copy Conductor job")');
+  const job = JSON.parse(await clip());
+  ok(job.kind === "resonara.conductor.job" && job.songs.length === qn && job.songs.some((s) => /\nLyrics:\n\[Verse 1\]/.test(s.prompt)), "Conductor job: one song per queued pack, lyrics in the same box");
+  const firstTitle = (await page.locator(".qitem b").first().textContent());
+  await page.click('.qitem >> nth=0 >> button[aria-label^="Move"][aria-label$="down"]');
+  ok((await page.locator(".qitem b").nth(1).textContent()).endsWith(firstTitle.slice(4)), "reorder the queue");
+  await page.locator(".qitem").first().locator('button:has-text("Made in Flow")').click();
+  ok(await page.locator(".queue .qitem").count() === qn - 1, "Made in Flow takes it off the queue");
+  ok(await page.locator(".ticks input").count() === 8, "Conductor checklist");
+  // 6. release gate (FLOWSMITH never publishes)
+  await tab("Release");
+  ok((await page.textContent(".prompter")).includes("never publishes"), "release says FLOWSMITH never publishes");
+  ok(/Not ready yet/.test(await page.textContent(".gatecard")) && /terms items to verify/.test(await page.textContent(".gatecard")), "release gate locked until Kept and terms ticked");
+  ok(await page.locator('option[value="published"][disabled]').count() === 3, "Published can't be picked while the gate is shut");
+  // 7. skills: quarantine → approved → lessons
+  await tab("Skills");
+  ok(await page.locator(".skills .lesson").count() === 1, "one skill waiting");
+  await page.fill(".skills .lesson input", "Wild lives in the bow, not the volume");
+  await page.click('.skills button:has-text("Approve")');
+  await page.waitForTimeout(300);
+  ok(await page.evaluate(() => window.__flowsmith.S.lessons.items.some((l) => l.status === "approved" && l.text === "Wild lives in the bow, not the volume")), "approved skill becomes a lesson Claude follows");
+  // 8. five decors, batch album, Open in Studio
+  await tab("Intake");
+  await page.click('.modes button:has-text("Five decors")');
+  await page.waitForSelector(".pack >> nth=4");
+  const titles = await page.locator(".pack h2").allTextContents();
+  ok(titles.length === 5 && new Set(titles).size === 5, "five decors, five titles");
+  ok((await page.locator(".pack").allTextContents()).filter((x) => /instrumental · /.test(x)).length === 1, "only one decor is instrumental");
+  await page.click('.modes button:has-text("Album batch")');
+  await page.selectOption('label:has-text("Album") select', "pristine");
+  await page.waitForSelector("details.packrow");
+  const nb = await page.locator("details.packrow").count();
+  ok(nb === 12, `batch fills the 12 free Instrumental slots (${nb})`);
+  await page.click('button:has-text("Add all")');
+  await page.waitForTimeout(800);
+  tr = await page.evaluate(() => window.__flowsmith.prompter.tracker);
+  ok(tr.tracks.filter((t) => t.album === "pristine").length === 15, "batch added: Instrumental album full (15/15)");
+  await page.click('.modes button:has-text("One song")');
+  await page.waitForSelector(".pack");
+  await page.click('.pack button:has-text("Open in Studio")');
+  await page.waitForSelector("#readout textarea");
+  ok((await page.inputValue("#readout textarea")).includes("Sound-first") && (await page.textContent("#readout")).includes("From the Prompter"), "Open in Studio carries the pack");
+  // 9. it survives a reload; phone layout
+  await page.goto(BASE + "#prompter"); await page.reload();
+  await page.waitForSelector("#intake");
+  ok((await page.evaluate(() => window.__flowsmith.prompter.tracker.tracks.length)) === tr.tracks.length, "tracker saved on this device");
+  await page.setViewportSize({ width: 360, height: 780 });
+  for (const name of ["Intake", "Albums", "Queue", "Release", "Skills"]) {
+    await tab(name); await page.waitForTimeout(150);
+    await noSideScroll(page, `phone Prompter ${name}`);
+    await page.screenshot({ path: join(OUT, `p-phone-${name.toLowerCase()}.png`), fullPage: true });
+  }
+  await ctx.close();
+}
+
+// ---------- Run Q: the Prompter inside Claude: Polish with Claude (Pack writer) and Refine with Claude (Refiner) ----------
+{
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
+  await ctx.addInitScript(MOCK);
+  const page = await ctx.newPage(); watch(page, "Q");
+  await page.goto(BASE + "#prompter");
+  await page.waitForSelector("#intake", { timeout: 15000 });
+  await page.waitForFunction(() => document.querySelector("#aiBadge")?.textContent.includes("your account"));
+  await page.fill("#intake", "uproaring cheerful, rising of Christ");
+  await page.press("#intake", "Enter");
+  await page.waitForSelector(".pack");
+  ok(await page.locator(".notice.question").count() === 0 && /Bible-rooted/.test(await page.textContent(".intentline")) && /Uproaring 5\/5/.test(await page.textContent(".intentline")), "the Rising: Bible-rooted, uproaring, no question");
+  await page.click('.pack button:has-text("Polish with Claude")');
+  await page.waitForSelector('.pack h2:has-text("Morning Breaks Open")');
+  const pt = await page.locator(".pack .pblock").nth(0).locator(".prompttext").textContent();
+  ok(/Sound-first/.test(pt) && /\bIt (continues|begins)\b/.test(pt), "Claude's pack keeps the sound-first and thread sentences (put back)");
+  ok(/polished by Claude/.test(await page.textContent(".pack")), "marked as polished by Claude");
+  const inputs = await page.evaluate(() => window.__inputs);
+  ok(inputs.some((x) => x.includes("Role: Pack writer") && x.includes("Prompter playbook") && x.includes("hear just the sounds being played")), "Pack writer got Ed's directive");
+  await page.click('.pack button:has-text("Add to Rock")');
+  await page.waitForTimeout(400);
+  await page.click('.pack button:has-text("Open")');
+  await page.waitForSelector("#trackpanel");
+  await page.fill("#refine", "rewrite the bridge about the empty tomb");
+  await page.click('#trackpanel button:has-text("Refine with Claude")');
+  await page.waitForSelector('.vseg button:has-text("v2")');
+  const tp = await page.textContent("#trackpanel");
+  ok(tp.includes("New bridge about the empty tomb") && tp.includes("The linen folded"), "Refiner's version saved as v2 with its change note");
+  ok(await page.evaluate(() => window.__flowsmith.prompter.tracker.skills.some((s) => s.status === "pending" && /concrete image/.test(s.name))), "Refiner's skill waits for approval");
+  ok((await page.evaluate(() => window.__calls)).filter((c) => c === "Pack" || c === "Refiner").length === 2, "Pack writer and Refiner each ran once");
+  ok((await page.textContent("#storeBadge")).includes("Synced"), "Prompter data synced to Claude");
+  await page.screenshot({ path: join(OUT, "q-prompter-claude.png"), fullPage: true });
   await ctx.close();
 }
 
