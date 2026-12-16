@@ -125,9 +125,9 @@ const STEPS = [
     items: [
       { type: 'do', text: 'Same order as Google\'s list. Items 1 to 10 are below. The last two are earlier on this page: "Select an app category and provide contact details" is step 5 (Store settings), and "Set up your store listing" is step 6.' },
       { type: 'copy', label: '1. Set privacy policy: privacy policy URL', value: val('privacyPolicyUrl') },
-      { type: 'answers', title: '2. Sign in details (App access)', rows: [
-        ['Choose', 'All functionality in my app is available without any access restrictions'],
-        ['Why', 'There is no account or login, so Google\'s reviewers need no username or password'],
+      { type: 'answers', title: '2. Sign in details (was "App access")', rows: [
+        ['Is any part of your app restricted?', 'No'],
+        ['Why', 'No sign-in anywhere, and nothing needs payment: every mode, level and puzzle is free. Hint packs only add extra hints (3 free hints per puzzle, plus ad hints)'],
       ] },
       { type: 'answers', title: '3. Ads', rows: [['Does your app contain ads?', 'Yes, my app contains ads']] },
       { type: 'copy', label: '4. Content rating: email address', value: EMAIL },

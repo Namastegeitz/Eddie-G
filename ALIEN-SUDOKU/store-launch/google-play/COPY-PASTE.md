@@ -203,12 +203,12 @@ https://namastegeitz.github.io/Eddie-G/alien-sudoku/privacy.html
 ```
 
 
-**2. Sign in details (App access)**
+**2. Sign in details (was "App access")**
 
 | Question | Answer |
 |---|---|
-| Choose | All functionality in my app is available without any access restrictions |
-| Why | There is no account or login, so Google's reviewers need no username or password |
+| Is any part of your app restricted? | No |
+| Why | No sign-in anywhere, and nothing needs payment: every mode, level and puzzle is free. Hint packs only add extra hints (3 free hints per puzzle, plus ad hints) |
 
 
 **3. Ads**
