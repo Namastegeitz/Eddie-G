@@ -118,7 +118,7 @@ cd desktop && npm run dist:win && npm run dist:linux   # mac: npx electron-build
 ## Test
 ```bash
 npx vitest run                                             # unit (286)
-PW_CHROMIUM=/opt/pw-browsers/chromium npx playwright test --trace off   # browser, phone + desktop (96 incl. 3 screenshot tests)
+PW_CHROMIUM=/opt/pw-browsers/chromium npx playwright test --trace off   # browser, phone + desktop (114 run + 8 device-only skips, incl. 3 screenshot tests)
 npm run test:visual                                        # screenshots at 3 sizes vs visual.spec.js-snapshots/
 PW_CHROMIUM=/opt/pw-browsers/chromium npm run bench       # fails if >5% worse than perf/baseline.json
 ```
