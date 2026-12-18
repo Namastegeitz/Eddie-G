@@ -1,0 +1,35 @@
+# Alien Protocol: what comes after 1.5.0
+
+Owner decisions (Dec 17, 2026). Each phase ships as a normal update with a higher version code; the Play
+listing stays live while they are built. Nothing is uploaded without Eddie's go.
+
+| Phase | What | Status | Eddie's part |
+|---|---|---|---|
+| 1 | **Power-ups**, earned by playing (no purchases): Probe Scan, Glyph Radar, Force Shield, Chrono Freeze (Stasis Field in Duel), Warp Combo, Quantum Sweep. Salvage Crate on every win. | building | none |
+| 2 | **New difficulties**: ULTRA (Alien + 1/4: average grade score about 167 vs Alien 134) and Quantum Entanglements (2.5 × Alien: about 334, needs new "entanglement" solving steps that hints also explain). | building | none |
+| 3 | **ULTRA and Quantum aliens**: Void Sovereigns (ULTRA), The Entangled (Quantum), with their own board looks. | building | none |
+| 4 | **New species**: 3 new 9-alien lineups per difficulty, one difficulty per update, unlocked by 3 / 10 / 25 wins. Wave 1 = Easy (Bloomlings, Puff Drifters, Moonmallows). | wave 1 building | none |
+| 5 | **New locations**: campaign chapter 2, six places (Frost Comet Field, Ember Moon, Tidal Ocean World, Storm Giant, Crystal Asteroid Belt, The Dark Gate). | building | none |
+| 6 | **Alien holidays**: holiday lineups and skies on set dates, outside the difficulty lineups. | planned | pick the holidays |
+| 7 | **Accounts**: optional email + password sign-in with Firebase Authentication (free; Firebase sends the secure reset links), cloud save of progress, stars, power-ups and bought hints. Guests keep playing as today. In-app "Delete account" plus a web deletion page (Google requires both). | waits on Eddie | create the Firebase project (steps below) |
+| 8 | **Support email agent**: reads the support inbox and drafts answers about game errors for Eddie to send. | waits on Eddie | support Gmail address |
+
+Every new game gets the same accounts setup (repo `CLAUDE.md`, "New app").
+
+## Google Play forms when accounts ship (not before)
+The forms must describe the build that is live, so keep today's answers until the accounts update goes out:
+- Data safety: account creation "Username and password"; data deletion "Yes" with the web page link;
+  data types add Personal info → Email address, and Device or other IDs / User IDs for the account id
+  (collected, not shared; App functionality, Account management).
+- Sign in details: still "No" while sign-in is optional (all content works without an account).
+- Privacy policy: add the account, cloud save and deletion paragraphs.
+
+## Firebase project (Eddie, about 10 minutes, also unlocks Crashlytics)
+1. console.firebase.google.com → Add project → "Alien Protocol" → Google Analytics **off** (the privacy
+   policy promises no analytics).
+2. Build → Authentication → Get started → Email/Password → Enable → Save.
+3. Build → Firestore Database → Create database → Production mode → a US location.
+4. Project settings → Your apps → Android: package `com.eddieg.aliensudoku` → download
+   `google-services.json` and send it in the chat (never commit it).
+5. Same page → Add app → Web → copy the `firebaseConfig` block and paste it in the chat (it is public).
+6. Authentication → Templates → Password reset: sender name "Alien Protocol", reply-to your support Gmail.

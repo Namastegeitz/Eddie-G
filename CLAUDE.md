@@ -12,6 +12,9 @@ Each app keeps its own notes in its folder (`ALIEN-SUDOKU/CLAUDE.md`, `apps/<nam
 ## New app
 As part of its first store build: apply `android-play-release` section 1 (Android), and run
 `live-ops-crew` Set up mode (`.claude/skills/live-ops-crew/setup-prompt.md`).
+Every game also gets optional player accounts (email + password, Firebase Authentication, free; Firebase
+sends the password-reset links), cloud save, an in-app "Delete account" and a web deletion page (Google Play
+requires both). The model is Alien Protocol's plan in `ALIEN-SUDOKU/ROADMAP.md` (phase 7).
 
 ## Always
 Never upload, submit, publish or flip a live switch without Eddie's go. Never commit keys, passwords,
