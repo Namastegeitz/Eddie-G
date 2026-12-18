@@ -8,7 +8,7 @@ import { SECTOR_PALETTES } from '../../src/scene/deepfield/palettes.js';
 import { makeRecipe } from '../../src/scene/deepfield/seed.js';
 import { featureParams, FEATURE_KINDS } from '../../src/scene/deepfield/features.js';
 
-const LABEL = { easy: 'Easy', medium: 'Medium', hard: 'Hard', alien: 'Alien' };
+const LABEL = { easy: 'Easy', medium: 'Medium', hard: 'Hard', alien: 'Alien', ultra: 'ULTRA', quantum: 'Quantum' };
 
 describe('campaign sectors and chapters', () => {
   it('two chapters of six sectors, in the order of the story', () => {

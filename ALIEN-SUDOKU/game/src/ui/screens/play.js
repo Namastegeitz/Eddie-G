@@ -6,7 +6,7 @@
 import { h, icon, clear } from '../dom.js';
 import { GameSession, reviveTriesFor } from '../../game/session.js';
 import { playEncounter } from '../encounter.js';
-import { randomPuzzle, getCampaignPuzzle, getDailyPuzzle } from '../../engine/pool.js';
+import { randomPuzzle, getCampaignPuzzle, getDailyPuzzle, DIFFICULTY_LABELS, DIFFICULTY_SHORT } from '../../engine/pool.js';
 import {
   settings, setSetting, recordResult, loadSavedGame, storeSavedGame, clearSavedGame,
   countGameStarted, getProfile, playerName, recordEncounter, recordDuel,
@@ -39,7 +39,8 @@ import { openPowerTray } from '../powerup-tray.js';
 import { puIcon } from '../powerup-icons.js';
 import { crateReveal } from '../salvage-crate.js';
 
-const DIFF_LABEL = { easy: 'Easy', medium: 'Medium', hard: 'Hard', alien: 'Alien' };
+/** Short names ("Quantum") for the chip and eyebrows; screen titles use the full name. */
+const DIFF_LABEL = DIFFICULTY_SHORT;
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const rowOf = (i) => Math.floor(i / 9);
 const colOf = (i) => i % 9;
@@ -92,9 +93,9 @@ export function sessionTitle(session) {
   switch (session.mode) {
     case 'campaign': return { eyebrow: `Campaign · ${SECTORS[session.sector].name}`, title: `Transmission ${session.level + 1} / ${LEVELS_PER_SECTOR}` };
     case 'daily': return { eyebrow: 'Daily Transmission', title: prettyDate(session.date) };
-    case 'zen': return { eyebrow: 'Zen Mode', title: DIFF_LABEL[session.difficulty] };
+    case 'zen': return { eyebrow: 'Zen Mode', title: DIFFICULTY_LABELS[session.difficulty] };
     case 'duel': return { eyebrow: `Alien Duel · ${DIFF_LABEL[session.difficulty]}`, title: `vs ${session.duel?.rival?.name || 'Rival'}` };
-    default: return { eyebrow: 'Quick Play', title: DIFF_LABEL[session.difficulty] };
+    default: return { eyebrow: 'Quick Play', title: DIFFICULTY_LABELS[session.difficulty] };
   }
 }
 
@@ -1262,7 +1263,7 @@ export const playScreen = {
         giftTries,
         giftNeedsAd: adsSupported,
         allowNew: session.mode === 'quick' || session.mode === 'duel',
-        tone: { softies: 'soft', cadets: 'cadet', hostile: 'hostile', gnarly: 'gnarly' }[setKeyFor(session)] || 'normal',
+        tone: { softies: 'soft', cadets: 'cadet', hostile: 'hostile', gnarly: 'gnarly', sovereigns: 'sovereign', entangled: 'entangled' }[setKeyFor(session)] || 'normal',
         beforeChoice: async (choice) => {
           if (choice !== 'gift') return true;
           const res = await showRewarded();

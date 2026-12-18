@@ -16,6 +16,8 @@ const SONG_ROWS = [
   ['Medium · Zen & Duel', TIER_SONG.medium],
   ['Hard', TIER_SONG.hard],
   ['Alien', TIER_SONG.alien],
+  ['ULTRA', TIER_SONG.ultra],
+  ['Quantum Entanglements', TIER_SONG.quantum],
 ];
 import { appVersion, isNative, isElectron } from '../../platform/native.js';
 import { privacyOptionsAvailable, showPrivacyOptions, adsSupported } from '../../platform/ads.js';
@@ -274,7 +276,7 @@ export const settingsScreen = {
             h('span', { class: 'set-text' }, h('span', {}, 'Easy colors'), h('small', {}, 'The board and screens for Easy puzzles in Zen Mode, and for the new Easy species')),
             easyRow),
           speciesRows,
-          toggle('difficultyAliens', 'Each difficulty brings its own aliens', 'Campaign, Daily & Quick Play: Easy Alien Creatures · Medium Star Cadets · Hard Hostile Visitors · Alien Gnarly Horde. Zen & Alien Duel: Easy Soft Visitors, the rest the same.'),
+          toggle('difficultyAliens', 'Each difficulty brings its own aliens', 'Campaign, Daily & Quick Play: Easy Alien Creatures · Medium Star Cadets · Hard Hostile Visitors · Alien Gnarly Horde · ULTRA Void Sovereigns · Quantum The Entangled. Zen & Alien Duel: Easy Soft Visitors, the rest the same.'),
           toggle('sectorSymbols', 'Otherwise, campaign uses each sector\'s lineup', 'Only when difficulty aliens are off. Off = always use your lineup.'),
         ]),
         group('Sound', [

@@ -85,6 +85,30 @@ const VOICE = {
     gift: 'More tries… so the hunt lasts longer.',
     noGift: 'The feast is over. Begin again.',
   },
+  // Void Sovereigns (ULTRA): crowned overlords, regal and cold.
+  sovereign: {
+    question: 'WHO DARES APPROACH THE THRONE?',
+    thought: 'You ponder in wonder… and awe.',
+    known: (n) => `${n}. The court remembers you.`,
+    named: (n) => `${n}. We shall carve it in the dark between stars.`,
+    friend: 'Sovereigns have subjects, not friends. Kneel, and we may allow it.',
+    decoder: 'Then decode, mortal. The crown is watching.',
+    unknown: 'Then you are a pawn. Pawns may still cross the board.',
+    gift: 'A royal favor: more tries. Do not disgrace the court.',
+    noGift: 'The court grants one favor. Begin again.',
+  },
+  // The Entangled (Quantum Entanglements): two places at once, finishing each other's thoughts.
+  entangled: {
+    question: 'Who are you? …who were you? …who will you be?',
+    thought: 'You ponder in wonder… in two places at once.',
+    known: (n) => `${n}. We met you before. Or after. Both.`,
+    named: (n) => `${n}… and also ${n}, somewhere else. We like both of you.`,
+    friend: 'A friend. And, in another branch, a stranger. We chose this branch.',
+    decoder: 'Then you see us both ways at once. Rare.',
+    unknown: 'Good. Not knowing keeps every answer open.',
+    gift: 'These tries exist now. Observe them before they collapse.',
+    noGift: 'That chance has collapsed. Begin again.',
+  },
 };
 
 function replyFor({ answer, name, known, voice }) {
@@ -134,7 +158,7 @@ async function speak(el, text, { fast = false } = {}) {
  * @param {number} o.giftTries   how many tries the gift restores
  * @param {boolean} o.giftNeedsAd  gift is a rewarded video (mobile)
  * @param {boolean} o.allowNew   offer "New signal"
- * @param {string} [o.tone]      'soft' | 'normal' | 'cadet' | 'hostile' | 'gnarly' (follows the game's lineup)
+ * @param {string} [o.tone]      'soft' | 'normal' | 'cadet' | 'hostile' | 'gnarly' | 'sovereign' | 'entangled' (follows the game's lineup)
  * @param {(choice) => Promise<boolean>} [o.beforeChoice]  e.g. play the rewarded ad; false keeps the panel open
  */
 export function playEncounter(o) {

@@ -9,8 +9,9 @@ import { formatTime, formatDuration } from '../../core/time.js';
 import { topbar } from './campaign.js';
 import { sfx } from '../../audio/audio.js';
 import { settings } from '../../core/profile.js';
+import { DIFFICULTY_SHORT } from '../../engine/pool.js';
 
-const DIFF_LABEL = { easy: 'Easy', medium: 'Medium', hard: 'Hard', alien: 'Alien' };
+const DIFF_LABEL = DIFFICULTY_SHORT;
 
 // ---------------- Stats ----------------
 export const statsScreen = {
@@ -173,7 +174,7 @@ export const howtoScreen = {
       ]],
       ['Lineups & themes', [
         h('p', {}, 'Each lineup is a set of 9 glyphs with its own colors, font and board style: Close Encounters, Space Fleet, Planets, Deep Cosmos, Alien Creatures, Ancient Mysteries and the Cosmic Mix. Every glyph has its own color, so you can spot it at a glance. Tap a placed glyph to see its name.'),
-        h('p', {}, 'Each difficulty brings its own aliens. In the Campaign, the Daily Transmission and Quick Play: Easy has the playful Alien Creatures, Medium the Star Cadets (polite academy recruits raised on Earth\'s \'80s and \'90s broadcasts), Hard the Hostile Visitors, and Alien the Gnarly Horde. In Zen Mode and Alien Duel, Easy has the friendly Soft Visitors (in calm colors you can pick in Settings > Easy colors) and the rest are the same. You can turn this off in Settings.'),
+        h('p', {}, 'Each difficulty brings its own aliens. In the Campaign, the Daily Transmission and Quick Play: Easy has the playful Alien Creatures, Medium the Star Cadets (polite academy recruits raised on Earth\'s \'80s and \'90s broadcasts), Hard the Hostile Visitors, and Alien the Gnarly Horde. Past Alien, ULTRA brings the crowned Void Sovereigns and Quantum Entanglements brings The Entangled (win an Alien puzzle to open ULTRA, then an ULTRA puzzle to open Quantum). In Zen Mode and Alien Duel, Easy has the friendly Soft Visitors (in calm colors you can pick in Settings > Easy colors) and the rest are the same. You can turn this off in Settings.'),
         h('p', {}, 'Change lineup in Settings. Each campaign sector is played with its own lineup; Alien Creatures, Ancient Mysteries and the Cosmic Mix are unlocked in the campaign.'),
       ]],
       ['Modes', [

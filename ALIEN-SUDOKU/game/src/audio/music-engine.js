@@ -1181,7 +1181,7 @@ export const STYLES = [
 export const STYLE_BY_ID = Object.fromEntries(STYLES.map((s) => [s.id, s]));
 
 /** The theme song for each difficulty tier, and for the menus. */
-export const TIER_SONG = { easy: 'lofi', medium: 'oracle', hard: 'synthwave', alien: 'wardrums' };
+export const TIER_SONG = { easy: 'lofi', medium: 'oracle', hard: 'synthwave', alien: 'wardrums', ultra: 'abyss', quantum: 'theremin' };
 /** Campaign, Daily and Quick Play: the Star Cadets bring their own song to Medium. */
 export const STORY_SONG = { ...TIER_SONG, medium: 'cadet' };
 /** The theme song for a game, by mode and difficulty (Zen and Duel keep TIER_SONG). */

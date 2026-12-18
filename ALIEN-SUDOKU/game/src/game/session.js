@@ -30,14 +30,14 @@ const UNDO_LIMIT = 200;
 
 // Scoring: every correct glyph scores once per cell; quick consecutive correct
 // moves build a combo; finished rows/columns/boxes and the win add bonuses.
-export const DIFF_MULT = { easy: 1, medium: 1.5, hard: 2, alien: 3 };
+export const DIFF_MULT = { easy: 1, medium: 1.5, hard: 2, alien: 3, ultra: 3.75, quantum: 7.5 };
 export const COMBO_WINDOW_MS = 8000;
 export const MAX_COMBO_STEP = 10;
 const BASE_POINTS = 10;
 const UNIT_POINTS = 50;
 const WIN_POINTS = 200;
 const PERFECT_POINTS = 300;
-const PAR_SECONDS = { easy: 300, medium: 600, hard: 900, alien: 1500 };
+const PAR_SECONDS = { easy: 300, medium: 600, hard: 900, alien: 1500, ultra: 1875, quantum: 3750 };
 
 const rowOf = (i) => Math.floor(i / 9);
 const colOf = (i) => i % 9;

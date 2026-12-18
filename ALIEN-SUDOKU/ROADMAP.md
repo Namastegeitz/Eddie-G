@@ -5,11 +5,11 @@ listing stays live while they are built. Nothing is uploaded without Eddie's go.
 
 | Phase | What | Status | Eddie's part |
 |---|---|---|---|
-| 1 | **Power-ups**, earned by playing (no purchases): Probe Scan, Glyph Radar, Force Shield, Chrono Freeze (Stasis Field in Duel), Warp Combo, Quantum Sweep. Salvage Crate on every win. | building | none |
-| 2 | **New difficulties**: ULTRA (Alien + 1/4: average grade score about 167 vs Alien 134) and Quantum Entanglements (2.5 × Alien: about 334, needs new "entanglement" solving steps that hints also explain). | building | none |
-| 3 | **ULTRA and Quantum aliens**: Void Sovereigns (ULTRA), The Entangled (Quantum), with their own board looks. | building | none |
-| 4 | **New species**: 3 new 9-alien lineups per difficulty, one difficulty per update, unlocked by 3 / 10 / 25 wins. Wave 1 = Easy (Bloomlings, Puff Drifters, Moonmallows). | wave 1 building | none |
-| 5 | **New locations**: campaign chapter 2, six places (Frost Comet Field, Ember Moon, Tidal Ocean World, Storm Giant, Crystal Asteroid Belt, The Dark Gate). | building | none |
+| 1 | **Power-ups**, earned by playing (no purchases): Probe Scan, Glyph Radar, Force Shield, Chrono Freeze (Stasis Field in Duel), Warp Combo, Quantum Sweep. Salvage Crate on every win. | built, in the next update | none |
+| 2 | **New difficulties**: ULTRA (Alien + 1/4: average grade score about 167 vs Alien 134) and Quantum Entanglements (2.5 × Alien: about 334, needs new "entanglement" solving steps that hints also explain). Measured: ULTRA 1.26×, Quantum 2.49× Alien. ULTRA opens after an Alien win, Quantum after an ULTRA win. | built, in the next update | none |
+| 3 | **ULTRA and Quantum aliens**: Void Sovereigns (ULTRA), The Entangled (Quantum), with their own board looks. | built, in the next update | none |
+| 4 | **New species**: 3 new 9-alien lineups per difficulty, one difficulty per update, unlocked by 3 / 10 / 25 wins. Wave 1 = Easy (Bloomlings, Puff Drifters, Moonmallows). | wave 1 built; Medium next | none |
+| 5 | **New locations**: campaign chapter 2, six places (Frost Comet Field, Ember Moon, Tidal Ocean World, Storm Giant, Crystal Asteroid Belt, The Dark Gate). The last two climb into ULTRA and Quantum. | built, in the next update | none |
 | 6 | **Alien holidays**: holiday lineups and skies on set dates, outside the difficulty lineups. | planned | pick the holidays |
 | 7 | **Accounts**: optional email + password sign-in with Firebase Authentication (free; Firebase sends the secure reset links), cloud save of progress, stars, power-ups and bought hints. Guests keep playing as today. In-app "Delete account" plus a web deletion page (Google requires both). | waits on Eddie | create the Firebase project (steps below) |
 | 8 | **Support email agent**: reads the support inbox and drafts answers about game errors for Eddie to send. | waits on Eddie | support Gmail address |

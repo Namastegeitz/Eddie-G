@@ -8,7 +8,8 @@ Written for players. Store "What's new" text comes from `store-launch/listing/li
 - A note on the result card tells you when a win unlocks a new species.
 - **Chapter 2: Beyond the Core.** Six new sectors past Cluster Core, 54 new transmissions:
   Frost Comet Field, Ember Moon, Tidal Ocean World, Storm Giant, Crystal Asteroid Belt and
-  The Dark Gate. They start at Medium and climb all the way to Alien.
+  The Dark Gate. They start at Medium and climb past Alien: the Crystal Asteroid Belt brings ULTRA and
+  The Dark Gate ends in Quantum Entanglements.
 - Clear Cluster Core to open chapter 2. Your chapter 1 puzzles, records and stars stay exactly as they were.
 - Every new sector has its own space art and sky, drawn by the game itself: icy comets, a lava moon,
   an ocean world under twin moons, a storm giant, glittering crystal rocks and an ancient ring around a dying red star.
@@ -33,6 +34,10 @@ Written for players. Store "What's new" text comes from `store-launch/listing/li
 - 150 ULTRA and 100 Quantum Entanglements puzzles, each with exactly one solution that pure logic reaches, no guessing.
 - Seven new solving techniques the game understands and can explain in plain words: Skyscraper, Two-String Kite, XYZ-Wing, Jellyfish, Simple Coloring, X-Chain and XY-Chain.
 - Easy, Medium, Hard and Alien puzzles are exactly as before.
+- **ULTRA opens with your first Alien win, and Quantum Entanglements with your first ULTRA win** (in any mode). Until then they wait, locked, in the Quick Play and Zen list. Both join Alien Duel once open, and each has its own Stats tab.
+- Harder puzzles, bigger scores: ULTRA scores 1.25 times an Alien puzzle and Quantum Entanglements 2.5 times.
+- New visitors when you run out of tries: the Void Sovereigns hold court, and The Entangled talk in two places at once.
+- New achievements: **Crown of the Void** (win an ULTRA puzzle), **Spooky Action** (win a Quantum Entanglements puzzle) and **Observer Effect** (win one with no mistakes or hints).
 
 ## 1.5.0 (Dec 8, 2026)
 - **A new name: Alien Protocol.** Same game, same glyphs, and your progress carries over.

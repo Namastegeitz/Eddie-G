@@ -50,6 +50,8 @@
 .diff-medium { color: var(--neon-cyan); }
 .diff-hard { color: var(--neon-purple-soft); }
 .diff-alien { color: var(--neon-pink); }
+.diff-ultra { color: #ffc640; }
+.diff-quantum { color: #b98cff; }
 .hud-lives { display: inline-flex; gap: 6px; align-items: center; }
 .hud-lives.shake { animation: shake 0.4s; }
 .life {

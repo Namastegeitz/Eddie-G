@@ -272,8 +272,8 @@ describe('campaign', () => {
     expect(ramp).toBe(
       // Chapter 1: unchanged since launch.
       'eeeeeeeee' + 'eeeemmmmm' + 'mmmmmmmmm' + 'mmmmhhhhh' + 'hhhhhhhhh' + 'hhhaaaaaa' +
-      // Chapter 2: Medium→Hard, Hard, Hard→Alien, Alien, Alien, Alien.
-      'mmmmhhhhh' + 'hhhhhhhhh' + 'hhhhaaaaa' + 'aaaaaaaaa' + 'aaaaaaaaa' + 'aaaaaaaaa',
+      // Chapter 2: Medium→Hard, Hard, Hard→Alien, Alien, Alien→ULTRA, ULTRA→Quantum.
+      'mmmmhhhhh' + 'hhhhhhhhh' + 'hhhhaaaaa' + 'aaaaaaaaa' + 'aauuuuuuu' + 'uuuqqqqqq',
     );
     for (let s = 0; s < 12; s++) expect(campaignChapter(s)).toBe(chapterOf(s));
   });

@@ -87,7 +87,7 @@ cd desktop && npm run dist:win && npm run dist:linux   # mac: npx electron-build
   takes only pool indices no earlier chapter uses (from the harder half of what is left), so add
   chapters at the end and never reorder sectors. Sector `s` opens when `s-1` level 9 is cleared.
   Chapter 1 achievements (Galactic Cartographer, Supernova) count chapter 1 only; chapter 2 has its own.
-  When the ultra/quantum difficulties land, sectors 10 and 11 switch to them (comment in `CAMPAIGN_RAMP`).
+  Sector 10 climbs Alien → ULTRA, sector 11 ULTRA → Quantum (both draw the harder half of those pools).
 - Backdrops (`public/space/`, shown when the cosmos is Off and on campaign cards): rendered by the engine,
   `node tools/plates/render-plates.mjs [outDir] [names...]` (each file under 300 KB). No photos.
   Chapter 2's plates are set pieces from `scene/deepfield/features.js` (`cast.feature`, plates only; the
@@ -108,10 +108,16 @@ cd desktop && npm run dist:win && npm run dist:linux   # mac: npx electron-build
 - `tests/engine/pool-grades.json`: hashes and grade scores of the four original pools from before tier 5. The pool test
   checks them on every run; a mismatch means an engine change altered old puzzles. Fix the engine, never the file.
 - Hint speed (node, this machine): `findNextStep` along quantum solves averages 0.02 ms, worst 0.7 ms per call.
+- ULTRA / Quantum in the screens: labels `DIFFICULTY_LABELS` / `DIFFICULTY_SHORT` (`engine/pool.js`; "Quantum" where
+  space is tight), `profile.js DIFFS` (stats for all six) and `isDifficultyOpen` (`DIFFICULTY_GATE`: ULTRA opens with one
+  Alien win, Quantum with one ULTRA win, any mode, nothing stored). Locked rows show in the Quick/Zen picker
+  (`.diff-option.locked`); Duel lists them once open. Score `DIFF_MULT` ultra 3.75 / quantum 7.5 (1.25× and 2.5× Alien),
+  par 1875 / 3750 s, rival pace in `game/rival.js`, songs `TIER_SONG` (abyss, theremin), visitor voices `sovereign` /
+  `entangled` (`ui/encounter.js`), achievements Crown of the Void, Spooky Action, Observer Effect. Daily stays on the four.
 
 ## Test
 ```bash
-npx vitest run                                             # unit (282)
+npx vitest run                                             # unit (286)
 PW_CHROMIUM=/opt/pw-browsers/chromium npx playwright test --trace off   # browser, phone + desktop (96 incl. 3 screenshot tests)
 npm run test:visual                                        # screenshots at 3 sizes vs visual.spec.js-snapshots/
 PW_CHROMIUM=/opt/pw-browsers/chromium npm run bench       # fails if >5% worse than perf/baseline.json

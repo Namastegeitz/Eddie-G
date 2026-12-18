@@ -4,7 +4,7 @@
    ============================================================ */
 
 import { h, icon } from '../dom.js';
-import { settings, setSetting, duelStats } from '../../core/profile.js';
+import { settings, setSetting, duelStats, isDifficultyOpen } from '../../core/profile.js';
 import {
   RIVALS, RIVAL_ORDER, DUEL_DEFAULTS, SPEEDS, ACCURACIES, STYLES, HEAD_STARTS, LOOK_SETS,
   resolveRival, describeRival, estimateRivalMs,
@@ -17,7 +17,9 @@ import { topbar } from './campaign.js';
 import { confirmAbandon } from './menu.js';
 import { rivalAvatar } from '../rival-panel.js';
 
-const DIFFS = [['easy', 'Easy'], ['medium', 'Medium'], ['hard', 'Hard'], ['alien', 'Alien']];
+/** ULTRA and Quantum join the row once open (profile.js isDifficultyOpen). */
+const DIFFS = [['easy', 'Easy'], ['medium', 'Medium'], ['hard', 'Hard'], ['alien', 'Alien'], ['ultra', 'ULTRA'], ['quantum', 'Quantum']];
+const AN = new Set(['easy', 'alien', 'ultra']); // "an Alien puzzle", "a Hard puzzle"
 const LOOK_LABEL = { encounters: 'Classic', softies: 'Soft', creatures: 'Creature', hostile: 'Hostile', gnarly: 'Gnarly' };
 
 /** Duel settings as stored, with every field present. */
@@ -134,7 +136,7 @@ export const duelScreen = {
         }, icon('restart'), h('span', {}, `Reset to ${base.name}`)) : null));
 
       // ----- Difficulty + start -----
-      const diffRow = h('div', { class: 'duel-diffs', role: 'radiogroup', 'aria-label': 'Puzzle difficulty' }, DIFFS.map(([k, label]) => h('button', {
+      const diffRow = h('div', { class: 'duel-diffs', role: 'radiogroup', 'aria-label': 'Puzzle difficulty' }, DIFFS.filter(([k]) => isDifficultyOpen(k) || s.difficulty === k).map(([k, label]) => h('button', {
         class: `duel-diff diff-${k}${s.difficulty === k ? ' on' : ''}`, type: 'button', role: 'radio', 'aria-checked': String(s.difficulty === k),
         onclick: () => { sfx.select(); saveDuel({ difficulty: k }); render(); },
       }, label)));
@@ -145,7 +147,7 @@ export const duelScreen = {
         h('span', { class: 'duel-summary-text' },
           h('b', {}, `You vs ${r.name}`),
           h('small', {}, describeRival(r)),
-          h('small', {}, `${r.name} finishes a ${s.difficulty === 'alien' ? 'Alien' : DIFFS.find(([k]) => k === s.difficulty)[1]} puzzle in about ${formatTime(est)}${r.adaptive ? ', and keeps pace with you' : ''}.`),
+          h('small', {}, `${r.name} finishes ${AN.has(s.difficulty) ? 'an' : 'a'} ${(DIFFS.find(([k]) => k === s.difficulty) || DIFFS[1])[1]} puzzle in about ${formatTime(est)}${r.adaptive ? ', and keeps pace with you' : ''}.`),
           r.id === 'custom' ? h('small', { class: 'duel-note' }, `Made easier than usual: wins count as a custom rival, not as ${base.name}.`) : null));
 
       const start = h('button', {

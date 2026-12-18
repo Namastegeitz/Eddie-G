@@ -30,6 +30,8 @@ export const DIFFICULTY_LABELS = {
   ultra: 'ULTRA',
   quantum: 'Quantum Entanglements',
 };
+/** The same names where space is tight (chips, tabs, the Duel picker). */
+export const DIFFICULTY_SHORT = { ...DIFFICULTY_LABELS, quantum: 'Quantum' };
 
 /** Number of base puzzles per difficulty. */
 export const POOL_SIZES = Object.fromEntries(ALL_DIFFICULTIES.map((d) => [d, POOL[d].length]));
@@ -138,7 +140,7 @@ export function getDailyPuzzle(dateStr) {
 const CHAPTER_SIZES = [6, 6];
 export const CAMPAIGN = { sectors: CHAPTER_SIZES.reduce((a, b) => a + b, 0), levelsPerSector: 9, chapters: CHAPTER_SIZES };
 
-const E = 'easy', M = 'medium', H = 'hard', A = 'alien';
+const E = 'easy', M = 'medium', H = 'hard', A = 'alien', U = 'ultra', Q = 'quantum';
 /** Difficulty of every campaign level: one row per sector, one column per transmission. */
 export const CAMPAIGN_RAMP = [
   // transmission:         1  2  3  4  5  6  7  8  9
@@ -154,8 +156,8 @@ export const CAMPAIGN_RAMP = [
   /*  7 Ember Moon        */ [H, H, H, H, H, H, H, H, H],
   /*  8 Tidal Ocean World */ [H, H, H, H, A, A, A, A, A],
   /*  9 Storm Giant       */ [A, A, A, A, A, A, A, A, A],
-  /* 10 Crystal Belt      */ [A, A, A, A, A, A, A, A, A], // at merge: ultra (sector 10) and quantum (sector 11) replace alien
-  /* 11 The Dark Gate     */ [A, A, A, A, A, A, A, A, A],
+  /* 10 Crystal Belt      */ [A, A, U, U, U, U, U, U, U],
+  /* 11 The Dark Gate     */ [U, U, U, Q, Q, Q, Q, Q, Q],
 ];
 
 /** Chapter (0-based) of a sector. */

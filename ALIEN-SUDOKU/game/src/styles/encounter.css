@@ -335,3 +335,34 @@
 .encounter.tone-gnarly .enc-ship.hover { animation: shipHover 3.2s ease-in-out infinite, shipMenace 0.25s steps(2) infinite; }
 @keyframes shipMenace { 50% { translate: 1.5px 0; } }
 .encounter.reduced.tone-gnarly .enc-question .tl, .encounter.reduced.tone-gnarly .enc-ship.hover { animation: none; }
+
+/* Void Sovereigns (ULTRA): gold and ember, a regal hush. The hostile pilot flies the ship. */
+.encounter.tone-sovereign .v-hostile { display: inline; }
+.encounter.tone-sovereign .enc-sky {
+  background:
+    radial-gradient(ellipse 80% 45% at 50% 100%, rgba(255, 176, 48, 0.38), transparent 70%),
+    radial-gradient(ellipse at 50% 20%, #2a1704 0%, #140a02 55%, #060300 100%);
+}
+.encounter.tone-sovereign .enc-lights circle { fill: #ffc640; }
+.encounter.tone-sovereign .enc-question { font-family: 'Cinzel', 'Orbitron', serif; letter-spacing: 0.06em; color: #fff3d6; text-shadow: 0 0 12px rgba(255, 190, 60, 0.95), 0 0 34px rgba(255, 110, 20, 0.55); }
+.encounter.tone-sovereign .enc-reply { text-shadow: 0 0 10px rgba(255, 190, 60, 0.8); }
+.encounter.tone-sovereign .enc-offer { color: #ffd166; text-shadow: 0 0 10px rgba(255, 170, 40, 0.8); }
+.encounter.tone-sovereign .enc-beam { background: linear-gradient(rgba(255, 214, 120, 0.55), rgba(255, 130, 30, 0.14) 45%, transparent 85%); }
+
+/* The Entangled (Quantum Entanglements): violet and cyan, the pilot flickers between two states. */
+.encounter.tone-entangled .v-normal { display: inline; }
+.encounter.tone-entangled .enc-sky {
+  background:
+    radial-gradient(ellipse 60% 40% at 30% 100%, rgba(60, 230, 255, 0.28), transparent 70%),
+    radial-gradient(ellipse 60% 40% at 70% 100%, rgba(255, 70, 220, 0.28), transparent 70%),
+    radial-gradient(ellipse at 50% 20%, #1d0b3a 0%, #0e0622 55%, #05020f 100%);
+}
+.encounter.tone-entangled .enc-lights circle:nth-child(odd) { fill: #4ee8ff; }
+.encounter.tone-entangled .enc-lights circle:nth-child(even) { fill: #ff5ee0; }
+.encounter.tone-entangled .enc-question { color: #f2ecff; text-shadow: -2px 0 10px rgba(78, 232, 255, 0.9), 2px 0 10px rgba(255, 94, 224, 0.9); }
+.encounter.tone-entangled .enc-reply { text-shadow: -1px 0 8px rgba(78, 232, 255, 0.8), 1px 0 8px rgba(255, 94, 224, 0.8); }
+.encounter.tone-entangled .enc-offer { color: #9ff3ff; text-shadow: 0 0 10px rgba(255, 94, 224, 0.7); }
+.encounter.tone-entangled .enc-beam { background: linear-gradient(rgba(140, 240, 255, 0.5), rgba(255, 94, 224, 0.16) 45%, transparent 85%); }
+.encounter.tone-entangled .enc-visitor { animation: entangledFlicker 2.6s steps(1) infinite; }
+@keyframes entangledFlicker { 0%, 46%, 54%, 100% { opacity: 0.95; } 48%, 52% { opacity: 0.25; } 50% { opacity: 0.8; translate: 3px 0; } }
+.encounter.reduced.tone-entangled .enc-visitor { animation: none; }

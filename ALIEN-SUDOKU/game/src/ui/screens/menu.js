@@ -2,7 +2,9 @@
 import { h, icon } from '../dom.js';
 import {
   loadSavedGame, clearSavedGame, totalStars, currentStreak, dailyRecord, settings, setSetting, getProfile, playerName, duelStats,
+  isDifficultyOpen, DIFFICULTY_GATE,
 } from '../../core/profile.js';
+import { DIFFICULTY_LABELS } from '../../engine/pool.js';
 import { resolveRival } from '../../game/rival.js';
 import { MAX_STARS, SECTORS } from '../../data/sectors.js';
 import { ACHIEVEMENTS } from '../../data/achievements.js';
@@ -22,6 +24,8 @@ const DIFFS = [
   { key: 'medium', label: 'Medium', clues: '≈32 clues', blurb: 'A steady signal with a few tricky spots.' },
   { key: 'hard', label: 'Hard', clues: '≈26 clues', blurb: 'Pairs and pointing glyphs. Notes help.' },
   { key: 'alien', label: 'Alien', clues: '≈22 clues', blurb: 'Advanced patterns. For fluent decoders.' },
+  { key: 'ultra', label: 'ULTRA', clues: '≈24 clues', blurb: 'The simple tricks run dry early. Every board needs an advanced pattern.' },
+  { key: 'quantum', label: 'Quantum Entanglements', clues: '≈24 clues', blurb: 'Linked cells, chained across the board. Only entanglements break them.' },
 ];
 /** Who you meet at each difficulty, from super soft to gnarly. */
 const DIFF_MOOD = {
@@ -57,12 +61,14 @@ export function pickDifficulty({ mode, nav }) {
     className: 'diff-modal',
     onClose: () => cosmosOverlay(false),
     body: h('div', { class: 'diff-list' }, DIFFS.map((d) => {
+      const open = isDifficultyOpen(d.key);
       const lineupKey = settings().difficultyAliens !== false ? difficultyLineup(mode, d.key) : settings().symbolSet;
       const t = THEMES[lineupKey];
       const set = SYMBOL_SETS[lineupKey];
       return h('button', {
-        class: `diff-option diff-${d.key}${settings().quickDifficulty === d.key ? ' current' : ''}`,
+        class: `diff-option diff-${d.key}${settings().quickDifficulty === d.key && open ? ' current' : ''}${open ? '' : ' locked'}`,
         type: 'button',
+        'aria-disabled': open ? null : 'true',
         style: {
           '--opt-c1': `rgb(${t.rgb.c1})`,
           '--opt-dim': t.textDim,
@@ -71,6 +77,7 @@ export function pickDifficulty({ mode, nav }) {
           background: `radial-gradient(circle at 85% 50%, rgba(${t.rgb.c1}, 0.22), transparent 55%), linear-gradient(135deg, ${t.cellUser}, ${t.bg})`,
         },
         onclick: async () => {
+          if (!open) { sfx.reject(); return; }
           sfx.tap();
           close.close();
           if (!(await confirmAbandon())) return;
@@ -79,7 +86,7 @@ export function pickDifficulty({ mode, nav }) {
         },
       },
       h('span', { class: 'diff-name', style: { fontFamily: t.font } }, d.label, h('small', {}, d.clues)),
-      h('span', { class: 'diff-blurb' }, d.blurb),
+      h('span', { class: 'diff-blurb' }, open ? d.blurb : `Locked · win ${DIFFICULTY_GATE[d.key] === 'ultra' ? 'an ULTRA' : 'an Alien'} puzzle to open it.`),
       h('span', { class: 'diff-lineup' }, `${t.name} · ${settings().difficultyAliens !== false ? t.mood || (isStoryMode(mode) ? STORY_MOOD : DIFF_MOOD)[d.key] : 'your lineup'}`),
       h('span', { class: 'diff-glyphs', html: [0, 1, 2].map((k) => set.svgs[(t.hero - 1 + k * 3) % 9]).join('') }),
       mode !== 'zen' && best[d.key]?.bestMs != null ? h('span', { class: 'diff-best' }, `Best ${formatTime(best[d.key].bestMs)}`) : null);

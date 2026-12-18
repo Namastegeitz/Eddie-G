@@ -8,7 +8,7 @@ import {
   isSectorUnlocked, isLevelUnlocked, levelRecord, sectorStars, totalStars, nextCampaignLevel, loadSavedGame,
 } from '../../core/profile.js';
 import { formatTime } from '../../core/time.js';
-import { campaignDifficulty } from '../../engine/pool.js';
+import { campaignDifficulty, DIFFICULTY_SHORT } from '../../engine/pool.js';
 import { settings } from '../../core/profile.js';
 import { sfx } from '../../audio/audio.js';
 import { toast } from '../modal.js';
@@ -18,7 +18,7 @@ import { gfx } from '../graphics.js';
 import { lineupForLevel, sectorLineup } from '../glyphs.js';
 import { THEMES } from '../../data/themes.js';
 
-const DIFF_LABEL = { easy: 'Easy', medium: 'Medium', hard: 'Hard', alien: 'Alien' };
+const DIFF_LABEL = DIFFICULTY_SHORT;
 const diffLabel = (d) => DIFF_LABEL[d] || d.charAt(0).toUpperCase() + d.slice(1);
 
 
@@ -217,7 +217,7 @@ export const sectorScreen = {
           h('span', { class: 'level-map-chart', 'aria-hidden': 'true' }),
           h('span', { class: 'level-map-label', 'aria-hidden': 'true' }, `Sector ${String(s.id + 1).padStart(2, '0')} chart`),
           h('div', { class: 'level-grid' }, route, nodes)),
-        h('p', { class: 'page-note' }, `${settings().difficultyAliens !== false ? 'Each transmission brings the aliens of its difficulty, from the Alien Creatures to the Gnarly Horde.' : `Symbols: ${set.name}.`} Stars: 3 for a clean solve, 2 for one slip (mistake or hint), 1 otherwise.`)));
+        h('p', { class: 'page-note' }, `${settings().difficultyAliens !== false ? 'Each transmission brings the aliens of its difficulty, from the Alien Creatures to The Entangled.' : `Symbols: ${set.name}.`} Stars: 3 for a clean solve, 2 for one slip (mistake or hint), 1 otherwise.`)));
     return { el };
   },
 };

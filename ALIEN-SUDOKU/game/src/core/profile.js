@@ -16,7 +16,13 @@ import { emptyInventory, normalizeInventory, addToInventory, takeFromInventory, 
 
 const PROFILE_KEY = 'profile';
 const SAVED_GAME_KEY = 'saved-game';
-export const DIFFS = ['easy', 'medium', 'hard', 'alien'];
+export const DIFFS = ['easy', 'medium', 'hard', 'alien', 'ultra', 'quantum'];
+/**
+ * ULTRA and Quantum Entanglements open with one win at the difficulty below them, in any mode
+ * (winsAt). Nothing is stored per unlock, so a save that already has the win finds them open.
+ * The campaign's last two sectors use them whatever this says (sectors open by progress).
+ */
+export const DIFFICULTY_GATE = { ultra: 'alien', quantum: 'ultra' };
 
 export const DEFAULT_SETTINGS = {
   sfx: true,
@@ -141,6 +147,11 @@ export function winsAt(difficulty) {
 }
 
 /** The new species the player picked for a difficulty, if it is unlocked; null means classic. */
+export function isDifficultyOpen(difficulty) {
+  const below = DIFFICULTY_GATE[difficulty];
+  return !below || winsAt(below) > 0;
+}
+
 export function chosenLineup(difficulty) {
   return resolveChoice(difficulty, profile.settings.lineups?.[difficulty], winsAt(difficulty));
 }

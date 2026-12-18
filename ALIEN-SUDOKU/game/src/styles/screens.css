@@ -149,11 +149,18 @@
 .diff-option.current { box-shadow: 0 0 16px var(--opt-c1, currentColor); }
 .diff-name { grid-area: name; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; font-size: 1rem; color: var(--opt-c1, currentColor); }
 .diff-name small { margin-left: 8px; font-family: var(--font-body); letter-spacing: 0; text-transform: none; color: var(--opt-dim, var(--text-dim)); font-weight: 400; font-size: 0.72rem; }
+.diff-name small { white-space: nowrap; }
+.diff-quantum .diff-name { letter-spacing: 0.03em; }
 .diff-blurb { grid-area: blurb; color: var(--opt-dim, var(--text-dim)); font-size: 0.78rem; }
 .diff-lineup { grid-area: lineup; font-size: 0.7rem; letter-spacing: 0.04em; color: var(--opt-c1, currentColor); opacity: 0.9; }
 .diff-glyphs { grid-area: glyphs; display: flex; align-items: center; gap: 2px; }
 .diff-glyphs .gsvg { width: 34px; height: 34px; }
 .diff-best { grid-area: best; font-size: 0.72rem; color: var(--gold); align-self: center; justify-self: end; }
+/* ULTRA and Quantum before their first win one level below: shown, dimmed, a lock line in place of the blurb. */
+.diff-option.locked { cursor: not-allowed; filter: saturate(0.35); opacity: 0.62; }
+.diff-option.locked:active { transform: none; }
+.diff-option.locked .diff-glyphs { opacity: 0.5; }
+.diff-option.locked .diff-blurb::before { content: '🔒 '; }
 
 /* ---------- Campaign: the star chart (sector list) ---------- */
 /* Chapter tabs: one chapter's six sectors at a time. */

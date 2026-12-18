@@ -101,6 +101,7 @@
 .rival-card small { font-family: var(--font-body); font-size: 0.72rem; line-height: 1.3; color: var(--text-dim); }
 .rival-card-rec { font-family: var(--font-body); font-size: 0.66rem; letter-spacing: 0.04em; color: var(--text-dim); margin-top: 2px; }
 
+/* Four difficulties per row; ULTRA and Quantum wrap to a second row once open. */
 .duel-diffs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .duel-diff {
   padding: 10px 4px; border-radius: 12px; border: 1px solid currentColor; background: transparent; cursor: pointer;

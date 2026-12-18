@@ -110,7 +110,7 @@ export const SECTORS = [
     bg: 'space/crystal-belt.webp',
     symbolSet: 'cosmos',
     accent: accent('cosmos'),
-    range: 'Alien',
+    range: 'Alien → ULTRA',
   },
   {
     id: 11,
@@ -119,7 +119,7 @@ export const SECTORS = [
     bg: 'space/dark-gate.webp',
     symbolSet: 'ancient',
     accent: accent('ancient'),
-    range: 'Alien',
+    range: 'ULTRA → Quantum',
   },
 ];
 

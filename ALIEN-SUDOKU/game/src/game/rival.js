@@ -40,8 +40,8 @@ export const STYLES = {
 };
 export const HEAD_STARTS = [0, 15, 30, 60];
 /** Harder puzzles take everyone longer per glyph. */
-const DIFF_PACE = { easy: 1, medium: 1.2, hard: 1.5, alien: 1.9 };
-const AVG_EMPTY = { easy: 43, medium: 49, hard: 55, alien: 59 };
+const DIFF_PACE = { easy: 1, medium: 1.2, hard: 1.5, alien: 1.9, ultra: 2.4, quantum: 4.7 };
+const AVG_EMPTY = { easy: 43, medium: 49, hard: 55, alien: 59, ultra: 57, quantum: 57 };
 /** How long a move takes, by the reasoning it needs. */
 const TECHNIQUE_PACE = { 'full-house': 0.55, 'naked-single': 0.95, 'hidden-single': 1.1, search: 2.1 };
 
