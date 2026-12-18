@@ -1,0 +1,440 @@
+{
+  "version": 1,
+  "project": {
+    "id": "seed-cycle",
+    "title": "Seed of Potentiality",
+    "thread": ["bird", "seed", "light"],
+    "summary": "Five albums, one thread: the bird carries the seed, the seed breaks open in the dark, the green turns toward the light, and the light calls the birds home.",
+    "steps": [
+      "the bird carries the seed",
+      "the seed falls into the dark ground",
+      "the seed waits, holding the whole tree inside",
+      "the shell breaks open",
+      "the first green leans toward the light",
+      "the young tree reaches up",
+      "the branches open and the birds come home",
+      "the birds sing in the light and carry new seed"
+    ]
+  },
+  "soundFirst": {
+    "directive": "Hear just the sounds being played, not just the playing of the sounds.",
+    "lead": "Sound-first, hear the sounds themselves",
+    "tail": "close-miked and pristine, every note left to ring into the room"
+  },
+  "energy": [
+    { "level": 1, "id": "serene", "label": "Serene", "mood": "calm, serene and hushed", "bpmAt": 0.05,
+      "words": ["serene", "still", "stillness", "hush", "hushed", "quiet", "calm", "lullaby", "sleep", "sleepy", "meditation", "meditative", "prayerful", "silent", "rest"] },
+    { "level": 2, "id": "gentle", "label": "Gentle", "mood": "gentle, tender and warm", "bpmAt": 0.25,
+      "words": ["gentle", "tender", "soft", "softly", "whisper", "whispering", "whispered", "slow", "delicate", "intimate", "lilting"] },
+    { "level": 3, "id": "warm", "label": "Warm", "mood": "warm and hopeful", "bpmAt": 0.5,
+      "words": ["warm", "flowing", "steady", "walking", "easy", "mellow", "groovy"] },
+    { "level": 4, "id": "bright", "label": "Bright", "mood": "bright and joyful", "bpmAt": 0.72,
+      "words": ["bright", "cheerful", "lively", "dancing", "dance", "sunny", "upbeat", "bouncy", "rising", "fast", "driving"] },
+    { "level": 5, "id": "uproaring", "label": "Uproaring", "mood": "uproarious, joyful and anthemic", "bpmAt": 0.92,
+      "words": ["uproaring", "uproar", "uproarious", "roaring", "wild", "explosive", "jubilant", "rejoicing", "shout", "shouting", "soaring", "anthem", "anthemic", "huge", "massive", "thunderous", "ecstatic", "untamed", "fierce"] }
+  ],
+  "emotions": [
+    { "id": "joy", "label": "joy", "mood": "joyful", "moodChip": "mo-joyful", "minor": false, "energy": 4,
+      "words": ["joy", "joyful", "cheerful", "cheer", "happy", "glad", "gladness", "delight", "celebrate", "celebration", "jubilant", "rejoice", "rejoicing", "uproaring"] },
+    { "id": "praise", "label": "praise", "mood": "uplifting and jubilant with praise", "moodChip": "mo-grateful", "minor": false, "energy": 4,
+      "words": ["praise", "hallelujah", "alleluia", "hosanna", "worship", "thanks", "thanksgiving", "grateful", "gratitude", "glory"] },
+    { "id": "hope", "label": "hope", "mood": "hopeful", "moodChip": "mo-hopeful", "minor": false, "energy": 3,
+      "words": ["hope", "hopeful", "promise", "potential", "potentiality", "becoming", "grow", "growing", "new", "beginning", "rising"] },
+    { "id": "wonder", "label": "wonder", "mood": "awe-struck, luminous and uplifting", "moodChip": "mo-majestic", "minor": false, "energy": 3,
+      "words": ["wonder", "awe", "vast", "majestic", "infinite", "luminous", "glowing", "radiant", "holy"] },
+    { "id": "peace", "label": "peace", "mood": "peaceful", "moodChip": "mo-peaceful", "minor": false, "energy": 1,
+      "words": ["peace", "peaceful", "serene", "rest", "calm", "stillness"] },
+    { "id": "tender", "label": "tenderness", "mood": "tender, warm and loving", "moodChip": "mo-tender", "minor": false, "energy": 2,
+      "words": ["tender", "love", "loving", "hold", "embrace", "home", "mother", "child", "lullaby"] },
+    { "id": "longing", "label": "longing", "mood": "yearning and wistful", "moodChip": "mo-yearning", "minor": true, "energy": 2,
+      "words": ["longing", "yearning", "yearn", "miss", "missing", "far", "distant", "homesick", "wistful"] },
+    { "id": "wild", "label": "wildness", "mood": "wild, free and euphoric", "moodChip": "mo-euphoric", "minor": null, "energy": 5,
+      "words": ["wild", "free", "freedom", "untamed", "fierce", "feral", "storm", "unbridled"] },
+    { "id": "grief", "label": "sorrow", "mood": "somber, sorrowful and searching", "moodChip": "mo-melancholic", "minor": true, "energy": 2,
+      "words": ["grief", "sorrow", "mourning", "loss", "tears", "lament", "weeping", "broken"] },
+    { "id": "courage", "label": "courage", "mood": "triumphant", "moodChip": "mo-triumphant", "minor": false, "energy": 4,
+      "words": ["courage", "brave", "stand", "strong", "overcome", "victory", "triumph", "triumphant"] }
+  ],
+  "albums": [
+    {
+      "id": "folk", "n": 1, "title": "Folk & Americana", "short": "Folk", "lyrical": true, "color": "#c8873a",
+      "style": ["hushed fireside folk", "gentle front-porch folk", "warm Americana folk", "bright, foot-stomping Americana folk", "uproaring barn-raising Americana folk stomp"],
+      "scene": "acoustic roots music played in a wooden room",
+      "palette": ["acoustic-guitar", "banjo", "fiddle", "upright-bass", "mandolin", "harmonica", "pump-organ", "stomp-claps"],
+      "vocal": ["a hushed, close-miked lead voice, almost spoken", "a warm, unpolished lead voice with soft two-part harmony", "a warm, honest lead voice with close two-part harmony", "a bright lead voice with gang-vocal choruses", "a full-throated lead with a whole-room gang-vocal chorus and hollered call-and-response"],
+      "groove": ["free and unhurried", "a gentle lilting pulse", "a loping two-step", "a stomping kick drum and hand claps on the backbeat", "a galloping stomp-and-clap train beat"],
+      "bpm": [72, 132], "keys": ["G major", "D major", "A major", "E minor", "C major"],
+      "genreChips": ["g-americana", "g-indie-folk"],
+      "words": ["folk", "americana", "acoustic", "porch", "bluegrass", "country", "campfire", "barn", "prairie", "holler", "roots", "appalachian", "hoedown", "front porch", "fireside", "hymn"],
+      "images": ["bird", "seed", "tree", "river", "earth"]
+    },
+    {
+      "id": "jazz", "n": 2, "title": "Jazz, Big Band & Lounge", "short": "Jazz", "lyrical": true, "color": "#8c5bb0",
+      "style": ["late-night lounge jazz ballad", "intimate cocktail-lounge jazz", "smoky small-combo lounge jazz", "swinging big band jazz", "roaring full big band jazz swing"],
+      "scene": "with a velvet, candlelit room sound",
+      "palette": ["piano", "upright-bass", "brushes", "muted-trumpet", "tenor-sax", "vibraphone", "big-band-brass", "clarinet", "jazz-guitar"],
+      "vocal": ["a velvet, whispered croon", "a velvet crooner close to the microphone", "a smoky, velvet lead voice with relaxed phrasing", "a swinging lead voice with brassy backing vocals", "a belting lead voice riding the full band, with shout-chorus backing vocals"],
+      "groove": ["rubato, then a slow brushed swing", "a slow brushed swing", "a relaxed medium swing", "a bright swing over a walking bass", "a hard-driving up-tempo swing"],
+      "bpm": [66, 196], "keys": ["Bb major", "F major", "Eb major", "C minor", "G minor"],
+      "genreChips": ["g-cool-jazz", "g-smooth-jazz"],
+      "words": ["jazz", "swing", "big band", "lounge", "crooner", "croon", "smoky", "cocktail", "martini", "nightclub", "bebop", "bossa", "ballroom", "speakeasy", "velvet", "standards"],
+      "images": ["stars", "rain", "sea", "light"]
+    },
+    {
+      "id": "rock", "n": 3, "title": "Rock & Indie Pop", "short": "Rock", "lyrical": true, "color": "#d2382b",
+      "style": ["hushed indie pop ballad", "gentle dream-tinged indie pop", "warm, open-hearted indie rock", "bright, anthemic indie rock", "uproaring stadium-sized indie rock anthem"],
+      "scene": "with chiming guitars and a big live-room sound",
+      "palette": ["electric-guitar", "bass-guitar", "rock-kit", "piano", "organ", "acoustic-guitar", "gospel-choir", "stomp-claps"],
+      "vocal": ["a soft, close lead voice", "a tender lead voice with airy doubles", "an open-hearted lead voice with harmonies on the chorus", "a soaring lead voice with gang vocals on the chorus", "a soaring, full-throated lead with a roaring gang-vocal and gospel-choir chorus"],
+      "groove": ["a slow, spacious half-time feel", "a gentle half-time pulse", "a steady driving backbeat", "a bright, driving eighth-note backbeat", "a pounding four-on-the-floor kick with tom fills"],
+      "bpm": [84, 156], "keys": ["E major", "A major", "D major", "B minor", "G major"],
+      "genreChips": ["g-indie-rock", "g-indie-pop"],
+      "words": ["rock", "indie", "pop", "stadium", "band", "alt", "garage", "arena", "singalong", "sing-along", "electric guitar", "power chords", "anthem rock"],
+      "images": ["light", "dawn", "stone", "wind"]
+    },
+    {
+      "id": "electronic", "n": 4, "title": "Electronic, Ambient & Chill", "short": "Electronic", "lyrical": true, "color": "#2f8f9d",
+      "style": ["weightless ambient electronic", "soft ambient chill electronic", "warm downtempo electronic", "bright, gently pulsing chill electronic", "euphoric, uplifting electronic with a soaring build"],
+      "scene": "with glassy pads, felt piano and field recordings",
+      "palette": ["analog-pad", "felt-piano", "sub-bass", "plucked-arp", "bells", "kalimba", "birdsong"],
+      "vocal": ["a whispered, weightless voice layered like breath", "an airy, intimate voice, close-miked and soft", "an airy lead voice with soft harmonies", "a bright, airy lead voice with chopped vocal echoes", "a soaring lead voice over stacked choral pads"],
+      "groove": ["beatless, breathing slowly", "a slow, soft heartbeat pulse", "a relaxed downtempo groove", "a gently pulsing four-on-the-floor", "a rising four-on-the-floor build into a euphoric drop"],
+      "bpm": [60, 124], "keys": ["D major", "F major", "A minor", "E minor", "Bb major"],
+      "genreChips": ["g-ambient", "g-downtempo", "g-chillwave"],
+      "words": ["electronic", "ambient", "chill", "chillout", "downtempo", "lofi", "lo-fi", "glitch", "space", "cosmic", "drift", "dreamy", "ethereal", "chillwave", "edm", "house", "synthwave", "electronica"],
+      "images": ["stars", "light", "sea", "wind", "rain"]
+    },
+    {
+      "id": "pristine", "n": 5, "title": "Instrumental: Pristine Solo Instruments", "short": "Instrumental", "lyrical": false, "solo": true, "color": "#6b7f3a",
+      "style": ["serene solo classical instrumental", "gentle solo chamber classical instrumental", "warm solo classical instrumental", "bright, virtuosic solo classical instrumental", "wild, untamed solo classical instrumental"],
+      "scene": "one instrument alone in a resonant wooden hall, recorded close and pristine",
+      "palette": ["violin", "cello", "piano", "nylon-guitar", "flute", "harp", "clarinet", "viola", "oboe"],
+      "vocal": [],
+      "groove": ["free rubato", "a slow, breathing rubato", "a flowing, singing pulse", "a lively, dancing pulse", "a wild, driving pulse that pushes and pulls"],
+      "bpm": [52, 148], "keys": ["D minor", "G major", "A minor", "E minor", "C major"],
+      "genreChips": ["g-minimalist-classical", "g-neoclassical-piano"],
+      "words": ["solo", "pristine", "unaccompanied", "alone", "classical", "chamber", "recital", "etude", "nocturne", "sonata", "partita", "bare"],
+      "images": ["bird", "seed", "light", "tree", "wind", "river", "dawn", "earth", "stars", "rain", "sea", "stone"]
+    }
+  ],
+  "families": {
+    "bow": { "pristine": "long, slow bows with every hair on the string and open strings ringing", "wild": "double stops, ricochet bowing, slides and fierce accents", "register": "high on the E string" },
+    "pluck": { "pristine": "single notes left to ring, with harmonics on the open strings", "wild": "fierce strums, snapped strings and rapid rolls", "register": "up the neck" },
+    "hammer": { "pristine": "single notes with the pedal half down and every overtone ringing", "wild": "thundering low clusters and cascading runs", "register": "in the top octaves" },
+    "breath": { "pristine": "long tones with the breath audible before each one", "wild": "flutter-tongued runs, overblown harmonics and bird-like trills", "register": "in the high register" },
+    "reed": { "pristine": "soft long tones with the reed's buzz up close", "wild": "growled notes, squealing high runs and key clatter", "register": "in the clarion register" },
+    "brass": { "pristine": "soft, round long tones", "wild": "blazing shakes and screaming high notes", "register": "high and bright" },
+    "voice": { "pristine": "breath and pure open vowels", "wild": "shouted calls and soaring ad-libs", "register": "up high" },
+    "percussion": { "pristine": "soft strokes with long ringing tails", "wild": "pounding, tumbling fills", "register": "on the rims" },
+    "electronic": { "pristine": "slow, clean tones in a wide space", "wild": "rising filter sweeps and a surging build", "register": "an octave up" },
+    "texture": { "pristine": "drifting in softly at the edges", "wild": "swirling all around", "register": "at the edges" }
+  },
+  "instruments": [
+    { "id": "acoustic-guitar", "name": "fingerpicked steel-string acoustic guitar", "short": "acoustic guitar", "family": "pluck", "solo": true, "chip": "gt-acoustic-fingerpicked", "words": ["acoustic guitar", "steel-string", "fingerpicked", "fingerpicking", "acoustic"], "sound": "fingertips squeaking on wound strings and the spruce top blooming" },
+    { "id": "nylon-guitar", "name": "nylon-string classical guitar", "short": "nylon guitar", "family": "pluck", "solo": true, "chip": "gt-nylon", "words": ["nylon", "nylon guitar", "classical guitar", "spanish guitar"], "sound": "nail on nylon and the soft thump of the cedar top" },
+    { "id": "electric-guitar", "name": "chiming clean electric guitars", "short": "electric guitar", "family": "pluck", "solo": false, "chip": "gt-clean-electric", "words": ["electric guitar", "electric guitars", "guitars", "guitar"], "sound": "pick attack on bright strings and the amp swelling into the room" },
+    { "id": "jazz-guitar", "name": "hollow-body jazz guitar", "short": "jazz guitar", "family": "pluck", "solo": false, "chip": "gt-jazz-hollowbody", "words": ["jazz guitar", "hollow-body", "hollowbody", "archtop"], "sound": "the thumb on round strings and the hollow body's warm air" },
+    { "id": "banjo", "name": "rolling five-string banjo", "short": "banjo", "family": "pluck", "solo": true, "chip": "wo-banjo", "words": ["banjo", "banjos"], "sound": "fingerpicks clicking and the drumhead ringing under each roll" },
+    { "id": "mandolin", "name": "bright mandolin", "short": "mandolin", "family": "pluck", "solo": true, "chip": "wo-mandolin", "words": ["mandolin"], "sound": "the double courses shimmering in a fast tremolo" },
+    { "id": "fiddle", "name": "folk fiddle", "short": "fiddle", "family": "bow", "solo": true, "chip": "wo-fiddle", "words": ["fiddle", "fiddles"], "sound": "rosin grain on the bow and the open-string drone under the tune" },
+    { "id": "violin", "name": "solo violin", "short": "violin", "family": "bow", "solo": true, "chip": "or-solo-violin", "words": ["violin", "violins"], "sound": "rosin grain on the bow hair, string brushing string in the double stops, the spruce body resonating" },
+    { "id": "viola", "name": "solo viola", "short": "viola", "family": "bow", "solo": true, "chip": "or-solo-viola", "words": ["viola"], "sound": "the husky C string and the bow's slow, grainy draw" },
+    { "id": "cello", "name": "solo cello", "short": "cello", "family": "bow", "solo": true, "chip": "or-solo-cello", "words": ["cello", "cellos", "violoncello"], "sound": "the bow biting the low C string and the wooden body humming" },
+    { "id": "upright-bass", "name": "upright bass", "short": "upright bass", "family": "pluck", "solo": false, "chip": "ba-upright", "words": ["upright bass", "double bass", "acoustic bass", "stand-up bass", "standup bass"], "sound": "fingers pulling the strings against the fingerboard and the woody thump" },
+    { "id": "bass-guitar", "name": "round electric bass", "short": "bass", "family": "pluck", "solo": false, "chip": "ba-picked", "words": ["bass guitar", "electric bass", "bass"], "sound": "the pick's click and the low strings' growl" },
+    { "id": "piano", "name": "grand piano", "short": "piano", "family": "hammer", "solo": true, "chip": "kb-grand-piano", "words": ["piano", "grand piano", "keys"], "sound": "hammer felt touching the strings, the sustain pedal blooming and the soundboard ringing" },
+    { "id": "felt-piano", "name": "felt piano", "short": "felt piano", "family": "hammer", "solo": true, "chip": "kb-felt-piano", "words": ["felt piano", "soft piano", "muted piano"], "sound": "the soft felt thud of each hammer and the pedal's breath" },
+    { "id": "upright-piano", "name": "old upright piano", "short": "upright piano", "family": "hammer", "solo": true, "chip": "kb-upright-piano", "words": ["upright piano", "honky-tonk", "saloon piano"], "sound": "creaking pedals and bright old strings" },
+    { "id": "pump-organ", "name": "pump organ", "short": "pump organ", "family": "breath", "solo": false, "chip": "kb-reed-organ", "words": ["pump organ", "reed organ", "harmonium"], "sound": "the bellows breathing under the reeds" },
+    { "id": "organ", "name": "church pipe organ", "short": "organ", "family": "breath", "solo": false, "chip": "kb-pipe-organ", "words": ["organ", "pipe organ", "church organ"], "sound": "air rushing through the pipes before each chord" },
+    { "id": "harmonica", "name": "harmonica", "short": "harmonica", "family": "breath", "solo": false, "chip": "wo-harmonica", "words": ["harmonica", "mouth harp"], "sound": "the reeds bending on every breath" },
+    { "id": "flute", "name": "flute", "short": "flute", "family": "breath", "solo": true, "chip": "or-flute", "words": ["flute", "flutes"], "sound": "breath across the lip plate, the air before each tone, key clicks in the quiet" },
+    { "id": "tin-whistle", "name": "tin whistle", "short": "tin whistle", "family": "breath", "solo": false, "chip": "wo-tin-whistle", "words": ["tin whistle", "penny whistle", "whistle"], "sound": "breathy ornaments and fingers slapping the holes" },
+    { "id": "clarinet", "name": "clarinet", "short": "clarinet", "family": "reed", "solo": true, "chip": "or-clarinet", "words": ["clarinet", "clarinets"], "sound": "the reed's soft buzz and the woody low register" },
+    { "id": "oboe", "name": "oboe", "short": "oboe", "family": "reed", "solo": true, "chip": "or-oboe", "words": ["oboe"], "sound": "the double reed's sweet edge and each breath taken between phrases" },
+    { "id": "tenor-sax", "name": "tenor saxophone", "short": "tenor sax", "family": "reed", "solo": false, "chip": "or-tenor-sax", "words": ["sax", "saxophone", "tenor sax", "tenor saxophone"], "sound": "breath in the reed, key pads closing and the brass bell's growl" },
+    { "id": "muted-trumpet", "name": "muted trumpet", "short": "trumpet", "family": "brass", "solo": false, "chip": "or-muted-trumpet", "words": ["trumpet", "muted trumpet", "cornet"], "sound": "air hissing through the mute and lips buzzing on the mouthpiece" },
+    { "id": "big-band-brass", "name": "full big-band brass section", "short": "brass", "family": "brass", "solo": false, "chip": "or-brass-section", "words": ["brass", "horns", "horn section", "big band brass", "trombone", "trombones"], "sound": "the section's shared breath before each shout and the bells blazing" },
+    { "id": "vibraphone", "name": "vibraphone", "short": "vibraphone", "family": "percussion", "solo": false, "chip": "or-vibraphone", "words": ["vibraphone", "vibes"], "sound": "soft mallets on the bars and the motor's slow shimmer" },
+    { "id": "harp", "name": "concert harp", "short": "harp", "family": "pluck", "solo": true, "chip": "or-harp", "words": ["harp"], "sound": "fingertips plucking gut strings and the soundboard's long ring" },
+    { "id": "choir", "name": "choir", "short": "choir", "family": "voice", "solo": false, "chip": "or-choir", "words": ["choir", "chorus of voices", "voices"], "sound": "breath drawn together before each phrase and the room ringing after" },
+    { "id": "gospel-choir", "name": "gospel choir", "short": "gospel choir", "family": "voice", "solo": false, "chip": "or-gospel-choir", "words": ["gospel choir", "gospel"], "sound": "hand claps, shared breath and many voices lifting at once" },
+    { "id": "rock-kit", "name": "big roomy drum kit", "short": "drums", "family": "percussion", "solo": false, "chip": "dr-rock-kit", "words": ["drums", "drum kit", "drum"], "sound": "stick on skin, snare wires rattling and room mics catching the toms" },
+    { "id": "brushes", "name": "brushed jazz drums", "short": "brushes", "family": "percussion", "solo": false, "chip": "dr-jazz-brushes", "words": ["brushes", "brushed drums", "brush"], "sound": "wire brushes sweeping the snare head in slow circles" },
+    { "id": "stomp-claps", "name": "foot stomps and hand claps", "short": "stomps and claps", "family": "percussion", "solo": false, "chip": "dr-clap-stack", "words": ["stomp", "stomps", "claps", "clapping", "handclaps", "hand claps"], "sound": "boots on wooden boards and palms clapping in the room" },
+    { "id": "analog-pad", "name": "warm analog synth pad", "short": "synth pad", "family": "electronic", "solo": false, "chip": "sy-analog-pad", "words": ["synth", "synths", "pad", "pads", "synthesizer"], "sound": "the slow filter breathing open and oscillators drifting against each other" },
+    { "id": "plucked-arp", "name": "plucked synth arpeggio", "short": "arpeggio", "family": "electronic", "solo": false, "chip": "sy-arp", "words": ["arp", "arpeggio", "arpeggiator", "arpeggios"], "sound": "each pluck's short glassy attack echoing into delay" },
+    { "id": "sub-bass", "name": "soft sub bass", "short": "sub bass", "family": "electronic", "solo": false, "chip": "ba-808-sub", "words": ["sub", "sub bass", "sub-bass"], "sound": "a round low pulse felt as much as heard" },
+    { "id": "bells", "name": "glassy bell tones", "short": "bells", "family": "percussion", "solo": false, "chip": "sy-bell-pad", "words": ["bells", "chimes", "glockenspiel", "celesta"], "sound": "the bright strike and the long, shimmering decay" },
+    { "id": "kalimba", "name": "kalimba", "short": "kalimba", "family": "pluck", "solo": false, "chip": "wo-kalimba", "words": ["kalimba", "thumb piano", "mbira"], "sound": "thumbs flicking metal tines over a wooden box" },
+    { "id": "birdsong", "name": "field-recorded birdsong", "short": "birdsong", "family": "texture", "solo": false, "chip": "pr-forest", "words": ["birdsong", "field recording", "field recordings", "dawn chorus"], "sound": "real birdsong close enough to hear each wingbeat" }
+  ],
+  "images": [
+    { "id": "bird", "thread": true, "words": ["bird", "birds", "wing", "wings", "sparrow", "sparrows", "lark", "dove", "wren", "robin", "feather", "feathers", "flight", "fly", "flying", "nest", "swallow", "finch", "thrush", "songbird"],
+      "texture": "birdsong",
+      "titles": ["Dawn Chorus", "The Sparrow's Measure", "Wingbeat", "Feather and Air"],
+      "verse": [["A small bird sang before the sun", "as if the day had already begun"], ["She stitched the hedgerow wing by wing", "with every branch she found to sing"], ["The sparrow keeps no barn or store", "and still she sings at every door"]],
+      "hook": [
+        { "title": "Carry Me Home", "lines": ["Carry me home on a morning wing", "high where the hollow places ring", "carry me home, carry me low", "down to the field where the green things grow"] },
+        { "title": "Sing Before the Light", "lines": ["Sing before the light, little bird, sing", "call the morning out of everything", "sing before the light, and let me know", "the dark was only waiting to let go"] },
+        { "title": "Wings Over Water", "lines": ["Wings over water, wings over stone", "everyone flying is flying home", "wings over water, open and wide", "carry the seed to the other side"] }
+      ],
+      "bridge": [["And if I fall, I'll fall like rain", "and rise as birdsong once again"], ["Every feather knows the way", "from the evening to the day"]] },
+    { "id": "seed", "thread": true, "words": ["seed", "seeds", "seedling", "sprout", "sprouting", "grain", "kernel", "acorn", "bulb", "potential", "potentiality"],
+      "texture": "",
+      "titles": ["Seed of Potentiality", "First Green", "The Waiting Ground", "What the Soil Keeps"],
+      "verse": [["I buried a promise under the snow", "and waited the winter for it to grow"], ["A seed is a door that's closed for now", "it holds a forest, the root and the bough"], ["Small as a word and light as a sigh", "it carries a tree that will touch the sky"]],
+      "hook": [
+        { "title": "Seed of Potentiality", "lines": ["Seed of potentiality", "all that I was made to be", "sleeping in the ground below", "waiting on the light to grow"] },
+        { "title": "What the Soil Keeps", "lines": ["What the soil keeps, the sun will know", "every root remembers where to go", "what the soil keeps will rise again", "green as a promise, soft as rain"] },
+        { "title": "Mustard Seed", "lines": ["Mustard seed, the smallest one of all", "you will be the tree where the sparrows call", "mustard seed, I hold you like a prayer", "a whole green forest is sleeping there"] }
+      ],
+      "bridge": [["Break, little shell, the time is near", "the whole field is leaning in to hear"], ["What dies in the dark comes up in green", "the greatest things begin unseen"]] },
+    { "id": "light", "thread": true, "words": ["light", "lights", "shine", "shining", "glow", "glowing", "lantern", "candle", "radiance", "radiant", "sunlight", "sunbeam", "golden", "gold", "bright light"],
+      "texture": "",
+      "titles": ["Golden Hour", "Into the Light", "Lantern", "Light on the Water"],
+      "verse": [["A thread of light came through the pane", "and wrote my name in gold again"], ["The window caught the early glow", "and poured it on the floor below"], ["I followed the shine on the water's skin", "until the morning let me in"]],
+      "hook": [
+        { "title": "Into the Light", "lines": ["Into the light, into the day", "every shadow is rolling away", "into the light we are carried on", "singing the night into the dawn"] },
+        { "title": "Let It Shine Through", "lines": ["Let it shine through, let it shine through", "every crack is a window too", "let it shine through the breaking day", "light only needs a little way"] },
+        { "title": "Golden Hour", "lines": ["Golden hour, golden hour", "every field is a field in flower", "golden hour, hold me still", "pour your honey on the hill"] }
+      ],
+      "bridge": [["Even the night is holding a flame", "a little light is calling your name"], ["Gold on the river, gold on the hill", "the morning comes and the world stands still"]] },
+    { "id": "tree", "thread": false, "words": ["tree", "trees", "forest", "woods", "woodland", "leaf", "leaves", "branch", "branches", "willow", "oak", "pine", "pines", "cedar", "birch", "grove", "orchard"],
+      "texture": "birdsong",
+      "titles": ["Whispering Trees", "Heartwood", "Under the Branches", "Willow Song"],
+      "verse": [["The old trees whisper high and low", "of every leaf they had to let go"], ["Between the pines the shadows sway", "and hum the secrets of the day"], ["I leaned my back against the oak", "and heard the heartwood when it spoke"]],
+      "hook": [
+        { "title": "Whispering Trees", "lines": ["Whispering trees, whispering trees", "sing me the song of the turning leaves", "whispering low on the evening breeze", "I am a child of the whispering trees"] },
+        { "title": "Under the Branches", "lines": ["Under the branches, under the green", "the softest shelter I've ever seen", "under the branches we'll stay a while", "the forest is wearing a quiet smile"] },
+        { "title": "Heartwood", "lines": ["Heartwood, heartwood, ring by ring", "the years go round and the branches sing", "heartwood, heartwood, steady and slow", "the deeper the roots, the higher we grow"] }
+      ],
+      "bridge": [["Rings inside of rings below", "the years the patient forests know"], ["Root to the river, leaf to the sky", "the tree stands still as the world goes by"]] },
+    { "id": "wind", "thread": false, "words": ["wind", "winds", "breeze", "breath", "air", "gust", "whisper", "whispers", "blowing"],
+      "texture": "",
+      "titles": ["Breath of the Morning", "Where the Wind Goes", "Air Over Barley", "Open Window"],
+      "verse": [["The wind came walking through the rye", "with silver shivers drifting by"], ["A breath went over the open plain", "and bent the grasses home again"], ["The curtains lifted, the candle leaned", "the wind was singing of where it had been"]],
+      "hook": [
+        { "title": "Breath of the Morning", "lines": ["Breath of the morning, carry my name", "over the meadow and home again", "breath of the morning, gentle and long", "teach me the shape of a simple song"] },
+        { "title": "Where the Wind Goes", "lines": ["Where the wind goes, I will go", "over the mountains, over the snow", "where the wind goes, light and free", "the open sky is calling me"] }
+      ],
+      "bridge": [["You cannot hold it, you cannot see", "the wind that moves the willow tree"], ["Every whisper finds its way", "to the ears of the waiting day"]] },
+    { "id": "river", "thread": false, "words": ["river", "rivers", "stream", "creek", "brook", "water", "waters", "flowing water", "current"],
+      "texture": "",
+      "titles": ["Silver Water", "Riverbend", "Cold Creek", "Down to the River"],
+      "verse": [["The river rolls a silver line", "around the stones, through cedar and pine"], ["I knelt down where the cold creek ran", "the water sang where it began"], ["The current carried the evening sky", "and every star went drifting by"]],
+      "hook": [
+        { "title": "Down to the River", "lines": ["Down to the river, down to the sea", "the water is singing its way to me", "down to the river, let it roll", "washing the weary out of my soul"] },
+        { "title": "Silver Water", "lines": ["Silver water, carry me", "down from the mountain to the open sea", "silver water, carry me through", "every bend is a road to you"] }
+      ],
+      "bridge": [["Every stream was once the rain", "singing soft on the windowpane"], ["Round the bend the waters go", "carrying stars to the sea below"]] },
+    { "id": "dawn", "thread": false, "words": ["dawn", "morning", "sunrise", "daybreak", "sunup", "first light", "rise", "rising", "risen", "easter morning"],
+      "texture": "birdsong",
+      "titles": ["Daybreak", "First Light", "Eastern Hill", "Morning Is Rising"],
+      "verse": [["Pink on the edge of the eastern hill", "the whole world waiting, the whole world still"], ["The rooster's call, the kettle's sigh", "the morning opens up the sky"], ["The frost lets go of the windowpane", "and gold comes walking down the lane"]],
+      "hook": [
+        { "title": "First Light", "lines": ["First light, rising slow", "rolling away the night below", "first light breaking over me", "everything I'm meant to be"] },
+        { "title": "Morning Is Rising", "lines": ["Morning is rising, morning is here", "every shadow is turning clear", "morning is rising over the sea", "opening the day like a gift for me"] }
+      ],
+      "bridge": [["Night is long, but here's the dawn", "the sky is turning gold, hold on"], ["Every morning is a door", "opening wider than before"]] },
+    { "id": "earth", "thread": false, "words": ["earth", "soil", "ground", "field", "fields", "garden", "root", "roots", "furrow", "plow", "harvest", "meadow", "land", "dirt", "clay", "farm", "wheat", "barley"],
+      "texture": "",
+      "titles": ["Garden Gate", "Furrow and Field", "Clay and Rain", "Harvest Song"],
+      "verse": [["I walked the furrows row by row", "and sang to all I'd hoped would grow"], ["The garden gate was hung with dew", "the soil was dark and soft and new"], ["My boots were heavy with the clay", "the harvest isn't far away"]],
+      "hook": [
+        { "title": "Harvest Song", "lines": ["Sing for the harvest, sing for the grain", "sing for the sun and the summer rain", "sing for the hands that worked the loam", "sing for the seed and carry it home"] },
+        { "title": "Furrow and Field", "lines": ["Furrow and field and the morning dew", "everything planted is coming through", "furrow and field at the end of the day", "the earth is a home and the sky is the way"] }
+      ],
+      "bridge": [["Roots go down so the branches rise", "the deepest things reach the highest skies"], ["Turn the soil and turn the year", "everything we need is here"]] },
+    { "id": "stars", "thread": false, "words": ["star", "stars", "starlight", "sky", "skies", "moon", "moonlight", "night sky", "constellation", "galaxy", "cosmos", "heavens"],
+      "texture": "",
+      "titles": ["Constellation", "Night Garden", "Stars Like Seed", "Hold the Moon"],
+      "verse": [["Across the night the stars were sown", "like seeds that someone else had grown"], ["The moon hung low on a silver chain", "and swung above the sleeping plain"], ["I counted stars until the dawn", "and every one went singing on"]],
+      "hook": [
+        { "title": "Stars Like Seed", "lines": ["Stars like seed across the sky", "scattered so the night could fly", "stars like seed, and I am one", "waiting to become a sun"] },
+        { "title": "Hold the Moon", "lines": ["Hold the moon, hold the moon", "the night will turn to morning soon", "hold the moon and close your eyes", "the stars are keeping watch tonight"] }
+      ],
+      "bridge": [["Every star was dust and flame", "sung to fire and given a name"], ["Far above the sleeping town", "the light is always coming down"]] },
+    { "id": "rain", "thread": false, "words": ["rain", "rains", "raining", "rainy", "storm", "storms", "thunder", "cloud", "clouds", "shower", "drizzle"],
+      "texture": "",
+      "titles": ["After the Thunder", "Summer Rain", "Rain on the Tin", "Let It Rain"],
+      "verse": [["The rain came tapping on the tin", "and sang the thirsty garden in"], ["The clouds rolled heavy, low and grey", "and washed the dusty road away"], ["The gutters sang a silver tune", "and filled the barrels by the afternoon"]],
+      "hook": [
+        { "title": "Let It Rain", "lines": ["Let it rain on the roots below", "everything thirsty is set to grow", "let it rain on the field and me", "washing me clean as the open sea"] },
+        { "title": "Rain on the Tin", "lines": ["Rain on the tin roof, rain on the hill", "the whole world listening, the whole world still", "rain on the tin roof, soft and slow", "singing the garden the way to grow"] }
+      ],
+      "bridge": [["After the thunder, after the grey", "a rainbow is drawing the light of day"], ["Every drop is a little bell", "ringing the roots that all is well"]] },
+    { "id": "sea", "thread": false, "words": ["sea", "ocean", "oceans", "wave", "waves", "tide", "tides", "shore", "harbor", "harbour", "beach", "surf"],
+      "texture": "",
+      "titles": ["Harbor Light", "Salt and Silver", "Tide Comes In", "Deep to Deep"],
+      "verse": [["The tide pulled back its silver lace", "and left the moonlight in its place"], ["The gulls were wheeling over foam", "and every wave was rolling home"], ["I wrote your name along the shore", "the water read it and asked for more"]],
+      "hook": [
+        { "title": "Tide Comes In", "lines": ["Tide comes in and the tide rolls on", "singing the shore a gentle song", "tide comes in, and I let it be", "rocking the ocean home to me"] },
+        { "title": "Salt and Silver", "lines": ["Salt and silver, wave on wave", "the sea remembers all it gave", "salt and silver, rolling free", "carry the morning home to me"] }
+      ],
+      "bridge": [["Deep is calling unto deep", "the ocean sings the shore to sleep"], ["Far out where the blue is wide", "the morning rides the turning tide"]] },
+    { "id": "stone", "thread": false, "words": ["stone", "stones", "rock", "rocks", "mountain", "mountains", "hill", "hills", "cliff", "boulder", "cairn", "valley"],
+      "texture": "",
+      "titles": ["Cairn", "Mountain Hymn", "Solid as Stone", "Roll the Stone"],
+      "verse": [["Up on the mountain, cold and high", "the granite reaches for the sky"], ["I set a stone upon the cairn", "for every lesson still to learn"], ["The boulder sat by the river's bend", "a thousand years, a patient friend"]],
+      "hook": [
+        { "title": "Solid as Stone", "lines": ["Solid as stone and soft as rain", "I fall to the valley and climb again", "solid as stone, I will not sway", "the mountain is teaching me how to stay"] },
+        { "title": "Roll the Stone", "lines": ["Roll the stone, roll the stone", "nobody has to stay alone", "roll the stone from the cave below", "step out walking in the morning glow"] }
+      ],
+      "bridge": [["Even a mountain was dust one day", "lifted by hands that would not give way"], ["Stone on stone, the wall stands tall", "love is the mortar holding it all"]] }
+  ],
+  "sacred": {
+    "words": ["christ", "jesus", "lord", "god", "risen", "resurrection", "holy", "hallelujah", "alleluia", "hosanna", "gospel", "psalm", "psalms", "bible", "biblical", "scripture", "savior", "saviour", "cross", "easter", "grace", "amen", "heaven", "spirit", "faith", "prayer", "church", "hymn", "messiah", "calvary", "tomb", "gethsemane", "galilee", "worship", "praise"],
+    "verse": [
+      ["Three days down in the cold and the gloom", "sunrise rolling the stone from the tomb"],
+      ["Mary came running at the break of the day", "crying the stone has been rolled away"],
+      ["The grave clothes folded, the garden still", "the morning blazing across the hill"],
+      ["Unless the grain goes down to die", "it never rises to meet the sky"],
+      ["He broke the bread and He broke the chain", "and walked the road with us again"],
+      ["The sparrow is counted, the lily is dressed", "and every weary heart is blessed"],
+      ["The fishermen dropped their nets on the shore", "and followed the voice to an open door"],
+      ["The lame man leaping, the blind man sees", "the whole town singing beneath the trees"],
+      ["We were a valley of bones so dry", "and breath came blowing down from on high"],
+      ["The palm leaves waving, the children sing", "the donkey carrying the humble King"]
+    ],
+    "hook": [
+      { "title": "The Rising", "lines": ["He is risen, He is risen, let the whole world sing", "morning broke the silence and the bells began to ring", "He is risen, He is risen, lift your voices high", "the stone is rolled away and the light is open wide"] },
+      { "title": "Hallelujah Morning", "lines": ["Hallelujah morning, hallelujah day", "every chain is broken and the stone is rolled away", "hallelujah morning, let the whole world know", "the sun is coming up in a resurrection glow"] },
+      { "title": "Seed in the Ground", "lines": ["A seed in the ground when the Friday fell", "a tree full of birds on the Sunday hill", "a seed in the ground, and He rose again", "sing it to the rafters, sing it, amen"] },
+      { "title": "Light of the World", "lines": ["Light of the world, shine on, shine on", "the night is over and the dark is gone", "light of the world, we lift our song", "shine on the rivers all day long"] },
+      { "title": "Run to the Garden", "lines": ["Run to the garden, the tomb is bare", "the linen is folded and nobody's there", "run to the garden and tell it true", "the morning is risen and so are you"] },
+      { "title": "Look at the Sparrow", "lines": ["Look at the sparrow, look at the meadow", "the lilies are dressed in the morning glow", "look at the sparrow, and lay down your care", "the One who feeds her is everywhere"] },
+      { "title": "Dry Bones Dancing", "lines": ["Dry bones dancing in the valley sun", "breath came rushing and the dance begun", "dry bones dancing, rattle and rise", "life is coming up before your eyes"] },
+      { "title": "Morning Star Rising", "lines": ["Morning star rising, rise over me", "shine on the mountain, shine on the sea", "morning star rising, the night is through", "everything shadowed is shining new"] },
+      { "title": "The Sower", "lines": ["Out went the sower at the break of day", "scattering the seed on the open way", "some on the stone and some on the hill", "and some in the good ground, growing still"] },
+      { "title": "Shout Hosanna", "lines": ["Shout hosanna, shout it to the sky", "palm leaves waving as the King goes by", "shout hosanna, let the stones all sing", "this is the joy of the coming King"] }
+    ],
+    "bridge": [
+      ["Where is your sting, oh grave, oh death", "He is the life in every breath"],
+      ["The sower went out at the break of the day", "and the seed He scattered is here to stay"],
+      ["Look at the birds that never sow", "the Father feeds them, and so we grow"],
+      ["Every tear will be wiped away", "night is over, here comes the day"],
+      ["The Word was light and the light was life", "shining through every storm and strife"],
+      ["If we were silent, the stones would sing", "every mountain would clap for the King"]
+    ],
+    "titles": ["The Rising", "Hallelujah Morning", "Empty Garden", "Third Day"]
+  },
+  "pre": {
+    "rising": [["Something is stirring, something is near", "louder and louder, now I can hear"], ["Hold on, hold on, the morning's in view", "everything old is becoming new"], ["Lift it up, lift it up, higher and higher", "every little spark is catching fire"], ["Can you feel it, can you feel it rise", "a little bit of heaven in the open skies"]],
+    "gentle": [["Softly, softly, let it be", "the quiet is growing inside of me"], ["Slow now, slow now, breathe it in", "this is where the songs begin"], ["Hush now, hush now, close your eyes", "the world is turning toward sunrise"]]
+  },
+  "outro": {
+    "gentle": ["and the light goes on and on", "and the seed is sleeping, safe and sound", "let it ring, let it ring"],
+    "bright": ["sing it again, sing it again", "oh, the morning is here", "and the whole world sings along"],
+    "sacred": ["hallelujah, hallelujah", "He is risen, sing it again", "amen, amen, amen"]
+  },
+  "arcs": {
+    "song": [
+      "Arc: one voice and one instrument through the verses, a chorus that opens softly, a bridge that falls to near silence, and a last chorus gently fuller",
+      "Arc: sparse verses, a pre-chorus that leans in, a fuller chorus with harmonies, a quiet bridge and a last chorus that blooms",
+      "Arc: verses start sparse, the pre-chorus builds, the chorus opens wide with harmonies, the bridge strips back and the final chorus returns bigger",
+      "Arc: a bright intro hook, driving verses, a lifting pre-chorus, a big singalong chorus, a breakdown bridge with claps, and a final chorus a whole step higher",
+      "Arc: opens on voices and claps alone, the band crashes in, the pre-chorus climbs, the chorus explodes with choir and full band, the bridge drops to voices and drums, and the final chorus roars a whole step higher"
+    ],
+    "short": [
+      "Arc: intimate throughout, the last chorus gently fuller",
+      "Arc: sparse verses, a fuller chorus, a blooming last chorus",
+      "Arc: sparse verses, a wide chorus, a bigger final chorus",
+      "Arc: driving verses, a singalong chorus, a final chorus a whole step up",
+      "Arc: the chorus explodes, and the final chorus roars a whole step higher"
+    ]
+  },
+  "timelines": {
+    "calm": [
+      "[00:00] the {inst} alone, the room's air audible before the first note",
+      "[00:20] the main theme, slow and singing",
+      "[01:05] a second theme {register}, {technique}",
+      "[01:50] the first theme returns, softer",
+      "[02:30] the last note left to ring into the hall"
+    ],
+    "flowing": [
+      "[00:00] the {inst} alone, a short call",
+      "[00:15] the main theme, flowing",
+      "[00:55] the theme grows, {technique}",
+      "[01:45] a quiet turn, the theme in a new light",
+      "[02:25] the theme returns and resolves on a long ringing note"
+    ],
+    "wild": [
+      "[00:00] one fierce attack, then free, untamed rubato",
+      "[00:20] the theme, driving and wild",
+      "[00:55] the wild variation: {technique}",
+      "[01:45] a sudden hush, the theme alone and barely touched",
+      "[02:15] the wildest return, ending on a long ringing note"
+    ]
+  },
+  "refine": [
+    { "id": "more-wild", "label": "More wild", "words": ["wild", "wilder", "untamed", "fiercer", "more fierce", "raw", "rawer", "crazier", "more energy", "more chaos"], "energy": 1, "texture": "wild",
+      "note": "Wilder playing: rubato pushes and pulls, {wild}", "skill": "Wildness lives in the playing technique ({wild}), not only in volume." },
+    { "id": "more-pristine", "label": "More pristine", "words": ["pristine", "cleaner", "clean", "clearer", "purer", "pure", "crisp", "crisper", "sparser", "simpler", "more space"], "energy": -1, "texture": "pristine", "sparse": true,
+      "note": "More pristine: fewer parts, closer microphones, {pristine}", "skill": "Pristine comes from fewer parts, closer microphones and longer tails ({pristine})." },
+    { "id": "lift-chorus", "label": "Lift the chorus", "words": ["lift the chorus", "bigger chorus", "chorus lift", "chorus higher", "more chorus", "chorus pop", "stronger chorus", "lift"], "arc": "The chorus lifts: drums open up, harmonies stack, and the final chorus rises a whole step",
+      "note": "Chorus lift: wider arrangement and a whole-step rise into the final chorus", "skill": "A chorus lifts when the arrangement widens and the final chorus rises a whole step." },
+    { "id": "slower", "label": "Slower", "words": ["slower", "slow it down", "slow down", "more relaxed", "laid back", "laid-back"], "bpm": -0.12,
+      "note": "Slower: about 12% less tempo", "skill": "Drop the tempo about 12% to relax a song without losing its groove." },
+    { "id": "faster", "label": "Faster", "words": ["faster", "speed up", "speed it up", "quicker", "more drive", "pick it up"], "bpm": 0.12,
+      "note": "Faster: about 12% more tempo", "skill": "Raise the tempo about 12% for more drive while keeping the same feel." },
+    { "id": "more-breath", "label": "More breath", "words": ["breath", "breathy", "airier", "airy", "intimate", "closer", "softer vocal", "whispery"], "vocal": "close-miked and breathy, every inhale audible between lines",
+      "note": "More breath: closer, airier delivery with audible inhales", "skill": "Ask for audible inhales and a close microphone to make a voice or wind instrument intimate." },
+    { "id": "bigger", "label": "Bigger, uproaring", "words": ["bigger", "uproaring", "uproar", "louder", "huge", "more joy", "more joyful", "celebrate", "explosive", "more cheerful"], "energy": 2,
+      "note": "Bigger: full band, gang vocals and a roaring last chorus", "skill": "Uproar comes from more voices (gang vocals, choir), open drums and a higher final chorus." },
+    { "id": "darker", "label": "Darker", "words": ["darker", "moodier", "minor", "sadder", "heavier"], "mode": "minor",
+      "note": "Darker: moved to the relative minor key", "skill": "Move to the relative minor to darken a song while keeping its notes." },
+    { "id": "brighter", "label": "Brighter", "words": ["brighter", "happier", "major", "sunnier", "lighter"], "mode": "major",
+      "note": "Brighter: moved to the relative major key", "skill": "Move to the relative major to brighten a song while keeping its notes." },
+    { "id": "fewer-words", "label": "Fewer words", "words": ["fewer words", "less words", "shorter lyrics", "simpler lyrics", "too many words", "too wordy", "less lyrics"], "lyrics": "trim",
+      "note": "Fewer words: second verse and second pre-chorus cut, more room to breathe", "skill": "Fewer lyric lines give the singer room to hold open vowels." },
+    { "id": "no-words", "label": "No words", "words": ["no words", "instrumental", "no vocals", "wordless", "without words", "no singing"], "instrumental": true,
+      "note": "No words: now instrumental, the melody carried by the lead instrument", "skill": "For an instrumental, write 'instrumental' plainly and give the melody to one named instrument." },
+    { "id": "add-words", "label": "Add words", "words": ["add words", "add lyrics", "with words", "sing it", "add vocals", "with vocals"], "instrumental": false,
+      "note": "Words added: original lyrics with verse, pre-chorus, chorus and bridge", "skill": "A lyrical version needs the structure tags so Flow sings the sections in order." },
+    { "id": "shorter-intro", "label": "Shorter intro", "words": ["shorter intro", "intro too long", "start sooner", "get in faster", "quicker start", "cold open"], "arc": "Cold open: the hook arrives within the first ten seconds",
+      "note": "Shorter intro: a cold open on the hook", "skill": "A cold open puts the hook in the first ten seconds; Flow's Replace section can also shorten an intro to 4 bars." }
+  ],
+  "statuses": [
+    { "id": "seed", "label": "Seed", "desc": "Intake saved, no prompt yet" },
+    { "id": "prompted", "label": "Prompted", "desc": "Prompt pack written, ready for Flow Music" },
+    { "id": "generated", "label": "Generated", "desc": "Made in Flow Music" },
+    { "id": "listened", "label": "Listened", "desc": "You listened to the takes" },
+    { "id": "kept", "label": "Kept", "desc": "A keeper: it goes on the album" }
+  ],
+  "conductor": [
+    { "id": "installed", "label": "The Resonara Conductor is installed and switched on (Setup → Agent orchestration)" },
+    { "id": "login", "label": "You are logged in to flowmusic.app in this browser (you log in, never Claude)" },
+    { "id": "downloads", "label": "Flow Music's address bar → Allow multiple downloads" },
+    { "id": "credits", "label": "Enough Flow credits for {n} prompts (two takes each)" },
+    { "id": "cap", "label": "The Conductor's daily prompt cap is at least {n} (default 40)" },
+    { "id": "order", "label": "Queue order checked; instrumental tracks carry no lyrics" },
+    { "id": "visible", "label": "Keep the Flow Music window visible while it runs" },
+    { "id": "after", "label": "Afterwards: listen in Downloads › Flow Music Albums, then mark tracks Listened and Kept here" }
+  ],
+  "release": {
+    "channels": [
+      { "id": "page", "label": "Free download & stream page", "hint": "Where anyone can stream and download the album for free. Where it lives is your choice." },
+      { "id": "youtube", "label": "YouTube", "hint": "Full album or one video per track." },
+      { "id": "tiktok", "label": "TikTok", "hint": "Short clips that point to the free page." }
+    ],
+    "states": [
+      { "id": "planned", "label": "Planned" },
+      { "id": "ready", "label": "Ready" },
+      { "id": "published", "label": "Published (by you)" }
+    ],
+    "terms": [
+      { "id": "flow-terms", "label": "Read the current Google Flow Music / Google Labs terms for your plan and confirm you may share and give away the songs you make", "where": "Flow Music → menu → Terms, plus Google's Generative AI terms" },
+      { "id": "ownership", "label": "Checked what those terms say about who owns the songs and how to credit them (for example 'made with Google Flow Music')", "where": "Same terms page" },
+      { "id": "youtube-ai", "label": "YouTube: set the altered or synthetic content disclosure on each upload where it applies", "where": "YouTube Studio → upload → Details" },
+      { "id": "youtube-claims", "label": "YouTube: understood copyright and Content ID claims; keep each track's prompt versions and Conductor receipts as proof of how it was made", "where": "YouTube Help: copyright" },
+      { "id": "tiktok-ai", "label": "TikTok: turn on the AI-generated content label for each post", "where": "TikTok → post → more options" },
+      { "id": "license", "label": "Chose the licence for giving the music away (for example a Creative Commons licence) and wrote it on the free page", "where": "Your decision" },
+      { "id": "original", "label": "Every lyric is original: the Prompter writes only original lines, and any lines you added are your own", "where": "Each track's lyrics" },
+      { "id": "no-names", "label": "No artist names, other people's song titles or samples of other recordings in any track", "where": "Each track's prompt" },
+      { "id": "scripture", "label": "Scripture: lyrics paraphrase in original words; any direct quote is from a public-domain translation such as the King James Version", "where": "The Bible-rooted album" },
+      { "id": "health", "label": "Descriptions make no health or healing claims about solfeggio tuning", "where": "Every description and post" },
+      { "id": "free", "label": "Free means free: monetisation is off wherever you intend none, and the terms are re-checked before any change", "where": "Each channel's settings" }
+    ]
+  }
+}

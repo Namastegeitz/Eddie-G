@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "note": "Seeded from the intake words in Ed's Prompter brief (Seed of Potentiality pack, instrumental wild songs, The Rising of Christ). The exact prompts from the earlier chat are not in the repo; open a track and use Paste my original to replace a seeded version with Ed's own.",
+  "tracks": [
+    { "id": "seed-potentiality", "pack": "Seed of Potentiality pack", "album": "folk", "slot": 1, "title": "Seed of Potentiality", "status": "prompted",
+      "intake": "bird, seeds, whispering trees, seed of potentiality, gentle folk" },
+    { "id": "seed-whispering-trees", "pack": "Seed of Potentiality pack", "album": "electronic", "slot": 1, "title": "Whispering Trees", "status": "prompted",
+      "intake": "bird, seeds, whispering trees, ambient chill" },
+    { "id": "rising-of-christ", "pack": "The Rising of Christ", "album": "@bible", "slot": 1, "title": "The Rising", "status": "prompted",
+      "intake": "uproaring cheerful, rising of Christ" },
+    { "id": "wild-violin", "pack": "Instrumental wild songs", "album": "pristine", "slot": 1, "title": "Wild Bow", "status": "prompted",
+      "intake": "violin, wild, no words" },
+    { "id": "wild-cello", "pack": "Instrumental wild songs", "album": "pristine", "slot": 2, "status": "seed", "suggested": true,
+      "intake": "cello, wild, no words, river" },
+    { "id": "wild-flute", "pack": "Instrumental wild songs", "album": "pristine", "slot": 3, "status": "seed", "suggested": true,
+      "intake": "flute, wild, no words, birds at first light" }
+  ]
+}

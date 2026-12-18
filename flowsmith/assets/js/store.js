@@ -160,6 +160,11 @@ export async function exportAll(store, songs) {
   for (const s of songs) out.songs.push({ ...s, versions: await store.listVersions(s.id) });
   for (const name of ["settings", "lessons"]) out.docs[name] = await store.getDoc(name, null);
   out.docs.snippets = await getList(store, "snippets");
+  out.docs.prompter = await store.getDoc("prompter", null);
+  out.docs.prompterTracks = await getList(store, "prompter-tracks");
+  out.docs.crew = await store.getDoc("crew", null);
+  out.docs.crewRounds = await getList(store, "crew-rounds");
+  out.docs.sparks = await store.getDoc("sparks", null);
   if (out.docs.settings) delete out.docs.settings.apiKey; // never export the key
   return out;
 }
@@ -188,5 +193,26 @@ export async function importAll(store, data, existingIds, { overwrite = false } 
     cur.items.push(...data.docs.snippets.items.filter((l) => l && l.id && !have.has(l.id)));
     await putList(store, "snippets", cur.items);
   }
-  return { added, skipped };
+  // Prompter: the tracker's settings, queue and skills come in only if this device has none; songs merge by id
+  let prompter = 0;
+  if (data.docs?.prompter?.kind === "flowsmith.prompter") {
+    const cur = await store.getDoc("prompter", null);
+    if (!cur) await store.putDoc("prompter", data.docs.prompter);
+    const have = await getList(store, "prompter-tracks");
+    const ids = new Set(have.items.map((t) => t.id));
+    const fresh = (data.docs.prompterTracks?.items || []).filter((t) => t && t.id && !ids.has(t.id) && Array.isArray(t.versions));
+    if (fresh.length) { await putList(store, "prompter-tracks", [...have.items, ...fresh]); prompter = fresh.length; }
+  }
+  // Crew: standards, questions and practice come in only if this device has none; song rounds merge by id
+  let crew = 0;
+  if (data.docs?.crew?.kind === "flowsmith.crew") {
+    if (!(await store.getDoc("crew", null))) await store.putDoc("crew", data.docs.crew);
+    const have = await getList(store, "crew-rounds");
+    const ids = new Set(have.items.map((r) => r.id));
+    const fresh = (data.docs.crewRounds?.items || []).filter((r) => r && r.id && !ids.has(r.id) && Array.isArray(r.tasks));
+    if (fresh.length) { await putList(store, "crew-rounds", [...have.items, ...fresh]); crew = fresh.length; }
+  }
+  // Sparks: what was seen, saved and hidden comes in only if this device has none
+  if (data.docs?.sparks?.kind === "flowsmith.sparks" && !(await store.getDoc("sparks", null))) await store.putDoc("sparks", data.docs.sparks);
+  return { added, skipped, prompter, crew };
 }
