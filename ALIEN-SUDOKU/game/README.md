@@ -17,8 +17,8 @@ have no ads. Until real AdMob ids are set, Google's **test** ads are shown.
 
 ## Game
 
-- **Campaign**: 6 sectors × 9 transmissions (Lunar Outpost → Cluster Core). The
-  puzzles get harder as you go. Each sector has its own space background and
+- **Campaign**: two chapters of 6 sectors × 9 transmissions (Lunar Outpost → Cluster Core,
+  then Frost Comet Field → The Dark Gate). The puzzles get harder as you go. Each sector has its own space background and
   symbol set. You earn 1–3 stars per level, and new symbol sets unlock as you go.
 - **Daily Transmission**: one puzzle per day, the same for every player. Difficulty
   follows the day of the week. Streaks are tracked, and a calendar lets you replay

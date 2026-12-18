@@ -4,9 +4,9 @@
    Lighting rule, shared by every object: one key light (a distant star off-frame upper-left,
    warm white), a violet fill from the nebula, and the gold tractor beam as a local light. */
 
-const HEAD = '#version 300 es\nprecision highp float;\n';
+export const HEAD = '#version 300 es\nprecision highp float;\n';
 
-const NOISE = `
+export const NOISE = `
 float hash12(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 float hash13(vec3 p3){ p3 = fract(p3 * .1031); p3 += dot(p3, p3.zyx + 31.32); return fract((p3.x + p3.y) * p3.z); }
 float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3. - 2. * f);

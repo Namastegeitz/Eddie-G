@@ -1,7 +1,8 @@
-/* Campaign: the star chart (six sectors) and each sector's route map
-   (nine transmissions on a path across the sector's own artwork). */
+/* Campaign: the star chart (two chapters of six sectors, one chapter shown at a time under
+   chapter tabs) and each sector's route map (nine transmissions on a path across the
+   sector's own artwork). */
 import { h, icon } from '../dom.js';
-import { SECTORS, LEVELS_PER_SECTOR, MAX_STARS } from '../../data/sectors.js';
+import { SECTORS, LEVELS_PER_SECTOR, MAX_STARS, CHAPTERS, chapterSectors, chapterMaxStars } from '../../data/sectors.js';
 import { SYMBOL_SETS } from '../../data/symbols.js';
 import {
   isSectorUnlocked, isLevelUnlocked, levelRecord, sectorStars, totalStars, nextCampaignLevel, loadSavedGame,
@@ -18,6 +19,7 @@ import { lineupForLevel, sectorLineup } from '../glyphs.js';
 import { THEMES } from '../../data/themes.js';
 
 const DIFF_LABEL = { easy: 'Easy', medium: 'Medium', hard: 'Hard', alien: 'Alien' };
+const diffLabel = (d) => DIFF_LABEL[d] || d.charAt(0).toUpperCase() + d.slice(1);
 
 
 function topbar(title, eyebrow, nav) {
@@ -76,6 +78,42 @@ function routeLeg(a, b, on) {
   return path;
 }
 
+/** One sector on the star chart: its art, number, name, progress marks and stars. */
+function sectorCard(s, nav) {
+  const unlocked = isSectorUnlocked(s.id);
+  const stars = sectorStars(s.id);
+  const lineup = sectorLineup(s.id);
+  const set = SYMBOL_SETS[lineup];
+  const accent = `rgb(${THEMES[lineup].rgb.c1})`;
+  const done = sectorDone(s.id);
+  const last = CHAPTERS[s.chapter].first + CHAPTERS[s.chapter].count - 1;
+  const nextUp = unlocked && s.id < last && isSectorUnlocked(s.id + 1);
+  const before = SECTORS[s.id - 1];
+  return h('button', {
+    class: `sector-card${unlocked ? '' : ' locked'}${nextUp ? ' linked' : ''}${done === LEVELS_PER_SECTOR ? ' cleared' : ''}`,
+    type: 'button',
+    style: { '--accent': accent },
+    'aria-label': `${s.name}${unlocked ? `, ${done} of ${LEVELS_PER_SECTOR} decoded, ${stars} of ${LEVELS_PER_SECTOR * 3} stars` : ', locked'}`,
+    onclick: () => {
+      if (!unlocked) { sfx.reject(); toast(`Finish ${before.name} to unlock ${s.name}.`); return; }
+      sfx.tap();
+      nav.go('sector', { sector: s.id });
+    },
+  },
+  h('span', { class: 'sector-art', 'aria-hidden': 'true', style: { backgroundImage: `url("${assetUrl(s.bg, 'card')}")` } }),
+  h('span', { class: 'sector-num' }, String(s.id + 1).padStart(2, '0')),
+  h('span', { class: 'sector-info' },
+    h('span', { class: `sector-name${s.name.length > 15 ? ' long' : ''}` }, s.name),
+    h('small', {}, `${s.range} · ${set.name}`),
+    levelPips(s.id),
+    h('span', { class: 'sector-stars' }, icon('star'), ` ${stars} / ${LEVELS_PER_SECTOR * 3}`,
+      h('span', { class: 'sector-count' }, unlocked ? `${done} / ${LEVELS_PER_SECTOR} decoded` : `Finish ${before.name}`))),
+  unlocked ? h('span', { class: 'sector-glyphs', html: set.svgs.slice(0, 3).join('') }) : icon('lock', 'sector-lock'));
+}
+
+const chapterOpen = (c) => isSectorUnlocked(CHAPTERS[c].first);
+const chapterStars = (c) => chapterSectors(c).reduce((n, s) => n + sectorStars(s.id), 0);
+
 export const campaignScreen = {
   id: 'campaign',
   banner: true,
@@ -83,6 +121,29 @@ export const campaignScreen = {
   cosmos: 'sky',
   create(params, nav) {
     const next = nextCampaignLevel();
+    // The chapter on show: the one picked last on this screen, else the one being played.
+    let chapter = params.chapter ?? (next ? SECTORS[next.sector].chapter : CHAPTERS.length - 1);
+    const list = h('div', { class: 'sector-list' });
+    const blurb = h('p', { class: 'chapter-blurb' });
+    const tabs = CHAPTERS.map((c) => {
+      const open = chapterOpen(c.id);
+      return h('button', {
+        class: `chapter-tab${open ? '' : ' locked'}`, type: 'button', role: 'tab', 'data-chapter': c.id,
+        'aria-label': `Chapter ${c.id + 1}: ${c.name}, ${open ? `${chapterStars(c.id)} of ${chapterMaxStars(c.id)} stars` : 'locked'}`,
+        onclick: () => { if (chapter !== c.id) { sfx.tap(); show(c.id); } },
+      },
+      h('span', { class: 'chapter-tab-num' }, `Chapter ${c.id + 1}`),
+      h('span', { class: 'chapter-tab-name' }, c.name),
+      h('span', { class: 'chapter-tab-stars' }, open ? icon('star') : icon('lock'), open ? ` ${chapterStars(c.id)} / ${chapterMaxStars(c.id)}` : ` Clear ${SECTORS[c.first - 1].name}`));
+    });
+    function show(c) {
+      chapter = c;
+      params.chapter = c; // kept in the router's stack, so Back from a sector returns here
+      tabs.forEach((t, i) => { t.classList.toggle('active', i === c); t.setAttribute('aria-selected', String(i === c)); });
+      blurb.textContent = CHAPTERS[c].blurb;
+      list.replaceChildren(...chapterSectors(c).map((s) => sectorCard(s, nav)));
+    }
+    show(chapter);
     const el = h('div', { class: 'page' },
       topbar('Campaign', `${totalStars()} / ${MAX_STARS} stars`, nav),
       h('div', { class: 'page-body' },
@@ -90,35 +151,9 @@ export const campaignScreen = {
           class: 'btn btn-primary btn-wide', type: 'button', 'data-autofocus': true,
           onclick: () => { sfx.tap(); startLevel(nav, next.sector, next.level); },
         }, icon('play'), h('span', {}, `Continue: ${SECTORS[next.sector].name} · ${next.level + 1}`)) : h('p', { class: 'page-note' }, 'Every sector cleared. Replay any transmission to earn missing stars.'),
-        h('div', { class: 'sector-list' }, SECTORS.map((s) => {
-          const unlocked = isSectorUnlocked(s.id);
-          const stars = sectorStars(s.id);
-          const lineup = sectorLineup(s.id);
-          const set = SYMBOL_SETS[lineup];
-          const accent = `rgb(${THEMES[lineup].rgb.c1})`;
-          const done = sectorDone(s.id);
-          const nextUp = unlocked && isSectorUnlocked(s.id + 1) && s.id + 1 < SECTORS.length;
-          return h('button', {
-            class: `sector-card${unlocked ? '' : ' locked'}${nextUp ? ' linked' : ''}${done === LEVELS_PER_SECTOR ? ' cleared' : ''}`,
-            type: 'button',
-            style: { '--accent': accent },
-            'aria-label': `${s.name}${unlocked ? `, ${done} of ${LEVELS_PER_SECTOR} decoded, ${stars} of 27 stars` : ', locked'}`,
-            onclick: () => {
-              if (!unlocked) { sfx.reject(); toast(`Finish ${SECTORS[s.id - 1].name} to unlock ${s.name}.`); return; }
-              sfx.tap();
-              nav.go('sector', { sector: s.id });
-            },
-          },
-          h('span', { class: 'sector-art', 'aria-hidden': 'true', style: { backgroundImage: `url("${assetUrl(s.bg, 'card')}")` } }),
-          h('span', { class: 'sector-num' }, String(s.id + 1).padStart(2, '0')),
-          h('span', { class: 'sector-info' },
-            h('span', { class: 'sector-name' }, s.name),
-            h('small', {}, `${s.range} · ${set.name}`),
-            levelPips(s.id),
-            h('span', { class: 'sector-stars' }, icon('star'), ` ${stars} / ${LEVELS_PER_SECTOR * 3}`,
-              h('span', { class: 'sector-count' }, unlocked ? `${done} / ${LEVELS_PER_SECTOR} decoded` : `Finish ${SECTORS[s.id - 1].name}`))),
-          unlocked ? h('span', { class: 'sector-glyphs', html: set.svgs.slice(0, 3).join('') }) : icon('lock', 'sector-lock'));
-        }))));
+        h('div', { class: 'chapter-tabs', role: 'tablist', 'aria-label': 'Chapters' }, tabs),
+        blurb,
+        list));
     return { el };
   },
 };
@@ -149,7 +184,7 @@ export const sectorScreen = {
         class: `level-node${rec ? ' done' : ''}${unlocked ? '' : ' locked'}${isNext ? ' next' : ''}`,
         type: 'button',
         style: { '--accent': `rgb(${THEMES[lineupForLevel(s.id, l)].rgb.c1})`, gridColumn: String(at.col + 1), gridRow: String(at.row + 1) },
-        title: `${DIFF_LABEL[campaignDifficulty(s.id, l)]} · ${SYMBOL_SETS[lineupForLevel(s.id, l)].name}`,
+        title: `${diffLabel(campaignDifficulty(s.id, l))} · ${SYMBOL_SETS[lineupForLevel(s.id, l)].name}`,
         'data-autofocus': isNext ? true : null,
         'aria-label': `Transmission ${l + 1}${rec ? `, ${rec.stars} stars, best ${formatTime(rec.bestMs)}` : unlocked ? '' : ', locked'}`,
         onclick: () => {
@@ -162,7 +197,7 @@ export const sectorScreen = {
         h('span', { class: 'level-glyph', html: unlocked ? SYMBOL_SETS[lineupForLevel(s.id, l)].svgs[l] : '' }, unlocked ? null : icon('lock')),
         h('span', { class: 'level-num' }, String(l + 1))),
       h('span', { class: 'level-tag' },
-        h('small', { class: 'level-diff' }, DIFF_LABEL[campaignDifficulty(s.id, l)]),
+        h('small', { class: 'level-diff' }, diffLabel(campaignDifficulty(s.id, l))),
         h('span', { class: 'level-stars' }, [1, 2, 3].map((n) => h('span', { class: `mini-star${rec && rec.stars >= n ? ' on' : ''}` }, icon('star')))),
         rec ? h('small', { class: 'level-time' }, formatTime(rec.bestMs)) : null)));
     }

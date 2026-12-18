@@ -84,11 +84,13 @@ function gridBox(rng, seed) {
  * @param {string|number} seed
  * @param {{ avoid?: string, sector?: number, tint?: string[]|null, sectorMix?: number, cast?: object }} opts
  *   cast: { giant, moon: {x, y, r} (x, y: share of the screen; r: share of its short side;
- *   r 0 hides it), extra: false hides the extra planet, swirl: {...} }
+ *   r 0 hides it), extra: false hides the extra planet, swirl: {...} or false, feature: {...} }
  */
 export function makeRecipe(seed, { avoid = null, sector = null, tint = null, sectorMix, cast = null } = {}) {
   const rng = createRng(`df:${seed}`);
-  const sec = sector == null ? rng.int(6) : ((sector % 6) + 6) % 6;
+  // A random sky picks among chapter 1's palettes (as it always did); a sector asks for its own.
+  const n = SECTOR_PALETTES.length;
+  const sec = sector == null ? rng.int(6) : ((sector % n) + n) % n;
   const pal = SECTOR_PALETTES[sec];
 
   // Beam cargo, re-rolled (deterministically) until it differs from the last one shown.
@@ -114,6 +116,7 @@ export function makeRecipe(seed, { avoid = null, sector = null, tint = null, sec
   const extraType = rng.pick(['ice', 'rocky', 'banded', 'ocean']);
   const swirl = { x: rng.next() < 0.5 ? range(rng, 0.1, 0.3) : range(rng, 0.7, 0.9), y: range(rng, 0.14, 0.34), size: range(rng, 0.07, 0.11), tilt: range(rng, 0.35, 0.6), angle: range(rng, -0.6, 0.6), dir: rng.next() < 0.5 ? -1 : 1 };
   if (cast?.swirl) Object.assign(swirl, cast.swirl);
+  if (cast?.swirl === false) swirl.size = 1e-4; // no protoplanetary disk
   return {
     seed: String(seed),
     sector: sec,
@@ -143,6 +146,8 @@ export function makeRecipe(seed, { avoid = null, sector = null, tint = null, sec
     tint: tint || null,
     // Where the planets sit, when a still picture wants its own (tools/plates); else null.
     cast: cast ? { giant: cast.giant || null, moon: cast.moon || null, extra: cast.extra ?? null } : null,
+    // A still picture's set piece (features.js), e.g. the chapter-2 backdrops; else null.
+    feature: cast?.feature || null,
   };
 }
 

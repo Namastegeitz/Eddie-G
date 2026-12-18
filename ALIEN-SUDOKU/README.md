@@ -1,6 +1,6 @@
 # **ALIEN SUDOKU**
 
-> **Decode the hieroglyphs of the lost UFO archive.** Sudoku with alien glyphs: a 54-level campaign, daily puzzles, Zen mode, Alien Duel against a computer rival, the retro Star Cadets, a theme song for every difficulty, high-definition space maps, a living space scene behind it all (the Deep Field), and a Graphics setting that keeps it smooth on any phone. **Version 1.4.0.** For iPhone, iPad, Android, Windows, macOS, Linux and the web.
+> **Decode the hieroglyphs of the lost UFO archive.** Sudoku with alien glyphs: a 108-level campaign in two chapters, daily puzzles, Zen mode, Alien Duel against a computer rival, the retro Star Cadets, a theme song for every difficulty, high-definition space maps, a living space scene behind it all (the Deep Field), and a Graphics setting that keeps it smooth on any phone. **Version 1.4.0.** For iPhone, iPad, Android, Windows, macOS, Linux and the web.
 
 ## Start here
 
@@ -75,7 +75,7 @@ _Fixes, decisions and store material that live in the project._
 
 <details><summary>✅ <b>Finish the game: every mode playable</b> · 🤖 Claude · Every store</summary>
 
-Campaign (54 levels), Daily, Quick Play, Zen, Alien Duel, achievements, stats, music, settings.
+Campaign (two chapters, 108 levels), Daily, Quick Play, Zen, Alien Duel, achievements, stats, music, settings.
 
 **Steps**
 

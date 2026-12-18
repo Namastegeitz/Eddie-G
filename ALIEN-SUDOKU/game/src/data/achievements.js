@@ -2,7 +2,7 @@
    { profile, result } where result is the just-finished game (or null when
    evaluating after a non-game event such as unlocking a symbol set). */
 
-import { SECTORS, LEVELS_PER_SECTOR, MAX_STARS } from './sectors.js';
+import { SECTORS, LEVELS_PER_SECTOR, MAX_STARS, chapterSectors, chapterMaxStars, levelKey } from './sectors.js';
 import { SYMBOL_SET_ORDER } from './glyphs/index.js';
 
 const MIN = 60_000;
@@ -12,9 +12,16 @@ const clean = (r) => won(r) && r.mistakes === 0 && r.hints === 0;
 const totalWins = (p) => Object.values(p.stats.byDiff).reduce((n, d) => n + d.won, 0) + p.stats.totals.zenWins;
 const totalStars = (p) => Object.values(p.campaign.levels).reduce((n, l) => n + (l.stars || 0), 0);
 const sectorDone = (p, s) => {
-  for (let l = 0; l < LEVELS_PER_SECTOR; l++) if (!p.campaign.levels[`${s}-${l}`]) return false;
+  for (let l = 0; l < LEVELS_PER_SECTOR; l++) if (!p.campaign.levels[levelKey(s, l)]) return false;
   return true;
 };
+// Chapter 1's goals stay chapter 1's (six sectors, 162 stars) now that chapter 2 exists, so
+// players who earned them keep a goal they really met; chapter 2 brings its own.
+const chapterDone = (p, c) => chapterSectors(c).every((s) => sectorDone(p, s.id));
+const chapterStars = (p, c) => chapterSectors(c).reduce((n, s) => {
+  for (let l = 0; l < LEVELS_PER_SECTOR; l++) n += p.campaign.levels[levelKey(s.id, l)]?.stars || 0;
+  return n;
+}, 0);
 
 export const ACHIEVEMENTS = [
   { id: 'first-contact', icon: '🛸', name: 'First Contact', desc: 'Decode your first transmission.', check: ({ result }) => won(result) },
@@ -40,9 +47,12 @@ export const ACHIEVEMENTS = [
   { id: 'streak-7', icon: '🌟', name: 'Weekly Watcher', desc: 'Reach a 7-day daily streak.', check: ({ profile }) => profile.daily.bestStreak >= 7 },
   { id: 'streak-30', icon: '🌌', name: 'Deep Space Listener', desc: 'Reach a 30-day daily streak.', check: ({ profile }) => profile.daily.bestStreak >= 30 },
   { id: 'sector-1', icon: '🌙', name: 'Outpost Secured', desc: `Clear ${SECTORS[0].name}.`, check: ({ profile }) => sectorDone(profile, 0) },
-  { id: 'sector-all', icon: '🗺️', name: 'Galactic Cartographer', desc: 'Clear all six sectors.', check: ({ profile }) => SECTORS.every((s) => sectorDone(profile, s.id)) },
+  { id: 'sector-all', icon: '🗺️', name: 'Galactic Cartographer', desc: 'Clear all six sectors of chapter 1.', check: ({ profile }) => chapterDone(profile, 0) },
   { id: 'stars-50', icon: '✨', name: 'Star Collector', desc: 'Earn 50 campaign stars.', check: ({ profile }) => totalStars(profile) >= 50 },
-  { id: 'stars-all', icon: '☄️', name: 'Supernova', desc: `Earn all ${MAX_STARS} campaign stars.`, check: ({ profile }) => totalStars(profile) >= MAX_STARS },
+  { id: 'stars-all', icon: '☄️', name: 'Supernova', desc: `Earn all ${chapterMaxStars(0)} stars of chapter 1.`, check: ({ profile }) => chapterStars(profile, 0) >= chapterMaxStars(0) },
+  { id: 'sector-7', icon: '❄️', name: 'Ice Breaker', desc: `Clear ${SECTORS[6].name}.`, check: ({ profile }) => sectorDone(profile, 6) },
+  { id: 'chapter-2', icon: '🌀', name: 'Through the Gate', desc: 'Clear all six sectors of chapter 2.', check: ({ profile }) => chapterDone(profile, 1) },
+  { id: 'stars-every', icon: '💫', name: 'Hypernova', desc: `Earn all ${MAX_STARS} campaign stars.`, check: ({ profile }) => totalStars(profile) >= MAX_STARS },
   { id: 'duel-1', icon: '🤺', name: 'First Rival', desc: 'Win an Alien Duel.', check: ({ profile }) => duel(profile).won >= 1 },
   { id: 'duel-10', icon: '⚔️', name: 'Duelist', desc: 'Win 10 Alien Duels.', check: ({ profile }) => duel(profile).won >= 10 },
   { id: 'duel-streak', icon: '🥇', name: 'Unbeaten', desc: 'Win 3 Alien Duels in a row.', check: ({ profile }) => duel(profile).bestStreak >= 3 },

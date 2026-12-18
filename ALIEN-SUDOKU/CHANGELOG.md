@@ -6,6 +6,15 @@ Written for players. Store "What's new" text comes from `store-launch/listing/li
 - **New Easy aliens: three new species to collect.** Win Easy puzzles in any mode to unlock them: the **Bloomlings** (flower and plant aliens) after 3 wins, the **Puff Drifters** (clouds, seeds and spores) after 10, and the **Moonmallows** (candy and dessert aliens) after 25. Wins you already have count, so you may find some waiting for you.
 - **Choose who plays Easy**: Settings > Glyph lineup & theme > Easy aliens. Classic keeps today's aliens; a new species plays every Easy puzzle, in every mode, in your Easy colors. Locked ones show how many wins they still need.
 - A note on the result card tells you when a win unlocks a new species.
+- **Chapter 2: Beyond the Core.** Six new sectors past Cluster Core, 54 new transmissions:
+  Frost Comet Field, Ember Moon, Tidal Ocean World, Storm Giant, Crystal Asteroid Belt and
+  The Dark Gate. They start at Medium and climb all the way to Alien.
+- Clear Cluster Core to open chapter 2. Your chapter 1 puzzles, records and stars stay exactly as they were.
+- Every new sector has its own space art and sky, drawn by the game itself: icy comets, a lava moon,
+  an ocean world under twin moons, a storm giant, glittering crystal rocks and an ancient ring around a dying red star.
+- The campaign map has a tab for each chapter, and the star count now goes up to 324.
+- New achievements: **Ice Breaker**, **Through the Gate** and **Hypernova** (all 324 stars).
+  Galactic Cartographer and Supernova still count chapter 1, so everything you earned stays earned.
 
 ## 1.5.0 (Dec 8, 2026)
 - **A new name: Alien Protocol.** Same game, same glyphs, and your progress carries over.

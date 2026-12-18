@@ -1,5 +1,5 @@
-/* The six sector backdrops, rendered by the game's own Deep Field engine (no photos, so no
-   third-party rights). Writes every cut ui/background.js asks for into public/space/:
+/* The sector backdrops (both chapters), rendered by the game's own Deep Field engine (no photos,
+   so no third-party rights). Writes every cut ui/background.js asks for into public/space/:
      <name>.webp          2816x1536  wide
      <name>.tall.webp     1728x2304  upright
      <name>.card.webp     1500x500   campaign cards and sector header
@@ -16,8 +16,13 @@ import { join, resolve } from 'node:path';
 
 // Sector order matches data/sectors.js and the engine's SECTOR_PALETTES. Each sector gets its
 // own hero (cast: x, y share of the picture, r share of its short side, r 0 hides a body).
+// Chapter 2's heroes are set pieces (cast.feature, src/scene/deepfield/features.js).
 const HIDE = { x: 0, y: 0, r: 0 };
-const PLATES = ['moon-planet', 'ringed-planet', 'nebula-pink', 'pillars-green', 'galaxy-spiral', 'star-cluster'];
+const PLATES = [
+  'moon-planet', 'ringed-planet', 'nebula-pink', 'pillars-green', 'galaxy-spiral', 'star-cluster',
+  'frost-comets', 'ember-moon', 'tidal-ocean', 'storm-giant', 'crystal-belt', 'dark-gate',
+];
+const SET = { giant: HIDE, moon: HIDE, extra: false, swirl: false }; // only the set piece
 const CASTS = {
   'moon-planet': { moon: { x: 0.7, y: 0.5, r: 0.3 }, giant: { x: 0.14, y: 0.17, r: 0.05 }, extra: false },
   'ringed-planet': { giant: { x: 0.64, y: 0.5, r: 0.2 }, moon: { x: 0.15, y: 0.22, r: 0.05 } },
@@ -25,10 +30,27 @@ const CASTS = {
   'pillars-green': { giant: HIDE, moon: HIDE },
   'galaxy-spiral': { giant: HIDE, moon: { x: 0.12, y: 0.15, r: 0.04 }, extra: false, swirl: { x: 0.6, y: 0.48, size: 0.26, tilt: 0.42, angle: -0.35, dir: 1 } },
   'star-cluster': { giant: { x: 0.18, y: 0.72, r: 0.07 }, moon: HIDE, extra: false },
+  'frost-comets': { ...SET, feature: { kind: 'comets', haze: 1, shards: 1, drift: 25, comets: [
+    { x: 0.36, y: 0.24, r: 0.0065, angle: 28, len: 0.7, curve: 0.1, bright: 1 },
+    { x: 0.74, y: 0.14, r: 0.0035, angle: 32, len: 0.3, curve: 0.08, bright: 0.8 },
+    { x: 0.12, y: 0.6, r: 0.003, angle: 24, len: 0.24, curve: 0.1, bright: 0.65 },
+    { x: 0.86, y: 0.62, r: 0.002, angle: 30, len: 0.12, curve: 0.05, bright: 0.5 },
+  ] } },
+  'ember-moon': { ...SET, feature: { kind: 'ember', moon: { x: 0.66, y: 0.56, r: 0.4 }, moonlet: { x: 0.2, y: 0.3, r: 0.06 }, plumes: [122, 58, 200], plumeSize: 0.3, spin: 0.6 } },
+  'tidal-ocean': { ...SET, feature: { kind: 'ocean', planet: { x: 0.42, top: 0.56, r: 0.85 }, light: [0.15, 0.85, -0.5],
+    moons: [{ x: 0.78, y: 0.22, r: 0.09 }, { x: 0.62, y: 0.12, r: 0.045 }], aurora: { from: -58, to: 14, height: 0.26, strength: 1.1 } } },
+  'storm-giant': { ...SET, feature: { kind: 'storm', planet: { x: 0.5, top: 0.12, r: 1.6 }, eye: { x: 0.58, y: 0.6, r: 0.42, twist: 2.4 }, bolts: [
+    { x: 0.38, y: 0.5, size: 0.1, angle: 70 }, { x: 0.8, y: 0.76, size: 0.09, angle: 120 }, { x: 0.5, y: 0.88, size: 0.07, angle: 20 },
+    { x: 0.77, y: 0.4, size: 0.07, angle: -40 }, { x: 0.18, y: 0.66, size: 0.08, angle: 100 }, { x: 0.92, y: 0.24, size: 0.06, angle: 60 },
+  ] } },
+  'crystal-belt': { ...SET, feature: { kind: 'crystals', belt: { x0: -0.05, y0: 0.84, x1: 1.05, y1: 0.3, width: 0.36 }, star: { x: 0.14, y: 0.16, r: 0.05 }, count: 44,
+    prism: { x: 0.66, y: 0.43, len: 0.42, spread: 0.2 },
+    heroes: [{ x: 0.68, y: 0.5, r: 0.15 }, { x: 0.86, y: 0.82, r: 0.19 }, { x: 0.4, y: 0.66, r: 0.09 }] } },
+  'dark-gate': { ...SET, feature: { kind: 'gate', star: { x: 0.6, xTall: 0.5, y: 0.5, r: 0.24 }, ring: { w: 0.4, wTall: 0.47, h: 0.95, open: 0.3, tilt: -0.18, height: 0.12, thick: 0.035 } } },
 };
 // How far each plate leans into its sector's colors (the live sky uses 0.4), and the seeds
 // picked by eye for the nebula sectors (their gas is the picture).
-const MIX = { 'nebula-pink': 1, 'pillars-green': 1 };
+const MIX = { 'nebula-pink': 1, 'pillars-green': 1, 'frost-comets': 0.95, 'ember-moon': 1, 'tidal-ocean': 0.9, 'storm-giant': 0.9, 'crystal-belt': 1, 'dark-gate': 1 };
 const SEED = { 'nebula-pink': 'p2', 'pillars-green': 'e1' };
 const CUTS = [
   { suffix: '', w: 2816, h: 1536 },

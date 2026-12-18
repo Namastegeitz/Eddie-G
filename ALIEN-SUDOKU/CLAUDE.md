@@ -69,12 +69,22 @@ cd desktop && npm run dist:win && npm run dist:linux   # mac: npx electron-build
 - Purchases: RevenueCat keys `VITE_REVENUECAT_ANDROID_KEY` / `VITE_REVENUECAT_IOS_KEY` (public `goog_`/`appl_`,
   in `.env` or Codemagic). No key = no packs on that platform. Never ship the secret `sk_` key.
   Web and desktop sell nothing and show no ads. Grant hints only through `grantTransactions` (ledger).
+- Campaign: `data/sectors.js` (sectors, `CHAPTERS`) and the campaign functions in `engine/pool.js`.
+  Two chapters of 6 sectors × 9 (108 levels, 324 stars). Difficulty per level is the `CAMPAIGN_RAMP`
+  table. Puzzles come from `puzzle-pool.json` through `campaignIndex`: chapter 1's picks never change
+  (saves, stars and records hang on them; `tests/engine/pool.test.js` pins all 54 ids). A new chapter
+  takes only pool indices no earlier chapter uses (from the harder half of what is left), so add
+  chapters at the end and never reorder sectors. Sector `s` opens when `s-1` level 9 is cleared.
+  Chapter 1 achievements (Galactic Cartographer, Supernova) count chapter 1 only; chapter 2 has its own.
+  When the ultra/quantum difficulties land, sectors 10 and 11 switch to them (comment in `CAMPAIGN_RAMP`).
 - Backdrops (`public/space/`, shown when the cosmos is Off and on campaign cards): rendered by the engine,
-  `node tools/plates/render-plates.mjs` (each file under 300 KB). No photos.
+  `node tools/plates/render-plates.mjs [outDir] [names...]` (each file under 300 KB). No photos.
+  Chapter 2's plates are set pieces from `scene/deepfield/features.js` (`cast.feature`, plates only; the
+  live sky just gets each sector's palette). Render only the plates you changed.
 
 ## Test
 ```bash
-npx vitest run                                             # unit (189)
+npx vitest run                                             # unit (203)
 PW_CHROMIUM=/opt/pw-browsers/chromium npx playwright test --trace off   # browser, phone + desktop (96 incl. 3 screenshot tests)
 npm run test:visual                                        # screenshots at 3 sizes vs visual.spec.js-snapshots/
 PW_CHROMIUM=/opt/pw-browsers/chromium npm run bench       # fails if >5% worse than perf/baseline.json
