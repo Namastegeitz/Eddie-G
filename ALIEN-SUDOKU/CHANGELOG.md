@@ -2,6 +2,14 @@
 
 Written for players. Store "What's new" text comes from `store-launch/listing/listing.json`.
 
+## Unreleased
+- **Two new difficulties past Alien.**
+  - **ULTRA**: about a quarter harder than Alien. The usual tricks run dry after only a handful of glyphs, and every puzzle needs an advanced pattern to break open.
+  - **Quantum Entanglements**: about two and a half times harder than Alien. Every puzzle needs at least one entanglement: cells linked in pairs, where one of each pair must hold a glyph, chained across the board until the answer falls out.
+- 150 ULTRA and 100 Quantum Entanglements puzzles, each with exactly one solution that pure logic reaches, no guessing.
+- Seven new solving techniques the game understands and can explain in plain words: Skyscraper, Two-String Kite, XYZ-Wing, Jellyfish, Simple Coloring, X-Chain and XY-Chain.
+- Easy, Medium, Hard and Alien puzzles are exactly as before.
+
 ## 1.5.0 (Dec 8, 2026)
 - **A new name: Alien Protocol.** Same game, same glyphs, and your progress carries over.
 - **Smarter hints, same button in every mode.** A hint now fixes a wrong glyph first, then fills the cell you selected, then the easiest cell on the board, with a golden beam from the mothership and one short line on why it fits. Its glyph also leaves the notes in that row, column and box.
