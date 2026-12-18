@@ -56,9 +56,9 @@ cd desktop && npm run dist:win && npm run dist:linux   # mac: npx electron-build
   per-game counters in the save, Daily counters by date), `core/hint-bank.js` (bought hints + purchase
   ledger; kept on Reset), `ui/supply-drop.js` (the shop), `platform/billing.js` (RevenueCat adapter + a
   mock), rewarded hints in `platform/ads.js`. Owner setup: `store-launch/iap-setup.md`.
-- New species (Unreleased, wave 1 = Easy): extra alien lineups per difficulty, 3 each, released one difficulty
-  per update. `data/species.js` (which lineups, unlock rule: #1/#2/#3 after 3/10/25 wins at that difficulty in
-  any mode, progress text). Wins = `stats.byDiff[d].won` (Quick, Campaign, Daily) + `zenDuelWins` (Zen and Duel,
+- New species (Unreleased, wave 1 = Easy, wave 2 = Medium): extra alien lineups per difficulty, 3 each, released
+  one difficulty per update. `data/species.js` (which lineups, unlock rule: #1/#2/#3 after 3/10/25 wins at that
+  difficulty in any mode, progress text). Wins = `stats.byDiff[d].won` (Quick, Campaign, Daily) + `zenDuelWins` (Zen and Duel,
   counted from the species release; they stay out of the other stats), so nothing is stored per unlock and old
   saves unlock at once. The pick is `settings.lineups[d]` (missing = Classic, today's `lineupFor`); a locked or
   unknown pick plays Classic. `ui/glyphs.js difficultyLineup` applies it in every mode. Settings > Glyph lineup &
@@ -66,9 +66,17 @@ cd desktop && npm run dist:win && npm run dist:linux   # mac: npx electron-build
   `species-unlocked` (toast over the result card, `main.js`). Easy lineups (`EASY_LINEUPS`: softies + species)
   take the Easy colors (`easyTheme(palette, lineup)`) and share `html[data-style='neutral']` CSS. Species stay out
   of `SYMBOL_SET_ORDER` ("Symbol sets x / y", Archivist), Duel looks and the living cosmos.
+  Medium (wave 2, "playful troublemakers"): `pixelpests` (Pixel Pests, ids `pxp-`, pixel art drawn from text
+  rows with an automatic outline), `jellyreef` (Jelly Reef, `jly-`), `tinkerbots` (Tinker Bots, `tnk-`). Each has
+  its own THEMES entry with a `mood` (style `pixel`, `reef`, `clockwork`; fonts the game already ships: Bungee,
+  Quicksand, Audiowide) and its own board CSS at the end of `styles/themes.css` (`[data-theme='<key>']`;
+  bubbles, gear and light rays stop for Reduce motion and Glow off). Classic Medium = Star Cadets (Campaign,
+  Daily, Quick) and Alien Creatures (Zen, Duel); the Classic card names both.
   To add a difficulty's wave: 3 glyph modules in `data/glyphs/` (soft ones can use `soft-kit.js`), register them
   in `glyphs/index.js` `LINEUPS`, a THEMES entry each (or `EASY_LOOKS` for Easy), and the keys in `SPECIES`.
-  Check the art with `node tools/glyph-sheet.mjs <lineup>`.
+  Check the art with `node tools/glyph-sheet.mjs <lineup>`, and a whole wave (all 9 glyphs with names, a 32 px
+  strip and a phone board in each theme, picked as players get it) with a dev server running:
+  `node tools/preview/lineups.mjs <out.png> pixelpests jellyreef tinkerbots --url=http://127.0.0.1:<port>/`.
 - Power-ups (Unreleased): earned by playing only, never sold, no ads. `game/powerups.js` (the six kinds, drop
   odds table `DROP_ODDS` keyed by difficulty with `BASE_ODDS` fallback, Salvage Crate rolls with an
   injectable random source, welcome gift, `scanCandidates`, `PowerupManager`), effects and per-puzzle state
@@ -117,8 +125,8 @@ cd desktop && npm run dist:win && npm run dist:linux   # mac: npx electron-build
 
 ## Test
 ```bash
-npx vitest run                                             # unit (286)
-PW_CHROMIUM=/opt/pw-browsers/chromium npx playwright test --trace off   # browser, phone + desktop (114 run + 8 device-only skips, incl. 3 screenshot tests)
+npx vitest run                                             # unit (292)
+PW_CHROMIUM=/opt/pw-browsers/chromium npx playwright test --trace off   # browser, phone + desktop (121 run + 11 device-only skips, incl. 3 screenshot tests)
 npm run test:visual                                        # screenshots at 3 sizes vs visual.spec.js-snapshots/
 PW_CHROMIUM=/opt/pw-browsers/chromium npm run bench       # fails if >5% worse than perf/baseline.json
 ```

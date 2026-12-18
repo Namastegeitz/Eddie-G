@@ -5,6 +5,8 @@ Written for players. Store "What's new" text comes from `store-launch/listing/li
 ## Unreleased
 - **New Easy aliens: three new species to collect.** Win Easy puzzles in any mode to unlock them: the **Bloomlings** (flower and plant aliens) after 3 wins, the **Puff Drifters** (clouds, seeds and spores) after 10, and the **Moonmallows** (candy and dessert aliens) after 25. Wins you already have count, so you may find some waiting for you.
 - **Choose who plays Easy**: Settings > Glyph lineup & theme > Easy aliens. Classic keeps today's aliens; a new species plays every Easy puzzle, in every mode, in your Easy colors. Locked ones show how many wins they still need.
+- **New Medium aliens: three more species, full of mischief.** Win Medium puzzles in any mode to unlock them: the **Pixel Pests** (bugs, glitches and cartridges escaped from an arcade) after 3 wins, the **Jelly Reef** (jellies, shells and stingers from the space sea) after 10, and the **Tinker Bots** (wind-up robots, gears and springs) after 25. Wins you already have count.
+- **Choose who plays Medium** too: Settings > Glyph lineup & theme > Medium aliens. Classic keeps the Star Cadets (and the Alien Creatures in Zen and Duel); a new species plays every Medium puzzle, in every mode, on its own board: an arcade cabinet, a glowing reef or a brass workshop. Reduce motion keeps them still.
 - A note on the result card tells you when a win unlocks a new species.
 - **Chapter 2: Beyond the Core.** Six new sectors past Cluster Core, 54 new transmissions:
   Frost Comet Field, Ember Moon, Tidal Ocean World, Storm Giant, Crystal Asteroid Belt and

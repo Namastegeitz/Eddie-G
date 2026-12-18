@@ -48,6 +48,40 @@ describe('new species in the profile', () => {
     expect(P.recordResult(win({ difficulty: 'hard' })).newSpecies).toEqual([]);
   });
 
+  it('the 3rd, 10th and 25th Medium win, in any mode, unlock Pixel Pests, Jelly Reef and Tinker Bots', async () => {
+    const P = await loadProfile();
+    const heard = [];
+    P.on('species-unlocked', (keys) => heard.push(...keys));
+    const modes = ['quick', 'campaign', 'daily', 'zen', 'duel'];
+    const unlockedAt = {};
+    for (let n = 1; n <= 30; n++) {
+      const mode = modes[n % modes.length];
+      const extra = mode === 'campaign' ? { sector: 1, level: 0 } : mode === 'daily' ? { date: `2026-02-${String(n).padStart(2, '0')}` } : mode === 'zen' ? { zen: true } : {};
+      const res = P.recordResult(win({ difficulty: 'medium', mode, ...extra }));
+      if (res.newSpecies.length) unlockedAt[n] = res.newSpecies;
+      // A Medium loss in between unlocks nothing.
+      P.recordResult(win({ won: false, difficulty: 'medium' }));
+    }
+    expect(unlockedAt).toEqual({ 3: ['pixelpests'], 10: ['jellyreef'], 25: ['tinkerbots'] });
+    expect(heard).toEqual(['pixelpests', 'jellyreef', 'tinkerbots']);
+    expect(P.winsAt('medium')).toBe(30);
+    expect(P.winsAt('easy')).toBe(0);
+  });
+
+  it('Easy and Medium count their own wins', async () => {
+    const P = await loadProfile({ stats: { byDiff: { easy: { played: 40, won: 40 }, medium: { played: 2, won: 2 } } } });
+    expect(P.recordResult(win()).newSpecies).toEqual([]);
+    expect(P.recordResult(win({ difficulty: 'medium', mode: 'duel' })).newSpecies).toEqual(['pixelpests']);
+    P.setLineupChoice('medium', 'pixelpests');
+    P.setLineupChoice('medium', 'jellyreef');
+    expect(P.chosenLineup('medium')).toBe(null);
+    P.setLineupChoice('medium', 'bloomlings');
+    expect(P.chosenLineup('medium')).toBe(null);
+    P.setLineupChoice('medium', 'pixelpests');
+    expect(P.chosenLineup('medium')).toBe('pixelpests');
+    expect(P.chosenLineup('easy')).toBe(null);
+  });
+
   it('a veteran save gets its species at once, from the wins it already has', async () => {
     const P = await loadProfile({ settings: { symbolSet: 'planets' }, stats: { byDiff: { easy: { played: 14, won: 12 } } } });
     expect(P.winsAt('easy')).toBe(12);

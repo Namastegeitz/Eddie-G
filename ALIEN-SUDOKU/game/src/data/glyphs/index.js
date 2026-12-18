@@ -24,12 +24,15 @@ import cadets from './cadets.js';
 import bloomlings from './bloomlings.js';
 import puffdrifters from './puffdrifters.js';
 import moonmallows from './moonmallows.js';
+import pixelpests from './pixelpests.js';
+import jellyreef from './jellyreef.js';
+import tinkerbots from './tinkerbots.js';
 import sovereigns from './sovereigns.js';
 import entangled from './entangled.js';
 import { THEMES } from '../themes.js';
 import { SPECIES_KEYS } from '../species.js';
 
-export const LINEUPS = { encounters, fleet, planets, cosmos, creatures, ancient, softies, hostile, gnarly, cadets, sovereigns, entangled, bloomlings, puffdrifters, moonmallows };
+export const LINEUPS = { encounters, fleet, planets, cosmos, creatures, ancient, softies, hostile, gnarly, cadets, sovereigns, entangled, bloomlings, puffdrifters, moonmallows, pixelpests, jellyreef, tinkerbots };
 
 /** Cosmic Mix borrows the most iconic glyph of each lineup: [lineup, 1-based index]. */
 export const MIXED_REFS = [

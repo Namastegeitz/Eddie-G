@@ -10,7 +10,7 @@
 
    Released one difficulty per update: add a difficulty here with its
    three lineups (glyph modules in glyphs/, themes in themes.js) and the
-   Settings picker shows its row.
+   Settings picker shows its row. Wave 1 = Easy, wave 2 = Medium.
    ============================================================ */
 
 export const CLASSIC = 'classic';
@@ -21,6 +21,7 @@ export const SPECIES_WINS = [3, 10, 25];
 /** New lineups per difficulty, in unlock order. */
 export const SPECIES = {
   easy: ['bloomlings', 'puffdrifters', 'moonmallows'],
+  medium: ['pixelpests', 'jellyreef', 'tinkerbots'],
 };
 
 export const SPECIES_KEYS = Object.values(SPECIES).flat();
