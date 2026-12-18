@@ -31,6 +31,7 @@
     sector: q.get('sector') != null ? Number(q.get('sector')) : undefined,
     cast: q.get('cast') ? JSON.parse(q.get('cast')) : undefined,  // tools/plates
     mix: q.get('mix') != null ? Number(q.get('mix')) : undefined,
+    holiday: q.get('holiday') || undefined, // an alien holiday's sky (data/holidays.js)
   });
   window.__df = df;
 </script>

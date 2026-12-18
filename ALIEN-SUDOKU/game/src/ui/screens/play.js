@@ -38,6 +38,7 @@ import { PowerupManager, describePowerup, FREEZE_MS, WARP_MS, STASIS_MS } from '
 import { openPowerTray } from '../powerup-tray.js';
 import { puIcon } from '../powerup-icons.js';
 import { crateReveal } from '../salvage-crate.js';
+import { HOLIDAYS, activeHoliday, holidaysEnabled, progressText } from '../../data/holidays.js';
 
 /** Short names ("Quantum") for the chip and eyebrows; screen titles use the full name. */
 const DIFF_LABEL = DIFFICULTY_SHORT;
@@ -59,12 +60,17 @@ export function createSession(params) {
     p = getDailyPuzzle(params.date);
     // The day's hint counters carry over when the Daily is replayed (core/hint-bank.js).
     extra = { date: params.date, hintState: dailyHintState(params.date) };
+    // During an alien holiday the Daily wears the holiday crew (same puzzle, only the look changes).
+    const hol = activeHoliday();
+    if (hol) extra.holiday = hol.key;
   } else if (params.mode === 'duel') {
     const d = { ...DUEL_DEFAULTS, ...(s.duel || {}) };
     p = randomPuzzle(d.difficulty);
     extra = { duel: { rival: resolveRival(d), seed: 1 + Math.floor(Math.random() * 1e9), clock: 0, outcome: null } };
   } else {
     p = randomPuzzle(params.difficulty || s.quickDifficulty || 'medium');
+    // "Play the event" (menu banner): Quick Play in the holiday crew while its event is on.
+    if (params.holiday && activeHoliday()?.key === params.holiday) extra = { holiday: params.holiday };
   }
   return new GameSession({
     puzzleId: p.id,
@@ -79,26 +85,49 @@ export function createSession(params) {
   });
 }
 
+/** The holiday a session is dressed for (null when none, or with the holidays switch off). */
+export const sessionHoliday = (session) => (session?.holiday && HOLIDAYS[session.holiday] && holidaysEnabled() ? session.holiday : null);
+
+/** Route params that keep an event game's holiday for the next one, while the event is on. */
+export function eventParams(session) {
+  const key = sessionHoliday(session);
+  return key && session.mode === 'quick' && activeHoliday()?.key === key ? { holiday: key } : {};
+}
+
 export function cosmosForSession(session) {
   if (!session) return 'calm';
+  const holiday = sessionHoliday(session);
   switch (session.mode) {
-    case 'daily': return { preset: 'calm', seed: 'daily' };
+    case 'daily': return { preset: 'calm', seed: 'daily', holiday };
     case 'campaign': return { preset: 'calm', seed: `sector:${session.sector}`, sector: session.sector };
     case 'duel': return { preset: 'calm', seed: `duel:${session.duel?.seed ?? session.puzzleId}`, tint: rivalTint(session.duel?.rival) };
-    default: return 'calm';
+    default: return holiday ? { preset: 'calm', seed: `event:${holiday}`, holiday } : 'calm';
   }
 }
 
 export function sessionTitle(session) {
+  const hol = sessionHoliday(session);
   switch (session.mode) {
     case 'campaign': return { eyebrow: `Campaign · ${SECTORS[session.sector].name}`, title: `Transmission ${session.level + 1} / ${LEVELS_PER_SECTOR}` };
     case 'daily': return { eyebrow: 'Daily Transmission', title: prettyDate(session.date) };
     case 'zen': return { eyebrow: 'Zen Mode', title: DIFFICULTY_LABELS[session.difficulty] };
     case 'duel': return { eyebrow: `Alien Duel · ${DIFF_LABEL[session.difficulty]}`, title: `vs ${session.duel?.rival?.name || 'Rival'}` };
-    default: return { eyebrow: 'Quick Play', title: DIFFICULTY_LABELS[session.difficulty] };
+    default: return { eyebrow: hol ? `Quick Play · ${HOLIDAYS[hol].short}` : 'Quick Play', title: DIFFICULTY_LABELS[session.difficulty] };
   }
 }
 
+/** The result card's holiday line: event progress, or the crew just kept (like a new set). */
+function holidayNote(hol) {
+  if (!hol || !HOLIDAYS[hol.key]) return null;
+  const set = SYMBOL_SETS[hol.key];
+  if (hol.justKept) {
+    return h('div', { class: 'result-unlocks result-holiday' },
+      h('div', { class: 'unlock-row' },
+        h('span', { class: 'unlock-glyphs', html: set ? set.svgs.slice(0, 3).join('') : '' }),
+        h('span', {}, `Crew kept: ${set?.name || HOLIDAYS[hol.key].crew}! Pick them in Settings.`)));
+  }
+  return h('div', { class: 'result-holiday-progress' }, `${HOLIDAYS[hol.key].name} · ${progressText(hol.wins, hol.kept)}`);
+}
 
 export const playScreen = {
   id: 'play',
@@ -106,7 +135,7 @@ export const playScreen = {
   // No banner while playing: it would sit right under the glyph buttons (accidental taps).
   // Banners show on the menus; an interstitial may show between games.
   banner: false,
-  bg: (params, inst) => inst?.session?.bg || null,
+  bg: (params, inst) => (sessionHoliday(inst?.session) ? THEMES[inst.session.holiday].backdrop : inst?.session?.bg || null),
   // Calm behind the board. Daily shares the day's sky; a campaign sector has its own;
   // a duel leans toward the rival's colors; Quick Play and Zen keep the sky from home.
   cosmos: (params, inst) => cosmosForSession(inst?.session),
@@ -1177,6 +1206,7 @@ export const playScreen = {
           resultStat('Mistakes', String(session.mistakes)),
           hintStat(session.hints)),
         res.streak ? h('div', { class: 'result-streak' }, icon('fire'), ` ${res.streak}-day streak`) : null,
+        holidayNote(res.holiday),
         crateReveal(crate),
         res.unlockedSets.length ? h('div', { class: 'result-unlocks' },
           res.unlockedSets.map((k) => h('div', { class: 'unlock-row' },
@@ -1204,7 +1234,7 @@ export const playScreen = {
       } else {
         actions = [
           { label: 'Menu', kind: 'ghost', onClick: () => afterResult(() => nav.reset('menu')) },
-          { label: 'New puzzle', kind: 'primary', icon: 'play', autofocus: true, onClick: () => afterResult(() => nav.replace('play', { mode: session.mode, difficulty: session.difficulty })) },
+          { label: 'New puzzle', kind: 'primary', icon: 'play', autofocus: true, onClick: () => afterResult(() => nav.replace('play', { mode: session.mode, difficulty: session.difficulty, ...eventParams(session) })) },
         ];
       }
       openModal({
@@ -1289,7 +1319,7 @@ export const playScreen = {
       recordLoss();
       if (duel && !duel.outcome) { duel.outcome = 'rival'; recordDuel({ rival: duel.rival.id, beat: false }); }
       if (result.choice === 'retry') afterResult(() => nav.replace('play', retryParams()));
-      else if (result.choice === 'new') afterResult(() => nav.replace('play', duel ? { mode: 'duel' } : { mode: 'quick', difficulty: session.difficulty }));
+      else if (result.choice === 'new') afterResult(() => nav.replace('play', duel ? { mode: 'duel' } : { mode: 'quick', difficulty: session.difficulty, ...eventParams(session) }));
       else afterResult(() => nav.reset('menu'));
     }
 

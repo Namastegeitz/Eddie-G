@@ -130,6 +130,56 @@
   .hero-side { width: 42px; height: 42px; }
 }
 
+/* ---------- Alien holiday banner (menu, data/holidays.js) ---------- */
+/* Name on top; days left, progress and "Play the event" below. Colors from the holiday's own
+   theme (--hb1..3), whatever lineup the menu wears. */
+.holiday-banner {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  grid-template-areas: 'glyph name name' 'glyph meta play';
+  align-items: center;
+  column-gap: 10px;
+  row-gap: 2px;
+  padding: 7px 10px 8px 8px;
+  border-radius: 18px;
+  border: 1px solid rgba(var(--hb1), 0.7);
+  background: radial-gradient(circle at 10% 50%, rgba(var(--hb1), 0.3), transparent 42%), linear-gradient(115deg, rgba(var(--hb2), 0.3), rgba(var(--panel-rgb), 0.92) 72%);
+  box-shadow: 0 0 18px rgba(var(--hb1), 0.22);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+.hb-glyph { grid-area: glyph; display: flex; width: 42px; height: 42px; filter: drop-shadow(0 0 8px rgba(var(--hb1), 0.6)); animation: hover 4s ease-in-out infinite; }
+.hb-glyph .gsvg { width: 100%; height: 100%; overflow: visible; }
+.hb-text { display: contents; }
+.hb-name { grid-area: name; font-family: var(--hb-font); font-weight: 700; font-size: 0.95rem; letter-spacing: 0.03em; color: rgb(var(--hb1)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 0 10px rgba(var(--hb1), 0.45); }
+.hb-meta { grid-area: meta; min-width: 0; font-size: 0.7rem; line-height: 1.3; color: var(--text); opacity: 0.88; }
+.hb-meta span { white-space: nowrap; }
+.hb-play {
+  grid-area: play;
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 7px 11px; border: 0; border-radius: 999px; cursor: pointer;
+  background: rgb(var(--hb1)); color: #140a1c;
+  font: inherit; font-weight: 700; font-size: 0.74rem; letter-spacing: 0.02em; white-space: nowrap;
+  box-shadow: 0 0 12px rgba(var(--hb1), 0.45);
+  transition: transform 0.12s;
+}
+.hb-play .ico { width: 12px; height: 12px; }
+.hb-play:active { transform: scale(0.96); }
+/* Room for the banner on short phones: a smaller hero and no subtitle, so the main buttons stay
+   where they were without it. */
+@media (max-height: 760px) {
+  .menu-layout.has-event { gap: 12px; }
+  .menu-layout.has-event .subtitle { display: none; }
+  .menu-layout.has-event .hero-stage { height: 90px; margin-bottom: 2px; }
+  .menu-layout.has-event .hero-main { width: 84px; height: 84px; }
+  .menu-layout.has-event .hero-side { width: 44px; height: 44px; margin-bottom: 12px; }
+  .menu-layout.has-event .lineup-chip { margin-top: 8px; }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  .holiday-banner { grid-column: 2; }
+}
+@media (prefers-reduced-motion: reduce) { .hb-glyph { animation: none; } }
+
 /* ---------- Difficulty picker ---------- */
 .diff-list { display: flex; flex-direction: column; gap: 8px; }
 .diff-option {
@@ -646,3 +696,10 @@ kbd { font-family: var(--font-display); font-size: 0.66rem; padding: 4px 8px; bo
 .species-card small { font-family: var(--font-body); font-size: 0.68rem; line-height: 1.3; color: var(--card-dim, #d8d2e8); }
 .species-meter { width: 70%; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.14); overflow: hidden; }
 .species-meter::after { content: ''; display: block; width: var(--fill, 0%); height: 100%; border-radius: 2px; background: var(--card-c1); }
+
+/* Alien holidays: the result card's event line and the Daily page's note (data/holidays.js). */
+.result-holiday-progress { font-size: 0.8rem; color: rgb(var(--c1-rgb)); text-align: center; letter-spacing: 0.02em; }
+.daily-holiday { margin: 0; font-size: 0.8rem; color: rgb(var(--c1-rgb)); }
+.holiday-row { flex-direction: column; align-items: stretch; gap: 8px; cursor: default; }
+.holiday-row[hidden] { display: none; }
+.holiday-row .holiday-grid { padding: 0; }

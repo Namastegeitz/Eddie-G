@@ -4,6 +4,7 @@ import { SECTORS } from '../data/sectors.js';
 import { settings, chosenLineup } from '../core/profile.js';
 import { lineupFor } from '../data/themes.js';
 import { campaignDifficulty } from '../engine/pool.js';
+import { holidaysEnabled } from '../data/holidays.js';
 
 /**
  * The aliens of a difficulty: the new species the player picked for it in Settings
@@ -16,6 +17,8 @@ export function difficultyLineup(mode, difficulty) {
 /** Which symbol set a session should draw with right now. */
 export function setKeyFor(session) {
   const s = settings();
+  // An alien holiday's game (its Daily, "Play the event") plays in the holiday crew.
+  if (session?.holiday && SYMBOL_SETS[session.holiday] && holidaysEnabled()) return session.holiday;
   // Each difficulty brings its own aliens; which ones depends on the mode and the player's pick.
   const byDifficulty = session && s.difficultyAliens !== false ? difficultyLineup(session.mode, session.difficulty) : null;
   if (byDifficulty) return byDifficulty;

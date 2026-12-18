@@ -11,9 +11,9 @@
    - Alien Duel: tinted toward the rival's colors (`tint`). */
 
 import { createRng, hashString } from '../../engine/rng.js';
-import { LINEUPS } from '../../data/glyphs/index.js';
+import { LINEUPS, HOLIDAY_SETS } from '../../data/glyphs/index.js';
 import { getPuzzle } from '../../engine/pool.js';
-import { SECTOR_PALETTES, nebulaColors } from './palettes.js';
+import { SECTOR_PALETTES, HOLIDAY_PALETTES, nebulaColors } from './palettes.js';
 
 /** Lineups whose glyphs are characters (faces), for the figure, the center cell and peekers. */
 export const CHARACTER_LINEUPS = ['creatures', 'cadets', 'softies', 'hostile', 'gnarly', 'encounters'];
@@ -23,7 +23,8 @@ export const RIVAL_REFS = [['encounters', 1], ['creatures', 2], ['hostile', 2], 
 /** The Visitors' moods (ui/encounter.js SHIP_SVG). */
 export const VISITORS = ['normal', 'soft', 'cadet', 'hostile', 'gnarly'];
 
-const ALL_LINEUPS = Object.keys(LINEUPS);
+// Holiday crews only fly in their own event's sky (makeRecipe `holiday`).
+const ALL_LINEUPS = Object.keys(LINEUPS).filter((k) => !HOLIDAY_SETS.includes(k));
 const glyph = (set, n) => ({ kind: 'glyph', set, n });
 const visitor = (mood) => ({ kind: 'visitor', mood });
 
@@ -82,11 +83,15 @@ function gridBox(rng, seed) {
 /**
  * The whole scene for a seed.
  * @param {string|number} seed
- * @param {{ avoid?: string, sector?: number, tint?: string[]|null, sectorMix?: number, cast?: object }} opts
+ * @param {{ avoid?: string, sector?: number, tint?: string[]|null, sectorMix?: number, cast?: object, holiday?: string|null }} opts
  *   cast: { giant, moon: {x, y, r} (x, y: share of the screen; r: share of its short side;
  *   r 0 hides it), extra: false hides the extra planet, swirl: {...} or false, feature: {...} }
+ *   holiday: an alien holiday's key (data/holidays.js): its palette, its crew in the beam, on the
+ *   rock and in the constellations, and star-snow for Frostlight. Without it the recipe is the
+ *   same as it always was for that seed.
  */
-export function makeRecipe(seed, { avoid = null, sector = null, tint = null, sectorMix, cast = null } = {}) {
+export function makeRecipe(seed, { avoid = null, sector = null, tint = null, sectorMix, cast = null, holiday = null } = {}) {
+  if (holiday && !HOLIDAY_PALETTES[holiday]) holiday = null;
   const rng = createRng(`df:${seed}`);
   // A random sky picks among chapter 1's palettes (as it always did); a sector asks for its own.
   const n = SECTOR_PALETTES.length;
@@ -122,7 +127,7 @@ export function makeRecipe(seed, { avoid = null, sector = null, tint = null, sec
     sector: sec,
     sectorId: pal.id,
     nebula: {
-      ...nebulaColors(sec, { mix: sectorMix, tint }),
+      ...nebulaColors(sec, { mix: sectorMix, tint, holiday }),
       offset: [range(rng, -40, 40), range(rng, -40, 40)],
       scale: range(rng, 1.4, 2.1),
       warp: range(rng, 1.9, 2.8),
@@ -134,7 +139,7 @@ export function makeRecipe(seed, { avoid = null, sector = null, tint = null, sec
     poleX: range(rng, 0.35, 0.65),
     giant: { phase: rng.next(), tilt: range(rng, -0.42, -0.22), open: range(rng, 0.2, 0.34), storms: [range(rng, -0.5, 0.5), rng.next(), range(rng, -0.6, 0.6), rng.next()] },
     moon: { phase: rng.next(), craters: rng.int(1000) },
-    extra: { type: extraType, palette: pal.planet, atmo: pal.atmo, side: rng.next() < 0.5 ? -1 : 1, phase: rng.next(), size: range(rng, 0.55, 1) },
+    extra: { type: extraType, palette: (HOLIDAY_PALETTES[holiday] || pal).planet, atmo: (HOLIDAY_PALETTES[holiday] || pal).atmo, side: rng.next() < 0.5 ? -1 : 1, phase: rng.next(), size: range(rng, 0.55, 1) },
     cargo: beam.cargo,
     beamKey: beam.beamKey,
     grid: gridBox(rng, seed),
@@ -148,6 +153,25 @@ export function makeRecipe(seed, { avoid = null, sector = null, tint = null, sec
     cast: cast ? { giant: cast.giant || null, moon: cast.moon || null, extra: cast.extra ?? null } : null,
     // A still picture's set piece (features.js), e.g. the chapter-2 backdrops; else null.
     feature: cast?.feature || null,
+    holiday,
+    snow: holiday === 'frostlight',
+    ...(holiday ? holidayCast(seed, holiday, beam.cargo) : {}),
+  };
+}
+
+/** An event sky's crew: the beam carries mostly holiday glyphs, one stands on the rock and two
+    are drawn in the stars. Its own random stream, so the rest of the sky stays the same. */
+function holidayCast(seed, holiday, cargo) {
+  const rng = createRng(`df:${seed}:${holiday}`);
+  const crew = rng.shuffle(Array.from({ length: 9 }, (_, i) => glyph(holiday, i + 1)));
+  const keep = Math.max(2, Math.round(cargo.length / 3));
+  const mixed = [...crew.slice(0, cargo.length - keep), ...cargo.slice(0, keep)];
+  const out = rng.shuffle(mixed);
+  return {
+    cargo: out,
+    beamKey: out.map(refKey).sort().join('|'),
+    figure: crew[0],
+    constellations: [crew[1], crew[2], ...rng.shuffle(cargo).filter((r) => r.kind === 'glyph').slice(0, 2)],
   };
 }
 

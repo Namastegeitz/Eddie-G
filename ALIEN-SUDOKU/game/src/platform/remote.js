@@ -17,6 +17,8 @@
      hints_shop_enabled     false → no Supply Drop (no free claim, no packs, no ad hints)
      hints_zen_unlimited    false → Zen mode uses the same hint pots as every other mode
      powerups_enabled       false → no power-ups anywhere: no button, tray, effects or Salvage Crates
+     holidays_enabled       false → no holiday events: no menu banner, holiday Daily look or sky, no
+                            event win count (data/holidays.js); crews already kept stay usable
    Values are fetched at most every 12 hours and applied on the next launch, never mid-game. */
 
 import { isNative, appVersion } from './native.js';
@@ -39,9 +41,29 @@ export const REMOTE_DEFAULTS = Object.freeze({
   hints_shop_enabled: true,
   hints_zen_unlimited: true,
   powerups_enabled: true,
+  holidays_enabled: true,
 });
 
 let values = { ...REMOTE_DEFAULTS };
+
+/** Set some switches by hand (unit tests, and the #e2e hook below). Unknown keys are ignored. */
+export function overrideRemote(partial = {}) {
+  const next = { ...values };
+  for (const [key, v] of Object.entries(partial)) {
+    if (!(key in REMOTE_DEFAULTS)) continue;
+    const def = REMOTE_DEFAULTS[key];
+    next[key] = typeof def === 'boolean' ? v === true || v === 'true' || v === '1'
+      : typeof def === 'number' ? (Number.isFinite(Number(v)) ? Number(v) : def) : String(v);
+  }
+  values = next;
+  return values;
+}
+
+// Test hook (web build with #e2e only): ?rc=holidays_enabled:false,powerups_enabled:false
+if (!isNative && typeof location !== 'undefined' && String(location.hash).includes('e2e')) {
+  const rc = new URLSearchParams(location.search).get('rc');
+  if (rc) overrideRemote(Object.fromEntries(rc.split(',').map((kv) => kv.split(':')).filter((p) => p.length === 2)));
+}
 
 /** A switch's current value (the shipped default until a fetch succeeds). */
 export function remote(key) { return values[key]; }

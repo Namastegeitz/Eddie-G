@@ -85,13 +85,13 @@ function apply() {
 
 /**
  * Called by the router for each screen. def.cosmos: a preset name, or
- * (params, inst) => { preset, seed?, sector?, tint? }. Screens without one show the sky
+ * (params, inst) => { preset, seed?, sector?, tint?, holiday? }. Screens without one show the sky
  * of the scene already on screen.
  */
 export function setCosmosFor(def, params, inst) {
   const c = typeof def.cosmos === 'function' ? def.cosmos(params || {}, inst) : def.cosmos;
   const spec = typeof c === 'string' ? { preset: c } : c || { preset: 'sky' };
-  const opts = { seed: spec.seed || 'keep', sector: spec.sector, tint: spec.tint };
+  const opts = { seed: spec.seed || 'keep', sector: spec.sector, tint: spec.tint, holiday: spec.holiday || null };
   anchorSel = spec.anchor || null;
   if (opts.seed === 'visit') opts.visit = ++visit;
   if (opts.seed === 'keep') {
@@ -100,6 +100,7 @@ export function setCosmosFor(def, params, inst) {
     opts.visit = want.opts.visit;
     opts.sector = want.opts.sector;
     opts.tint = want.opts.tint;
+    opts.holiday = want.opts.holiday;
   }
   opts.anchor = boxOf(anchorSel);
   want = { preset: spec.preset, opts };

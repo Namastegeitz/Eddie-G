@@ -9,7 +9,7 @@
      calm  during play: 35% brightness, 4x slower, no shooting or close stars
      off   nothing (the app shows its old backdrops instead)
 
-   Scene options: { seed: 'visit' | 'daily' | <string>, sector, tint }. 'visit' reshuffles
+   Scene options: { seed: 'visit' | 'daily' | <string>, sector, tint, holiday }. 'visit' reshuffles
    (never the same beam set twice in a row); 'daily' uses today's date so every player shares
    the sky. */
 
@@ -150,12 +150,13 @@ export function initDeepField(host, deps = {}) {
   function resolveRecipe(opts) {
     const o = opts || {};
     const seed = o.seed || 'visit';
-    const key = JSON.stringify([seed === 'visit' ? `visit:${o.visit ?? ''}` : seed, o.sector ?? null, o.tint ?? null, seed === 'daily' ? dateKey() : '', o.cast ?? null, o.mix ?? null]);
+    const holiday = o.holiday ?? null; // an alien holiday's sky (data/holidays.js)
+    const key = JSON.stringify([seed === 'visit' ? `visit:${o.visit ?? ''}` : seed, o.sector ?? null, o.tint ?? null, seed === 'daily' ? dateKey() : '', o.cast ?? null, o.mix ?? null, holiday]);
     if (key === recipeKey && recipe) return false;
     recipeKey = key;
-    if (seed === 'visit') recipe = seq.next({ sector: o.sector ?? null, tint: o.tint ?? null });
-    else if (seed === 'daily') recipe = makeRecipe(`daily:${dateKey()}`, { sector: o.sector ?? null, tint: o.tint ?? null });
-    else recipe = makeRecipe(seed, { sector: o.sector ?? null, tint: o.tint ?? null, cast: o.cast ?? null, sectorMix: o.mix ?? undefined });
+    if (seed === 'visit') recipe = seq.next({ sector: o.sector ?? null, tint: o.tint ?? null, holiday });
+    else if (seed === 'daily') recipe = makeRecipe(`daily:${dateKey()}`, { sector: o.sector ?? null, tint: o.tint ?? null, holiday });
+    else recipe = makeRecipe(seed, { sector: o.sector ?? null, tint: o.tint ?? null, cast: o.cast ?? null, sectorMix: o.mix ?? undefined, holiday });
     return true;
   }
 

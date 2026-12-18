@@ -6,6 +6,8 @@ import { SECTORS } from '../../data/sectors.js';
 import { THEMES, EASY_PALETTES, EASY_PALETTE_ORDER, lineupFor } from '../../data/themes.js';
 import { CLASSIC, SPECIES_WINS, speciesFor, hasSpecies, winsNeeded, unlockProgressText, diffName } from '../../data/species.js';
 import { topbar } from './campaign.js';
+import { HOLIDAYS, HOLIDAY_KEYS, holidaysEnabled, collectText } from '../../data/holidays.js';
+import { isHolidayKept } from '../../core/profile.js';
 import { confirmModal, toast } from '../modal.js';
 import { sfx, music, TIER_SONG, STORY_SONG, onMusicChange, audioStatus, testSound } from '../../audio/audio.js';
 
@@ -93,6 +95,48 @@ export const settingsScreen = {
       }));
     }
     renderSets();
+
+    // Holiday aliens (data/holidays.js): a crew kept during its event becomes a lineup the player
+    // can pick ("your lineup", settings.symbolSet). Crews not kept yet say when to collect them;
+    // with the holidays switch off only kept crews show.
+    const holidayGrid = h('div', { class: 'set-grid holiday-grid', role: 'radiogroup', 'aria-label': 'Holiday aliens' });
+    const holidayRow = h('div', { class: 'set-row holiday-row' },
+      h('span', { class: 'set-text' }, h('span', {}, 'Holiday aliens'),
+        h('small', {}, 'Win 3 puzzles during a holiday event to keep its crew. A kept crew can be your lineup: it plays when "Each difficulty brings its own aliens" is off, and greets you on the home screen.')),
+      holidayGrid);
+    function renderHolidays() {
+      const shown = HOLIDAY_KEYS.filter((k) => isHolidayKept(k) || holidaysEnabled());
+      holidayRow.hidden = !shown.length;
+      holidayGrid.replaceChildren(...shown.map((k) => {
+        const set = SYMBOL_SETS[k];
+        const t = THEMES[k];
+        const kept = isHolidayKept(k);
+        const active = settings().symbolSet === k;
+        return h('button', {
+          class: `set-card holiday-card${active ? ' active' : ''}${kept ? '' : ' locked'}`,
+          'data-holiday': k,
+          style: {
+            '--card-c1': `rgb(${t.rgb.c1})`,
+            background: `radial-gradient(circle at 30% 20%, rgba(${t.rgb.c2}, 0.28), transparent 60%), linear-gradient(160deg, ${t.cellUser}, ${t.bg})`,
+            fontFamily: t.font,
+            color: t.text,
+            '--card-dim': t.textDim,
+          },
+          type: 'button', role: 'radio', 'aria-checked': String(active),
+          'aria-label': `${set.name}, ${HOLIDAYS[k].name}${kept ? '' : `, locked: ${collectText(k)}`}`,
+          onclick: () => {
+            if (!kept) { sfx.reject(); toast(`${set.name}: ${collectText(k)}.`); return; }
+            setSetting('symbolSet', k);
+            sfx.select();
+          },
+        },
+        h('span', { class: 'set-preview', html: set.svgs.join('') }),
+        h('span', { class: 'set-name', style: { color: `rgb(${t.rgb.c1})` } }, kept ? set.name : h('span', {}, icon('lock'), ` ${set.name}`)),
+        h('small', {}, kept ? `${HOLIDAYS[k].name} · ${t.mood}` : collectText(k)));
+      }));
+    }
+    renderHolidays();
+    const offHolidays = on('settings', ({ key }) => { if (key === 'symbolSet') { renderSets(); renderHolidays(); } });
 
     // Easy difficulty colors: neutral schemes only.
     const easyRow = h('div', { class: 'easy-palettes', role: 'radiogroup', 'aria-label': 'Easy difficulty colors' });
@@ -272,6 +316,7 @@ export const settingsScreen = {
       h('div', { class: 'page-body settings' },
         group('Glyph lineup & theme', [
           setGrid,
+          holidayRow,
           h('div', { class: 'set-row easy-row' },
             h('span', { class: 'set-text' }, h('span', {}, 'Easy colors'), h('small', {}, 'The board and screens for Easy puzzles in Zen Mode, and for the new Easy species')),
             easyRow),
@@ -326,7 +371,7 @@ export const settingsScreen = {
           h('b', {}, 'Alien Protocol'),
           h('small', {}, `Version ${appVersion()}${isElectron ? ' · desktop' : isNative ? '' : ' · web'}`),
           h('small', {}, 'Space photography, glyph art and synthesized music from the original Alien Glyph Sudoku. Fonts: Orbitron and Space Grotesk (SIL Open Font License).'))));
-    return { el, destroy: () => { offMusic(); offGfx(); offTilt(); offSpecies(); } };
+    return { el, destroy: () => { offMusic(); offGfx(); offTilt(); offSpecies(); offHolidays(); } };
   },
 };
 

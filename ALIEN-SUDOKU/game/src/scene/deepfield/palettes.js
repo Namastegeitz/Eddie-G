@@ -41,6 +41,24 @@ export const SECTOR_PALETTES = [
     planet: [[0.80, 0.50, 0.40], [0.50, 0.20, 0.20], [0.20, 0.06, 0.08]], atmo: [1.0, 0.35, 0.25] },
 ];
 
+/** Alien holidays (data/holidays.js): the event sky on the menu, the Daily and holiday games.
+    Same shape as a sector palette, mixed in harder (HOLIDAY_MIX) so the event reads at a glance. */
+export const HOLIDAY_PALETTES = {
+  // Purple gas with pumpkin-orange cores.
+  haunted: { ha: [1.0, 0.46, 0.08], o3: [0.56, 0.24, 0.92], body: [0.16, 0.05, 0.26], dust: 1.05,
+    planet: [[1.0, 0.70, 0.30], [0.90, 0.42, 0.10], [0.42, 0.14, 0.06]], atmo: [1.0, 0.6, 0.2] },
+  // An aurora: green and ice blue over a deep navy.
+  frostlight: { ha: [0.30, 0.94, 0.66], o3: [0.40, 0.74, 1.0], body: [0.04, 0.10, 0.26], dust: 0.75,
+    planet: [[0.92, 0.97, 1.0], [0.66, 0.84, 0.96], [0.34, 0.50, 0.72]], atmo: [0.6, 0.9, 1.0] },
+  // Gold and cyan, like fireworks over the water.
+  newyear: { ha: [1.0, 0.76, 0.22], o3: [0.20, 0.84, 1.0], body: [0.06, 0.07, 0.24], dust: 0.85,
+    planet: [[1.0, 0.90, 0.60], [0.90, 0.66, 0.24], [0.40, 0.26, 0.10]], atmo: [1.0, 0.84, 0.4] },
+  // Pink and red, warm and soft.
+  hearts: { ha: [1.0, 0.24, 0.46], o3: [1.0, 0.56, 0.80], body: [0.26, 0.04, 0.16], dust: 0.9,
+    planet: [[1.0, 0.82, 0.88], [0.96, 0.46, 0.62], [0.50, 0.12, 0.26]], atmo: [1.0, 0.55, 0.75] },
+};
+export const HOLIDAY_MIX = 0.72;
+
 /** The ringed gas giant always keeps its own warm bands, like the reference art. */
 export const GIANT = {
   bands: [[0.95, 0.83, 0.64], [0.80, 0.55, 0.38], [0.58, 0.28, 0.26]],
@@ -56,9 +74,11 @@ const parseRgb = (s) => String(s).split(',').map((v) => Number(v) / 255);
  * The nebula colors for a scene: the astrophoto base pulled toward a sector palette, and
  * optionally toward a tint (Alien Duel: the rival's colors, as 'r, g, b' strings).
  */
-export function nebulaColors(sector, { mix = SECTOR_MIX, tint = null } = {}) {
+export function nebulaColors(sector, { mix = SECTOR_MIX, tint = null, holiday = null } = {}) {
   const n = SECTOR_PALETTES.length;
-  const p = SECTOR_PALETTES[((sector % n) + n) % n];
+  const hp = holiday ? HOLIDAY_PALETTES[holiday] : null;
+  const p = hp || SECTOR_PALETTES[((sector % n) + n) % n];
+  if (hp) mix = Math.max(mix ?? SECTOR_MIX, HOLIDAY_MIX);
   let ha = mix3(ASTRO.ha, p.ha, mix);
   let o3 = mix3(ASTRO.o3, p.o3, mix);
   let body = mix3(ASTRO.body, p.body, mix * 0.5);

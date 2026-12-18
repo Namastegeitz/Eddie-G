@@ -13,6 +13,7 @@ import { todayStr, addDays } from './time.js';
 import { KEEP_ON_RESET } from './hint-bank.js';
 import { newlyUnlocked, resolveChoice, CLASSIC } from '../data/species.js';
 import { emptyInventory, normalizeInventory, addToInventory, takeFromInventory, rollWinRewards, WELCOME_GIFT } from '../game/powerups.js';
+import { activeHoliday, eventId, isHoliday, HOLIDAY_WINS } from '../data/holidays.js';
 
 const PROFILE_KEY = 'profile';
 const SAVED_GAME_KEY = 'saved-game';
@@ -80,6 +81,7 @@ function defaultProfile() {
     lastAnswer: '',
     unlockedSets: [...STARTER_SETS],
     powerups: defaultPowerups(),             // see "Power-ups" at the end of this file
+    holidays: defaultHolidays(),             // see "Holidays" at the end of this file
   };
 }
 
@@ -102,11 +104,14 @@ function hydrate(stored) {
   };
   p.achievements = { ...(stored.achievements || {}) };
   p.powerups = hydratePowerups(stored.powerups);
+  p.holidays = hydrateHolidays(stored.holidays);
   const migrate = (k) => OLD_SET_KEYS[k] || k;
   p.unlockedSets = Array.from(new Set([...STARTER_SETS, ...(stored.unlockedSets || []).map(migrate)])).filter((k) => SYMBOL_SETS[k]);
   p.settings.symbolSet = migrate(p.settings.symbolSet);
   syncUnlocks(p);
-  if (!SYMBOL_SETS[p.settings.symbolSet] || !p.unlockedSets.includes(p.settings.symbolSet)) p.settings.symbolSet = 'encounters';
+  // A kept holiday crew is a lineup the player may pick too (data/holidays.js).
+  const usable = (k) => p.unlockedSets.includes(k) || p.holidays.kept.includes(k);
+  if (!SYMBOL_SETS[p.settings.symbolSet] || !usable(p.settings.symbolSet)) p.settings.symbolSet = 'encounters';
   return p;
 }
 
@@ -224,10 +229,11 @@ export function currentStreak() {
  * Record a finished (won or lost) game.
  * result: { mode: 'quick'|'campaign'|'daily'|'zen'|'duel', difficulty, won, ms, mistakes, hints (= hintsUsed),
  *           revived, notes, sector?, level?, date?, abandoned? }
- * Returns { stars, newBest, prevBest, achievements: [def], unlockedSets: [key], newSpecies: [key], streak }.
+ * Returns { stars, newBest, prevBest, achievements: [def], unlockedSets: [key], newSpecies: [key], streak,
+ *           holiday: null | { key, wins, kept, justKept } (a win while a holiday event is on) }.
  */
 export function recordResult(result) {
-  const out = { stars: 0, newBest: false, prevBest: null, newHighScore: false, achievements: [], unlockedSets: [], newSpecies: [], streak: null };
+  const out = { stars: 0, newBest: false, prevBest: null, newHighScore: false, achievements: [], unlockedSets: [], newSpecies: [], streak: null, holiday: null };
   const winsBefore = winsAt(result.difficulty);
   const t = profile.stats.totals;
   t.bestCombo = Math.max(t.bestCombo || 0, result.bestCombo || 0);
@@ -300,10 +306,13 @@ export function recordResult(result) {
     }
   }
 
+  if (result.won) out.holiday = recordHolidayWin();
+
   out.achievements = evaluateAchievements(result);
   persist();
   if (out.unlockedSets.length) emit('sets-unlocked', out.unlockedSets);
   if (out.newSpecies.length) emit('species-unlocked', out.newSpecies);
+  if (out.holiday?.justKept) emit('holiday-kept', out.holiday.key);
   return out;
 }
 
@@ -509,4 +518,53 @@ export function awardWinPowerups(result, res, before, { rng = Math.random, noSta
   const items = rollWinRewards({ difficulty: result.difficulty, stars, firstThreeStar, streak: streakGrew ? d.streak : null }, rng);
   grantPowerups(items);
   return items;
+}
+
+// ============================================================
+// Holidays (data/holidays.js): wins during each year's event, and
+// the crews kept for good (3 wins in one event, any mode). A kept
+// crew can be picked as the player's lineup (settings.symbolSet).
+//   holidays: { v: 1, kept: ['frostlight'], wins: { 'frostlight-2026': 2 } }
+// ============================================================
+function defaultHolidays() {
+  return { v: 1, kept: [], wins: {} };
+}
+
+function hydrateHolidays(stored) {
+  const base = defaultHolidays();
+  if (!stored || typeof stored !== 'object') return base;
+  const kept = Array.isArray(stored.kept) ? [...new Set(stored.kept.filter(isHoliday))] : [];
+  const wins = {};
+  if (stored.wins && typeof stored.wins === 'object' && !Array.isArray(stored.wins)) {
+    for (const [id, n] of Object.entries(stored.wins)) {
+      const m = /^([a-z]+)-(\d{4})$/.exec(id);
+      if (m && isHoliday(m[1]) && Number.isFinite(n) && n > 0) wins[id] = Math.floor(n);
+    }
+  }
+  return { ...base, kept, wins };
+}
+
+function hols() {
+  if (!profile.holidays || !Array.isArray(profile.holidays.kept)) profile.holidays = hydrateHolidays(profile.holidays);
+  return profile.holidays;
+}
+
+/** A win just happened: count it toward the event that is on (if any). Returns its progress or null. */
+function recordHolidayWin(date = new Date()) {
+  const ev = activeHoliday(date);
+  if (!ev) return null;
+  const h = hols();
+  const id = eventId(ev.key, date);
+  h.wins[id] = (h.wins[id] || 0) + 1;
+  const justKept = h.wins[id] >= HOLIDAY_WINS && !h.kept.includes(ev.key);
+  if (justKept) h.kept.push(ev.key);
+  return { key: ev.key, wins: h.wins[id], kept: h.kept.includes(ev.key), justKept };
+}
+
+/** The holiday crews kept for good, in the order they were kept. */
+export function keptHolidays() { return [...hols().kept]; }
+export function isHolidayKept(key) { return hols().kept.includes(key); }
+/** Wins toward a holiday's event in the year `date` belongs to, and whether its crew is kept. */
+export function holidayProgress(key, date = new Date()) {
+  return { wins: hols().wins[eventId(key, date)] || 0, kept: isHolidayKept(key) };
 }

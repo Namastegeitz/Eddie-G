@@ -7,6 +7,8 @@ import { toast } from '../modal.js';
 import { topbar } from './campaign.js';
 import { confirmAbandon } from './menu.js';
 import { DAILY_DIFFICULTY, weekdayOf } from '../../engine/pool.js';
+import { activeHoliday } from '../../data/holidays.js';
+import { THEMES } from '../../data/themes.js';
 
 const DIFF_LABEL = { easy: 'Easy', medium: 'Medium', hard: 'Hard', alien: 'Alien' };
 const PLAYABLE_DAYS_BACK = 60;
@@ -23,8 +25,10 @@ async function playDate(nav, date) {
 export const dailyScreen = {
   id: 'daily',
   banner: true,
-  bg: 'space/galaxy-spiral.webp',
-  cosmos: { preset: 'sky', seed: 'daily' }, // everyone shares today's sky
+  // During an alien holiday (data/holidays.js) the page, its sky and the Daily wear the holiday look.
+  bg: () => (activeHoliday() ? THEMES[activeHoliday().key].backdrop : 'space/galaxy-spiral.webp'),
+  cosmos: () => ({ preset: 'sky', seed: 'daily', holiday: activeHoliday()?.key || null }), // everyone shares today's sky
+  theme: () => activeHoliday()?.key || null,
   create(params, nav) {
     const today = todayStr();
     const earliest = addDays(today, -PLAYABLE_DAYS_BACK);
@@ -76,6 +80,7 @@ export const dailyScreen = {
     renderCalendar();
 
     const diff = diffForDate(today);
+    const holiday = activeHoliday();
     const el = h('div', { class: 'page' },
       topbar('Daily Transmission', prettyDate(today, { weekday: 'long', month: 'long', day: 'numeric' }), nav),
       h('div', { class: 'page-body' },
@@ -83,6 +88,7 @@ export const dailyScreen = {
           h('div', { class: 'daily-card-top' },
             h('span', { class: `diff-chip diff-${diff}` }, DIFF_LABEL[diff]),
             h('span', { class: 'streak' }, icon('fire'), ` ${currentStreak()} day streak`, h('small', {}, ` · best ${p.daily.bestStreak}`))),
+          holiday ? h('p', { class: 'daily-holiday' }, `${holiday.name}: today's signal arrives with the ${THEMES[holiday.key].name}.`) : null,
           h('p', { class: 'daily-text' }, todayRec
             ? `Decoded in ${formatTime(todayRec.ms)}. A new signal arrives tomorrow.`
             : 'Everyone receives the same signal today. Decode it to keep your streak alive.'),

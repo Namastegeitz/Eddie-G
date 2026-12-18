@@ -18,6 +18,8 @@ import { GameSession } from '../../game/session.js';
 import { SYMBOL_SETS } from '../../data/symbols.js';
 import { THEMES, isStoryMode } from '../../data/themes.js';
 import { difficultyLineup } from '../glyphs.js';
+import { activeHoliday, holidayDaysLeft, daysLeftText, progressText } from '../../data/holidays.js';
+import { holidayProgress } from '../../core/profile.js';
 
 const DIFFS = [
   { key: 'easy', label: 'Easy', clues: '≈38 clues', blurb: 'Warm up. Every move can be found by looking.' },
@@ -97,9 +99,10 @@ export function pickDifficulty({ mode, nav }) {
 export const menuScreen = {
   id: 'menu',
   banner: true,
-  bg: () => (THEMES[settings().symbolSet] || THEMES.encounters).backdrop,
+  // During an alien holiday (data/holidays.js) the sky and backdrop are the holiday's.
+  bg: () => (activeHoliday() ? THEMES[activeHoliday().key] : THEMES[settings().symbolSet] || THEMES.encounters).backdrop,
   // The living cosmos: the whole scene, a new one each visit (never the same beam twice).
-  cosmos: { preset: 'full', seed: 'visit', anchor: '.screen-menu .hero-stage' },
+  cosmos: () => ({ preset: 'full', seed: 'visit', anchor: '.screen-menu .hero-stage', holiday: activeHoliday()?.key || null }),
   create(params, nav) {
     const saved = loadSavedGame();
     const resumable = saved && saved.status !== 'won' ? GameSession.fromSnapshot(saved) : null;
@@ -125,7 +128,8 @@ export const menuScreen = {
     const lineup = SYMBOL_SETS[lineupKey] || SYMBOL_SETS.encounters;
     const theme = THEMES[lineupKey] || THEMES.encounters;
     const heroIdx = theme.hero - 1;
-    const el = h('div', { class: 'menu-layout' },
+    const event = holidayBanner(nav);
+    const el = h('div', { class: `menu-layout${event ? ' has-event' : ''}` },
       h('header', { class: 'menu-hero' },
         h('div', { class: 'hero-stage', 'aria-hidden': 'true' },
           h('div', { class: 'hero-glyph hero-side hero-left', html: lineup.svgs[(heroIdx + 3) % 9] }),
@@ -137,6 +141,7 @@ export const menuScreen = {
         h('button', { class: 'lineup-chip', type: 'button', onclick: () => { sfx.tap(); nav.go('settings'); } },
           h('span', { class: 'lineup-dots' }, lineup.colors.map((c) => h('i', { style: { background: c } }))),
           h('span', {}, `Lineup: ${theme.name}`), icon('back', 'chev'))),
+      event,
       h('nav', { class: 'menu-list', 'aria-label': 'Main menu' },
         continueBtn,
         big('menu-campaign', 'map', 'Campaign', `${stars} / ${MAX_STARS} stars · ${SECTORS.length} sectors`, () => nav.go('campaign'), resumable ? {} : { 'data-autofocus': true }),
@@ -158,6 +163,39 @@ export const menuScreen = {
     return { el };
   },
 };
+
+/**
+ * The alien holiday banner (data/holidays.js): the event's name, days left and progress toward
+ * keeping its crew, and "Play the event" (Quick Play at the last Quick Play difficulty, in the
+ * holiday crew). null when no event is on or the holidays switch is off.
+ */
+function holidayBanner(nav) {
+  const hol = activeHoliday();
+  if (!hol) return null;
+  const t = THEMES[hol.key];
+  const set = SYMBOL_SETS[hol.key];
+  const { wins, kept } = holidayProgress(hol.key);
+  const left = daysLeftText(holidayDaysLeft(hol));
+  const progress = progressText(wins, kept);
+  const meta = `${left} · ${progress}`;
+  const play = async () => {
+    sfx.tap();
+    if (!(await confirmAbandon())) return;
+    const last = settings().quickDifficulty;
+    nav.go('play', { mode: 'quick', difficulty: isDifficultyOpen(last) ? last : 'medium', holiday: hol.key });
+  };
+  return h('section', {
+    class: `holiday-banner hb-${hol.key}`,
+    'data-holiday': hol.key,
+    'aria-label': `${hol.name} · ${meta}`,
+    style: { '--hb1': t.rgb.c1, '--hb2': t.rgb.c2, '--hb3': t.rgb.c3, '--hb-font': t.font },
+  },
+  h('span', { class: 'hb-glyph', 'aria-hidden': 'true', html: set.svgs[t.hero - 1] }),
+  h('span', { class: 'hb-text' },
+    h('b', { class: 'hb-name' }, hol.name),
+    h('small', { class: 'hb-meta' }, h('span', {}, `${left} ·`), ' ', h('span', {}, progress))),
+  h('button', { class: 'hb-play', type: 'button', onclick: play }, icon('play'), h('span', {}, 'Play the event')));
+}
 
 function duelSub() {
   const d = duelStats();

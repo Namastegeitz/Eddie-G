@@ -28,6 +28,11 @@ import sovereigns from './sovereigns.js';
 import entangled from './entangled.js';
 import { THEMES } from '../themes.js';
 import { SPECIES_KEYS } from '../species.js';
+// Holiday crews (data/holidays.js): one lineup per alien holiday, kept for good after 3 event wins.
+import haunted from './haunted.js';
+import frostlight from './frostlight.js';
+import newyear from './newyear.js';
+import hearts from './hearts.js';
 
 export const LINEUPS = { encounters, fleet, planets, cosmos, creatures, ancient, softies, hostile, gnarly, cadets, sovereigns, entangled, bloomlings, puffdrifters, moonmallows };
 
@@ -49,6 +54,15 @@ export const DIFFICULTY_ONLY_SETS = ['cadets', 'sovereigns', 'entangled'];
  * symbol-set picker, the "Symbol sets x / y" count, the Archivist achievement or Duel looks.
  */
 export const SPECIES_SETS = SPECIES_KEYS;
+/**
+ * Holiday crews, one per alien holiday (same keys as data/holidays.js HOLIDAYS). They play during
+ * their event (Daily and "Play the event") and, once kept, as "your lineup" in Settings. Not in the
+ * symbol-set picker, the "Symbol sets x / y" count, the Archivist achievement, Duel looks, the
+ * difficulty lineups or the everyday sky.
+ */
+export const HOLIDAY_LINEUPS = { haunted, frostlight, newyear, hearts };
+export const HOLIDAY_SETS = Object.keys(HOLIDAY_LINEUPS);
+Object.assign(LINEUPS, HOLIDAY_LINEUPS);
 
 const useSvg = (id, label) =>
   `<svg class="gsvg" viewBox="0 0 64 64" role="img" aria-label="${label}"><use href="#${id}"/></svg>`;
@@ -74,6 +88,7 @@ function makeSet(key) {
 }
 
 export const SYMBOL_SETS = Object.fromEntries([...SYMBOL_SET_ORDER, ...DIFFICULTY_ONLY_SETS, ...SPECIES_SETS].map((k) => [k, makeSet(k)]));
+for (const k of HOLIDAY_SETS) SYMBOL_SETS[k] = makeSet(k);
 
 /** One hidden <svg> holding every gradient and glyph symbol. */
 export function spriteMarkup() {
