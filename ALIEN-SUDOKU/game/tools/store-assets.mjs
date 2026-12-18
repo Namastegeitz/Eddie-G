@@ -30,7 +30,8 @@ const DEVICES = [
   { id: 'apple-iphone-6.9in', w: 440, h: 956, scale: 3, mobile: true, note: 'App Store iPhone 6.9" (1320x2868)' },
   { id: 'apple-ipad-13in', w: 1032, h: 1376, scale: 2, mobile: true, note: 'App Store iPad 13" (2064x2752)' },
   { id: 'google-phone', w: 360, h: 640, scale: 3, mobile: true, note: 'Google Play phone (1080x1920, 9:16)' },
-  { id: 'google-tablet-10in', w: 800, h: 1280, scale: 2, mobile: true, note: 'Google Play 10" tablet (1600x2560)' },
+  // Play takes tablet screenshots only at 16:9 or 9:16 (1080-7680 px a side for 10-inch), so not 10:16.
+  { id: 'google-tablet-9x16', w: 720, h: 1280, scale: 2, mobile: true, note: 'Google Play 7" and 10" tablet, 9:16 (1440x2560)' },
   { id: 'pc-1920x1080', w: 1280, h: 720, scale: 1.5, mobile: false, note: 'Steam, GOG, itch.io, Epic, Microsoft Store (1920x1080)' },
 ];
 

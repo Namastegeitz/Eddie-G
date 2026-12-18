@@ -164,7 +164,7 @@ All text is in `store-launch/listing/listing.md` (copy-paste). Graphics in `stor
 | App icon | `assets/graphics/google-icon-512x512.png` |
 | Feature graphic | `assets/graphics/google-feature-graphic-1024x500.jpg` |
 | Phone screenshots | the 7 files in `assets/screenshots/google-phone/` |
-| 10-inch tablet screenshots | the 7 files in `assets/screenshots/google-tablet-10in/` |
+| 7-inch and 10-inch tablet screenshots | the same 7 files in `assets/screenshots/google-tablet-9x16/` (1440 × 2560, 9:16; Play refuses any other ratio) |
 | Category | Game → **Puzzle** |
 | Contact email | the support Gmail |
 | Website | `https://namastegeitz.github.io/Eddie-G/alien-sudoku/` |

@@ -18,7 +18,7 @@ player's progress, afternoon clock so no night achievements show).
 | App Store iPhone 6.9" | 1320 × 2868 | `apple-iphone-6.9in` |
 | App Store iPad 13" | 2064 × 2752 | `apple-ipad-13in` |
 | Google Play phone | 1080 × 1920 | `google-phone` |
-| Google Play 10" tablet | 1600 × 2560 | `google-tablet-10in` |
+| Google Play 7" and 10" tablet (9:16 only) | 1440 × 2560 | `google-tablet-9x16` |
 | Steam, GOG, itch.io, Epic, Microsoft Store | 1920 × 1080 | `pc-1920x1080` |
 
 Coming requirement: Apple asks for **iPhone Duo** screenshots from April 2027 (research, Nov 27, 2026).

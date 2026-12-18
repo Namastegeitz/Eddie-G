@@ -278,7 +278,7 @@ Listing text drafts already exist in `store-launch/listing/listing.json`
 | **App icon** | **512 × 512 px, 32-bit PNG (alpha allowed), max 1 MB.** Full square: Play applies the rounding and shadow, so don't add your own. No "free"/badges. | `assets/icon-only.png` is 1024², and the generator outputs 512² |
 | **Feature graphic** | **1024 × 500 px, JPEG or 24-bit PNG (no alpha)**. Required. Keep key art away from the edges (it's cropped in some places). Don't repeat the icon. | Generator outputs `google-feature-graphic-1024x500` |
 | **Phone screenshots** | **2-8**. JPEG or 24-bit PNG, no alpha. Each side **320-3,840 px**, long side no more than **2× the short side**, up to 8 MB (verify). For game promotion, Google recommends **3-4+ screenshots at least 1080 px**: 9:16 portrait **1080 × 1920** or 16:9 landscape 1920 × 1080. Show real gameplay. | Generator: `google-phone` 1080 × 1920 |
-| 7" and 10" tablet screenshots | Up to 8 each, same format rules. Recommended so the game is shown properly on tablets (sources disagree on exact minimums; 1080-7680 px per side is often quoted). | Generator: `google-tablet-10in` 1600 × 2560. Add a 7" set (for example 1200 × 1920). |
+| 7" and 10" tablet screenshots | Up to 8 each. Must be 16:9 or 9:16 (Console, Dec 2026): 7-inch 320-3,840 px a side, 10-inch 1,080-7,680 px. Both marked required for this game. | Generator: `google-tablet-9x16` 1440 × 2560; the same 7 go in both slots. |
 | Chromebook screenshots | Optional, up to 8, 16:9 or 9:16, 1080-7680 px (verify) | Optional. Reuse the 1920 × 1080 PC shots. |
 | Video | Optional. One YouTube URL, public or unlisted, **not** age-restricted, ads off on the video, embedding allowed | Optional (a 30 s gameplay capture helps) |
 | Category | Game → **Puzzle** | |

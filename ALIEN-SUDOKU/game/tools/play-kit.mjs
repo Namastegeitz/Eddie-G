@@ -36,7 +36,7 @@ const FILES = [
   { id: 'icon', src: join(A, 'graphics', 'google-icon-512x512.png'), name: 'app-icon-512.png', spec: '512 × 512 PNG' },
   { id: 'feature', src: join(A, 'graphics', 'google-feature-graphic-1024x500.jpg'), name: 'feature-graphic-1024x500.jpg', spec: '1024 × 500 JPG' },
   ...SCENES.map((s, i) => ({ id: `phone${i + 1}`, src: join(A, 'screenshots', 'google-phone', `${s}.jpg`), name: `phone-${s}.jpg`, spec: '1080 × 1920' })),
-  ...SCENES.map((s, i) => ({ id: `tablet${i + 1}`, src: join(A, 'screenshots', 'google-tablet-10in', `${s}.jpg`), name: `tablet-${s}.jpg`, spec: '1600 × 2560' })),
+  ...SCENES.map((s, i) => ({ id: `tablet${i + 1}`, src: join(A, 'screenshots', 'google-tablet-9x16', `${s}.jpg`), name: `tablet-916-${s}.jpg`, spec: '1440 × 2560' })),
 ];
 const ZIP = 'alien-sudoku-google-play-images.zip';
 const mb = (bytes) => `${(bytes / 1048576).toFixed(1)} MB`;
@@ -116,7 +116,7 @@ const STEPS = [
       fileRow('icon'), fileRow('feature'),
       { type: 'do', text: 'Phone screenshots: upload all 7 in this order (1 to 7).' },
       ...fileRows('phone'),
-      { type: 'do', text: '7-inch tablet screenshots AND 10-inch tablet screenshots: upload these same 7 tablet images to both. Chromebook: leave empty. Save.' },
+      { type: 'do', text: '7-inch tablet screenshots AND 10-inch tablet screenshots: upload these same 7 tablet images (1440 × 2560, 9:16, the names start with tablet-916) to both, in order 1 to 7. Chromebook: leave empty. Save.' },
       ...fileRows('tablet'),
     ],
   },

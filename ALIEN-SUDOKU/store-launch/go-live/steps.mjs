@@ -192,7 +192,7 @@ export const STEPS = [
     todo: [
       'Paste the name, short and full description below.',
       'App icon: app-icon-512.png. Feature graphic: feature-graphic-1024x500.jpg.',
-      'Phone screenshots: the 7 phone-… files. 10-inch tablet: the 7 tablet-… files.',
+      'Phone screenshots: the 7 phone-… files. 7-inch and 10-inch tablet: the same 7 tablet-916-… files in both (9:16).',
       'Category: Game → Puzzle. Contact email: the support Gmail. Website: below.',
       'Save.',
     ],

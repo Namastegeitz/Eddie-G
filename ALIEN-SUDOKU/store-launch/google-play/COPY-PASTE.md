@@ -181,14 +181,14 @@ Free to play with ads. Every puzzle has 3 free hints. Extra hints from a short v
 - File: `phone-05-play-alien.jpg` (1080 × 1920, 452 KB), from `ALIEN-SUDOKU/store-launch/assets/screenshots/google-phone/05-play-alien.jpg`
 - File: `phone-06-campaign.jpg` (1080 × 1920, 407 KB), from `ALIEN-SUDOKU/store-launch/assets/screenshots/google-phone/06-campaign.jpg`
 - File: `phone-07-win.jpg` (1080 × 1920, 231 KB), from `ALIEN-SUDOKU/store-launch/assets/screenshots/google-phone/07-win.jpg`
-- 7-inch tablet screenshots AND 10-inch tablet screenshots: upload these same 7 tablet images to both. Chromebook: leave empty. Save.
-- File: `tablet-01-menu.jpg` (1600 × 2560, 490 KB), from `ALIEN-SUDOKU/store-launch/assets/screenshots/google-tablet-10in/01-menu.jpg`
-- File: `tablet-02-play-easy.jpg` (1600 × 2560, 836 KB), from `ALIEN-SUDOKU/store-launch/assets/screenshots/google-tablet-10in/02-play-easy.jpg`
-- File: `tablet-03-play-cadets.jpg` (1600 × 2560, 884 KB), from `ALIEN-SUDOKU/store-launch/assets/screenshots/google-tablet-10in/03-play-cadets.jpg`
-- File: `tablet-04-duel.jpg` (1600 × 2560, 719 KB), from `ALIEN-SUDOKU/store-launch/assets/screenshots/google-tablet-10in/04-duel.jpg`
-- File: `tablet-05-play-alien.jpg` (1600 × 2560, 742 KB), from `ALIEN-SUDOKU/store-launch/assets/screenshots/google-tablet-10in/05-play-alien.jpg`
-- File: `tablet-06-campaign.jpg` (1600 × 2560, 443 KB), from `ALIEN-SUDOKU/store-launch/assets/screenshots/google-tablet-10in/06-campaign.jpg`
-- File: `tablet-07-win.jpg` (1600 × 2560, 507 KB), from `ALIEN-SUDOKU/store-launch/assets/screenshots/google-tablet-10in/07-win.jpg`
+- 7-inch tablet screenshots AND 10-inch tablet screenshots: upload these same 7 tablet images (1440 × 2560, 9:16, the names start with tablet-916) to both, in order 1 to 7. Chromebook: leave empty. Save.
+- File: `tablet-916-01-menu.jpg` (1440 × 2560, 462 KB), from `ALIEN-SUDOKU/store-launch/assets/screenshots/google-tablet-9x16/01-menu.jpg`
+- File: `tablet-916-02-play-easy.jpg` (1440 × 2560, 615 KB), from `ALIEN-SUDOKU/store-launch/assets/screenshots/google-tablet-9x16/02-play-easy.jpg`
+- File: `tablet-916-03-play-cadets.jpg` (1440 × 2560, 661 KB), from `ALIEN-SUDOKU/store-launch/assets/screenshots/google-tablet-9x16/03-play-cadets.jpg`
+- File: `tablet-916-04-duel.jpg` (1440 × 2560, 541 KB), from `ALIEN-SUDOKU/store-launch/assets/screenshots/google-tablet-9x16/04-duel.jpg`
+- File: `tablet-916-05-play-alien.jpg` (1440 × 2560, 548 KB), from `ALIEN-SUDOKU/store-launch/assets/screenshots/google-tablet-9x16/05-play-alien.jpg`
+- File: `tablet-916-06-campaign.jpg` (1440 × 2560, 418 KB), from `ALIEN-SUDOKU/store-launch/assets/screenshots/google-tablet-9x16/06-campaign.jpg`
+- File: `tablet-916-07-win.jpg` (1440 × 2560, 338 KB), from `ALIEN-SUDOKU/store-launch/assets/screenshots/google-tablet-9x16/07-win.jpg`
 
 ## 7. Finish setting up your game (App content forms)
 
