@@ -16,6 +16,7 @@
      hints_ads_enabled      false → no "Watch an ad" hints
      hints_shop_enabled     false → no Supply Drop (no free claim, no packs, no ad hints)
      hints_zen_unlimited    false → Zen mode uses the same hint pots as every other mode
+     powerups_enabled       false → no power-ups anywhere: no button, tray, effects or Salvage Crates
    Values are fetched at most every 12 hours and applied on the next launch, never mid-game. */
 
 import { isNative, appVersion } from './native.js';
@@ -37,6 +38,7 @@ export const REMOTE_DEFAULTS = Object.freeze({
   hints_ads_enabled: true,
   hints_shop_enabled: true,
   hints_zen_unlimited: true,
+  powerups_enabled: true,
 });
 
 let values = { ...REMOTE_DEFAULTS };

@@ -69,6 +69,14 @@ cd desktop && npm run dist:win && npm run dist:linux   # mac: npx electron-build
   To add a difficulty's wave: 3 glyph modules in `data/glyphs/` (soft ones can use `soft-kit.js`), register them
   in `glyphs/index.js` `LINEUPS`, a THEMES entry each (or `EASY_LOOKS` for Easy), and the keys in `SPECIES`.
   Check the art with `node tools/glyph-sheet.mjs <lineup>`.
+- Power-ups (Unreleased): earned by playing only, never sold, no ads. `game/powerups.js` (the six kinds, drop
+  odds table `DROP_ODDS` keyed by difficulty with `BASE_ODDS` fallback, Salvage Crate rolls with an
+  injectable random source, welcome gift, `scanCandidates`, `PowerupManager`), effects and per-puzzle state
+  `pu` inside `game/session.js` (saved with the game; undo takes back Probe/Sweep notes only),
+  inventory + welcome flag in the power-ups block at the end of `core/profile.js` (emptied by Reset; the
+  gift is given once), `ui/powerup-tray.js`, `ui/salvage-crate.js` (results screen), `ui/powerup-icons.js`,
+  `styles/powerups.css`. Scans use the engine's candidate logic on the current board, never the solution.
+  Remote Config `powerups_enabled`.
 - Purchases: RevenueCat keys `VITE_REVENUECAT_ANDROID_KEY` / `VITE_REVENUECAT_IOS_KEY` (public `goog_`/`appl_`,
   in `.env` or Codemagic). No key = no packs on that platform. Never ship the secret `sk_` key.
   Web and desktop sell nothing and show no ads. Grant hints only through `grantTransactions` (ledger).
@@ -87,7 +95,7 @@ cd desktop && npm run dist:win && npm run dist:linux   # mac: npx electron-build
 
 ## Test
 ```bash
-npx vitest run                                             # unit (217)
+npx vitest run                                             # unit (248)
 PW_CHROMIUM=/opt/pw-browsers/chromium npx playwright test --trace off   # browser, phone + desktop (96 incl. 3 screenshot tests)
 npm run test:visual                                        # screenshots at 3 sizes vs visual.spec.js-snapshots/
 PW_CHROMIUM=/opt/pw-browsers/chromium npm run bench       # fails if >5% worse than perf/baseline.json
@@ -98,7 +106,8 @@ PW_CHROMIUM=/opt/pw-browsers/chromium npm run bench       # fails if >5% worse t
   (`git worktree add`, build it, `node tools/perf-bench.mjs --dist=<its dist>`), alternating runs:
   the same build varies up to ~25% between runs here.
 - Test mocks (web build with `#e2e` only): `?store=mock` (`window.__alienMockStore`), `?ads=mock`
-  (`window.__alienMockAd`); hooks `window.__alienHints`, `__alienSession`, `__alienEvents`.
+  (`window.__alienMockAd`); hooks `window.__alienHints`, `__alienSession`, `__alienEvents`,
+  `__alienPowerups` (the play screen's `PowerupManager`).
 - After an intended visual change: `npx playwright test visual --update-snapshots`, look at
   the new pictures, commit them.
 
@@ -119,7 +128,8 @@ PW_CHROMIUM=/opt/pw-browsers/chromium npm run bench       # fails if >5% worse t
   `hints_ads_enabled`, `hints_shop_enabled` (false hides the Supply Drop), `hints_zen_unlimited`.
 - Without a release: Remote Config `disable_ads`, `disable_interstitials`, `disable_rewarded`,
   `min_version`, `force_below_version`, `update_message`, `deepfield_enabled` (false turns the living
-  cosmos off for everyone; see `src/platform/remote.js`).
+  cosmos off for everyone; see `src/platform/remote.js`), `powerups_enabled` (false hides power-ups
+  everywhere: no button, tray, effects or Salvage Crates; owned power-ups stay saved).
 
 ## Live ops
 - Runbook for the live-ops crew (skill `live-ops-crew`): `live-ops/LIVE-OPS.md` (where it is live,

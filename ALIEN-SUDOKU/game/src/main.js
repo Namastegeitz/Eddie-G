@@ -25,6 +25,7 @@ import './styles/encounter.css';
 import './styles/duel.css';
 import './styles/graphics.css';
 import './styles/deepfield.css';
+import './styles/powerups.css';
 
 import { initStorage } from './core/storage.js';
 import { initProfile, settings } from './core/profile.js';

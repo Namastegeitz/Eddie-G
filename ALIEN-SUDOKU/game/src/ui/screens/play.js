@@ -10,6 +10,7 @@ import { randomPuzzle, getCampaignPuzzle, getDailyPuzzle } from '../../engine/po
 import {
   settings, setSetting, recordResult, loadSavedGame, storeSavedGame, clearSavedGame,
   countGameStarted, getProfile, playerName, recordEncounter, recordDuel,
+  powerupStore, giveWelcomeGift, powerupWinContext, awardWinPowerups,
 } from '../../core/profile.js';
 import { Rival, resolveRival, paceRate, rivalLine, DUEL_DEFAULTS } from '../../game/rival.js';
 import { createRivalPanel, rivalAvatar } from '../rival-panel.js';
@@ -33,6 +34,10 @@ import { setKeyFor, glyphSvg, glyphName, glyphColor } from '../glyphs.js';
 import { createParticles } from '../particles.js';
 import { THEMES } from '../../data/themes.js';
 import { on } from '../../core/events.js';
+import { PowerupManager, describePowerup, FREEZE_MS, WARP_MS, STASIS_MS } from '../../game/powerups.js';
+import { openPowerTray } from '../powerup-tray.js';
+import { puIcon } from '../powerup-icons.js';
+import { crateReveal } from '../salvage-crate.js';
 
 const DIFF_LABEL = { easy: 'Easy', medium: 'Medium', hard: 'Hard', alien: 'Alien' };
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -149,6 +154,20 @@ export const playScreen = {
     let hintBusy = false;        // a hint is animating: the button waits
     let shopOpen = false;
 
+    // ---------- Power-ups: earned tech (game/powerups.js), owned in the profile ----------
+    const powers = new PowerupManager({
+      session,
+      inventory: powerupStore,
+      config: remoteValues,
+      onChange: () => { renderTools(); renderPowerHud(); scheduleSave(); },
+    });
+    if (!powers.enabled) session.stopPowerups();      // Remote Config switched them off
+    else if (session.status === 'playing') giveWelcomeGift(); // once per player
+    if (typeof location !== 'undefined' && location.hash.includes('e2e')) window.__alienPowerups = powers;
+    let trayOpen = false;
+    let aiming = null;          // 'probe' (waits for a box) | 'radar' (waits for a glyph)
+    let aimBox = null;          // the box a Probe Scan would scan (pointer or selection)
+
     let selected = null;        // cell index
     let armed = null;           // glyph armed in glyph-first input mode
     let notesMode = false;
@@ -169,6 +188,17 @@ export const playScreen = {
     const scoreEl = h('span', { class: 'hud-score', 'aria-label': 'Score' }, scoreVal, comboEl);
     const livesEl = h('div', { class: 'hud-lives', 'aria-label': 'Lives' });
     const statusEl = h('div', { class: 'status-line', role: 'status', 'aria-live': 'polite' });
+    // Power-up indicators sit beside what they act on: the shield by the tries, the freeze
+    // ring on the clock, the warp ring on the score, the stasis ring on the rival.
+    const shieldEl = h('span', { class: 'pu-shield-ind', hidden: true, role: 'img', 'aria-label': 'Force Shield armed', title: 'Force Shield armed' }, puIcon('shield'));
+    const freezeRing = puRing('freeze');
+    const warpRing = puRing('warp');
+    const stasisRing = puRing('stasis');
+    const aimText = h('span', { class: 'pu-aim-text' });
+    const aimIco = h('span', { class: 'pu-aim-ico', 'aria-hidden': 'true' });
+    const aimBar = h('div', { class: 'pu-aim', hidden: true, role: 'status', 'aria-live': 'polite' },
+      aimIco, aimText,
+      h('button', { class: 'btn btn-ghost pu-aim-cancel', type: 'button', 'aria-label': 'Cancel the power-up (Esc)', onclick: () => endAim(true) }, 'Cancel'));
     const boardEl = h('div', { class: 'board', role: 'grid', 'aria-label': 'Sudoku board' });
     const constEl = document.createElementNS(SVG_NS, 'svg');
     constEl.setAttribute('class', 'constellation');
@@ -201,6 +231,14 @@ export const playScreen = {
       e.preventDefault();
       onCellTap(Number(cell.dataset.i));
     });
+    // Probe Scan aiming: the box under the pointer lights up.
+    boardEl.addEventListener('pointerover', (e) => {
+      if (aiming !== 'probe') return;
+      const cell = e.target.closest('.cell');
+      if (!cell) return;
+      const b = boxOf(Number(cell.dataset.i));
+      if (b !== aimBox) { aimBox = b; render(); }
+    });
 
     const btnUndo = toolBtn('undo', 'Undo', () => doUndo());
     const btnErase = toolBtn('erase', 'Erase', () => doErase());
@@ -214,7 +252,11 @@ export const playScreen = {
     // "+" opens the Supply Drop at any time (a sibling of the Hint button: buttons can't nest).
     const btnShop = h('button', { class: 'hint-plus', type: 'button', 'aria-label': 'Open the Supply Drop: get more hints', title: 'Supply Drop', onclick: () => openShop('shop') }, icon('plus'));
     const hintWrap = h('div', { class: 'tool-hint-wrap' }, btnHint, btnShop);
-    const tools = h('div', { class: 'tools' }, btnUndo, btnErase, btnNotes, hintWrap);
+    // Power-ups: right after Hint. Hidden everywhere when Remote Config turns them off.
+    const powerBadge = h('span', { class: 'tool-badge pu-badge', 'aria-hidden': 'true' });
+    const btnPower = h('button', { class: 'tool-btn tool-power', type: 'button', 'aria-label': 'Power-ups', title: 'Power-ups (T)', onclick: () => openPowers() },
+      puIcon('power'), h('span', { class: 'tool-label' }, 'Power'), powerBadge);
+    const tools = h('div', { class: `tools${powers.enabled ? ' has-power' : ''}` }, btnUndo, btnErase, btnNotes, hintWrap, powers.enabled ? btnPower : null);
 
     const paletteBtns = [];
     const palette = h('div', { class: 'palette', role: 'toolbar', 'aria-label': 'Glyphs' });
@@ -236,15 +278,18 @@ export const playScreen = {
       h('div', { class: 'play-main' },
         h('div', { class: 'hud-row' },
           h('span', { class: `diff-chip diff-${session.difficulty}` }, DIFF_LABEL[session.difficulty]),
-          livesEl,
+          h('span', { class: 'hud-lives-wrap' }, livesEl, shieldEl),
           scoreEl,
-          h('span', { class: 'hud-timer' }, icon('bolt', 'hud-timer-ico'), timerEl)),
+          h('span', { class: 'hud-timer' }, freezeRing, icon('bolt', 'hud-timer-ico'), timerEl)),
         panel?.el,
         boardArea,
         statusEl,
+        aimBar,
         tools,
         palette));
     if (panel) el.classList.add('duel-layout');
+    scoreEl.appendChild(warpRing);
+    panel?.el.querySelector('.rival-avatar')?.appendChild(stasisRing);
 
     // ---------- Board sizing ----------
     const ro = new ResizeObserver(() => fitBoard());
@@ -280,6 +325,11 @@ export const playScreen = {
       const focusVal = armed || selVal || 0;
       const completedCells = new Set();
       for (const key of session.completedUnits) for (const c of session.unitCells(key)) completedCells.add(c);
+      const radarV = powers.enabled ? session.pu.radar : 0;
+      const radar = new Set(radarV ? session.radarCells() : []);
+      if (radarV) boardEl.style.setProperty('--rc', glyphColor(setKey, radarV));
+      boardEl.classList.toggle('pu-radar-on', radar.size > 0);
+      boardEl.classList.toggle('pu-aim-probe', aiming === 'probe');
 
       for (let i = 0; i < 81; i++) {
         const v = session.board[i];
@@ -291,6 +341,11 @@ export const playScreen = {
         else if (selected != null && s.highlightPeers && sameUnit(selected, i)) cls.push('peer');
         if (s.highlightSame && focusVal && v === focusVal && selected !== i) cls.push('same');
         if (completedCells.has(i)) cls.push('unit-complete');
+        if (radar.has(i)) cls.push('radar');
+        if (aiming === 'probe') {
+          if (!scanBoxHasRoom(boxOf(i))) cls.push('aim-off');
+          else if (boxOf(i) === aimBox) cls.push('aim');
+        }
         if (flashing.has(i)) cls.push(flashing.get(i));
 
         const key = `${setKey}|${v}|${notes}|${v ? '' : focusVal}|${cls.join(' ')}`;
@@ -310,10 +365,10 @@ export const playScreen = {
             html += `<span class="note${has && n === focusVal ? ' note-hl' : ''}">${has ? glyphSvg(setKey, n) : ''}</span>`;
           }
           cell.innerHTML = html + '</div>';
-          cell.setAttribute('aria-label', `Row ${rowOf(i) + 1}, column ${colOf(i) + 1}: notes`);
+          cell.setAttribute('aria-label', `Row ${rowOf(i) + 1}, column ${colOf(i) + 1}: notes${radar.has(i) ? `, ${glyphName(setKey, radarV)} can go here` : ''}`);
         } else {
           cell.innerHTML = '';
-          cell.setAttribute('aria-label', `Row ${rowOf(i) + 1}, column ${colOf(i) + 1}: empty`);
+          cell.setAttribute('aria-label', `Row ${rowOf(i) + 1}, column ${colOf(i) + 1}: empty${radar.has(i) ? `, ${glyphName(setKey, radarV)} can go here` : ''}`);
         }
       }
       renderConstellation(focusVal);
@@ -323,6 +378,7 @@ export const playScreen = {
       renderLives();
       renderScore();
       renderTimer();
+      renderPowerHud();
     }
 
     let lastCombo = 0;
@@ -360,6 +416,7 @@ export const playScreen = {
     let paletteSetKey = null;
     function renderPalette(setKey) {
       const set = SYMBOL_SETS[setKey];
+      const radarGlyph = powers.enabled ? session.pu.radar : 0;
       for (let v = 1; v <= 9; v++) {
         const b = paletteBtns[v - 1];
         if (paletteSetKey !== setKey) {
@@ -373,7 +430,9 @@ export const playScreen = {
         b.classList.toggle('done', left === 0);
         b.classList.toggle('armed', armed === v);
         b.classList.toggle('notes-on', notesMode);
+        b.classList.toggle('pu-radar-glyph', !!radarGlyph && radarGlyph === v);
       }
+      palette.classList.toggle('pu-aim-radar', aiming === 'radar');
       paletteSetKey = setKey;
     }
 
@@ -389,6 +448,192 @@ export const playScreen = {
       btnHint.setAttribute('aria-label', n === Infinity ? 'Hint, unlimited' : `Hint, ${n} available`);
       btnShop.hidden = !hints.shopEnabled || hints.unlimited;
       btnShop.disabled = session.status !== 'playing';
+      if (powers.enabled) {
+        const owned = powers.owned;
+        powerBadge.textContent = String(owned);
+        powerBadge.classList.toggle('empty', owned === 0);
+        btnPower.disabled = session.status !== 'playing';
+        btnPower.classList.toggle('active', !!aiming);
+        btnPower.setAttribute('aria-label', `Power-ups, ${owned} owned, ${powers.left} of 3 left for this puzzle`);
+      }
+    }
+
+    // ---------- Power-ups ----------
+    function puRing(kind) {
+      const svg = '<svg viewBox="0 0 36 36" aria-hidden="true"><circle class="pu-ring-track" cx="18" cy="18" r="15.5"/><circle class="pu-ring-arc" cx="18" cy="18" r="15.5" pathLength="100"/></svg>';
+      return h('span', { class: `pu-ring pu-ring-${kind}`, hidden: true, role: 'img' }, h('span', { class: 'pu-ring-svg', html: svg }), puIcon(kind));
+    }
+
+    function setRing(ring, leftMs, totalMs, name) {
+      const on = leftMs > 0;
+      ring.hidden = !on;
+      if (!on) return;
+      ring.querySelector('.pu-ring-arc').style.strokeDasharray = `${Math.max(0, Math.min(100, (leftMs / totalMs) * 100)).toFixed(1)} 100`;
+      const secs = Math.ceil(leftMs / 1000);
+      const label = `${name}: ${secs} ${secs === 1 ? 'second' : 'seconds'} left`;
+      if (ring.dataset.label !== label) { ring.dataset.label = label; ring.setAttribute('aria-label', label); ring.title = label; }
+    }
+
+    function renderPowerHud() {
+      if (!powers.enabled) return;
+      const pu = session.pu;
+      const live = session.status === 'playing';
+      shieldEl.hidden = !(live && pu.shield);
+      setRing(freezeRing, live ? pu.freezeMs : 0, FREEZE_MS, 'Chrono Freeze');
+      timerEl.parentElement.classList.toggle('pu-frozen', live && pu.freezeMs > 0);
+      setRing(warpRing, live ? pu.warpMs : 0, WARP_MS, 'Warp Combo');
+      scoreEl.classList.toggle('pu-warping', live && pu.warpMs > 0);
+      if (panel) {
+        const held = live && !duel.outcome ? pu.stasisMs : 0;
+        setRing(stasisRing, held, STASIS_MS, 'Stasis Field');
+        panel.el.classList.toggle('pu-stasis', held > 0);
+      }
+    }
+
+    /** A box Probe Scan can still scan (it has an empty cell). */
+    function scanBoxHasRoom(b) {
+      return session.unitCells(`box:${b}`).some((c) => !session.board[c]);
+    }
+
+    function openPowers() {
+      if (paused || trayOpen || shopOpen || session.status !== 'playing' || !powers.enabled) return;
+      endAim(false);
+      trayOpen = true;
+      tipEl?.remove();
+      pauseTimer();
+      openPowerTray({
+        manager: powers,
+        onPick: (id) => pickPower(id),
+        onClose: () => { trayOpen = false; resumeTimer(); renderTools(); },
+      });
+    }
+
+    function pickPower(id) {
+      if (session.status !== 'playing') return;
+      if (id === 'probe' || id === 'radar') { startAim(id); return; }
+      firePower(id);
+    }
+
+    function startAim(id) {
+      aiming = id;
+      armed = null;
+      const def = describePowerup(id);
+      clear(aimIco);
+      aimIco.appendChild(puIcon(id));
+      if (id === 'probe') {
+        aimBox = selected != null && scanBoxHasRoom(boxOf(selected)) ? boxOf(selected) : null;
+        aimText.textContent = `${def.name}: tap a 3×3 box to scan it.`;
+      } else {
+        aimText.textContent = `${def.name}: pick a glyph to track.`;
+      }
+      aimBar.hidden = false;
+      statusEl.hidden = true;
+      sfx.select();
+      haptic('select');
+      render();
+    }
+
+    /** Leave aiming. `cancelled`: the player backed out (nothing was used). */
+    function endAim(cancelled = false) {
+      if (!aiming) return;
+      aiming = null;
+      aimBox = null;
+      aimBar.hidden = true;
+      statusEl.hidden = false;
+      if (cancelled) setStatus('Power-up put away. Nothing was used.');
+      render();
+    }
+
+    const POWER_FAIL = {
+      none: 'None of those left. Win puzzles to salvage more.',
+      limit: 'Three power-ups per puzzle: that is the limit.',
+      active: 'That one is already running.',
+      full: 'Nothing left to scan there.',
+      done: 'Every one of those glyphs is already placed.',
+      'race-over': 'The race is over: no one left to freeze.',
+      target: 'Pick a target first.',
+    };
+
+    function firePower(id, target) {
+      const r = powers.use(id, target);
+      if (!r.ok) {
+        setStatus(POWER_FAIL[r.why] || 'That power-up cannot be used right now.', 'info');
+        if (r.why !== 'full' && r.why !== 'done') endAim(false);
+        haptic('warning');
+        return;
+      }
+      endAim(false);
+      track('powerup_used', { id, mode: session.mode });
+      haptic('medium');
+      const setKey = setKeyFor(session);
+      const def = describePowerup(id, { duel: !!duel });
+      switch (id) {
+        case 'probe': {
+          sfx.hint();
+          scanSweep(r.box);
+          flash(r.cells, 'pu-scanned', 1100);
+          const n = r.changed.length;
+          setStatus(n ? `${def.name}: ${n} ${n === 1 ? 'cell' : 'cells'} in that box now ${n === 1 ? 'holds its' : 'hold their'} true notes.` : `${def.name}: your notes in that box were already right.`, 'hint');
+          break;
+        }
+        case 'sweep': {
+          sfx.hint();
+          scanSweep(null);
+          flash(r.changed, 'pu-scanned', 1100);
+          setStatus(r.changed.length ? `${def.name}: ${r.removed} wrong ${r.removed === 1 ? 'note' : 'notes'} cleared, ${r.added} true ${r.added === 1 ? 'one' : 'ones'} added.` : `${def.name}: every note was already right.`, 'hint');
+          break;
+        }
+        case 'radar': {
+          sfx.hint();
+          const n = r.cells.length;
+          setStatus(`${def.name}: ${glyphName(setKey, r.glyph)} can go in ${n} ${n === 1 ? 'cell' : 'cells'}. It fades with your next move.`, 'hint');
+          break;
+        }
+        case 'shield':
+          sfx.unlock();
+          boardPulse('pu-shield-up');
+          setStatus(`${def.name} armed: your next wrong glyph bounces off.`, 'hint');
+          break;
+        case 'freeze':
+          sfx.unlock();
+          if (r.stasis) {
+            setStatus(`${def.name}: ${duel.rival.name} is frozen for ${Math.round(r.ms / 1000)} seconds.`, 'hint');
+          } else {
+            boardPulse('pu-frost');
+            setStatus(`${def.name}: the clock stops for ${Math.round(r.ms / 1000)} seconds.`, 'hint');
+          }
+          break;
+        case 'warp':
+          sfx.unlock();
+          boardPulse('pu-warp-flash');
+          setStatus(`${def.name}: double score for ${Math.round(r.ms / 1000)} seconds, and your combo holds.`, 'hint');
+          break;
+        default: break;
+      }
+      render();
+      scheduleSave();
+    }
+
+    /** A scan line over one box (or the whole board): the probe at work. */
+    function scanSweep(box) {
+      const wr = boardWrap.getBoundingClientRect();
+      let style = { left: '0px', top: '0px', width: `${wr.width}px`, height: `${wr.height}px` };
+      if (box != null) {
+        const cs = session.unitCells(`box:${box}`);
+        const a = cells[cs[0]].getBoundingClientRect();
+        const b = cells[cs[8]].getBoundingClientRect();
+        style = { left: `${a.left - wr.left}px`, top: `${a.top - wr.top}px`, width: `${b.right - a.left}px`, height: `${b.bottom - a.top}px` };
+      }
+      const el = h('span', { class: `pu-scan${box == null ? ' pu-scan-all' : ''}`, style });
+      fxLayer.appendChild(el);
+      setTimeout(() => el.remove(), 1200);
+    }
+
+    function boardPulse(cls) {
+      boardWrap.classList.remove(cls);
+      void boardWrap.offsetWidth;
+      boardWrap.classList.add(cls);
+      setTimeout(() => boardWrap.classList.remove(cls), 1300);
     }
 
     function renderLives() {
@@ -439,6 +684,7 @@ export const playScreen = {
     // ---------- Input ----------
     function onCellTap(i) {
       if (paused || session.status !== 'playing') return;
+      if (aiming === 'probe') { firePower('probe', boxOf(i)); return; }
       if (settings().inputMode === 'glyph' && armed && !session.fixed[i] && !session.board[i]) {
         selected = i;
         applyGlyph(i, armed);
@@ -458,6 +704,8 @@ export const playScreen = {
 
     function onGlyph(v) {
       if (paused || session.status !== 'playing') return;
+      if (aiming === 'radar') { firePower('radar', v); return; }
+      if (aiming) endAim(false);
       if (settings().inputMode === 'glyph') {
         armed = armed === v ? null : v;
         sfx.select();
@@ -488,6 +736,24 @@ export const playScreen = {
       }
       const r = session.place(i, v);
       if (r.result === 'same') return;
+      if (r.result === 'shielded') {
+        // Force Shield: the wrong glyph shows for a moment and bounces off. No try lost.
+        const setKey = setKeyFor(session);
+        sfx.erase();
+        haptic('warning');
+        cellCache[i] = '';
+        cells[i].innerHTML = `<span class="cell-glyph">${glyphSvg(setKey, v)}</span>`;
+        cells[i].classList.add('shielded');
+        setTimeout(() => { cells[i].classList.remove('shielded'); cellCache[i] = ''; render(); }, 700);
+        const [x, y] = cellCenter(i);
+        const ring = h('span', { class: 'pu-ripple', style: { left: `${x}px`, top: `${y}px` } });
+        fxLayer.appendChild(ring);
+        setTimeout(() => ring.remove(), 900);
+        setStatus(`Force Shield: ${glyphName(setKey, v)} bounced off. No try lost.`, 'hint');
+        renderPowerHud();
+        scheduleSave();
+        return;
+      }
       if (r.result === 'rejected') {
         const setKey = setKeyFor(session);
         sfx.reject();
@@ -557,6 +823,7 @@ export const playScreen = {
 
     function doErase() {
       if (paused || selected == null || session.status !== 'playing') return;
+      endAim(false);
       const r = session.erase(selected);
       if (r.result === 'erased') { sfx.erase(); haptic('light'); render(); scheduleSave(); }
       else if (r.result === 'blocked' && session.fixed[selected]) setStatus('Sealed glyph — it cannot be changed.');
@@ -564,17 +831,20 @@ export const playScreen = {
 
     function doUndo() {
       if (paused) return;
+      endAim(false);
       const r = session.undo();
       if (!r) return;
       sfx.erase();
       haptic('light');
       if (r.i != null) selected = r.i;
+      if (r.power) setStatus(`${describePowerup(r.power).name} notes taken back. The power-up stays used.`);
       render();
       scheduleSave();
     }
 
     function toggleNotes() {
       if (paused) return;
+      endAim(false);
       notesMode = !notesMode;
       sfx.select();
       haptic('select');
@@ -584,7 +854,8 @@ export const playScreen = {
     }
 
     function doHint() {
-      if (paused || shopOpen || session.status !== 'playing' || hintBusy) return;
+      if (paused || shopOpen || trayOpen || session.status !== 'playing' || hintBusy) return;
+      endAim(false);
       if (hints.available <= 0) {
         if (hints.shopEnabled) openShop('empty');
         else setStatus('No hints left for this puzzle.', 'hint');
@@ -621,7 +892,8 @@ export const playScreen = {
     }
 
     function openShop(reason) {
-      if (shopOpen || session.status !== 'playing') return;
+      if (shopOpen || trayOpen || session.status !== 'playing') return;
+      endAim(false);
       shopOpen = true;
       tipEl?.remove();
       pauseTimer();
@@ -642,12 +914,19 @@ export const playScreen = {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (k === 'p' || k === 'P' || k === ' ' && paused) { paused ? resume() : openPauseMenu(); e.preventDefault(); return; }
       if (paused) return;
+      if (aiming) {
+        // Aiming a power-up: 1-9 picks the box (Probe Scan, in reading order) or the glyph (Glyph Radar).
+        if (/^[1-9]$/.test(k)) { if (aiming === 'probe') firePower('probe', Number(k) - 1); else firePower('radar', Number(k)); e.preventDefault(); return; }
+        if (aiming === 'probe' && (k === 'Enter' || k === ' ') && aimBox != null) { firePower('probe', aimBox); e.preventDefault(); return; }
+        if (k === 't' || k === 'T') { endAim(true); e.preventDefault(); return; }
+      }
       const move = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1], w: [-1, 0], s: [1, 0], a: [0, -1], d: [0, 1], W: [-1, 0], S: [1, 0], A: [0, -1], D: [0, 1] }[k];
       if (move) {
         const cur = selected ?? 40;
         const r = (rowOf(cur) + move[0] + 9) % 9;
         const c = (colOf(cur) + move[1] + 9) % 9;
         selected = r * 9 + c;
+        if (aiming === 'probe') aimBox = scanBoxHasRoom(boxOf(selected)) ? boxOf(selected) : null;
         render();
         e.preventDefault();
         return;
@@ -663,6 +942,7 @@ export const playScreen = {
       if (k === 'u' || k === 'U') { doUndo(); e.preventDefault(); return; }
       if (k === 'h' || k === 'H') { doHint(); e.preventDefault(); return; }
       if (k === '+' || k === '=') { openShop('shop'); e.preventDefault(); return; }
+      if ((k === 't' || k === 'T') && powers.enabled) { openPowers(); e.preventDefault(); return; }
     }
 
     // ---------- Timer / saving ----------
@@ -673,6 +953,7 @@ export const playScreen = {
       if (!paused && session.status === 'playing' && !document.hidden && dt < 5000) {
         session.tick(dt);
         renderTimer();
+        renderPowerHud();
         if (rival) advanceRival(dt);
       }
     }
@@ -709,6 +990,7 @@ export const playScreen = {
 
     function openPauseMenu() {
       if (session.status !== 'playing') return;
+      endAim(false);
       pause();
       const s = settings();
       openModal({
@@ -772,7 +1054,8 @@ export const playScreen = {
 
     function advanceRival(dt) {
       if (duel.outcome) return;
-      const evs = rival.advance(dt, paceRate(playerFilled() - rival.filled, duel.rival.adaptive));
+      // A Stasis Field (Chrono Freeze in a duel) holds the rival's clock.
+      const evs = rival.advance(session.rivalDt(dt), paceRate(playerFilled() - rival.filled, duel.rival.adaptive));
       duel.clock = Math.round(rival.clock);
       if (!evs.length) return;
       let placed = false;
@@ -847,7 +1130,13 @@ export const playScreen = {
       clearSavedGame();
       selected = null;
       armed = null;
-      const res = recordResult(resultPayload(true));
+      endAim(false);
+      const payload = resultPayload(true);
+      const before = powers.enabled ? powerupWinContext(payload) : null;
+      const res = recordResult(payload);
+      // The Salvage Crate: 1 power-up a win, 2 for 3 stars, plus campaign and streak bonuses.
+      // A race the rival already won counts as a plain win.
+      const crate = powers.enabled ? awardWinPowerups(payload, res, before, { noStars: duel?.outcome === 'rival' }) : [];
       if (duel && !duel.outcome) {
         duel.outcome = 'player';
         const won = recordDuel({
@@ -866,11 +1155,11 @@ export const playScreen = {
       const wr = boardWrap.getBoundingClientRect();
       fx.fireworks(SYMBOL_SETS[setKeyFor(session)].colors, wr.width, wr.height);
       setStatus(duel?.outcome === 'player' ? `You beat ${duel.rival.name}!` : 'Transmission decoded!', 'success');
-      setTimeout(() => showWinModal(res), 1100);
+      setTimeout(() => showWinModal(res, crate), 1100);
     }
 
-    function showWinModal(res) {
-      if (duel) { showDuelWinModal(res); return; }
+    function showWinModal(res, crate = []) {
+      if (duel) { showDuelWinModal(res, crate); return; }
       const stars = session.zen ? 0 : starsFor(session);
       const best = session.zen ? null : getProfile().stats.byDiff[session.difficulty]?.bestMs;
       const body = [
@@ -887,6 +1176,7 @@ export const playScreen = {
           resultStat('Mistakes', String(session.mistakes)),
           hintStat(session.hints)),
         res.streak ? h('div', { class: 'result-streak' }, icon('fire'), ` ${res.streak}-day streak`) : null,
+        crateReveal(crate),
         res.unlockedSets.length ? h('div', { class: 'result-unlocks' },
           res.unlockedSets.map((k) => h('div', { class: 'unlock-row' },
             h('span', { class: 'unlock-glyphs', html: SYMBOL_SETS[k].svgs.slice(0, 3).join('') }),
@@ -926,7 +1216,7 @@ export const playScreen = {
       });
     }
 
-    function showDuelWinModal(res) {
+    function showDuelWinModal(res, crate = []) {
       const beat = duel.outcome === 'player';
       openModal({
         eyebrow: sessionTitle(session).eyebrow,
@@ -944,6 +1234,7 @@ export const playScreen = {
             resultStat('Time', formatTime(session.elapsedMs)),
             resultStat('Mistakes', String(session.mistakes)),
             hintStat(session.hints)),
+          crateReveal(crate, { duel: true }),
           res.achievements.length ? h('div', { class: 'result-achievements' },
             res.achievements.map((a) => h('div', { class: 'ach-row' }, h('span', { class: 'ach-ico' }, a.icon), h('span', {}, h('b', {}, a.name), h('small', {}, a.desc))))) : null,
         ],
@@ -1016,7 +1307,7 @@ export const playScreen = {
     }
 
     function freshSnapshot() {
-      const s = new GameSession({ ...session.snapshot(), board: null, fixed: null, hinted: null, notes: null, mistakes: 0, hints: 0, hintState: null, revived: false, elapsedMs: 0, status: 'playing', completedUnits: null, notesPlaced: 0, scoredCells: null, scoredUnits: null, score: 0, combo: 0, bestCombo: 0, lastCorrectAt: null, winBonus: 0, duel: session.duel ? { ...session.duel, clock: 0, outcome: null } : null });
+      const s = new GameSession({ ...session.snapshot(), board: null, fixed: null, hinted: null, notes: null, mistakes: 0, hints: 0, hintState: null, revived: false, elapsedMs: 0, status: 'playing', completedUnits: null, notesPlaced: 0, scoredCells: null, scoredUnits: null, score: 0, combo: 0, bestCombo: 0, lastCorrectAt: null, winBonus: 0, pu: null, duel: session.duel ? { ...session.duel, clock: 0, outcome: null } : null });
       return s.snapshot();
     }
 
@@ -1044,6 +1335,7 @@ export const playScreen = {
     // Supply Drop already holds the timer) and picks up right after the ad.
     unsubs.push(on('app-pause', () => { if (session.status === 'playing' && !adOnScreen()) { pause(); } }));
     unsubs.push(on('hint-bank', () => renderTools()));
+    unsubs.push(on('powerups', () => renderTools()));
     unsubs.push(on('hints-arrived', (n) => { toast(`Your ${n} ${n === 1 ? 'hint has' : 'hints have'} arrived in the Hint Bank.`, { kind: 'success', icon: '💡' }); renderTools(); }));
     preloadRewardedAd();
 
@@ -1079,6 +1371,7 @@ export const playScreen = {
         if (session.status === 'playing') scheduleSave(true);
       },
       onBack() {
+        if (aiming) { endAim(true); return true; }
         if (session.status === 'playing' && !paused) { openPauseMenu(); return true; }
         leave();
         return true;

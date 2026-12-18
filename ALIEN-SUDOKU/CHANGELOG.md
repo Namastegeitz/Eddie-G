@@ -16,6 +16,17 @@ Written for players. Store "What's new" text comes from `store-launch/listing/li
 - New achievements: **Ice Breaker**, **Through the Gate** and **Hypernova** (all 324 stars).
   Galactic Cartographer and Supernova still count chapter 1, so everything you earned stays earned.
 - **Two new lineups for the two new top levels.** On **ULTRA** you face the **Void Sovereigns**: nine crowned cosmic overlords, from the Star Eater to the Gravity Colossus, on a board of molten gold. On **Quantum Entanglements** you meet **The Entangled**: nine beings that live in two states at once, from Twin Spin to the Paradox Cat, on a board that softly shimmers between cyan and magenta. Reduce motion keeps both boards still.
+- **Power-ups: salvaged alien tech.** Six of them, earned only by playing: nothing to buy, no videos. Tap **Power** next to Hint (or press T) to open the tray.
+  - **Probe Scan**: tap a 3×3 box and every empty cell in it gets its true notes.
+  - **Glyph Radar**: pick a glyph and every cell where it can still go lights up until your next move.
+  - **Force Shield**: your next wrong glyph bounces off. No try lost, no star lost.
+  - **Chrono Freeze**: the puzzle clock stops for 60 seconds. In an Alien Duel it becomes a **Stasis Field** that freezes your rival for 20 seconds.
+  - **Warp Combo**: 45 seconds of double score, and your combo never runs out.
+  - **Quantum Sweep** (rare): every note on the board corrected at once.
+- Power-ups give you insight, protection or time, never a free answer: hints still do that. Up to 3 per puzzle, and using one never costs stars. In Zen you get the ones that fit a calm game (Probe Scan, Glyph Radar, Quantum Sweep).
+- **Salvage Crates**: every win opens a crate with a power-up, two for a 3-star win. Harder puzzles bring rarer tech. Extra crates the first time you 3-star a campaign level and on 3- and 7-day daily streaks.
+- **Welcome gift** for everyone: 2 Probe Scans, 2 Glyph Radars, a Force Shield, a Chrono Freeze and a Warp Combo.
+- "Reset progress" also clears your power-ups. Hints you bought stay in your Hint Bank.
 
 ## 1.5.0 (Dec 8, 2026)
 - **A new name: Alien Protocol.** Same game, same glyphs, and your progress carries over.
