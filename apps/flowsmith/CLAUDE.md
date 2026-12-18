@@ -16,8 +16,12 @@ Stack: vanilla HTML/CSS/JS ES modules, no build step. Runs two ways from the sam
 ## Where it's live
 - Public: https://namastegeitz.github.io/Eddie-G/flowsmith/ (GitHub Pages, `gh-pages` branch, `flowsmith/`
   folder; publish with `npm run publish` after committing; never force-push gh-pages, other apps live there).
+  `PUBLISH_TRAILER` adds lines (the attribution trailers) to the publish commit. Live at v1.11.0 since 2026-12-18.
 - Claude artifact: https://claude.ai/artifact/EWvVq4N26pJoT8vtwFJC3D (slug 6d745733-da9c-448b-8ecd-3074b4b89a94),
-  republish changed files with the claude-artifacts publish_files tool. Sharing it is the owner's choice in Claude.
+  republish changed files with the claude-artifacts tools: `get_artifact` → `list_files` (first check every sha256
+  matches the source you last published, so nobody else's change is overwritten) → `publish_files` (patch) with each
+  changed or new file from `index.html`, `manifest.webmanifest`, `assets/` and `data/*.json`. It never needs `sw.js`,
+  `vendor/` or `assets/icons/icon-maskable.svg`. At v1.11.0 since 2026-12-18. Sharing it is the owner's choice in Claude.
 
 ## Daily report
 - A Claude scheduled task, "FLOWSMITH daily report" (7:39 AM New York time, a fresh read-only session, push to
@@ -90,6 +94,9 @@ Stack: vanilla HTML/CSS/JS ES modules, no build step. Runs two ways from the sam
   `assets/js/sparks.js` Sparks (pure): `sparksForDay`, `markSeen`, `sayNope` / `undoNope`, `sparksText`.
   `assets/js/atlas-ui.js` their screens (`createAtlas(ctx)`): Library → Genres, the remix builder, the ⚡ panel.
   `scripts/sparks.mjs` (`npm run sparks [-- YYYY-MM-DD] [--json]`) prints the day's three for the daily report.
+- `PHONE.md` Ed runs FLOWSMITH and the project from his phone (the Claude app's Code tab): links, install, what needs
+  a computer, ready prompts. FLOWSMITH isn't on the repo's default branch, so its prompts say to fetch and check out
+  the work branch. Keep it in step when the branch, the publish steps or the tests change.
 - `assets/js/conductor.js` Agent orchestration, app side (pure): the five-agent `CREW`, `parseCount` /
   `stripCount` ("6 songs" in the bar), `criticPass`, `buildJob` (the job the Conductor runs), `freshFolder`,
   `albumPath`, `crewLights` / `crewNotes` (lights computed from state), `safeSegment` (same copy as the extension).

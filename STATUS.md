@@ -98,7 +98,7 @@
   (`enforcePack` keeps the sound-first, thread and tuning sentences). Seeded: Seed of Potentiality, Whispering Trees,
   The Rising, Wild Bow + two suggested wild seeds. CLI `npm run prompter`. Docs: `PROMPTER.md`, README session guide.
   Tests: 343 Prompter checks, 22-case Prompter eval set (avg 100), 4,410-pack stress run 0 failures; all earlier suites
-  pass; smoke 202 (was 149), Conductor e2e 49. Not published (Ed's call); open questions for Ed in the Prompter's
+  pass; smoke 202 (was 149), Conductor e2e 49. Published with v1.11.0 on 2026-12-18; open questions for Ed in the Prompter's
   "Questions only you can answer" card.
 - 2026-12-18: FLOWSMITH Crew (v1.10.0). Ed's ask: in-house agents that delegate and task one another, a focus group
   with intent and no rules at first, standards only after a few songs of learning and re-prompting, plus a daily
@@ -113,7 +113,7 @@
   to try today, 3 questions with tap answers (plain vs sharper wording tested, usefulness scored, useless ones retire,
   👍 keeps Claude's), the how-we-work journal. Claude agents: Moderator and Coach (`enforceModeration`,
   `enforceCoach`). Docs: `CREW.md`, README, CLAUDE.md spec cards. Tests: crew 96 checks; all earlier suites pass;
-  smoke 227 (was 202), Conductor e2e 49. Daily report now rates 17 tasks. Not published (Ed's call).
+  smoke 227 (was 202), Conductor e2e 49. Daily report now rates 17 tasks. Published with v1.11.0 on 2026-12-18.
 - 2026-12-18: FLOWSMITH research, YouTube's top 10 music channels (T-Series, CoComelon, Zee, BLACKPINK, BANGTANTV,
   Pinkfong, HYBE LABELS, Tips, Justin Bieber, Sony Music India), 3 agents, NexLev + web: `apps/flowsmith/research/`
   (playbook `youtube-top10-2026-12.md` + 3 full reports). Folded in: the Crew's release stage is now 10 steps (teaser and
@@ -133,7 +133,13 @@
   device and in the daily report via `npm run sparks`, no repeat within 7 days, Not for me / Undo / Save, first-open
   alert, backed up). Engine: more genre words; "future bass" no longer reads as an artist. Tests: atlas 1,905 checks (every
   subgenre prompt passes the critic; barbershop is a cappella on purpose), smoke 255 (was 227), e2e 49, evals 26/26 and
-  22/22. Not published (Ed's call).
+  22/22. Published 2026-12-18 at Ed's go-ahead: the public site (gh-pages `e7e6cd5`, from `d3cc149`) and the
+  Claude version (19 files updated, 41 in all) both run v1.11.0; every new file checked live.
+- 2026-12-18: FLOWSMITH from Ed's phone. Ed's ask: run the whole project remotely from his phone, to manage and prompt
+  from outside. `apps/flowsmith/PHONE.md`: make songs in the Claude version (folders follow his Claude account) or the
+  public app (Add to Home Screen), move songs with a backup, what still needs a computer (the Conductor extension),
+  and running the project from the Claude app's Code tab with five ready prompts. Each prompt names the work branch,
+  because FLOWSMITH isn't on the repo's default branch. The daily report's prompts now say the same.
 - Not done / next: Supabase sync migration written but not applied (`supabase/migrations/`); not tested
   inside the real Claude app on a phone yet (audio included); no MCP server; Conductor's first real run.
 - Next: install the Conductor (Setup → Agent orchestration), log in to flowmusic.app, run a 2-song album.

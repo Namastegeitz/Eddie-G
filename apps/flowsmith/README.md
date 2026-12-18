@@ -16,6 +16,9 @@ and a QR code.
 Claude's Share option; each person gets their own private folders and uses their own Claude plan;
 anyone who can view but not save keeps their songs in their browser).
 
+**On your phone:** [PHONE.md](PHONE.md) has both links, the install steps, what still needs a computer, and ready
+prompts for running the project from the Claude app (Code tab).
+
 ## Ways to use it
 
 | Where | How Claude is reached | Where songs are saved |
