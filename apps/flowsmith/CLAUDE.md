@@ -167,7 +167,7 @@ suggested answers. Checklist and loop: `CREW.md`. Data: `data/crew.json` (valida
   **focus group** (each agent's take; offline from templates, or the Moderator with Claude) → the **task board**: the
   Moderator (`settle`) closes tasks whose work is visible and hands out the next one in order (write → check → fix →
   make in Flow (Ed) → rate (Ed) → learn → seed), plus Claude's or Ed's own tasks; hand on (3 hops max, no
-  ping-pong), drop; every assign/hand-off/done/close is a SHA-256 chained log entry (`verifyLog`) → the 30-item
+  ping-pong), drop; every assign/hand-off/done/close is a SHA-256 chained log entry (`verifyLog`) → the 32-item
   **checklist** in 6 stages (purpose, focus, make, listen, learn, release with intent) → close with a rating, one thing
   that worked and one better way → the **seed** for the next song (Start the next song → Intake).
 - **Standards:** after `standardAfter` (3) closed songs, a topic that "worked" in 3+ songs becomes a candidate with its
@@ -180,8 +180,13 @@ suggested answers. Checklist and loop: `CREW.md`. Data: `data/crew.json` (valida
   done and hours, release steps ticked, questions answered and changed, standards; the slowest hand-off).
   **Question research:** each question has a plain and a sharper wording; both are tried twice, then the one whose
   answers changed something wins (`usefulness`); a question nobody finds useful retires itself; 👍 keeps Claude's
-  questions in the bank. Answers change things: purpose fields, a Refiner task, standards, Bible album, slots, cadence,
+  questions in the bank. Answers change things: purpose fields, a Refiner task, standards, Bible album, slots, the
+  release plan (`releasePlan`: weekly slot, title formula, era; shown in the release stage and sent to the Moderator),
   next song's energy, notes to the crew.
+- **Release with intent** (the checklist's last stage, 10 steps) comes from `research/youtube-top10-2026-12.md` (three
+  agents studied YouTube's top 10 music channels, 2026-12-18; full reports beside it). Keep it in line with that page
+  and Learn → Google Flow Music → *Release with intent* (`fl-release`). Facts that move fast (YouTube's AI-music payouts,
+  Partner Program thresholds from Feb 1, 2027, Flow Music on Lyria 4) are dated there; re-check before changing them.
 - Storage: doc `crew` (settings, standards, deferred, questions, practice days (21 kept), notes) + list `crew-rounds`
   (`putList`); both in the backup (rounds merge by id). Nothing in the Crew spends, posts or sends: tasks with those
   words always go to Ed (`RISKY`), and only Ed can mark them done.
@@ -330,7 +335,7 @@ questions with 2-3 tap answers, one line on how the crew works.
 
 Built-in (no model) Prompter roles: **Intake reader** (`comprehend`, one question at most via `clarify`), **Batch & decor
 producer** (`batchAlbum`, `fiveDecors`), **Skill librarian** (`proposeSkill` → Ed; in the Crew also standards via `candidates`),
-**Release clerk** (`releaseGate`; in the Crew the 8 release-with-intent steps).
+**Release clerk** (`releaseGate`; in the Crew the 10 release-with-intent steps).
 
 Crew pattern (step 2): **hand-off chain**, Composer or Tweaker → deterministic rubric critic → user
 save; Librarian → quarantine → user. Prompter: Intake reader → Pack writer → `packChecks` critic → album slot → queue →
@@ -351,7 +356,7 @@ as a trace.
 | 3c Traces | done | `_traces` doc: per-day calls/ok/fail/ms/cost + last 40 calls |
 | 4 Context rules | done | user text fenced as data; only approved lessons; heavy work is local code |
 | 5 Safety gates | done | nothing posts, sends, spends or deletes without a click; the Prompter never publishes (release gate is Ed's checklist); delete asks first; API key never synced or exported; Flow credits only after the approval gate; the Conductor runs on two domains only, never on sign-in pages, writes only under `Flow Music Albums/`; the Tuner never uploads audio; solfeggio never makes health claims |
-| 6 Quality | done | rubric critic on every output; musicianship checks (Deep dive); 26-case eval set (`tests/evals`) with a history in Arize Phoenix; 22-case Prompter eval set (`tests/evals/prompter-cases.json`, part of `npm test`); Prompter `packChecks` (sound-first, thread, album rule, Bible album, word tonality) (`npm run phoenix`); Crew: 96 unit checks, the song checklist, standards proven against ratings, question usefulness tracked; Claude eval runner with baseline; theory and tuner unit tests (retune measured to ±0.02 Hz) |
+| 6 Quality | done | rubric critic on every output; musicianship checks (Deep dive); 26-case eval set (`tests/evals`) with a history in Arize Phoenix; 22-case Prompter eval set (`tests/evals/prompter-cases.json`, part of `npm test`); Prompter `packChecks` (sound-first, thread, album rule, Bible album, word tonality) (`npm run phoenix`); Crew: 102 unit checks, the song checklist, standards proven against ratings, question usefulness tracked; Claude eval runner with baseline; theory and tuner unit tests (retune measured to ±0.02 Hz) |
 | 7 Production | done | daily call cap, loop guard, status light computed from traces, smoke test after builds; Conductor: daily prompt cap, step budget, max wait, pause on credits/tab closed/restart, e2e against a stand-in Flow site |
 | 7a Fallbacks | partial | API mode: server-side refusal fallback (`fallbacks: "default"`); any failure → copy & paste or offline builder. No local model. |
 | 8 Protocols | missing | no MCP server for FLOWSMITH yet (idea: expose songs/lessons to other Claude sessions) |

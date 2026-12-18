@@ -121,6 +121,8 @@ export function createCrew(ctx) {
         tr.settings = { ...tr.settings, slots: n, slotsConfirmed: true }; await ctx.saveTracker(); return true;
       }
       case "cadence": crew.practice.cadence = a; return true;
+      case "formula": crew.practice.formula = a; return true;
+      case "era": crew.practice.era = a; return true;
       case "energy": {
         crew.nextEnergy = /calm/i.test(a) ? "calmer" : /wild/i.test(a) ? "wilder" : "the same";
         if (r && r.status === "closed") r.reprompt = Cw.reprompt(r, crew, P());
@@ -364,11 +366,13 @@ export function createCrew(ctx) {
   function Checklist(r) {
     const cl = Cw.checklist(r, K.C, { st: stateOf(r), crew: K.crew, track: trackOf(r), tracker: T() });
     const tick = (id, v) => act(() => { r.ticks = { ...r.ticks, [id]: v }; });
+    const plan = Cw.releasePlan(K.crew);
     return h("section", { class: "card", style: "margin-top:12px" },
       h("div", { class: "row", style: "justify-content:space-between" }, h("h3", { style: "margin:0", text: "The song checklist" }), pill(`${cl.done} of ${cl.total} · ${cl.pct}%`, cl.pct === 100 ? "ok" : "")),
       h("span", { class: "meter", style: "display:block;margin:8px 0" }, h("i", { style: `width:${cl.pct}%` })),
       cl.stages.map((s) => h("div", { class: "stage", id: s.id === "release" ? "crew-release" : null },
         h("h4", {}, s.label, h("span", { class: "small muted", text: ` · ${name(s.who)} · ${s.done}/${s.total}` })),
+        s.id === "release" ? h("p", { class: "small muted", style: "margin:2px 0 6px" }, plan.text ? `Your plan: ${plan.text}.` : "Your weekly slot, title formula and era aren't set yet: the Coach will ask.") : null,
         h("ul", { class: "ticks" }, s.items.map((i) => i.manual
           ? h("li", {}, h("label", {}, h("input", { type: "checkbox", checked: i.ok, onchange: (e) => tick(i.id, e.target.checked) }), h("span", { text: i.label })))
           : h("li", { class: "autoitem" }, h("span", { class: i.ok ? "y" : "n", text: i.ok ? "✓" : "○" }), h("span", { text: i.label })))),

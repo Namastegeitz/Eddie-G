@@ -35,7 +35,7 @@ spec cards: `CLAUDE.md` → *Crew*. The Prompter it sits on: `PROMPTER.md`.
 | Coach | Runs the daily practice and the how-we-work journal. | built-in; Claude (`coach`) on Ed's click |
 | You (Ed) | Final say: answers, listening, Flow credits, approvals and publishing. | you |
 
-## The song checklist (30 items in 6 stages)
+## The song checklist (32 items in 6 stages)
 
 Most items tick themselves from what the crew can see (the pack, the checks, the song's status, the rating). Items
 marked *(you)* are Ed's to tick.
@@ -72,15 +72,25 @@ marked *(you)* are Ed's to tick.
 - [ ] If a refine taught a skill, it waits in Skills for your yes.
 - [ ] The next song's seed is written from what we learned.
 
-**6. Release with intent (you publish, never the app)** (Release clerk), all *(you)*
-- [ ] Title, thumbnail and first 10 seconds make the same promise.
-- [ ] A 15 to 30 second vertical cut of the hook moment, planned as a Short that links to the full song.
-- [ ] It has a home: the album playlist and the thread, with an end screen pointing to the next song.
-- [ ] Released in your steady weekly slot: a rhythm people can count on beats posting more.
-- [ ] One call to action that matches the purpose, and a pinned comment asking listeners one question.
-- [ ] AI disclosure set where the platform asks (YouTube's altered or synthetic content setting) and credits written in the description.
-- [ ] Rights checked: Flow Music's terms for this use, your licence, and any Content ID claim.
-- [ ] After 48 hours: views, average view duration and returning viewers, plus one lesson logged.
+**6. Release with intent (you publish, never the app)** (Release clerk), all *(you)*. Built from a study of YouTube's
+10 biggest music channels (`research/youtube-top10-2026-12.md`). Above the list: your release plan (weekly slot, title
+formula, era), from your answers to the Coach.
+- [ ] Title, thumbnail and first 10 seconds make the same promise, and the title follows your one fixed formula with the era tag.
+- [ ] A teaser Short 1 to 2 days ahead (the hook and the day it lands), then an out-now Short on release day.
+- [ ] The hook Short opens on the hook in the first second, names the song, says the full song is on the channel, and runs 15 to 30 seconds.
+- [ ] Its versions are planned: a lyric video around day 3, an instrumental and one genre flip around day 7 to 10, a language flip around day 30.
+- [ ] It has a home: the album or era playlist and the thread, an end screen to the next song, and the channel's first link points to it.
+- [ ] Released in your steady weekly slot and announced a week or two ahead: a rhythm people can count on beats posting more.
+- [ ] One call to action that matches the purpose, a pinned comment asking listeners one question, and creators invited to use the song under clear terms.
+- [ ] AI disclosure set (YouTube's altered or synthetic content setting), and the description credits the song and says what you chose and wrote yourself.
+- [ ] Rights checked: Flow Music's terms for your plan, your licence, Content ID kept off songs you give away, and nothing imitates a real singer or another artist's song.
+- [ ] After 48 hours: views, average view duration and returning viewers, one lesson logged, and a milestone Short when a number is worth celebrating.
+
+Why these steps: every top channel turns one song into a family of uploads over about a month, teases before it
+releases, uses Shorts as trailers for the full song, and keeps one title formula. Since December 4, 2026 fully AI-made
+songs get no YouTube Music or Premium subscription money, and from February 1, 2027 Shorts pay only channels with 10
+million Shorts views in 90 days, so the full songs and mixes are what count for a new channel. Details and sources: the
+research page, and Learn → Google Flow Music → *Release with intent*.
 
 ## A song, start to finish (one round)
 
@@ -112,7 +122,7 @@ exists, the checks ran, the song is marked made, the rating is in) and hands out
 | no pack yet | Moderator → Pack writer | Write v1 from the purpose card. |
 | v1 written, not checked | Pack writer → Critic | Check it: sound-first, thread, word count, album rule, standards. |
 | checks found problems | Critic → Refiner | Fix vN: the problems found. |
-| a pack exists | Moderator → Release clerk | Plan the release with intent: the short clip, its home and the slot. |
+| a pack exists | Moderator → Release clerk | Plan the release with intent: the teaser, the hook Short, the versions, its home and the slot. |
 | checks pass | Critic → you | Make it in Flow Music (two takes), then listen on two speakers. |
 | made in Flow | Moderator → you | Rate it from 1 to 5 and say why. |
 | rated | Moderator → Skill librarian | Log what worked and one better way, then close the round. |
@@ -150,7 +160,8 @@ The first time the Crew opens each day, **Today's practice** shows:
   from the bank. **Put it on the board** turns it into a task for the right agent.
 - **Questions for you**: three questions, each with 2 or 3 suggested answers to tap (or type your own). Answers
   change things: the song's listener or ending, a Refiner task, a standard, a stuck task, the Bible album, songs per
-  album, your weekly release slot, the next song's energy, or a note every agent reads.
+  album, your release plan (weekly slot, one title formula, the era's name), the next song's energy, or a note every
+  agent reads.
 - **How we work (the crew's journal)**: first-pass check rate, problems caught before Flow, refines that ended at 4
   stars or more, tasks done and how long they took, release steps ticked, questions answered and how many changed
   something, standards in force, and the slowest hand-off.
@@ -163,7 +174,8 @@ retires itself. **Sharpen with Claude** has the Coach (Claude) write today's thr
 
 The Coach's questions come from what's actually going on: a song without a listener, a low or a perfect rating this
 week, a candidate standard, a challenged standard, a stuck task, the open Bible-album and songs-per-album decisions,
-no weekly slot yet, a closed song not yet seeded, and every day "What would make the crew more useful tomorrow?".
+no weekly slot, title formula or era name yet, a closed song not yet seeded, and every day "What would make the crew more
+useful tomorrow?".
 
 ## Safety
 

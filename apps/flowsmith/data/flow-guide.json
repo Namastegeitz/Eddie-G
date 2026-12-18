@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-13",
+  "updated": "2026-12-18",
   "sections": [
     {
       "id": "flow",
@@ -27,6 +27,7 @@
                 "April 2026: Producer.ai is relaunched as Google Flow Music (sources give April 17 or 18), first on the Lyria 3 Pro model.",
                 "July 29, 2026: Lyria 3.5, Google DeepMind's newest music model, ships in Flow Music first.",
                 "October 2026: Spaces (custom tools you build by describing them) can be exported as VST3/AU plugins for your DAW.",
+                "December 15, 2026: Lyria 4 ships in Flow Music, adding audio references, stem editing and lyric translation that keeps the melody and the voice. Every track carries Google's SynthID watermark.",
                 "Google's older MusicFX and MusicFX DJ were folded into Flow Music (one report dates the shutdown July 31, 2026; unconfirmed)."
               ]
             },
@@ -671,6 +672,114 @@
           ]
         },
         {
+          "id": "fl-release",
+          "title": "Release with intent (what the biggest music channels do)",
+          "summary": "Post each song with a plan: a teaser, the full song in your slot, a hook Short, its versions, and a home it belongs to.",
+          "body": [
+            {
+              "type": "p",
+              "text": "In December 2026 we studied the ten biggest music channels on YouTube: four Indian film-music labels, three K-pop channels, two kids' song channels and one pop star. None of them just posts. Every upload has one job, and every song is planned as a small family of uploads over about a month."
+            },
+            {
+              "type": "h",
+              "text": "One song, day by day"
+            },
+            {
+              "type": "table",
+              "head": [
+                "When",
+                "Upload",
+                "Its job"
+              ],
+              "rows": [
+                [
+                  "A week or two before",
+                  "Announce the day in a channel post or your calendar",
+                  "People know when"
+                ],
+                [
+                  "1 to 2 days before",
+                  "Teaser Short: the hook and the day it lands",
+                  "Curiosity"
+                ],
+                [
+                  "Release day, in your slot",
+                  "The full song (official audio or a visualizer), then the hook Short and an out-now Short",
+                  "Search, then discovery"
+                ],
+                [
+                  "About day 3",
+                  "Lyric video",
+                  "Sing-alongs and lyric searches"
+                ],
+                [
+                  "About day 7 to 10",
+                  "An instrumental and one genre flip, with a Short each",
+                  "New moods, new searches"
+                ],
+                [
+                  "About day 30",
+                  "A language flip or a seasonal version",
+                  "A new audience"
+                ],
+                [
+                  "When a number is worth celebrating",
+                  "A milestone Short",
+                  "Proof that people listen"
+                ]
+              ]
+            },
+            {
+              "type": "h",
+              "text": "The channel, month by month"
+            },
+            {
+              "type": "list",
+              "items": [
+                "One weekly slot, kept for at least 12 weeks: a rhythm people can count on beats posting more.",
+                "One title formula on every upload, with fixed labels: (Official Audio), (Lyric Video), (Visualizer), (Instrumental).",
+                "Name each era (an album is an era) and put its tag in every title, Short and playlist.",
+                "At 8 to 10 songs, a 30 to 60 minute mix named after a moment (a morning walk, a long drive), best song first, with chapters. Re-cut it each season.",
+                "When a song gets three times your usual views, give it a family: seasonal, acoustic and other-language versions.",
+                "One recurring series about how the songs are made, such as prompt to song.",
+                "Yearly moments: the channel's birthday and one theme month.",
+                "Invite creators to use the songs under clear terms, and feature their Shorts with permission."
+              ]
+            },
+            {
+              "type": "h",
+              "text": "Shorts are trailers"
+            },
+            {
+              "type": "p",
+              "text": "Open on the hook or a question in the first second, name the song, and say the full song is on the channel. Two or three per song is plenty. More is not better: the biggest label posts about one Short a day, each named after its song, and gets a median of 187,000 views; a label less than half its size posts six a day with hashtag-only titles and gets 22,000."
+            },
+            {
+              "type": "tip",
+              "text": "From February 1, 2027, YouTube shares Shorts revenue only with channels that reach 10 million Shorts views in 90 days, and a new channel needs 1,000 subscribers plus 8,000 watch hours in a year (or 20 million Shorts views in 90 days) to join the Partner Program. For a new music channel, long uploads such as mixes are the realistic path."
+            },
+            {
+              "type": "h",
+              "text": "Rules for AI music (December 2026)"
+            },
+            {
+              "type": "list",
+              "items": [
+                "Turn on YouTube's altered or synthetic content setting. Flow Music tracks carry Google's SynthID watermark, so YouTube can tell anyway.",
+                "Since December 4, 2026, fully AI-made songs get no share of YouTube Music and Premium subscription money; YouTube says ad revenue can still be earned. Say in each description what you chose and wrote yourself.",
+                "Mass-produced, template-made uploads can't earn money under YouTube's inauthentic content rules. Vary every upload and keep one identity.",
+                "Never imitate a real singer or remake another artist's song.",
+                "Mark songs made for kids only if they truly are: it turns off comments, notifications, end screens and cards.",
+                "Read Flow Music's terms for your plan before you earn money from the songs, and keep songs you give away out of Content ID."
+              ]
+            },
+            {
+              "type": "tip",
+              "text": "Prompter → Crew turns this into the release stage of every song's checklist. The full research, with sources, is in research/youtube-top10-2026-12.md in the FLOWSMITH repository."
+            }
+          ]
+        },
+        {
           "id": "fl-plans",
           "title": "Plans, credits and rights",
           "summary": "What's known, and what to check yourself.",
@@ -704,6 +813,9 @@
                 "Gemini API, Generate music with Lyria 3.5: https://ai.google.dev/gemini-api/docs/music-generation",
                 "Google Flow Help, Create and manage songs: https://support.google.com/flow/answer/17084348",
                 "Google, Lyria 3.5 announcement: https://blog.google/innovation-and-ai/models-and-research/google-labs/lyria-3-5/",
+                "Google, Introducing Lyria 4 in Flow Music: https://blog.google/innovation-and-ai/models-and-research/google-labs/introducing-lyria-4/",
+                "YouTube, Partner Program updates for 2027: https://blog.youtube/news-and-events/youtube-partner-program-updates-2027-new-opportunities-earn/",
+                "Tubefilter on YouTube's AI music payout change (Dec 2026): https://www.tubefilter.com/2026/12/07/youtube-demonetizing-ai-music/",
                 "Google, Flow Music plugins: https://blog.google/innovation-and-ai/models-and-research/google-labs/create-music-production-plugins-google-flow/",
                 "Google, Believe partnership: https://blog.google/innovation-and-ai/models-and-research/google-labs/believe-flow-music-partnership/",
                 "Music Business Worldwide on Spaces, editing and stems: https://www.musicbusinessworldwide.com/googles-flow-music-adds-song-generation-editing-and-stem-splitting-to-spaces-its-vibe-coding-tool/",

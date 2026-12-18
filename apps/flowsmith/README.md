@@ -39,7 +39,7 @@ anyone who can view but not save keeps their songs in their browser).
   See **The Prompter: a session at speed** below.
 - **Crew** (new in 1.10, Prompter → Crew): the in-house agents run each new song like a focus group: a purpose
   card (who it's for, the one feeling, what they do when it ends, the promise), every agent's take, a task board
-  where the agents hand each other the work, a 30-item song checklist, then listen, rate, learn and seed the next
+  where the agents hand each other the work, a 32-item song checklist, then listen, rate, learn and seed the next
   song. No rules at first; after 3 songs the crew proposes standards from what kept working, and you approve them.
   Each day: a look back, one better way to try, three questions for you with tap answers. See **The Crew** below.
 - **Maestro producer** (on by default; Basic turns it off): every prompt is written like a session musician
@@ -186,6 +186,9 @@ How it works, the crew and the skills: `PROMPTER.md`.
    that spends credits, posts or sends is always yours. Every hand-off is logged in a hash chain (**Check the log**).
 4. **Close the round.** Stars, one line on why, one thing that worked, one better way. **Start the next song with
    this** sends the seed to Intake.
+   The checklist's last stage, **release with intent**, comes from a study of YouTube's 10 biggest music channels
+   (`research/youtube-top10-2026-12.md`): a teaser, the full song in your weekly slot, a hook Short that sends people to
+   it, a version ladder (lyric video, instrumental, genre and language flips), one title formula and the AI rules.
 5. **Standards.** After 3 closed songs, a topic that kept working is shown with its evidence (ratings with it and
    without it). **Make it a standard** and every agent follows it; **Not yet** waits 2 more songs. A song can
    challenge a standard; one that keeps losing can be retired.

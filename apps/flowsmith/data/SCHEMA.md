@@ -218,6 +218,8 @@ Placeholders in `{braces}` are filled by the engine; the validator only allows t
 Rules the validator enforces: the nine agents in order (`moderator, intake, packer, critic, refiner, librarian, release,
 coach, ed`); every taker has an unconditional take (the librarian's are conditional); hand-offs name real agents, never the
 same one twice, with a known `when` (`no-pack, unchecked, checks-fail, has-pack, checks-pass, generated, rated, closed`) and
-`run`; the six stages in order (`purpose, focus, make, listen, learn, release`), unique item ids, known `auto` checks, 8
-release steps; every topic has better ways and every better-way bank is a topic; questions have both wordings, a known `when`
-and `effect`, and 2-3 suggestions.
+`run`; the six stages in order (`purpose, focus, make, listen, learn, release`), unique item ids, known `auto` checks, 10
+release steps (from the top-10 channel research, `research/youtube-top10-2026-12.md`); every topic has better ways and every
+better-way bank is a topic; questions have both wordings, a known `when` and `effect`, and 2-3 suggestions. Effects
+`cadence`, `formula` and `era` fill Ed's release plan (`releasePlan`: weekly slot, one title formula, the era's name), shown
+in the release stage and sent to the Moderator.

@@ -24,8 +24,8 @@
     { "agent": "librarian", "when": "open", "text": "No standards yet: this is song {n} of the first {need}. I'll note what works so we can agree on some together." },
     { "agent": "librarian", "when": "standards", "text": "{k} standards apply to this song. The one with the most proof: {standard}." },
     { "agent": "librarian", "when": "worked", "text": "Last round, this worked: {worked}. Worth keeping unless this song asks for something else." },
-    { "agent": "release", "text": "After it plays, the listener should {after}. I'd cut the hook moment into a short vertical clip that points back to the full song." },
-    { "agent": "release", "text": "Its home is the {album} playlist and the thread. The end screen points to the next song, so one listen leads to another." },
+    { "agent": "release", "text": "After it plays, the listener should {after}. I'd tease the hook two days ahead, then cut it into a Short that opens on the hook and says the full song is on the channel." },
+    { "agent": "release", "text": "Its home is the {album} playlist, with an end screen to the next song. About a week later: an instrumental and one other version, so one song opens several doors." },
     { "agent": "coach", "text": "Today's better way to try: {tryNext}." },
     { "agent": "coach", "text": "Before we start, the question I'd most like answered: {question}" }
   ],
@@ -34,7 +34,7 @@
     { "id": "write", "when": "no-pack", "from": "moderator", "to": "packer", "task": "Write v1 of {title} from the purpose card.", "why": "There is nothing to judge until the first pack exists.", "run": "write" },
     { "id": "check", "when": "unchecked", "from": "packer", "to": "critic", "task": "Check v{v} of {title}: sound-first, thread, word count, album rule{std}.", "why": "Checks come before any Flow credits are spent.", "run": "check" },
     { "id": "fix", "when": "checks-fail", "from": "critic", "to": "refiner", "task": "Fix v{v}: {problems}.", "why": "The checks found {k} problem(s).", "run": "refine" },
-    { "id": "release", "when": "has-pack", "from": "moderator", "to": "release", "task": "Plan the release with intent: the short clip, its home and the slot.", "why": "Post with intent, not just to post.", "run": "release" },
+    { "id": "release", "when": "has-pack", "from": "moderator", "to": "release", "task": "Plan the release with intent: the teaser, the hook Short, the versions, its home and the slot.", "why": "Post with intent, not just to post.", "run": "release" },
     { "id": "make", "when": "checks-pass", "from": "critic", "to": "ed", "task": "Make {title} in Flow Music (two takes), then listen on your phone speaker and on headphones.", "why": "Only you spend Flow credits.", "run": "made" },
     { "id": "rate", "when": "generated", "from": "moderator", "to": "ed", "task": "Rate {title} from 1 to 5 and say why in one line.", "why": "Ratings are how standards get earned.", "run": "rate" },
     { "id": "learn", "when": "rated", "from": "moderator", "to": "librarian", "task": "Log what worked and one better way to try on the next song, then close the round.", "why": "What we learn here becomes the standards.", "run": "close" },
@@ -74,14 +74,16 @@
       { "id": "r-seed", "label": "The next song's seed is written from what we learned.", "auto": "seed" }
     ] },
     { "id": "release", "label": "Release with intent (you publish, never the app)", "who": "release", "items": [
-      { "id": "x-promise", "label": "Title, thumbnail and first 10 seconds make the same promise." },
-      { "id": "x-short", "label": "A 15 to 30 second vertical cut of the hook moment, planned as a Short that links to the full song." },
-      { "id": "x-home", "label": "It has a home: the album playlist and the thread, with an end screen pointing to the next song." },
-      { "id": "x-slot", "label": "Released in your steady weekly slot: a rhythm people can count on beats posting more." },
-      { "id": "x-ask", "label": "One call to action that matches the purpose, and a pinned comment asking listeners one question." },
-      { "id": "x-disclose", "label": "AI disclosure set where the platform asks (YouTube's altered or synthetic content setting) and credits written in the description." },
-      { "id": "x-terms", "label": "Rights checked: Flow Music's terms for this use, your licence, and any Content ID claim." },
-      { "id": "x-measure", "label": "After 48 hours: views, average view duration and returning viewers, plus one lesson logged." }
+      { "id": "x-promise", "label": "Title, thumbnail and first 10 seconds make the same promise, and the title follows your one fixed formula with the era tag." },
+      { "id": "x-tease", "label": "A teaser Short 1 to 2 days ahead (the hook and the day it lands), then an out-now Short on release day." },
+      { "id": "x-short", "label": "The hook Short opens on the hook in the first second, names the song, says the full song is on the channel, and runs 15 to 30 seconds." },
+      { "id": "x-versions", "label": "Its versions are planned: a lyric video around day 3, an instrumental and one genre flip around day 7 to 10, a language flip around day 30." },
+      { "id": "x-home", "label": "It has a home: the album or era playlist and the thread, an end screen to the next song, and the channel's first link points to it." },
+      { "id": "x-slot", "label": "Released in your steady weekly slot and announced a week or two ahead: a rhythm people can count on beats posting more." },
+      { "id": "x-ask", "label": "One call to action that matches the purpose, a pinned comment asking listeners one question, and creators invited to use the song under clear terms." },
+      { "id": "x-disclose", "label": "AI disclosure set (YouTube's altered or synthetic content setting), and the description credits the song and says what you chose and wrote yourself." },
+      { "id": "x-terms", "label": "Rights checked: Flow Music's terms for your plan, your licence, Content ID kept off songs you give away, and nothing imitates a real singer or another artist's song." },
+      { "id": "x-measure", "label": "After 48 hours: views, average view duration and returning viewers, one lesson logged, and a milestone Short when a number is worth celebrating." }
     ] }
   ],
   "topics": [
@@ -95,7 +97,7 @@
     { "id": "energy", "label": "Energy", "words": ["energy", "wild", "wilder", "calm", "uproaring", "gentle", "bigger"] },
     { "id": "thread", "label": "The thread", "words": ["thread", "seed", "bird", "light", "story", "continues"] },
     { "id": "mix", "label": "Mix and tone", "words": ["mix", "bass", "low end", "bright", "warm", "loud", "muddy"] },
-    { "id": "release", "label": "Release", "words": ["short", "shorts", "thumbnail", "release", "post", "playlist", "upload", "slot"] }
+    { "id": "release", "label": "Release", "words": ["short", "shorts", "thumbnail", "release", "post", "playlist", "upload", "slot", "teaser", "premiere", "compilation"] }
   ],
   "better": {
     "intro": ["Start with the lead instrument alone for two bars before anything else enters.", "Put the title's feeling in the first sound: name the room and the instrument together."],
@@ -108,7 +110,12 @@
     "energy": ["Plan the energy as a curve: start at 2, peak at 5 in the last chorus, land at 3.", "Pair a wild bridge with a pristine verse so the contrast does the work."],
     "thread": ["Name the thread step in the first line of the lyrics, not only in the prompt.", "Let one image from the last song come back in this one."],
     "mix": ["Say who owns the low end: the upright bass or the kick, never both at once.", "Ask for a warm, close mix on the verses and a wide, bright mix on the chorus."],
-    "release": ["Pick the 20 strongest seconds before you upload, and plan the Short around them.", "Write the title and thumbnail promise before the description, then check the first 10 seconds keep it."]
+    "release": ["Pick the 20 strongest seconds before you upload, and plan the Short around them.", "Write the title and thumbnail promise before the description, then check the first 10 seconds keep it.",
+      "Put the hook or a question in the Short's first second, and say the full song is on the channel.",
+      "Plan the versions before release day: a lyric video, an instrumental, one genre flip, and a language flip a month later.",
+      "When a song reaches three times your usual views, make it a family: seasonal, acoustic and other-language versions.",
+      "Once you have 8 to 10 songs, make a 30 to 60 minute mix named after a moment, best song first, with chapters.",
+      "Give every upload one job and judge it on that job: Shorts on reach, full songs on watch time, mixes on hours watched."]
   },
   "questions": [
     { "id": "q-listener", "topic": "purpose", "when": "no-listener", "effect": "listener",
@@ -151,6 +158,14 @@
       "ask": "Which day and time will you release on?",
       "sharper": "Pick one weekly slot you can keep for 12 weeks in a row: which day and hour?",
       "suggestions": ["Friday 5 PM", "Sunday 9 AM", "Wednesday 7 PM"] },
+    { "id": "q-formula", "topic": "release", "when": "no-formula", "effect": "formula",
+      "ask": "What will every song title look like?",
+      "sharper": "The biggest music channels put one title formula on almost every upload. Which one will you lock in for every song from now on?",
+      "suggestions": ["Song - Artist (Official Audio)", "Song | mood or story hook | Artist", "Artist - Song [ERA]"] },
+    { "id": "q-era", "topic": "release", "when": "no-era", "effect": "era",
+      "ask": "What should this era be called?",
+      "sharper": "Name the era your next songs belong to, so every title, Short and playlist carries the same tag. What is it called?",
+      "suggestions": ["Seed of Potentiality", "The album's own name", "A season, like Winter Light"] },
     { "id": "q-energy", "topic": "next", "when": "closed-round", "effect": "energy",
       "ask": "Should the next song be calmer or wilder than {title}?",
       "sharper": "After {title}, where should the energy go next: down to breathe, the same, or up?",

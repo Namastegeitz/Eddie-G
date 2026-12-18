@@ -106,15 +106,22 @@
   per song: purpose card (feeling, listener, what they do after, the promise, album, thread step) → every agent's take,
   agree/differ and one question → task board (the Moderator routes: write → check → fix → Ed makes it in Flow → rate →
   learn → seed; hand on with 3 hops max, no ping-pong; anything that spends, posts or sends goes to Ed; every hand-off a
-  SHA-256 chained log entry) → a 30-item checklist in 6 stages (purpose, focus, make, listen, learn, release with
+  SHA-256 chained log entry) → a 32-item checklist in 6 stages (purpose, focus, make, listen, learn, release with
   intent) → close (rating, what worked, a better way) → the next song's seed. Standards: after 3 closed songs a topic
   that kept working becomes a candidate with evidence (ratings with vs without), Ed approves (then a lesson every
   agent follows), defers or retires; songs hold or challenge them. Daily practice (Coach): look back, one better way
   to try today, 3 questions with tap answers (plain vs sharper wording tested, usefulness scored, useless ones retire,
   👍 keeps Claude's), the how-we-work journal. Claude agents: Moderator and Coach (`enforceModeration`,
   `enforceCoach`). Docs: `CREW.md`, README, CLAUDE.md spec cards. Tests: crew 96 checks; all earlier suites pass;
-  smoke 227 (was 202), Conductor e2e 49. Daily report now rates 17 tasks. Not published (Ed's call). Research on the
-  top 10 YouTube music channels (3 agents) feeds the release-with-intent stage.
+  smoke 227 (was 202), Conductor e2e 49. Daily report now rates 17 tasks. Not published (Ed's call).
+- 2026-12-18: FLOWSMITH research, YouTube's top 10 music channels (T-Series, CoComelon, Zee, BLACKPINK, BANGTANTV,
+  Pinkfong, HYBE LABELS, Tips, Justin Bieber, Sony Music India), 3 agents, NexLev + web: `apps/flowsmith/research/`
+  (playbook `youtube-top10-2026-12.md` + 3 full reports). Folded in: the Crew's release stage is now 10 steps (teaser and
+  out-now Shorts, version ladder, one title formula with an era tag, hook Short, AI rules), the Coach asks for Ed's title
+  formula and era (`releasePlan`, shown in the release stage, sent to the Moderator), 5 new better ways, Learn → Flow
+  Music → Release with intent (98 lessons) and Lyria 4 in the guide's timeline. Checked by hand: YouTube's Dec 4, 2026
+  AI-music payout change, Partner Program thresholds from Feb 1, 2027, Lyria 4 in Flow Music (Dec 15, 2026). Crew 102
+  checks. NexLev's weekly quota ran out (resets 2026-12-25).
 - Not done / next: Supabase sync migration written but not applied (`supabase/migrations/`); not tested
   inside the real Claude app on a phone yet (audio included); no MCP server; Conductor's first real run.
 - Next: install the Conductor (Setup → Agent orchestration), log in to flowmusic.app, run a 2-song album.

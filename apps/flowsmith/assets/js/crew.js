@@ -41,7 +41,7 @@ export function loadCrew(json) {
 export function blankCrew(C) {
   const t = now();
   return { kind: "flowsmith.crew", v: 1, settings: { ...C.settings }, standards: [], deferred: {}, nextEnergy: "",
-    questions: { stats: {}, custom: [], log: [] }, practice: { days: {}, cadence: "" }, notes: [], createdAt: t, updatedAt: t };
+    questions: { stats: {}, custom: [], log: [] }, practice: { days: {}, cadence: "", formula: "", era: "" }, notes: [], createdAt: t, updatedAt: t };
 }
 export const agentName = (C, id) => C.agentById.get(id)?.name || id;
 
@@ -363,7 +363,7 @@ export function reprompt(round, crew, P) {
 }
 
 // ---------- questions for Ed (and the research into better ones) ----------
-const URGENCY = { candidate: 3.2, "low-rated": 3, challenged: 2.5, "stale-task": 2, "no-listener": 2, "no-after": 1.6, "closed-round": 1.5, "bible-open": 1.4, "slots-open": 1.2, "high-rated": 1, "no-cadence": 1, always: 0.4, custom: 0.8 };
+const URGENCY = { candidate: 3.2, "low-rated": 3, challenged: 2.5, "stale-task": 2, "no-listener": 2, "no-after": 1.6, "closed-round": 1.5, "bible-open": 1.4, "slots-open": 1.2, "high-rated": 1, "no-cadence": 1, "no-formula": 1, "no-era": 0.9, always: 0.4, custom: 0.8 };
 const statOf = (crew, key) => crew.questions.stats[key] || (crew.questions.stats[key] = { asked: 0, answered: 0, changed: 0, skipped: 0, good: 0, bad: 0 });
 /** How useful a question has been: answers that changed something count most; a thumbs-down costs. 0.5 until asked. */
 export function usefulness(s) {
@@ -396,6 +396,8 @@ function openQuestions(crew, rounds, C, { tracker, day, at = Date.now() }) {
   if (tracker && !tracker.settings?.bibleConfirmed) add("q-bible", "bible-open", {}, "q-bible");
   if (tracker && !tracker.settings?.slotsConfirmed) add("q-slots", "slots-open", {}, "q-slots");
   if (!crew.practice.cadence) add("q-cadence", "no-cadence", {}, "q-cadence");
+  if (!crew.practice.formula) add("q-formula", "no-formula", {}, "q-formula");
+  if (!crew.practice.era) add("q-era", "no-era", {}, "q-era");
   const last = rounds.filter((r) => r.status === "closed").sort((a, b) => String(b.closedAt).localeCompare(String(a.closedAt)))[0];
   if (last && !last.seeded) add("q-energy", "closed-round", { title: tt(last) }, `q-energy:${last.id}`, last.id);
   for (const q of crew.questions.custom || []) add(q.id, "custom", {}, `${q.id}:${day}`);
@@ -549,6 +551,13 @@ export function enforceCoach(o, C) {
   return { worked: strs(o.worked, 3, 200), stuck: strs(o.stuck, 3, 200), tryNext: o.tryNext?.text ? { text: clip(o.tryNext.text, 200), agent, topic: topicsOf(o.tryNext.text, C)[0] || "", from: "Claude" } : null, questions, journal: clip(o.journal, 240) };
 }
 /** Round context for Claude (plain lines; the app fences Ed's words). */
+/** Ed's release plan, from his answers to the Coach: the weekly slot, the one title formula and the era's name. */
+export function releasePlan(crew) {
+  const p = crew?.practice || {};
+  const parts = [p.cadence && `slot ${p.cadence}`, p.formula && `title formula “${p.formula}”`, p.era && `era “${p.era}”`].filter(Boolean);
+  return { slot: p.cadence || "", formula: p.formula || "", era: p.era || "", text: parts.join(" · ") };
+}
+
 export function roundBrief(round, C, { crew, st, pack = null, P }) {
   const A = P.albumById.get(round.album);
   const p = round.purpose;
@@ -558,6 +567,7 @@ export function roundBrief(round, C, { crew, st, pack = null, P }) {
     `State: ${st.hasPack ? `pack v${st.v}` : "no pack yet"}; checks ${st.checkedV === st.v && st.v ? (st.checksOk ? "green" : `failing: ${st.problems.join("; ")}`) : "not run"}; Flow: ${st.status}; rating: ${round.rating ?? "none"}`,
     `Open tasks: ${round.tasks.filter((t) => t.status === "open").map((t) => `${t.from}→${t.to}: ${t.text}`).join(" | ") || "none"}`,
     standardsBrief(crew) ? `Standards in force (Ed approved; hold the song to them or name a challenge):\n${standardsBrief(crew)}` : "No standards yet (open round: no rules, every idea welcome).",
+    releasePlan(crew).text ? `Ed's release plan: ${releasePlan(crew).text}` : "",
     pack ? `Current pack title: ${pack.title}` : "",
   ].filter(Boolean).join("\n");
 }

@@ -298,8 +298,8 @@ if (targets.includes("crew.json")) {
     const AUTO = ["words", "feeling", "listener", "album", "after", "promise", "takes", "plan", "tasks", "question", "pack", "checks", "standards", "queued", "generated", "rated", "worked", "tryNext", "skill", "seed"];
     const WHEN_H = ["no-pack", "unchecked", "checks-fail", "has-pack", "checks-pass", "generated", "rated", "closed"];
     const RUNS = ["write", "check", "refine", "release", "made", "rate", "close", "seed"];
-    const WHEN_Q = ["no-listener", "no-after", "low-rated", "high-rated", "candidate", "challenged", "stale-task", "bible-open", "slots-open", "no-cadence", "closed-round", "always"];
-    const EFFECTS = ["listener", "after", "refine", "worked", "standard", "retire", "task", "bible", "slots", "cadence", "energy", "journal"];
+    const WHEN_Q = ["no-listener", "no-after", "low-rated", "high-rated", "candidate", "challenged", "stale-task", "bible-open", "slots-open", "no-cadence", "no-formula", "no-era", "closed-round", "always"];
+    const EFFECTS = ["listener", "after", "refine", "worked", "standard", "retire", "task", "bible", "slots", "cadence", "formula", "era", "energy", "journal"];
     const vars = (where, s, allowed) => { for (const [, k] of String(s).matchAll(/\{(\w+)\}/g)) if (!allowed.includes(k)) err(f, `${where}: unknown placeholder {${k}}`); };
     const T = (where, s, max = 40) => checkText(f, where, s, { max });
     const ids = (j.agents || []).map((a) => a.id);
@@ -332,7 +332,7 @@ if (targets.includes("crew.json")) {
         T(`item ${i.id}`, i.label, 32);
       }
     }
-    if ((j.stages || []).find((s) => s.id === "release")?.items.length !== 8) err(f, "the release stage has 8 steps");
+    if ((j.stages || []).find((s) => s.id === "release")?.items.length !== 10) err(f, "the release stage has 10 steps");
     const tids = new Set((j.topics || []).map((t) => t.id));
     for (const t of j.topics || []) { if (!ID_RE.test(t.id) || !(t.words || []).length) err(f, `topic ${t.id}: id and words`); }
     for (const [k, xs] of Object.entries(j.better || {})) { if (!tids.has(k)) err(f, `better.${k}: not a topic`); if (!Array.isArray(xs) || xs.length < 2) err(f, `better.${k}: at least 2 ways`); (xs || []).forEach((x, n) => T(`better.${k}[${n}]`, x, 30)); }
