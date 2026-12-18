@@ -11,6 +11,7 @@ import { SECTORS, STARTER_SETS, OLD_SET_KEYS, levelKey, starsFor, LEVELS_PER_SEC
 import { SYMBOL_SETS } from '../data/symbols.js';
 import { todayStr, addDays } from './time.js';
 import { KEEP_ON_RESET } from './hint-bank.js';
+import { emptyInventory, normalizeInventory, addToInventory, takeFromInventory, rollWinRewards, WELCOME_GIFT } from '../game/powerups.js';
 
 const PROFILE_KEY = 'profile';
 const SAVED_GAME_KEY = 'saved-game';
@@ -68,6 +69,7 @@ function defaultProfile() {
     playerName: '',                          // the answer to the visitors' "Who are you?"
     lastAnswer: '',
     unlockedSets: [...STARTER_SETS],
+    powerups: defaultPowerups(),             // see "Power-ups" at the end of this file
   };
 }
 
@@ -87,6 +89,7 @@ function hydrate(stored) {
     duel: { ...emptyDuelStats(), ...(stored.stats?.duel || {}), byRival: { ...(stored.stats?.duel?.byRival || {}) } },
   };
   p.achievements = { ...(stored.achievements || {}) };
+  p.powerups = hydratePowerups(stored.powerups);
   const migrate = (k) => OLD_SET_KEYS[k] || k;
   p.unlockedSets = Array.from(new Set([...STARTER_SETS, ...(stored.unlockedSets || []).map(migrate)])).filter((k) => SYMBOL_SETS[k]);
   p.settings.symbolSet = migrate(p.settings.symbolSet);
@@ -342,9 +345,125 @@ export function clearSavedGame() { remove(SAVED_GAME_KEY); }
 // ---------------- Reset ----------------
 export async function resetEverything() {
   const keepSettings = { ...profile.settings, seenTutorial: true, seenHintTip: true };
+  const keepPowerups = powerupsAfterReset(profile.powerups);
   await clearAll({ keep: KEEP_ON_RESET }); // bought hints survive a reset
   profile = defaultProfile();
   profile.settings = { ...profile.settings, ...keepSettings, symbolSet: 'encounters' };
+  profile.powerups = keepPowerups;
   persist();
   emit('profile-reset');
+}
+
+// ============================================================
+// Power-ups: earned by playing (rules and odds in game/powerups.js).
+// The owned power-ups and the one-time welcome gift flag live here,
+// in the profile save. Reset clears earned power-ups but remembers
+// that the welcome gift was given (it is once per player).
+// ============================================================
+function defaultPowerups() {
+  return { v: 1, inv: emptyInventory(), welcomeGiven: false, welcomeSeen: false, earned: 0, used: 0 };
+}
+
+function hydratePowerups(stored) {
+  const base = defaultPowerups();
+  if (!stored || typeof stored !== 'object') return base;
+  const n = (v) => (Number.isFinite(v) && v > 0 ? Math.floor(v) : 0);
+  return {
+    ...base,
+    inv: normalizeInventory(stored.inv),
+    welcomeGiven: !!stored.welcomeGiven,
+    welcomeSeen: !!stored.welcomeSeen,
+    earned: n(stored.earned),
+    used: n(stored.used),
+  };
+}
+
+function powerupsAfterReset(prev) {
+  const p = defaultPowerups();
+  if (prev?.welcomeGiven) { p.welcomeGiven = true; p.welcomeSeen = true; }
+  return p;
+}
+
+function pups() {
+  if (!profile.powerups || !profile.powerups.inv) profile.powerups = hydratePowerups(profile.powerups);
+  return profile.powerups;
+}
+
+/** How many of a power-up the player owns. */
+export function powerupCount(id) { return pups().inv[id] || 0; }
+/** Every owned power-up: { probe: 2, ... } (a copy). */
+export function powerupInventory() { return { ...pups().inv }; }
+
+/** Take one (it was used). True when there was one. */
+export function spendPowerup(id) {
+  const p = pups();
+  if (!takeFromInventory(p.inv, id)) return false;
+  p.used++;
+  persist();
+  emit('powerups', { spent: id });
+  return true;
+}
+
+/** Add power-ups ([{ id }] or { id: n }). Returns what was really added ({ id: n }). */
+export function grantPowerups(items, { earned = true } = {}) {
+  const p = pups();
+  const got = addToInventory(p.inv, items);
+  const n = Object.values(got).reduce((a, b) => a + b, 0);
+  if (!n) return got;
+  if (earned) p.earned += n;
+  persist();
+  emit('powerups', { granted: got });
+  return got;
+}
+
+/** The inventory the play screen hands to PowerupManager. */
+export const powerupStore = { count: powerupCount, spend: spendPowerup };
+
+/**
+ * The one-time welcome gift (2 of each common, 1 of each uncommon), for new and existing
+ * players alike. Returns the gift the first time, null after that.
+ */
+export function giveWelcomeGift() {
+  const p = pups();
+  if (p.welcomeGiven) return null;
+  p.welcomeGiven = true;
+  addToInventory(p.inv, WELCOME_GIFT);
+  persist();
+  emit('powerups', { granted: { ...WELCOME_GIFT }, welcome: true });
+  return { ...WELCOME_GIFT };
+}
+/** The tray thanks the player for the gift once. */
+export function welcomeGiftUnseen() { const p = pups(); return p.welcomeGiven && !p.welcomeSeen; }
+export function markWelcomeGiftSeen() {
+  const p = pups();
+  if (p.welcomeSeen) return;
+  p.welcomeSeen = true;
+  persist();
+}
+
+/** Read before recordResult(): what a win's bonus crates are measured against. */
+export function powerupWinContext(result) {
+  return {
+    prevStars: result.mode === 'campaign' ? levelRecord(result.sector, result.level)?.stars || 0 : 0,
+    lastStreakDate: profile.daily.lastStreakDate,
+  };
+}
+
+/**
+ * The Salvage Crate for a win, added to the inventory. Call after recordResult().
+ * @param {object} result  what recordResult() got
+ * @param {object} res     what recordResult() returned
+ * @param {object} before  powerupWinContext(result), read before recordResult()
+ * @param {object} [o]     { rng: random source, noStars: true when stars don't apply (a lost race) }
+ * @returns {{ id, reason }[]} the items (empty when there was no win)
+ */
+export function awardWinPowerups(result, res, before, { rng = Math.random, noStars = false } = {}) {
+  if (!result?.won) return [];
+  const stars = result.mode === 'zen' || noStars ? 0 : res?.stars || 0;
+  const firstThreeStar = result.mode === 'campaign' && stars === 3 && (before?.prevStars || 0) < 3;
+  const d = profile.daily;
+  const streakGrew = result.mode === 'daily' && d.lastStreakDate === result.date && before?.lastStreakDate !== result.date;
+  const items = rollWinRewards({ difficulty: result.difficulty, stars, firstThreeStar, streak: streakGrew ? d.streak : null }, rng);
+  grantPowerups(items);
+  return items;
 }

@@ -2,6 +2,19 @@
 
 Written for players. Store "What's new" text comes from `store-launch/listing/listing.json`.
 
+## Unreleased
+- **Power-ups: salvaged alien tech.** Six of them, earned only by playing: nothing to buy, no videos. Tap **Power** next to Hint (or press T) to open the tray.
+  - **Probe Scan**: tap a 3×3 box and every empty cell in it gets its true notes.
+  - **Glyph Radar**: pick a glyph and every cell where it can still go lights up until your next move.
+  - **Force Shield**: your next wrong glyph bounces off. No try lost, no star lost.
+  - **Chrono Freeze**: the puzzle clock stops for 60 seconds. In an Alien Duel it becomes a **Stasis Field** that freezes your rival for 20 seconds.
+  - **Warp Combo**: 45 seconds of double score, and your combo never runs out.
+  - **Quantum Sweep** (rare): every note on the board corrected at once.
+- Power-ups give you insight, protection or time, never a free answer: hints still do that. Up to 3 per puzzle, and using one never costs stars. In Zen you get the ones that fit a calm game (Probe Scan, Glyph Radar, Quantum Sweep).
+- **Salvage Crates**: every win opens a crate with a power-up, two for a 3-star win. Harder puzzles bring rarer tech. Extra crates the first time you 3-star a campaign level and on 3- and 7-day daily streaks.
+- **Welcome gift** for everyone: 2 Probe Scans, 2 Glyph Radars, a Force Shield, a Chrono Freeze and a Warp Combo.
+- "Reset progress" also clears your power-ups. Hints you bought stay in your Hint Bank.
+
 ## 1.5.0 (Dec 8, 2026)
 - **A new name: Alien Protocol.** Same game, same glyphs, and your progress carries over.
 - **Smarter hints, same button in every mode.** A hint now fixes a wrong glyph first, then fills the cell you selected, then the easiest cell on the board, with a golden beam from the mothership and one short line on why it fits. Its glyph also leaves the notes in that row, column and box.

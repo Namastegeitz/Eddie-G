@@ -39,12 +39,13 @@ launch, never mid-game, so a switch takes up to a day to reach everyone.
 | `hints_free_per_game` / `hints_free_claim_per_game` / `hints_ads_per_game` | 3 / 1 / 10 | hint allowances per game |
 | `hints_zen_unlimited` | true | false: Zen hints follow the normal pots |
 | `deepfield_enabled` | true | false: living cosmos off for everyone (Canvas2D sky instead) |
+| `powerups_enabled` | true | false: no power-ups anywhere (button, tray, effects, Salvage Crates); owned ones stay saved |
 | `min_version` / `force_below_version` / `update_message` | '' | ask or force players on old versions to update |
 
 Web and desktop have no remote switches: a fix there is a redeploy (web: gh-pages `alien-sudoku/`, with Eddie's go).
 
 ## Reproduce and test (from `game/`)
-- Unit: `npx vitest run` (171) · Browser: `PW_CHROMIUM=/opt/pw-browsers/chromium npx playwright test --trace off`
+- Unit: `npx vitest run` (202) · Browser: `PW_CHROMIUM=/opt/pw-browsers/chromium npx playwright test --trace off`
 - Screenshots: `npm run test:visual` · Speed: see CLAUDE.md (benchmark the previous release too)
 - Repro helpers (web build with `#e2e`): `?store=mock` (`window.__alienMockStore`), `?ads=mock`
   (`window.__alienMockAd`), hooks `window.__alienHints`, `__alienSession`, `__alienEvents`;

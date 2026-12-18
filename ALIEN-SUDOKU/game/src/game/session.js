@@ -9,11 +9,16 @@
    - A wrong glyph is rejected (never kept) and costs a life.
    - 3 lives; at 0 the game is lost (unless Zen mode).
    - Erasing never costs anything.
+   Power-ups (game/powerups.js) act here: Probe Scan / Quantum Sweep
+   write notes, Glyph Radar marks cells until the next move, Force
+   Shield stops one wrong glyph, Chrono Freeze stops the clock (Stasis
+   Field holds the Duel rival) and Warp Combo doubles the score.
    ============================================================ */
 
 import { PEERS, ROWS, COLS, BOXES, computeCandidates } from '../engine/sudoku.js';
 import { pickHintTarget } from './hints.js';
 import { normalizeHintState, hintStateFromLegacy } from './hint-manager.js';
+import { normalizePowerState, scanCandidates, MAX_PER_PUZZLE, FREEZE_MS, STASIS_MS, WARP_MS, ZEN_HIDDEN } from './powerups.js';
 
 /** Classic rule: 3 tries. Players can choose up to 25 (Settings → Tries per puzzle). */
 export const MAX_MISTAKES = 3;
@@ -38,6 +43,7 @@ const rowOf = (i) => Math.floor(i / 9);
 const colOf = (i) => i % 9;
 const boxOf = (i) => Math.floor(rowOf(i) / 3) * 3 + Math.floor(colOf(i) / 3);
 const bit = (v) => 1 << (v - 1);
+const countBits = (m) => { let n = 0; for (; m; m &= m - 1) n++; return n; };
 
 export class GameSession {
   /**
@@ -89,6 +95,9 @@ export class GameSession {
     this.scoredCells = new Set(o.scoredCells || []);
     this.scoredUnits = new Set(o.scoredUnits || [...this.completedUnits]);
     this.winBonus = o.winBonus || 0;
+    // Power-ups used on this puzzle and the ones still running (game/powerups.js).
+    this.pu = normalizePowerState(o.pu);
+    this._radarCells = null;
   }
 
   get diffMult() { return DIFF_MULT[this.difficulty] || 1; }
@@ -110,6 +119,7 @@ export class GameSession {
       completedUnits: [...this.completedUnits],
       score: this.score, combo: this.combo, bestCombo: this.bestCombo, lastCorrectAt: this.lastCorrectAt,
       scoredCells: [...this.scoredCells], scoredUnits: [...this.scoredUnits], winBonus: this.winBonus,
+      pu: normalizePowerState(this.pu),
     };
   }
 
@@ -137,8 +147,15 @@ export class GameSession {
     if (!this.playing) return { result: 'over' };
     if (this.fixed[i]) return { result: 'fixed' };
     if (this.board[i] === v) return { result: 'same' };
+    this._moved();
 
     if (v !== this.solution[i]) {
+      // Force Shield: the wrong glyph bounces off. No try, no star, the combo keeps going.
+      if (this.pu.shield) {
+        this.pu.shield = false;
+        this.pu.blocked++;
+        return { result: 'shielded', wrongValue: v };
+      }
       this.mistakes++;
       this.combo = 0;
       this.lastCorrectAt = null;
@@ -168,9 +185,10 @@ export class GameSession {
   /** Points for a correct placement (once per cell) plus any newly finished units. */
   _scorePlacement(i, units) {
     let points = 0;
+    const warp = this.pu.warpMs > 0; // Warp Combo: double points, and the combo window never runs out
     if (!this.scoredCells.has(i)) {
       this.scoredCells.add(i);
-      const quick = this.lastCorrectAt != null && this.elapsedMs - this.lastCorrectAt <= COMBO_WINDOW_MS;
+      const quick = this.lastCorrectAt != null && (warp || this.elapsedMs - this.lastCorrectAt <= COMBO_WINDOW_MS);
       this.combo = quick ? this.combo + 1 : 1;
       this.bestCombo = Math.max(this.bestCombo, this.combo);
       this.lastCorrectAt = this.elapsedMs;
@@ -181,6 +199,7 @@ export class GameSession {
       this.scoredUnits.add(u);
       points += Math.round(UNIT_POINTS * this.diffMult);
     }
+    if (warp) points *= 2;
     this.score += points;
     return points;
   }
@@ -188,6 +207,7 @@ export class GameSession {
   /** Toggle pencil mark v in empty cell i. */
   toggleNote(i, v) {
     if (!this.playing || this.fixed[i] || this.board[i]) return { result: 'blocked' };
+    this._moved();
     this._pushUndo({ i, prevValue: 0, prevNotes: this.notes[i], peerNotes: [] });
     const had = this.notes[i] & bit(v);
     this.notes[i] ^= bit(v);
@@ -199,6 +219,7 @@ export class GameSession {
   erase(i) {
     if (!this.playing || this.fixed[i]) return { result: 'blocked' };
     if (!this.board[i] && !this.notes[i]) return { result: 'empty' };
+    this._moved();
     this._pushUndo({ i, prevValue: this.board[i], prevNotes: this.notes[i], peerNotes: [] });
     this.board[i] = 0;
     this.notes[i] = 0;
@@ -210,6 +231,7 @@ export class GameSession {
   autoNotes() {
     if (!this.playing) return { result: 'over' };
     const cands = computeCandidates(this.board);
+    this._moved();
     this._pushUndo({ allNotes: this.notes.slice() });
     for (let i = 0; i < 81; i++) this.notes[i] = this.board[i] ? 0 : cands[i];
     return { result: 'filled' };
@@ -217,6 +239,7 @@ export class GameSession {
 
   clearAllNotes() {
     if (!this.playing || !this.notes.some((m) => m)) return { result: 'empty' };
+    this._moved();
     this._pushUndo({ allNotes: this.notes.slice() });
     this.notes.fill(0);
     return { result: 'cleared' };
@@ -226,9 +249,11 @@ export class GameSession {
     if (!this.playing) return null;
     const e = this.undoStack.pop();
     if (!e) return null;
+    this._moved();
     if (e.allNotes) {
+      // Also takes back a Probe Scan or Quantum Sweep's notes (the power-up stays used).
       this.notes = e.allNotes;
-      return { i: null };
+      return { i: null, power: e.power || null };
     }
     this.board[e.i] = e.prevValue;
     this.notes[e.i] = e.prevNotes;
@@ -249,6 +274,7 @@ export class GameSession {
     if (!this.playing) return null;
     const t = pickHintTarget({ board: this.board, solution: this.solution, fixed: this.fixed, selected });
     if (!t) return null;
+    this._moved();
     const { i, value } = t;
     this.board[i] = value;
     this.notes[i] = 0;
@@ -282,10 +308,143 @@ export class GameSession {
     this.notes.fill(0);
     for (let i = 0; i < 81; i++) if (this.hinted[i]) this.board[i] = this.solution[i];
     this.undoStack = [];
+    this._moved();
     this._recomputeCompletedUnits();
   }
 
-  tick(ms) { if (this.playing) this.elapsedMs += ms; }
+  /** The game clock moves on by ms of play (Chrono Freeze holds it; Warp Combo runs down). */
+  tick(ms) {
+    if (!this.playing || !(ms > 0)) return;
+    const pu = this.pu;
+    let run = ms;
+    if (pu.freezeMs > 0) {
+      const held = Math.min(run, pu.freezeMs);
+      pu.freezeMs -= held;
+      run -= held;
+    }
+    if (pu.warpMs > 0) pu.warpMs = Math.max(0, pu.warpMs - ms);
+    this.elapsedMs += run;
+  }
+
+  /** Alien Duel: how much of dt the rival gets to play (none while the Stasis Field holds it). */
+  rivalDt(dt) {
+    if (!(dt > 0) || this.pu.stasisMs <= 0) return Math.max(0, dt || 0);
+    const held = Math.min(dt, this.pu.stasisMs);
+    this.pu.stasisMs -= held;
+    return dt - held;
+  }
+
+  // ---------------- Power-ups (game/powerups.js) ----------------
+  /**
+   * Why this power-up can't act on this puzzle right now, or null. Inventory and the
+   * Remote Config switch are PowerupManager's business. `target` (optional): box or glyph.
+   */
+  powerupBlocker(id, target = null) {
+    if (!this.playing) return 'over';
+    if (this.zen && ZEN_HIDDEN.includes(id)) return 'hidden';
+    if (this.duel && id === 'freeze' && this.duel.outcome) return 'race-over';
+    if (this.powerupRunning(id)) return 'active';
+    if (this.pu.used.length >= MAX_PER_PUZZLE) return 'limit';
+    const empty = this.board.some((v) => !v);
+    switch (id) {
+      case 'probe':
+        if (!empty) return 'full';
+        if (target != null && !(BOXES[target] || []).some((c) => !this.board[c])) return 'full';
+        return null;
+      case 'radar':
+        if (!empty) return 'full';
+        if (target != null && (!(target >= 1 && target <= 9) || this.remaining(target) === 0)) return 'done';
+        return null;
+      case 'shield': case 'freeze': case 'warp': return null;
+      case 'sweep': return empty ? null : 'full';
+      default: return 'hidden';
+    }
+  }
+
+  /** True while this power-up's effect is on: the shield armed, a freeze, stasis or warp counting down. */
+  powerupRunning(id) {
+    switch (id) {
+      case 'shield': return this.pu.shield;
+      case 'freeze': return (this.duel ? this.pu.stasisMs : this.pu.freezeMs) > 0;
+      case 'warp': return this.pu.warpMs > 0;
+      default: return false;
+    }
+  }
+
+  /**
+   * Apply a power-up. `target`: the box (0..8) for 'probe', the glyph (1..9) for 'radar'.
+   * Returns { ok: true, id, ... } or { ok: false, why }. Never costs a try or a star.
+   */
+  usePowerup(id, target = null) {
+    if ((id === 'probe' || id === 'radar') && target == null) return { ok: false, why: 'target' };
+    if (id === 'probe' && !(Number.isInteger(target) && target >= 0 && target <= 8)) return { ok: false, why: 'target' };
+    if (id === 'radar' && !(Number.isInteger(target) && target >= 1 && target <= 9)) return { ok: false, why: 'target' };
+    const why = this.powerupBlocker(id, target);
+    if (why) return { ok: false, why };
+    let out = {};
+    switch (id) {
+      case 'probe': out = { box: target, ...this._scanNotes(BOXES[target], id) }; break;
+      case 'sweep': out = this._scanNotes(null, id); break;
+      case 'radar':
+        this._moved();
+        this.pu.radar = target;
+        out = { glyph: target, cells: this.radarCells() };
+        break;
+      case 'shield': this.pu.shield = true; break;
+      case 'freeze':
+        if (this.duel) { this.pu.stasisMs = STASIS_MS; out = { stasis: true, ms: STASIS_MS }; } else { this.pu.freezeMs = FREEZE_MS; out = { ms: FREEZE_MS }; }
+        break;
+      case 'warp': this.pu.warpMs = WARP_MS; out = { ms: WARP_MS }; break;
+      default: return { ok: false, why: 'hidden' };
+    }
+    this.pu.used.push(id);
+    return { ok: true, id, ...out };
+  }
+
+  /** Glyph Radar: the empty cells where its glyph can still go (cleared by the next move). */
+  radarCells() {
+    const v = this.pu.radar;
+    if (!v || !this.playing) return [];
+    if (!this._radarCells) {
+      const cand = scanCandidates(this.board);
+      this._radarCells = [];
+      for (let i = 0; i < 81; i++) if (!this.board[i] && cand[i] & bit(v)) this._radarCells.push(i);
+    }
+    return this._radarCells;
+  }
+
+  /** Probe Scan (one box) and Quantum Sweep (the whole board): notes become the true candidates. */
+  _scanNotes(cells, power) {
+    this._moved();
+    const cand = scanCandidates(this.board);
+    const prev = this.notes.slice();
+    const targets = (cells || ROWS.flat()).filter((i) => !this.board[i]);
+    let added = 0;
+    let removed = 0;
+    const changed = [];
+    for (const i of targets) {
+      const was = this.notes[i];
+      if (was === cand[i]) continue;
+      added += countBits(cand[i] & ~was);
+      removed += countBits(was & ~cand[i]);
+      this.notes[i] = cand[i];
+      changed.push(i);
+    }
+    if (changed.length) this._pushUndo({ allNotes: prev, power });
+    return { cells: targets, changed, added, removed };
+  }
+
+  /** Remote Config switched power-ups off: nothing keeps running (what was used stays used). */
+  stopPowerups() {
+    this.pu = normalizePowerState({ used: this.pu.used, blocked: this.pu.blocked });
+    this._radarCells = null;
+  }
+
+  /** A move ends Glyph Radar. */
+  _moved() {
+    this.pu.radar = 0;
+    this._radarCells = null;
+  }
 
   // ---------------- Internals ----------------
   _pushUndo(e) {
