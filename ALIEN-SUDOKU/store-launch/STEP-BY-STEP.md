@@ -169,6 +169,10 @@ All text is in `store-launch/listing/listing.md` (copy-paste). Graphics in `stor
 | Contact email | the support Gmail |
 | Website | `https://namastegeitz.github.io/Eddie-G/alien-sudoku/` |
 
+Google Play Games on PC logo, feature graphic, screenshots and video: leave empty (not required; the game is not on Play Games for PC).
+
+After Next, **AI asset declaration**: "Don't label assets". The icon, feature graphic and screenshots were drawn by the game's own code (vector art and real gameplay captures), and no image or video generation model was used. They are fictional cartoon aliens, not lifelike content of real people, places or events, which is what the label rules target (Play Help answer 17262077: a self-declaration per asset). If a future image is made with an image generator, label that one.
+
 ### G6. AdMob (the ads that pay you)
 
 You need: your main Google account, payment details (for verification).
