@@ -43,10 +43,10 @@ test('species picker: Classic by default, locked ones show their progress, a pic
   const errors = errorsOf(page);
   await openWithEasyWins(page, 4);
   await page.locator('.icon-tile', { hasText: 'Settings' }).click();
-  // Only Easy has new species so far: one row, Classic plus three.
-  await expect(page.locator('.species-row')).toHaveCount(1);
-  await expect(page.locator('.species-row .species-name')).toHaveText(['Classic', 'Bloomlings', 'Puff Drifters', 'Moonmallows']);
-  await expect(page.locator('.species-row')).toContainText('you have 4');
+  // Easy and Medium have new species so far: a row each, Classic plus three (Medium: species-medium.spec.js).
+  await expect(page.locator('.species-row')).toHaveCount(2);
+  await expect(page.locator('.species-row[data-difficulty="easy"] .species-name')).toHaveText(['Classic', 'Bloomlings', 'Puff Drifters', 'Moonmallows']);
+  await expect(page.locator('.species-row[data-difficulty="easy"]')).toContainText('you have 4');
   await expect(card(page, 'Classic')).toHaveAttribute('aria-checked', 'true');
   await expect(card(page, 'Bloomlings')).not.toHaveClass(/locked/);
   await expect(card(page, 'Puff Drifters')).toHaveClass(/locked/);

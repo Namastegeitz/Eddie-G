@@ -9,7 +9,10 @@
 
    The phone shot forces the lineup through the saved settings (difficultyAliens off +
    symbolSet) and starts Quick Play on the lineup's own difficulty when the picker offers it
-   (DIFFICULTY_LINEUP), else on Alien, so it works before the difficulty is in the menus. */
+   (DIFFICULTY_LINEUP), else on Alien, so it works before the difficulty is in the menus.
+   A new species (data/species.js) is shot the way players get it: enough wins at its
+   difficulty, picked in settings.lineups, and a Quick Play puzzle at that difficulty.
+   Species waves: node tools/preview/lineups.mjs <out.png> pixelpests jellyreef tinkerbots */
 
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -17,6 +20,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { SYMBOL_SETS, spriteMarkup } from '../../src/data/glyphs/index.js';
 import { THEMES, DIFFICULTY_LINEUP } from '../../src/data/themes.js';
+import { speciesDifficulty, SPECIES_WINS } from '../../src/data/species.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const args = process.argv.slice(2);
@@ -27,6 +31,7 @@ const keys = rest.length ? rest : ['sovereigns', 'entangled'];
 const url = opt('url', 'http://127.0.0.1:5179/');
 const PHONE = { width: 412, height: 915 };
 const DIFF_OF = Object.fromEntries(Object.entries(DIFFICULTY_LINEUP).map(([d, k]) => [k, d]));
+const diffOf = (k) => DIFF_OF[k] || speciesDifficulty(k);
 
 const browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || undefined });
 const logs = [];
@@ -36,16 +41,17 @@ async function phoneShot(key) {
   const ctx = await browser.newContext({ viewport: PHONE, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => logs.push(`${key}: ${e.message}`));
-  await page.addInitScript((k) => localStorage.setItem('alien-sudoku:profile', JSON.stringify({
-    settings: { seenTutorial: true, graphics: 'high', difficultyAliens: false, symbolSet: k },
-    unlockedSets: [k],
-  })), key);
+  const species = speciesDifficulty(key);
+  const wins = SPECIES_WINS[SPECIES_WINS.length - 1];
+  await page.addInitScript((p) => localStorage.setItem('alien-sudoku:profile', JSON.stringify(p)), species
+    ? { settings: { seenTutorial: true, seenHintTip: true, graphics: 'high', lineups: { [species]: key } }, stats: { byDiff: { [species]: { played: wins, won: wins } } } }
+    : { settings: { seenTutorial: true, seenHintTip: true, graphics: 'high', difficultyAliens: false, symbolSet: key }, unlockedSets: [key] });
   await page.goto(`${url}?webgl=0#e2e`);
   await page.waitForSelector('.screen-menu');
   await page.locator('.menu-quick').click();
   await page.waitForSelector('.diff-option');
-  const own = page.locator(`.diff-option.diff-${DIFF_OF[key]}`);
-  await (DIFF_OF[key] && (await own.count()) ? own : page.locator('.diff-option.diff-alien')).click();
+  const own = page.locator(`.diff-option.diff-${diffOf(key)}`);
+  await (diffOf(key) && (await own.count()) ? own : page.locator('.diff-option.diff-alien')).click();
   await page.waitForSelector('.screen-play');
   await page.evaluate(() => document.fonts.ready);
   // Place a few correct glyphs, then select a given one so its twins light up.
@@ -65,19 +71,21 @@ async function phoneShot(key) {
 }
 
 const font = (fam, file) => `@font-face { font-family: '${fam}'; font-weight: 700; src: url(data:font/woff2;base64,${readFileSync(join(root, 'node_modules/@fontsource', file)).toString('base64')}) format('woff2'); }`;
-const FONTS = font('Cinzel', 'cinzel/files/cinzel-latin-700-normal.woff2') + font('Orbitron', 'orbitron/files/orbitron-latin-700-normal.woff2');
+const FONTS = font('Cinzel', 'cinzel/files/cinzel-latin-700-normal.woff2') + font('Orbitron', 'orbitron/files/orbitron-latin-700-normal.woff2')
+  + font('Bungee', 'bungee/files/bungee-latin-400-normal.woff2') + font('Quicksand', 'quicksand/files/quicksand-latin-700-normal.woff2')
+  + font('Audiowide', 'audiowide/files/audiowide-latin-400-normal.woff2');
 
 function column(key, shot) {
   const t = THEMES[key];
   const set = SYMBOL_SETS[key];
-  const diff = DIFF_OF[key] ? DIFF_OF[key].toUpperCase() : '';
+  const diff = diffOf(key) ? `${diffOf(key).toUpperCase()}${DIFF_OF[key] ? '' : ' · NEW SPECIES'}` : '';
   const tiles = set.svgs.map((svg, i) => `<div class="tile" style="background:${t.cellBg};border-color:rgba(${t.rgb.c1},.35)">
       <div class="big">${svg}</div><div class="nm" style="color:${t.text}"><span class="sw" style="background:${set.colors[i]}"></span>${i + 1}. ${set.names[i]}</div></div>`).join('');
   const strip = set.svgs.map((svg) => `<span class="s32">${svg}</span>`).join('');
   return `<section class="col" style="--c1:rgb(${t.rgb.c1});background:linear-gradient(180deg, rgba(${t.rgb.panel},.95), ${t.bg})">
     <div class="eyebrow" style="color:rgb(${t.rgb.c1})">${diff}</div>
     <h2 style="font-family:${t.font};color:${t.text}">${t.name}</h2>
-    <p style="color:${t.textDim}">${t.tagline}</p>
+    <p style="color:${t.textDim}">${t.tagline}${t.mood ? `<br><b style="color:rgb(${t.rgb.c1})">${t.mood}</b>` : ''}</p>
     <div class="grid">${tiles}</div>
     <div class="strip" style="background:${t.cellBg}">${strip}<small style="color:${t.textDim}">32 px</small></div>
     <img class="phone" src="data:image/png;base64,${shot}" width="${PHONE.width}" height="${PHONE.height}">
