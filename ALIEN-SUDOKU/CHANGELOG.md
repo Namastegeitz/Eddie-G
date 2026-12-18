@@ -2,6 +2,9 @@
 
 Written for players. Store "What's new" text comes from `store-launch/listing/listing.json`.
 
+## Unreleased
+- **Two new lineups for the two new top levels.** On **ULTRA** you face the **Void Sovereigns**: nine crowned cosmic overlords, from the Star Eater to the Gravity Colossus, on a board of molten gold. On **Quantum Entanglements** you meet **The Entangled**: nine beings that live in two states at once, from Twin Spin to the Paradox Cat, on a board that softly shimmers between cyan and magenta. Reduce motion keeps both boards still.
+
 ## 1.5.0 (Dec 8, 2026)
 - **A new name: Alien Protocol.** Same game, same glyphs, and your progress carries over.
 - **Smarter hints, same button in every mode.** A hint now fixes a wrong glyph first, then fills the cell you selected, then the easiest cell on the board, with a golden beam from the mothership and one short line on why it fits. Its glyph also leaves the notes in that row, column and box.
