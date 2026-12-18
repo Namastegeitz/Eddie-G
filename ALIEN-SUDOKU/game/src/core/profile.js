@@ -11,6 +11,7 @@ import { SECTORS, STARTER_SETS, OLD_SET_KEYS, levelKey, starsFor, LEVELS_PER_SEC
 import { SYMBOL_SETS } from '../data/symbols.js';
 import { todayStr, addDays } from './time.js';
 import { KEEP_ON_RESET } from './hint-bank.js';
+import { newlyUnlocked, resolveChoice, CLASSIC } from '../data/species.js';
 
 const PROFILE_KEY = 'profile';
 const SAVED_GAME_KEY = 'saved-game';
@@ -26,6 +27,7 @@ export const DEFAULT_SETTINGS = {
   sectorSymbols: true,     // campaign uses each sector's own symbol set
   difficultyAliens: true,  // quick/zen/daily use each difficulty's lineup (soft -> gnarly)
   easyPalette: 'moonstone', // Easy difficulty colors (data/themes.js EASY_PALETTES)
+  lineups: {},             // per difficulty: 'classic' (or missing) or a new species key (data/species.js)
   highlightPeers: true,
   highlightSame: true,
   constellation: true,
@@ -50,13 +52,15 @@ export const DEFAULT_SETTINGS = {
 };
 
 const emptyDuelStats = () => ({ played: 0, won: 0, streak: 0, bestStreak: 0, flawless: 0, lightning: 0, byRival: {} });
-const emptyDiffStats = () => ({ played: 0, won: 0, perfect: 0, bestMs: null, totalWinMs: 0, streak: 0, bestStreak: 0, bestScore: 0 });
+// zenDuelWins: Zen and Duel wins at this difficulty. They stay out of the stats above (won, played...)
+// but count toward the difficulty's new species (winsAt).
+const emptyDiffStats = () => ({ played: 0, won: 0, perfect: 0, bestMs: null, totalWinMs: 0, streak: 0, bestStreak: 0, bestScore: 0, zenDuelWins: 0 });
 
 function defaultProfile() {
   return {
     version: 1,
     createdAt: Date.now(),
-    settings: { ...DEFAULT_SETTINGS },
+    settings: { ...DEFAULT_SETTINGS, lineups: {} },
     campaign: { levels: {} },               // "s-l" -> { stars, bestMs }
     daily: { completed: {}, streak: 0, bestStreak: 0, lastStreakDate: null },
     stats: {
@@ -79,6 +83,8 @@ function hydrate(stored) {
   if (!stored || typeof stored !== 'object') return base;
   const p = { ...base, ...stored };
   p.settings = { ...base.settings, ...(stored.settings || {}) };
+  const picks = p.settings.lineups;
+  p.settings.lineups = picks && typeof picks === 'object' && !Array.isArray(picks) ? { ...picks } : {};
   p.campaign = { ...base.campaign, ...(stored.campaign || {}) };
   p.daily = { ...base.daily, ...(stored.daily || {}) };
   p.stats = {
@@ -122,6 +128,26 @@ export function setSetting(key, value) {
   profile.settings[key] = value;
   persist();
   emit('settings', { key, value });
+}
+
+// ---------------- New species (lineup per difficulty) ----------------
+/** Wins at a difficulty in any mode: Quick Play, Campaign and Daily (stats) plus Zen and Duel. */
+export function winsAt(difficulty) {
+  const s = profile.stats.byDiff[difficulty];
+  return s ? (s.won || 0) + (s.zenDuelWins || 0) : 0;
+}
+
+/** The new species the player picked for a difficulty, if it is unlocked; null means classic. */
+export function chosenLineup(difficulty) {
+  return resolveChoice(difficulty, profile.settings.lineups?.[difficulty], winsAt(difficulty));
+}
+
+/** Pick the lineup for a difficulty: 'classic' or one of its new species. */
+export function setLineupChoice(difficulty, key) {
+  const next = { ...(profile.settings.lineups || {}) };
+  if (!key || key === CLASSIC) delete next[difficulty];
+  else next[difficulty] = key;
+  setSetting('lineups', next);
 }
 
 // ---------------- Symbol sets ----------------
@@ -184,10 +210,11 @@ export function currentStreak() {
  * Record a finished (won or lost) game.
  * result: { mode: 'quick'|'campaign'|'daily'|'zen'|'duel', difficulty, won, ms, mistakes, hints (= hintsUsed),
  *           revived, notes, sector?, level?, date?, abandoned? }
- * Returns { stars, newBest, prevBest, achievements: [def], unlockedSets: [key], streak }.
+ * Returns { stars, newBest, prevBest, achievements: [def], unlockedSets: [key], newSpecies: [key], streak }.
  */
 export function recordResult(result) {
-  const out = { stars: 0, newBest: false, prevBest: null, newHighScore: false, achievements: [], unlockedSets: [], streak: null };
+  const out = { stars: 0, newBest: false, prevBest: null, newHighScore: false, achievements: [], unlockedSets: [], newSpecies: [], streak: null };
+  const winsBefore = winsAt(result.difficulty);
   const t = profile.stats.totals;
   t.bestCombo = Math.max(t.bestCombo || 0, result.bestCombo || 0);
   t.notes += result.notes || 0;
@@ -216,6 +243,10 @@ export function recordResult(result) {
       }
     }
   }
+  if (result.won && (result.mode === 'zen' || result.mode === 'duel') && profile.stats.byDiff[result.difficulty]) {
+    profile.stats.byDiff[result.difficulty].zenDuelWins++;
+  }
+  out.newSpecies = newlyUnlocked(result.difficulty, winsBefore, winsAt(result.difficulty));
 
   if (result.won) {
     out.stars = starsFor(result);
@@ -258,6 +289,7 @@ export function recordResult(result) {
   out.achievements = evaluateAchievements(result);
   persist();
   if (out.unlockedSets.length) emit('sets-unlocked', out.unlockedSets);
+  if (out.newSpecies.length) emit('species-unlocked', out.newSpecies);
   return out;
 }
 
@@ -344,7 +376,7 @@ export async function resetEverything() {
   const keepSettings = { ...profile.settings, seenTutorial: true, seenHintTip: true };
   await clearAll({ keep: KEEP_ON_RESET }); // bought hints survive a reset
   profile = defaultProfile();
-  profile.settings = { ...profile.settings, ...keepSettings, symbolSet: 'encounters' };
+  profile.settings = { ...profile.settings, ...keepSettings, symbolSet: 'encounters', lineups: {} };
   persist();
   emit('profile-reset');
 }

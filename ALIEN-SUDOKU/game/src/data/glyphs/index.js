@@ -21,9 +21,13 @@ import softies from './softies.js';
 import hostile from './hostile.js';
 import gnarly from './gnarly.js';
 import cadets from './cadets.js';
+import bloomlings from './bloomlings.js';
+import puffdrifters from './puffdrifters.js';
+import moonmallows from './moonmallows.js';
 import { THEMES } from '../themes.js';
+import { SPECIES_KEYS } from '../species.js';
 
-export const LINEUPS = { encounters, fleet, planets, cosmos, creatures, ancient, softies, hostile, gnarly, cadets };
+export const LINEUPS = { encounters, fleet, planets, cosmos, creatures, ancient, softies, hostile, gnarly, cadets, bloomlings, puffdrifters, moonmallows };
 
 /** Cosmic Mix borrows the most iconic glyph of each lineup: [lineup, 1-based index]. */
 export const MIXED_REFS = [
@@ -35,6 +39,11 @@ export const MIXED_REFS = [
 export const SYMBOL_SET_ORDER = ['encounters', 'softies', 'creatures', 'hostile', 'gnarly', 'fleet', 'planets', 'cosmos', 'ancient', 'mixed'];
 /** Lineups that only appear through the difficulty lineup (never in the picker, the stats count or Duel looks). */
 export const DIFFICULTY_ONLY_SETS = ['cadets'];
+/**
+ * New species (data/species.js): picked per difficulty in Settings once unlocked. Not in the
+ * symbol-set picker, the "Symbol sets x / y" count, the Archivist achievement or Duel looks.
+ */
+export const SPECIES_SETS = SPECIES_KEYS;
 
 const useSvg = (id, label) =>
   `<svg class="gsvg" viewBox="0 0 64 64" role="img" aria-label="${label}"><use href="#${id}"/></svg>`;
@@ -59,7 +68,7 @@ function makeSet(key) {
   };
 }
 
-export const SYMBOL_SETS = Object.fromEntries([...SYMBOL_SET_ORDER, ...DIFFICULTY_ONLY_SETS].map((k) => [k, makeSet(k)]));
+export const SYMBOL_SETS = Object.fromEntries([...SYMBOL_SET_ORDER, ...DIFFICULTY_ONLY_SETS, ...SPECIES_SETS].map((k) => [k, makeSet(k)]));
 
 /** One hidden <svg> holding every gradient and glyph symbol. */
 export function spriteMarkup() {

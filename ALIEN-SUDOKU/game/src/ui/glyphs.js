@@ -1,15 +1,23 @@
 /* Glyph lookup helpers. Values are 1..9. */
 import { SYMBOL_SETS } from '../data/symbols.js';
 import { SECTORS } from '../data/sectors.js';
-import { settings } from '../core/profile.js';
+import { settings, chosenLineup } from '../core/profile.js';
 import { lineupFor } from '../data/themes.js';
 import { campaignDifficulty } from '../engine/pool.js';
+
+/**
+ * The aliens of a difficulty: the new species the player picked for it in Settings
+ * (every mode), else the classic lineup for the mode (themes.js lineupFor).
+ */
+export function difficultyLineup(mode, difficulty) {
+  return chosenLineup(difficulty) || lineupFor(mode, difficulty);
+}
 
 /** Which symbol set a session should draw with right now. */
 export function setKeyFor(session) {
   const s = settings();
-  // Each difficulty brings its own aliens; which ones depends on the mode (lineupFor).
-  const byDifficulty = session && s.difficultyAliens !== false ? lineupFor(session.mode, session.difficulty) : null;
+  // Each difficulty brings its own aliens; which ones depends on the mode and the player's pick.
+  const byDifficulty = session && s.difficultyAliens !== false ? difficultyLineup(session.mode, session.difficulty) : null;
   if (byDifficulty) return byDifficulty;
   if (session?.mode === 'campaign' && s.sectorSymbols && session.sector != null) {
     return SECTORS[session.sector]?.symbolSet || s.symbolSet;
@@ -20,7 +28,7 @@ export function setKeyFor(session) {
 /** The lineup a campaign level is played with. */
 export function lineupForLevel(sector, level) {
   const s = settings();
-  if (s.difficultyAliens !== false) return lineupFor('campaign', campaignDifficulty(sector, level));
+  if (s.difficultyAliens !== false) return difficultyLineup('campaign', campaignDifficulty(sector, level));
   return s.sectorSymbols ? SECTORS[sector]?.symbolSet || s.symbolSet : s.symbolSet;
 }
 

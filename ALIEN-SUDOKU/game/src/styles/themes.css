@@ -120,24 +120,25 @@ body, .board, .cell, .glyph-btn, .menu-btn, .tool-btn { transition-property: bac
    Difficulty lineups: super soft (Easy) → gnarly (Alien)
    ============================================================ */
 
-/* ---------- Soft Visitors (Easy): neutral and calm; colors follow Settings > Easy colors ---------- */
-[data-theme='softies'] .board { border-width: 2px; }
-[data-theme='softies'] .cell.pop .cell-glyph { animation: softPop 0.45s ease-out; }
+/* ---------- Easy lineups (Soft Visitors and the new Easy species): neutral and calm;
+   colors follow Settings > Easy colors. data-style is the theme's style (ui/theme.js). ---------- */
+[data-style='neutral'] .board { border-width: 2px; }
+[data-style='neutral'] .cell.pop .cell-glyph { animation: softPop 0.45s ease-out; }
 @keyframes softPop {
   0% { transform: scale(0.5); opacity: 0; }
   60% { transform: scale(1.08); opacity: 1; }
   100% { transform: none; }
 }
-[data-theme='softies'] .menu-btn, [data-theme='softies'] .icon-tile, [data-theme='softies'] .modal-card,
-[data-theme='softies'] .set-rows, [data-theme='softies'] .daily-card, [data-theme='softies'] .calendar {
+[data-style='neutral'] .menu-btn, [data-style='neutral'] .icon-tile, [data-style='neutral'] .modal-card,
+[data-style='neutral'] .set-rows, [data-style='neutral'] .daily-card, [data-style='neutral'] .calendar {
   border-radius: 18px;
 }
-[data-theme='softies'][data-tone='light'] .menu-btn, [data-theme='softies'][data-tone='light'] .icon-tile,
-[data-theme='softies'][data-tone='light'] .modal-card, [data-theme='softies'][data-tone='light'] .set-rows {
+[data-style='neutral'][data-tone='light'] .menu-btn, [data-style='neutral'][data-tone='light'] .icon-tile,
+[data-style='neutral'][data-tone='light'] .modal-card, [data-style='neutral'][data-tone='light'] .set-rows {
   box-shadow: 0 4px 14px rgba(var(--c2-rgb), 0.18);
 }
-[data-theme='softies'][data-tone='light'] .board { box-shadow: 0 8px 24px rgba(var(--c2-rgb), 0.22); }
-[data-theme='softies'] .game-title { letter-spacing: 0.06em; }
+[data-style='neutral'][data-tone='light'] .board { box-shadow: 0 8px 24px rgba(var(--c2-rgb), 0.22); }
+[data-style='neutral'] .game-title { letter-spacing: 0.06em; }
 
 /* ---------- Star Cadets (Medium in Campaign, Daily, Quick Play): retro broadcast neon ---------- */
 [data-theme='cadets'] .board {

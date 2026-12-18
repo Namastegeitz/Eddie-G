@@ -377,6 +377,8 @@ h1:focus, h2:focus, [tabindex="-1"]:focus, [tabindex="-1"]:focus-visible { outli
 .toast-error { border-color: var(--warn); }
 .toast-achievement { border-color: var(--gold); box-shadow: 0 0 22px rgba(255, 211, 107, 0.45); }
 .toast-icon { font-size: 1.3rem; }
+.toast-glyph { display: flex; width: 34px; height: 34px; }
+.toast-glyph .gsvg { width: 100%; height: 100%; overflow: visible; }
 
 /* ---------- Form controls ---------- */
 .switch {
