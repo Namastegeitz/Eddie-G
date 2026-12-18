@@ -254,6 +254,152 @@ body, .board, .cell, .glyph-btn, .menu-btn, .tool-btn { transition-property: bac
   [data-theme='gnarly'] .board-wrap::before, [data-theme='gnarly'] .game-title { animation: none; }
 }
 
+/* ============================================================
+   Above Alien: the Void Sovereigns (ULTRA) and The Entangled
+   (Quantum Entanglements). Motion stays slow and soft, uses only
+   opacity on its own layers (the board is never repainted), and
+   stops for Reduce motion, the OS setting and Glow off.
+   ============================================================ */
+
+/* ---------- Void Sovereigns (ULTRA): molten gold, crowned board ---------- */
+[data-theme='sovereigns'] .board {
+  border: 3px solid transparent;
+  background:
+    linear-gradient(rgba(var(--deep-rgb), 0.9), rgba(var(--deep-rgb), 0.9)) padding-box,
+    linear-gradient(160deg, #fff1b8, rgb(var(--c1-rgb)) 28%, rgb(var(--c2-rgb)) 52%, rgb(var(--c1-rgb)) 76%, #fff1b8) border-box;
+  box-shadow: 0 0 18px rgba(255, 150, 30, 0.45), 0 0 50px rgba(255, 90, 10, 0.2), inset 0 0 26px rgba(255, 120, 20, 0.14);
+}
+/* A small gold crown sits on the top edge of the board. */
+[data-theme='sovereigns'] .board-wrap::before {
+  content: '';
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  width: 46px;
+  height: 17px;
+  transform: translateX(-50%);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 46 18'%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23fff6cc'/%3E%3Cstop offset='.5' stop-color='%23ffcf45'/%3E%3Cstop offset='1' stop-color='%23b0700c'/%3E%3C/linearGradient%3E%3Cpath d='M2.5 16.8L3.6 4.2L13 10.6L23 1.6L33 10.6L42.4 4.2L43.5 16.8Z' fill='url(%23g)' stroke='%233a1a02' stroke-width='1.4' stroke-linejoin='round'/%3E%3Ccircle cx='23' cy='12' r='2' fill='%23ff3a2a' stroke='%233a1a02' stroke-width='.8'/%3E%3Ccircle cx='3.6' cy='4.2' r='1.3' fill='%23fff6d0'/%3E%3Ccircle cx='23' cy='1.8' r='1.3' fill='%23fff6d0'/%3E%3Ccircle cx='42.4' cy='4.2' r='1.3' fill='%23fff6d0'/%3E%3C/svg%3E") center / contain no-repeat;
+  filter: drop-shadow(0 0 5px rgba(255, 170, 40, 0.7));
+  z-index: 6;
+  pointer-events: none;
+}
+/* The forge under the board: a molten glow that breathes slowly (opacity only). */
+[data-theme='sovereigns'] .board-wrap::after {
+  content: '';
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  bottom: -14px;
+  height: 22px;
+  background: radial-gradient(ellipse at 50% 30%, rgba(255, 150, 40, 0.55), rgba(255, 70, 0, 0.2) 45%, transparent 72%);
+  pointer-events: none;
+  animation: forgeBreath 5s ease-in-out infinite;
+}
+@keyframes forgeBreath { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
+[data-theme='sovereigns'] .cell { background-image: radial-gradient(ellipse at 50% 125%, rgba(255, 106, 26, 0.13), transparent 70%); }
+[data-theme='sovereigns'] .cell.fixed {
+  background-image: linear-gradient(160deg, rgba(255, 220, 140, 0.07), transparent 55%), radial-gradient(ellipse at 50% 125%, rgba(255, 106, 26, 0.1), transparent 70%);
+}
+[data-theme='sovereigns'] .cell.same .cell-glyph { filter: drop-shadow(0 0 3px rgba(255, 196, 64, 0.8)); }
+/* Placing a sovereign: it is lowered onto its throne in a flash of gold. */
+[data-theme='sovereigns'] .cell.pop .cell-glyph { animation: coronate 0.5s cubic-bezier(0.2, 0.9, 0.3, 1); }
+@keyframes coronate {
+  0% { transform: translateY(-22%) scale(1.3); opacity: 0; filter: brightness(2) drop-shadow(0 0 6px rgba(255, 200, 80, 0.9)); }
+  55% { transform: translateY(2%) scale(0.96); opacity: 1; filter: brightness(1.35) drop-shadow(0 0 4px rgba(255, 170, 40, 0.7)); }
+  100% { transform: none; filter: none; }
+}
+[data-theme='sovereigns'] .menu-btn, [data-theme='sovereigns'] .modal-card {
+  border-color: rgba(var(--c1-rgb), 0.55);
+  box-shadow: inset 0 0 0 2px rgba(var(--deep-rgb), 0.85), inset 0 0 0 3px rgba(var(--c1-rgb), 0.26), 0 0 16px rgba(255, 110, 20, 0.12);
+}
+[data-theme='sovereigns'] .menu-btn, [data-theme='sovereigns'] .icon-tile, [data-theme='sovereigns'] .modal-card,
+[data-theme='sovereigns'] .sector-card, [data-theme='sovereigns'] .level-map, [data-theme='sovereigns'] .set-rows,
+[data-theme='sovereigns'] .daily-card, [data-theme='sovereigns'] .calendar { border-radius: 8px; }
+[data-theme='sovereigns'] .game-title { letter-spacing: 0.12em; }
+[data-theme='sovereigns'] .title-glow, [data-theme='sovereigns'] .title-accent { text-shadow: 0 0 12px rgba(255, 170, 40, 0.75), 0 2px 0 #3a1a02; }
+/* A molten horizon low on the screen. */
+[data-theme='sovereigns'] .starfield::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 45%;
+  background: radial-gradient(ellipse 80% 60% at 50% 100%, rgba(255, 110, 20, 0.3), rgba(255, 60, 0, 0.1) 45%, transparent 75%);
+  pointer-events: none;
+  animation: forgeBreath 7s ease-in-out infinite;
+}
+
+/* ---------- The Entangled (Quantum Entanglements): two states, softly shimmering ---------- */
+[data-theme='entangled'] .board {
+  border: 2px solid rgba(var(--c1-rgb), 0.9);
+  box-shadow: -3px 0 14px rgba(72, 232, 255, 0.3), 3px 0 14px rgba(255, 90, 214, 0.3), inset 0 0 24px rgba(180, 123, 255, 0.14);
+}
+/* Two glows, one cyan and one magenta, fade in and out of step: the board never settles
+   on one state. Outer shadows only, so they never cover a cell. */
+[data-theme='entangled'] .board-wrap::before, [data-theme='entangled'] .board-wrap::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--r-board);
+  pointer-events: none;
+  animation: superpose 7s ease-in-out infinite;
+}
+[data-theme='entangled'] .board-wrap::before { box-shadow: -4px -2px 22px rgba(72, 232, 255, 0.75); }
+[data-theme='entangled'] .board-wrap::after { box-shadow: 4px 2px 22px rgba(255, 90, 214, 0.75); animation-delay: -3.5s; }
+@keyframes superpose { 0%, 100% { opacity: 0.2; } 50% { opacity: 1; } }
+[data-theme='entangled'] .cell {
+  background-image: radial-gradient(circle at 28% 24%, rgba(72, 232, 255, 0.07), transparent 55%), radial-gradient(circle at 76% 80%, rgba(255, 90, 214, 0.06), transparent 55%);
+}
+/* Same glyph: a faint double, as if each one were in two places. */
+[data-theme='entangled'] .cell.same .cell-glyph { filter: drop-shadow(-1.2px 0 0 rgba(72, 232, 255, 0.6)) drop-shadow(1.2px 0 0 rgba(255, 90, 214, 0.6)); }
+/* Placing one: its doubles collapse into a single glyph. */
+[data-theme='entangled'] .cell.pop .cell-glyph { animation: collapse 0.5s cubic-bezier(0.2, 0.8, 0.3, 1); }
+@keyframes collapse {
+  0% { opacity: 0; transform: scale(1.2); filter: drop-shadow(-5px 0 0 rgba(72, 232, 255, 0.8)) drop-shadow(5px 0 0 rgba(255, 90, 214, 0.8)); }
+  60% { opacity: 1; transform: scale(0.97); filter: drop-shadow(-1.5px 0 0 rgba(72, 232, 255, 0.6)) drop-shadow(1.5px 0 0 rgba(255, 90, 214, 0.6)); }
+  100% { transform: none; filter: none; }
+}
+[data-theme='entangled'] .menu-btn, [data-theme='entangled'] .modal-card {
+  box-shadow: -1px 0 0 rgba(72, 232, 255, 0.5), 1px 0 0 rgba(255, 90, 214, 0.5), 0 0 16px rgba(180, 123, 255, 0.12);
+}
+[data-theme='entangled'] .menu-btn, [data-theme='entangled'] .icon-tile, [data-theme='entangled'] .modal-card { border-radius: 12px; }
+[data-theme='entangled'] .game-title { letter-spacing: 0.1em; animation: qGlitch 8s steps(1) infinite; }
+@keyframes qGlitch {
+  0%, 94%, 100% { transform: none; }
+  95% { transform: translateX(1px); text-shadow: -2px 0 rgba(72, 232, 255, 0.85), 2px 0 rgba(255, 90, 214, 0.85); }
+  97% { transform: translateX(-1px); text-shadow: 2px 0 rgba(72, 232, 255, 0.85), -2px 0 rgba(255, 90, 214, 0.85); }
+}
+[data-theme='entangled'] .title-glow, [data-theme='entangled'] .title-accent {
+  text-shadow: -1px 0 rgba(72, 232, 255, 0.7), 1px 0 rgba(255, 90, 214, 0.7), 0 0 14px rgba(180, 123, 255, 0.6);
+}
+/* Interference: faint rings from two sources overlap across the sky. */
+[data-theme='entangled'] .starfield::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-radial-gradient(circle at 15% 28%, rgba(72, 232, 255, 0.07) 0 2px, transparent 2px 24px),
+    repeating-radial-gradient(circle at 85% 72%, rgba(255, 90, 214, 0.07) 0 2px, transparent 2px 24px);
+  pointer-events: none;
+  animation: fringe 9s ease-in-out infinite;
+}
+@keyframes fringe { 0%, 100% { opacity: 0.8; } 50% { opacity: 0.35; } }
+
+/* Held still (OS setting, Glow off, or Reduce motion in Settings): the two glows rest half lit. */
+@media (prefers-reduced-motion: reduce) {
+  [data-theme='sovereigns'] .board-wrap::after, [data-theme='sovereigns'] .starfield::after,
+  [data-theme='entangled'] .starfield::after, [data-theme='entangled'] .game-title { animation: none; }
+  [data-theme='entangled'] .board-wrap::before, [data-theme='entangled'] .board-wrap::after { animation: none; opacity: 0.6; }
+}
+[data-gfx-glow='off'][data-theme='sovereigns'] .board-wrap::after,
+[data-gfx-glow='off'][data-theme='sovereigns'] .starfield::after,
+[data-gfx-glow='off'][data-theme='entangled'] .starfield::after { animation: none; }
+[data-gfx-glow='off'][data-theme='entangled'] .board-wrap::before,
+[data-gfx-glow='off'][data-theme='entangled'] .board-wrap::after,
+.reduce-motion[data-theme='entangled'] .board-wrap::before,
+.reduce-motion[data-theme='entangled'] .board-wrap::after { animation: none; opacity: 0.6; }
+
 /* Gnarly: the drippy horror face is for big titles only; small text stays readable. */
 [data-theme='gnarly'] .btn, [data-theme='gnarly'] .tool-label, [data-theme='gnarly'] .menu-btn-label,
 [data-theme='gnarly'] .hud-row, [data-theme='gnarly'] .eyebrow, [data-theme='gnarly'] .diff-chip,

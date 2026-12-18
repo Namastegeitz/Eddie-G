@@ -24,7 +24,10 @@ const DIFFS = [
   { key: 'alien', label: 'Alien', clues: '≈22 clues', blurb: 'Advanced patterns. For fluent decoders.' },
 ];
 /** Who you meet at each difficulty, from super soft to gnarly. */
-const DIFF_MOOD = { easy: 'Friendly and calm', medium: 'Playful troublemakers', hard: 'They mean business', alien: 'Fangs. Eyes. Slime.' };
+const DIFF_MOOD = {
+  easy: 'Friendly and calm', medium: 'Playful troublemakers', hard: 'They mean business', alien: 'Fangs. Eyes. Slime.',
+  ultra: 'Crowned in starfire', quantum: 'Here and not here',
+};
 /** Quick Play (and Campaign, Daily): Alien Creatures on Easy, Star Cadets on Medium. */
 const STORY_MOOD = { ...DIFF_MOOD, easy: 'Playful and friendly', medium: 'Polite cadets, raised on Earth reruns' };
 

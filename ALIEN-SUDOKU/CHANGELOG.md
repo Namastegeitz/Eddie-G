@@ -15,6 +15,7 @@ Written for players. Store "What's new" text comes from `store-launch/listing/li
 - The campaign map has a tab for each chapter, and the star count now goes up to 324.
 - New achievements: **Ice Breaker**, **Through the Gate** and **Hypernova** (all 324 stars).
   Galactic Cartographer and Supernova still count chapter 1, so everything you earned stays earned.
+- **Two new lineups for the two new top levels.** On **ULTRA** you face the **Void Sovereigns**: nine crowned cosmic overlords, from the Star Eater to the Gravity Colossus, on a board of molten gold. On **Quantum Entanglements** you meet **The Entangled**: nine beings that live in two states at once, from Twin Spin to the Paradox Cat, on a board that softly shimmers between cyan and magenta. Reduce motion keeps both boards still.
 
 ## 1.5.0 (Dec 8, 2026)
 - **A new name: Alien Protocol.** Same game, same glyphs, and your progress carries over.

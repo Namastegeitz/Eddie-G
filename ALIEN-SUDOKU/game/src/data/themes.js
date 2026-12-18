@@ -183,6 +183,51 @@ export const THEMES = {
     stars: ['#ff3b3b', '#9cff3b', '#ffe23b', '#ff8a8a'],
     hero: 2,
   },
+  // ULTRA, above Alien. Not in the Settings lineup picker.
+  sovereigns: {
+    name: 'Void Sovereigns',
+    tagline: 'Crowned in starfire. They rule the dark.',
+    style: 'sovereign',
+    font: "'Cinzel', 'Black Ops One', Georgia, serif",
+    rgb: { c1: '255, 196, 64', c2: '255, 106, 26', c3: '255, 236, 190', c4: '186, 120, 255', panel: '28, 14, 6', deep: '12, 6, 2' },
+    bg: '#070402',
+    text: '#fff6e2',
+    textDim: '#c9b48e',
+    cellBg: '#1c1008',
+    cellFixed: '#100904',
+    cellUser: '#2a170a',
+    line: 'rgba(255, 196, 64, 0.16)',
+    lineStrong: 'rgba(255, 186, 56, 0.85)',
+    boxLine: 'rgba(255, 206, 90, 0.95)',
+    radius: { board: '6px', btn: '6px' },
+    glow: 1.1,
+    backdrop: 'space/galaxy-spiral.webp',
+    overlay: 'radial-gradient(ellipse at 50% 30%, rgba(90, 36, 0, 0.32) 0%, rgba(7, 4, 2, 0.9) 85%)',
+    stars: ['#fff3c4', '#ffc54a', '#ff8a3a', '#ffffff'],
+    hero: 2,
+  },
+  // Quantum Entanglements, the top difficulty. Not in the Settings lineup picker.
+  entangled: {
+    name: 'The Entangled',
+    tagline: 'Two places at once. Never where you look.',
+    style: 'quantum',
+    font: "'Orbitron', 'Audiowide', system-ui, sans-serif",
+    rgb: { c1: '180, 123, 255', c2: '72, 232, 255', c3: '255, 90, 214', c4: '255, 226, 110', panel: '14, 8, 34', deep: '6, 3, 18' },
+    bg: '#05030f',
+    text: '#f2ecff',
+    textDim: '#ab9fd0',
+    cellBg: '#120a2c',
+    cellFixed: '#0a0520',
+    cellUser: '#1c1040',
+    line: 'rgba(72, 232, 255, 0.18)',
+    lineStrong: 'rgba(180, 123, 255, 0.85)',
+    radius: { board: '10px', btn: '10px' },
+    glow: 1,
+    backdrop: 'space/nebula-pink.webp',
+    overlay: 'linear-gradient(160deg, rgba(72, 232, 255, 0.12) 0%, rgba(6, 3, 18, 0.72) 45%, rgba(255, 90, 214, 0.14) 100%)',
+    stars: ['#ffffff', '#9ff6ff', '#d6b8ff', '#ff9ae6'],
+    hero: 9,
+  },
   // Medium in Campaign, Daily and Quick Play (see lineupFor). Not in the Settings lineup picker.
   cadets: {
     name: 'Star Cadets',
@@ -230,10 +275,13 @@ export const THEMES = {
 
 export const DEFAULT_THEME = 'encounters';
 
-/** Each difficulty has its own alien lineup, from super soft to gnarly. */
-export const DIFFICULTY_LINEUP = { easy: 'softies', medium: 'creatures', hard: 'hostile', alien: 'gnarly' };
+/**
+ * Each difficulty has its own alien lineup, from super soft to gnarly, and above them the
+ * Void Sovereigns (ULTRA) and The Entangled (Quantum Entanglements).
+ */
+export const DIFFICULTY_LINEUP = { easy: 'softies', medium: 'creatures', hard: 'hostile', alien: 'gnarly', ultra: 'sovereigns', quantum: 'entangled' };
 /** Campaign, Daily and Quick Play: Alien Creatures move down to Easy and the Star Cadets take Medium. */
-export const STORY_LINEUP = { easy: 'creatures', medium: 'cadets', hard: 'hostile', alien: 'gnarly' };
+export const STORY_LINEUP = { easy: 'creatures', medium: 'cadets', hard: 'hostile', alien: 'gnarly', ultra: 'sovereigns', quantum: 'entangled' };
 export const STORY_MODES = ['campaign', 'daily', 'quick'];
 export const isStoryMode = (mode) => STORY_MODES.includes(mode);
 /**

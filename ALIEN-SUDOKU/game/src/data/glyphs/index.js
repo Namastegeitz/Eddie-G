@@ -24,10 +24,12 @@ import cadets from './cadets.js';
 import bloomlings from './bloomlings.js';
 import puffdrifters from './puffdrifters.js';
 import moonmallows from './moonmallows.js';
+import sovereigns from './sovereigns.js';
+import entangled from './entangled.js';
 import { THEMES } from '../themes.js';
 import { SPECIES_KEYS } from '../species.js';
 
-export const LINEUPS = { encounters, fleet, planets, cosmos, creatures, ancient, softies, hostile, gnarly, cadets, bloomlings, puffdrifters, moonmallows };
+export const LINEUPS = { encounters, fleet, planets, cosmos, creatures, ancient, softies, hostile, gnarly, cadets, sovereigns, entangled, bloomlings, puffdrifters, moonmallows };
 
 /** Cosmic Mix borrows the most iconic glyph of each lineup: [lineup, 1-based index]. */
 export const MIXED_REFS = [
@@ -37,8 +39,11 @@ export const MIXED_REFS = [
 
 /** The lineups a player can pick in Settings (and that count toward "Symbol sets x / y"). */
 export const SYMBOL_SET_ORDER = ['encounters', 'softies', 'creatures', 'hostile', 'gnarly', 'fleet', 'planets', 'cosmos', 'ancient', 'mixed'];
-/** Lineups that only appear through the difficulty lineup (never in the picker, the stats count or Duel looks). */
-export const DIFFICULTY_ONLY_SETS = ['cadets'];
+/**
+ * Lineups that only appear through the difficulty lineup (never in the picker, the stats count or Duel looks):
+ * the Star Cadets (Medium in the story modes), the Void Sovereigns (ULTRA) and The Entangled (Quantum Entanglements).
+ */
+export const DIFFICULTY_ONLY_SETS = ['cadets', 'sovereigns', 'entangled'];
 /**
  * New species (data/species.js): picked per difficulty in Settings once unlocked. Not in the
  * symbol-set picker, the "Symbol sets x / y" count, the Archivist achievement or Duel looks.

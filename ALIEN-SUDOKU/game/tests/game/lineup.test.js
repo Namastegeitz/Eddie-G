@@ -17,8 +17,8 @@ describe('mode-aware difficulty lineup', () => {
     for (const mode of ['zen', 'duel', undefined, 'something-new']) {
       expect(['easy', 'medium', 'hard', 'alien'].map((d) => lineupFor(mode, d))).toEqual(['softies', 'creatures', 'hostile', 'gnarly']);
     }
-    expect(DIFFICULTY_LINEUP).toEqual({ easy: 'softies', medium: 'creatures', hard: 'hostile', alien: 'gnarly' });
-    expect(STORY_LINEUP).toEqual({ easy: 'creatures', medium: 'cadets', hard: 'hostile', alien: 'gnarly' });
+    expect(DIFFICULTY_LINEUP).toEqual({ easy: 'softies', medium: 'creatures', hard: 'hostile', alien: 'gnarly', ultra: 'sovereigns', quantum: 'entangled' });
+    expect(STORY_LINEUP).toEqual({ easy: 'creatures', medium: 'cadets', hard: 'hostile', alien: 'gnarly', ultra: 'sovereigns', quantum: 'entangled' });
   });
 
   it('campaign sectors get the lineups the spec asks for', () => {
@@ -54,7 +54,7 @@ describe('Star Cadets set', () => {
   });
 
   it('stays out of the Settings picker, the symbol-set count and Duel looks', () => {
-    expect(DIFFICULTY_ONLY_SETS).toEqual(['cadets']);
+    expect(DIFFICULTY_ONLY_SETS).toContain('cadets');
     expect(SYMBOL_SET_ORDER).not.toContain('cadets');
     expect(SYMBOL_SET_ORDER).toHaveLength(10);
     expect(LOOK_SETS).not.toContain('cadets');

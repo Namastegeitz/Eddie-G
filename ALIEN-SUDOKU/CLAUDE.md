@@ -49,6 +49,9 @@ cd desktop && npm run dist:win && npm run dist:linux   # mac: npx electron-build
   The browser tests build without the DSN (`playwright.config.js`), so tests never reach Sentry.
 - Living cosmos (1.4.0): `src/scene/deepfield/` (engine), `src/ui/cosmos.js` (which screen shows what,
   Settings > Graphics > Living cosmos, Remote Config `deepfield_enabled`). Preview tools in `tools/preview/`.
+- Lineups above Alien: Void Sovereigns (`ultra`, `glyphs/sovereigns.js`, `sov-` ids) and The Entangled
+  (`quantum`, `glyphs/entangled.js`, `ent-` ids), difficulty-only like the Star Cadets; per-style CSS near the end
+  of `styles/themes.css`. Preview both (glyphs + a phone board): `tools/preview/lineups.mjs` (header has the steps).
 - Hints (1.5.0): `game/hints.js` (which cell, why), `game/hint-manager.js` (free → ad → Hint Bank pots,
   per-game counters in the save, Daily counters by date), `core/hint-bank.js` (bought hints + purchase
   ledger; kept on Reset), `ui/supply-drop.js` (the shop), `platform/billing.js` (RevenueCat adapter + a
@@ -84,7 +87,7 @@ cd desktop && npm run dist:win && npm run dist:linux   # mac: npx electron-build
 
 ## Test
 ```bash
-npx vitest run                                             # unit (203)
+npx vitest run                                             # unit (217)
 PW_CHROMIUM=/opt/pw-browsers/chromium npx playwright test --trace off   # browser, phone + desktop (96 incl. 3 screenshot tests)
 npm run test:visual                                        # screenshots at 3 sizes vs visual.spec.js-snapshots/
 PW_CHROMIUM=/opt/pw-browsers/chromium npm run bench       # fails if >5% worse than perf/baseline.json
