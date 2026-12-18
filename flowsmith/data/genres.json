@@ -1,0 +1,681 @@
+{
+ "version": 1,
+ "updated": "2026-12-18",
+ "model": "Lyria 4 (Flow Music, December 15, 2026)",
+ "genres": [
+  {
+   "id": "hip-hop",
+   "label": "Hip-hop & rap",
+   "about": "Beats and bars: sampled or synthesized drums under rhythmic vocals, from dusty 90s loops to booming 808s.",
+   "subs": [
+    { "id": "boom-bap", "label": "Boom bap", "bpm": [84, 96], "feel": "nostalgic, gritty and head-nodding", "sounds": "dusty sampled drum breaks, a chopped soul loop, warm round bass and a jazzy Rhodes stab", "groove": "swung hi-hats with a hard cracking snare on 2 and 4", "vocals": "confident rap verses with a chanted hook", "mix": "punchy, mono-leaning mix with vinyl crackle", "flip": { "to": "jazz-rap", "how": "swap the soul loop for upright bass, brushed drums and a muted trumpet line" }, "pad": "g-boom-bap" },
+    { "id": "trap", "label": "Trap", "bpm": [130, 160], "feel": "dark, menacing and hypnotic", "sounds": "booming 808 bass with long glides, crisp claps, an eerie bell melody and a dark synth pad", "groove": "half-time drums with rapid hi-hat rolls and triplet bursts", "vocals": "melodic rap with ad-libs and a sung hook", "mix": "loud, wide modern master with heavy sub", "flip": { "to": "phonk", "how": "swap the bells for a distorted cowbell melody and pitched-down vocal chops" }, "pad": "g-trap" },
+    { "id": "uk-drill", "label": "UK drill", "bpm": [138, 146], "feel": "dark, tense and menacing", "sounds": "sliding 808 bass, sparse piano, eerie strings and a cold choir pad", "groove": "skippy off-beat hi-hats and syncopated half-time snares", "vocals": "cold, low-voiced rap with a chanted hook", "mix": "tight, dry vocal over a heavy low end", "flip": { "to": "ny-drill", "how": "push the 808s louder, add choppy vocal samples and a brighter piano loop" }, "pad": "g-drill-uk" },
+    { "id": "ny-drill", "label": "NY drill", "bpm": [138, 148], "feel": "aggressive, energetic and gritty", "sounds": "gliding 808 bass, sampled vocal chops, piano stabs and orchestral hits", "groove": "bouncy sliding drums with sharp hi-hat triplets", "vocals": "shouted, energetic rap with crowd-style ad-libs", "mix": "loud, in-your-face mix with distorted 808s", "flip": { "to": "jersey-club", "how": "double the bounce with jersey kick patterns and stuttered vocal chops" }, "pad": "g-drill-ny" },
+    { "id": "phonk", "label": "Phonk", "bpm": [120, 145], "feel": "dark, hypnotic and gritty", "sounds": "distorted cowbell melody, booming 808 bass, chopped vocal samples and lo-fi tape hiss", "groove": "driving trap drums with rolling hi-hats", "vocals": "pitched-down rap vocal samples and chanted hooks", "mix": "saturated, crunchy mix with heavy sidechain", "flip": { "to": "drift-phonk", "how": "speed it up, push the cowbells harder and add a revving riser" }, "pad": "g-phonk" },
+    { "id": "drift-phonk", "label": "Drift phonk", "bpm": [120, 160], "feel": "aggressive, intense and hypnotic", "sounds": "rapid distorted cowbell riffs, overdriven 808 bass, a slamming kick and chopped vocal shouts", "groove": "relentless double-time hi-hats over a heavy four-count", "vocals": "instrumental, with chopped vocal shouts as rhythm", "mix": "crushed, maximal loudness with hard sidechain", "flip": { "to": "baile-funk", "how": "swap the cowbell riff for tamborzao drums and chanted vocal stabs" }, "pad": "g-drift-phonk" },
+    { "id": "lofi-hiphop", "label": "Lo-fi hip-hop", "bpm": [70, 90], "feel": "chill, nostalgic and cozy", "sounds": "dusty boom-bap drums, mellow Rhodes chords, warm upright bass and soft vinyl crackle", "groove": "lazy swung groove with off-grid hi-hats", "vocals": "instrumental, the melody carried by the Rhodes", "mix": "warm, muffled, tape-saturated mix", "flip": { "to": "lofi-house", "how": "lift the tempo to 118 with a four-on-the-floor kick, keeping the Rhodes and the dust" }, "pad": "g-lofi-hiphop" },
+    { "id": "cloud-rap", "label": "Cloud rap", "bpm": [60, 80], "feel": "dreamy, hazy and melancholic", "sounds": "washed-out synth pads, reverb-drenched piano, soft 808 bass and airy vocal samples", "groove": "slow, floating half-time beat", "vocals": "breathy, laid-back rap with echoing ad-libs", "mix": "spacious, foggy mix with long reverb tails", "flip": { "to": "dream-pop", "how": "swap the 808 beat for live drums and shimmering guitars, keeping the vocal haze" }, "pad": "g-cloud-rap" },
+    { "id": "g-funk", "label": "G-funk", "bpm": [88, 100], "feel": "smooth, sunny and laid-back", "sounds": "a high whining portamento synth lead, deep funk bass, talk-box hooks and soft Rhodes", "groove": "rolling laid-back groove with handclaps", "vocals": "relaxed melodic rap with sung hooks", "mix": "warm, polished West Coast mix", "flip": { "to": "boogie", "how": "push to 112 BPM with slap bass and a vocoder hook" }, "pad": "g-g-funk" },
+    { "id": "memphis-rap", "label": "Memphis rap", "bpm": [66, 90], "feel": "dark, eerie and gritty", "sounds": "lo-fi 808 cowbell, dusty tape-saturated drums, an eerie horror-movie synth and deep bass", "groove": "slow, menacing trap rhythm", "vocals": "chanted triplet-flow rap with repeated hooks", "mix": "muddy cassette-tape mix with heavy hiss", "flip": { "to": "phonk", "how": "modernize it with cleaner 808s, a distorted cowbell lead and harder sidechain" }, "pad": "g-memphis-rap" },
+    { "id": "jazz-rap", "label": "Jazz rap", "bpm": [85, 100], "feel": "warm, mellow and soulful", "sounds": "walking upright bass, muted trumpet, vibraphone and brushed boom-bap drums", "groove": "relaxed swing with a lazy snare", "vocals": "thoughtful conversational rap with a soft sung refrain", "mix": "warm, round analog mix", "flip": { "to": "acid-jazz", "how": "lift to 105 BPM with live funk drums, a Hammond organ and wah guitar" }, "pad": "g-jazz-rap" },
+    { "id": "soul-sample-rap", "label": "Soul-sample rap", "bpm": [80, 96], "feel": "triumphant, soulful and nostalgic", "sounds": "a sped-up soul vocal sample, punchy drums, gospel piano chords and horn stabs", "groove": "thumping head-nod groove", "vocals": "proud storytelling rap with a sampled vocal hook", "mix": "bright, warm, vinyl-sourced mix", "flip": { "to": "christian-hip-hop", "how": "turn the sample into a live gospel choir and organ, keeping the rap" }, "pad": "g-soul-sample-rap" },
+    { "id": "rage", "label": "Rage rap", "bpm": [140, 170], "feel": "euphoric, aggressive and energetic", "sounds": "hyper-saturated synth leads, buzzing supersaw stabs and distorted 808 bass", "groove": "fast bouncing trap drums with stuttering hi-hats", "vocals": "energetic melodic rap with punk-style shouts", "mix": "loud, clipped, maximal mix", "flip": { "to": "hyperpop", "how": "pitch the vocal up and add glitchy chopped synths and a sugary pop hook" }, "pad": "g-rage" },
+    { "id": "grime", "label": "Grime", "bpm": [138, 142], "feel": "gritty, energetic and tense", "sounds": "square-wave bass stabs, icy synth riffs, clipped strings and sparse percussion", "groove": "choppy, syncopated rhythm with skippy kicks", "vocals": "rapid-fire rap with call-and-response bars", "mix": "raw, bass-heavy mix with dry vocals", "flip": { "to": "uk-garage", "how": "slow into a two-step shuffle with warm organ stabs and a sung R&B hook" }, "pad": "g-grime" }
+   ]
+  },
+  {
+   "id": "rnb",
+   "label": "R&B & soul",
+   "about": "Smooth grooves, rich chords and voices that carry the song, from Motown to modern alt R&B.",
+   "subs": [
+    { "id": "90s-rnb", "label": "90s R&B", "bpm": [65, 100], "feel": "smooth, romantic and sensual", "sounds": "silky Rhodes and synth pads, deep sub bass, finger snaps and lush stacked harmonies", "groove": "slow swung groove with a crisp snare", "vocals": "smooth lead vocal with layered background harmonies and ad-libs", "mix": "warm, polished late-90s mix", "flip": { "to": "new-jack-swing", "how": "push to 108 BPM with swung drum-machine hits, brass stabs and a rap verse" }, "pad": "g-90s-rnb" },
+    { "id": "neo-soul", "label": "Neo-soul", "bpm": [70, 95], "feel": "warm, soulful and relaxed", "sounds": "Rhodes electric piano, round fingerstyle bass, soft live drums with ghost notes and jazzy extended chords", "groove": "loose, behind-the-beat swing", "vocals": "smooth vocal with falsetto runs on the hook", "mix": "warm, analog, intimate mix", "flip": { "to": "jazz-rap", "how": "add a rap verse, brushed drums and a muted trumpet answering the hook" }, "pad": "g-neo-soul" },
+    { "id": "alt-rnb", "label": "Alt R&B", "bpm": [60, 95], "feel": "moody, dreamy and sensual", "sounds": "dark ambient synth pads, pitched vocal chops, sub bass and sparse trap drums", "groove": "slow, spacious half-time feel", "vocals": "breathy, intimate vocal with heavy reverb and layered echoes", "mix": "dark, wide, minimal mix", "flip": { "to": "cloud-rap", "how": "swap the vocal for laid-back rap and wash the pads in more reverb" }, "pad": "g-alt-rnb" },
+    { "id": "contemporary-rnb", "label": "Contemporary R&B", "bpm": [65, 105], "feel": "smooth, romantic and warm", "sounds": "glossy synth chords, deep 808 bass, crisp claps and plucked guitar", "groove": "bouncy trap-influenced groove", "vocals": "polished lead vocal with stacked harmonies and runs", "mix": "radio-ready, crisp modern mix", "flip": { "to": "afrobeats", "how": "add shakers, congas and a syncopated Afro guitar line at 104 BPM" }, "pad": "g-contemporary-rnb" },
+    { "id": "motown-soul", "label": "Motown soul", "bpm": [100, 130], "feel": "joyful, warm and uplifting", "sounds": "melodic fingerstyle bass, a bright horn section, sweeping strings and vibraphone", "groove": "driving backbeat with tambourine on every beat", "vocals": "joyful lead vocal with call-and-response backing singers", "mix": "warm, mono-leaning 60s mix", "flip": { "to": "disco", "how": "push to 120 BPM with a four-on-the-floor kick and octave bass, keeping the strings" }, "pad": "g-motown-soul" },
+    { "id": "southern-soul", "label": "Southern soul", "bpm": [70, 110], "feel": "gritty, soulful and emotional", "sounds": "Hammond organ, a punchy horn section, clean electric guitar fills and deep bass", "groove": "slow, heavy backbeat with a lazy swing", "vocals": "raw, pleading lead vocal that builds to a shout", "mix": "warm, live-in-the-room analog mix", "flip": { "to": "soul-blues", "how": "slow it down with a stinging lead guitar and stripped-back horns" } },
+    { "id": "philly-soul", "label": "Philly soul", "bpm": [95, 120], "feel": "romantic, warm and uplifting", "sounds": "a sweeping string section, vibraphone, horns, glossy electric piano and smooth bass", "groove": "smooth, gliding groove with sixteenth-note hi-hats", "vocals": "sweet falsetto lead with silky group harmonies", "mix": "lush, orchestral 70s mix", "flip": { "to": "disco", "how": "add a four-on-the-floor kick and octave bass and make it dance at 120 BPM" } },
+    { "id": "quiet-storm", "label": "Quiet storm", "bpm": [60, 80], "feel": "romantic, smooth and sensual", "sounds": "soft electric piano, fretless bass, gentle synth pads and a smooth saxophone", "groove": "slow, relaxed groove with soft rimshots", "vocals": "tender, intimate vocal with soft harmonies", "mix": "glossy, late-night 80s mix", "flip": { "to": "smooth-jazz", "how": "make it instrumental and let the saxophone carry the melody" } },
+    { "id": "new-jack-swing", "label": "New jack swing", "bpm": [100, 115], "feel": "energetic, playful and bright", "sounds": "hard swung drum-machine beats, synth brass stabs, slap bass and bright keys", "groove": "swung, bouncy shuffle with a heavy snare", "vocals": "soulful lead vocal with group harmonies and a rap break", "mix": "punchy, gated late-80s mix", "flip": { "to": "contemporary-rnb", "how": "modernize it with 808 bass, trap hats and lush stacked harmonies" } }
+   ]
+  },
+  {
+   "id": "funk-disco",
+   "label": "Funk & disco",
+   "about": "Grooves first: tight bass lines, chicken-scratch guitars, horns and four-on-the-floor dance floors.",
+   "subs": [
+    { "id": "funk", "label": "Funk", "bpm": [95, 120], "feel": "energetic, playful and gritty", "sounds": "slap bass, chicken-scratch rhythm guitar, a punchy horn section and clavinet", "groove": "tight syncopated groove with ghost-note snare, heavy on the one", "vocals": "gritty call-and-response vocal with shouts", "mix": "dry, punchy 70s mix", "flip": { "to": "afrobeat", "how": "stretch the groove with a long horn riff, shekere and a Hammond organ" }, "pad": "g-funk" },
+    { "id": "cosmic-funk", "label": "Cosmic funk", "bpm": [95, 115], "feel": "playful, dreamy and euphoric", "sounds": "squelchy Moog synth bass, a talk-box lead, horns and spacey synth swirls", "groove": "heavy, loose groove on the one", "vocals": "group chant vocals with a deep spoken intro", "mix": "wide, psychedelic 70s mix", "flip": { "to": "g-funk", "how": "slow to 92 BPM with a whining portamento lead and laid-back rap" } },
+    { "id": "boogie", "label": "Boogie", "bpm": [100, 120], "feel": "joyful, smooth and energetic", "sounds": "synth bass, slap bass, glossy electric piano and vocoder hooks", "groove": "mid-tempo dance groove with handclaps", "vocals": "smooth lead vocal with vocoder backing", "mix": "polished early-80s mix", "flip": { "to": "nu-disco", "how": "modernize it with filtered house drums, sidechain and a chopped vocal loop" }, "pad": "g-boogie" },
+    { "id": "disco", "label": "Disco", "bpm": [110, 130], "feel": "euphoric, joyful and bright", "sounds": "octave-jumping bass, a lush string section, wah guitar and bright horns", "groove": "four-on-the-floor kick with open hi-hats on the off-beat", "vocals": "powerful diva vocal with a big chorus", "mix": "lush, wide 70s mix", "flip": { "to": "filter-house", "how": "loop the strings and add filter sweeps and a pumping sidechain" }, "pad": "g-disco" },
+    { "id": "nu-disco", "label": "Nu-disco", "bpm": [110, 125], "feel": "euphoric, warm and dreamy", "sounds": "analog synth bass, funky guitar licks, lush pads and vocoder", "groove": "four-on-the-floor groove with shuffled hats", "vocals": "breezy vocal hooks with vocoder harmonies", "mix": "modern, glossy mix with gentle sidechain", "flip": { "to": "city-pop", "how": "slow to 108 BPM with saxophone, bright electric piano and a sunny pop vocal" }, "pad": "g-nu-disco" },
+    { "id": "go-go", "label": "Go-go funk", "bpm": [90, 110], "feel": "energetic, joyful and gritty", "sounds": "congas, cowbell, timbales, a horn section and funky bass", "groove": "swinging, non-stop live percussion groove with call-and-response breaks", "vocals": "crowd-style call-and-response vocals", "mix": "raw, live-band mix", "flip": { "to": "funk", "how": "tighten the groove with slap bass and a clavinet riff" } },
+    { "id": "jazz-funk", "label": "Jazz-funk", "bpm": [95, 115], "feel": "smooth, warm and playful", "sounds": "Fender Rhodes, slap bass, a flute melody and wah guitar", "groove": "crisp, syncopated funk drums", "vocals": "instrumental, the melody carried by the flute and Rhodes", "mix": "warm, polished 70s studio mix", "flip": { "to": "acid-jazz", "how": "add a breakbeat, a Hammond organ and a sung hook" } }
+   ]
+  },
+  {
+   "id": "pop",
+   "label": "Pop",
+   "albums": [
+    "rock"
+   ],
+   "about": "Hooks first: big choruses, clear vocals and polished production, from synth-pop to hyperpop.",
+   "subs": [
+    { "id": "synth-pop", "label": "Synth-pop", "bpm": [110, 130], "feel": "nostalgic, bright and romantic", "sounds": "analog synth arpeggios, a gated drum machine, octave synth bass and glassy pads", "groove": "driving straight-eighths groove", "vocals": "cool, emotive lead vocal with a soaring chorus", "mix": "wide, glossy 80s mix with gated reverb", "flip": { "to": "darksynth", "how": "turn it menacing with distorted bass, harder drums and a minor key, instrumental" }, "pad": "g-synth-pop" },
+    { "id": "dance-pop", "label": "Dance-pop", "bpm": [115, 130], "feel": "euphoric, energetic and bright", "sounds": "punchy four-on-the-floor kick, plucky synths, deep bass and big supersaw chords", "groove": "driving dance groove", "vocals": "powerful pop vocal with a catchy chanted post-chorus", "mix": "loud, polished radio master with sidechain", "flip": { "to": "eurodance", "how": "push to 138 BPM with a rave piano riff and a rapped verse" }, "pad": "g-dance-pop" },
+    { "id": "electropop", "label": "Electropop", "bpm": [100, 128], "feel": "playful, bright and moody", "sounds": "quirky synth hooks, punchy electronic drums, vocal chops and buzzing bass", "groove": "bouncy electronic groove", "vocals": "breathy, attitude-filled lead vocal", "mix": "crisp, modern mix with wide stereo synths", "flip": { "to": "hyperpop", "how": "pitch the vocal up and add glitches and crushed 808s" }, "pad": "g-electropop" },
+    { "id": "hyperpop", "label": "Hyperpop", "bpm": [130, 180], "feel": "euphoric, intense and energetic", "sounds": "pitched-up vocals, distorted 808 bass, sugary synth leads and glitchy percussion", "groove": "frantic, stuttering rhythm", "vocals": "auto-tuned, pitched-up vocal hooks", "mix": "maximal, clipped, loud mix", "flip": { "to": "rage", "how": "darken it with a lower vocal, buzzing supersaws and harder 808s" }, "pad": "g-hyperpop" },
+    { "id": "indie-pop", "label": "Indie pop", "bpm": [100, 130], "feel": "bright, hopeful and wistful", "sounds": "jangly clean guitars, warm bass, simple drums and glockenspiel", "groove": "upbeat, bouncy groove", "vocals": "sweet, understated lead vocal with harmonies", "mix": "warm, slightly lo-fi mix", "flip": { "to": "jangle-pop", "how": "add a jangly 12-string guitar and a faster, punchier backbeat" }, "pad": "g-indie-pop" },
+    { "id": "dream-pop", "label": "Dream pop", "bpm": [70, 110], "feel": "dreamy, wistful and romantic", "sounds": "shimmering reverb guitars, soft synth pads, simple bass and a gentle drum machine", "groove": "slow, floating groove", "vocals": "breathy, ethereal vocal buried in reverb", "mix": "hazy, wide mix with long reverb", "flip": { "to": "shoegaze", "how": "turn the guitars into a wall of distorted fuzz, keeping the airy vocal" }, "pad": "g-dream-pop" },
+    { "id": "bedroom-pop", "label": "Bedroom pop", "bpm": [80, 115], "feel": "cozy, wistful and nostalgic", "sounds": "lo-fi guitar, a cheap synth, soft drum machine and warm bass", "groove": "lazy, relaxed groove", "vocals": "soft, close-miked vocal with double tracking", "mix": "intimate, home-recorded lo-fi mix", "flip": { "to": "lofi-hiphop", "how": "turn it into a beat tape with dusty drums and Rhodes chords, instrumental" }, "pad": "g-bedroom-pop" },
+    { "id": "power-ballad", "label": "Power ballad", "bpm": [60, 80], "feel": "emotional, epic and triumphant", "sounds": "grand piano, lush strings, a soaring electric guitar solo and big drums", "groove": "slow build to a huge final chorus", "vocals": "powerful lead vocal belting the last chorus", "mix": "big, wide mix with hall reverb", "flip": { "to": "symphonic-metal", "how": "add a choir, double-kick drums and heavy guitars under the same melody" }, "pad": "g-power-ballad" },
+    { "id": "bubblegum-pop", "label": "Bubblegum pop", "bpm": [110, 130], "feel": "happy, playful and bright", "sounds": "bouncy piano, handclaps, a bright synth, tambourine and peppy bass", "groove": "upbeat, bouncy groove", "vocals": "cheerful sing-along vocal with gang harmonies", "mix": "bright, compressed radio mix", "flip": { "to": "k-pop", "how": "add a rap verse, a dance break and a key change for the last chorus" } },
+    { "id": "art-pop", "label": "Art pop", "bpm": [80, 125], "feel": "mysterious, dreamy and intense", "sounds": "unusual percussion, layered vocal harmonies, a string quartet and textured synths", "groove": "shifting, unexpected rhythm", "vocals": "expressive, theatrical lead vocal", "mix": "detailed, experimental mix", "flip": { "to": "chamber-pop", "how": "swap the synths for a string quartet, harp and woodwinds" } },
+    { "id": "chamber-pop", "label": "Chamber pop", "bpm": [80, 120], "feel": "wistful, romantic and warm", "sounds": "string quartet, piano, French horn, harp and glockenspiel", "groove": "gentle, waltzing groove", "vocals": "tender lead vocal with choir-like harmonies", "mix": "warm, orchestral, intimate mix", "flip": { "to": "chamber-folk", "how": "swap the strings for fingerpicked guitar, banjo and fiddle" } },
+    { "id": "tropical-pop", "label": "Tropical pop", "bpm": [95, 110], "feel": "happy, bright and relaxed", "sounds": "marimba hooks, steel pan, plucked synths, a soft kick and warm bass", "groove": "breezy, dembow-tinged bounce", "vocals": "sunny lead vocal with a chanted hook", "mix": "bright, clean summer mix", "flip": { "to": "dancehall", "how": "darken the bass and add a dancehall riddim and toasting-style vocals" } }
+   ]
+  },
+  {
+   "id": "asian-pop",
+   "label": "K-pop, J-pop & Asian pop",
+   "about": "Fast-moving pop from Seoul, Tokyo, Mumbai and beyond: genre switches, big hooks and bright production.",
+   "subs": [
+    { "id": "k-pop", "label": "K-pop", "bpm": [100, 130], "feel": "energetic, bright and intense", "sounds": "punchy EDM drums, trap 808s, bright synth stabs and a brass hook", "groove": "genre-switching groove with a dance break", "vocals": "group vocals trading lines, a rap verse and a big chorus", "mix": "slick, loud, ultra-polished mix", "flip": { "to": "k-rnb", "how": "slow to 85 BPM with smooth Rhodes, sub bass and soft intimate vocals" }, "pad": "g-k-pop" },
+    { "id": "k-rnb", "label": "K-R&B", "bpm": [70, 95], "feel": "smooth, romantic and dreamy", "sounds": "soft electric piano, airy synth pads, sub bass and gentle trap drums", "groove": "slow, swaying groove", "vocals": "soft, breathy vocal with stacked harmonies", "mix": "clean, intimate modern mix", "flip": { "to": "city-pop", "how": "lift to 110 BPM with slap bass, saxophone and bright 80s keys" } },
+    { "id": "j-pop", "label": "J-pop", "bpm": [110, 160], "feel": "bright, energetic and hopeful", "sounds": "sparkling piano, bright guitars, synth strings and busy bass", "groove": "fast, driving groove with key changes", "vocals": "bright, clear lead vocal with a soaring chorus", "mix": "dense, bright, loud mix", "flip": { "to": "anisong", "how": "push to 175 BPM with distorted guitars and a dramatic key change" }, "pad": "g-j-pop" },
+    { "id": "city-pop", "label": "City pop", "bpm": [100, 120], "feel": "nostalgic, smooth and romantic", "sounds": "slap bass, glossy electric piano, saxophone and bright clean guitar", "groove": "breezy mid-tempo groove", "vocals": "smooth, breezy lead vocal", "mix": "polished, warm 80s mix", "flip": { "to": "vaporwave", "how": "slow it to 80 BPM, chop the hook and drown it in reverb" }, "pad": "g-city-pop" },
+    { "id": "anisong", "label": "J-rock anime opening", "bpm": [160, 190], "feel": "triumphant, energetic and emotional", "sounds": "fast distorted guitars, driving drums, piano runs and orchestral strings", "groove": "relentless double-time drive with dramatic stops", "vocals": "powerful, soaring lead vocal", "mix": "loud, dense, bright mix", "flip": { "to": "power-metal", "how": "add double-kick drums, a harpsichord-like synth and a choir" } },
+    { "id": "mandopop", "label": "Mandopop ballad", "bpm": [65, 85], "feel": "emotional, romantic and bittersweet", "sounds": "grand piano, sweeping strings, soft guitar and an erhu countermelody", "groove": "slow ballad groove building to the chorus", "vocals": "tender lead vocal rising to a big chorus", "mix": "clean, lush ballad mix", "flip": { "to": "power-ballad", "how": "add big drums and a soaring guitar solo for the last chorus" } },
+    { "id": "bollywood", "label": "Bollywood pop", "bpm": [90, 130], "feel": "joyful, romantic and epic", "sounds": "dhol, tabla, sweeping strings, sitar and bright synths", "groove": "bouncy dance groove with a percussion break", "vocals": "playful duet with ornamented lead vocals, sung in Hindi", "mix": "lush, bright, cinematic mix", "flip": { "to": "bhangra", "how": "make it a dhol-driven floor-filler with shouted hooks" } },
+    { "id": "bhangra", "label": "Bhangra", "bpm": [90, 110], "feel": "energetic, joyful and euphoric", "sounds": "thundering dhol drums, a tumbi riff, punchy bass and synth stabs", "groove": "bouncing dhol rhythm with hand claps", "vocals": "energetic shouted hooks and chant vocals", "mix": "loud, bass-heavy party mix", "flip": { "to": "afrobeats", "how": "swap the dhol for shakers and congas and slow to 104 BPM" } }
+   ]
+  },
+  {
+   "id": "house",
+   "label": "House",
+   "albums": [
+    "electronic"
+   ],
+   "about": "Four-on-the-floor since 1980s Chicago: warm bass, soulful chords and a kick that never stops.",
+   "subs": [
+    { "id": "chicago-house", "label": "Chicago house", "bpm": [118, 126], "feel": "euphoric, warm and soulful", "sounds": "TR-909 drums, deep bass, piano stabs and soulful chords", "groove": "four-on-the-floor kick with open hi-hats", "vocals": "gospel-style diva vocal hook", "mix": "raw, punchy, slightly lo-fi mix", "flip": { "to": "vocal-house", "how": "add a big gospel choir and a filtered piano breakdown" }, "pad": "g-house" },
+    { "id": "deep-house", "label": "Deep house", "bpm": [118, 124], "feel": "warm, smooth and hypnotic", "sounds": "warm sub bass, jazzy Rhodes chords, soft pads and shuffled percussion", "groove": "rolling four-on-the-floor with swung hats", "vocals": "soft, soulful vocal snippets", "mix": "warm, smooth, spacious mix", "flip": { "to": "lofi-house", "how": "add tape dust, detune the chords and settle at 118 BPM" }, "pad": "g-deep-house" },
+    { "id": "tech-house", "label": "Tech house", "bpm": [124, 128], "feel": "energetic, hypnotic and playful", "sounds": "a punchy kick, rolling bass groove, percussive loops and chopped vocal shots", "groove": "tight, driving groove with shuffled percussion", "vocals": "short chopped vocal hooks", "mix": "tight, club-ready mix", "flip": { "to": "minimal-techno", "how": "strip it down to kick, hats and one hypnotic bass pattern" }, "pad": "g-tech-house" },
+    { "id": "progressive-house", "label": "Progressive house", "bpm": [124, 130], "feel": "uplifting, euphoric and emotional", "sounds": "layered supersaw chords, plucky arpeggios, deep bass and long risers", "groove": "long builds over a four-on-the-floor drive", "vocals": "soaring vocal hook over the breakdown", "mix": "wide, polished festival mix", "flip": { "to": "uplifting-trance", "how": "push to 138 BPM with a rolling bass and a big trance lead" }, "pad": "g-progressive-house" },
+    { "id": "acid-house", "label": "Acid house", "bpm": [118, 128], "feel": "hypnotic, euphoric and gritty", "sounds": "a squelching TB-303 bassline, TR-808 and 909 drums and simple synth stabs", "groove": "four-on-the-floor kick under a resonant filter sweeping up and down", "vocals": "instrumental, with a shouted sampled vocal", "mix": "raw warehouse mix", "flip": { "to": "acid-techno", "how": "harder kick at 135 BPM with distortion on the 303" }, "pad": "g-acid-house" },
+    { "id": "afro-house", "label": "Afro house", "bpm": [118, 125], "feel": "hypnotic, warm and euphoric", "sounds": "tribal percussion, congas, shakers, deep bass and soulful chants", "groove": "rolling four-on-the-floor with layered polyrhythms", "vocals": "chanted call-and-response vocals", "mix": "warm, wide, organic mix", "flip": { "to": "amapiano", "how": "slow to 112 BPM with log drums and airy jazz piano" }, "pad": "g-afro-house" },
+    { "id": "filter-house", "label": "Filter house", "bpm": [120, 126], "feel": "euphoric, playful and nostalgic", "sounds": "looped disco samples, filter sweeps, compressed drums and funky bass", "groove": "pumping four-on-the-floor with heavy sidechain", "vocals": "vocoder vocal hooks", "mix": "crunchy, heavily compressed mix", "flip": { "to": "disco", "how": "open the filter fully and add live strings and a diva vocal" } },
+    { "id": "vocal-house", "label": "Vocal house", "bpm": [120, 126], "feel": "uplifting, joyful and soulful", "sounds": "piano chords, warm organ, deep bass and crisp claps", "groove": "four-on-the-floor with a skippy shuffle", "vocals": "big gospel-tinged lead vocal", "mix": "bright, polished club mix", "flip": { "to": "uk-garage", "how": "swap to a two-step shuffle at 132 BPM with chopped vocals" } },
+    { "id": "lofi-house", "label": "Lo-fi house", "bpm": [115, 122], "feel": "nostalgic, dreamy and warm", "sounds": "detuned synth chords, a dusty drum machine, warm bass and tape hiss", "groove": "relaxed four-on-the-floor with lo-fi hats", "vocals": "instrumental, with a faded vocal sample", "mix": "warm, saturated, VHS-like mix", "flip": { "to": "chillwave", "how": "slow to 100 BPM with dreamy vocals and washed-out synths" } },
+    { "id": "melodic-house", "label": "Melodic house", "bpm": [118, 124], "feel": "emotional, hypnotic and dreamy", "sounds": "rolling arpeggios, deep bass, lush pads and cinematic swells", "groove": "steady four-on-the-floor", "vocals": "ethereal vocal fragments", "mix": "spacious, polished mix", "flip": { "to": "melodic-techno", "how": "darken the chords and push to 124 BPM with a driving bassline" } }
+   ]
+  },
+  {
+   "id": "techno",
+   "label": "Techno",
+   "albums": [
+    "electronic"
+   ],
+   "about": "Machine music from Detroit and Berlin: relentless kicks, hypnotic loops and dark warehouses.",
+   "subs": [
+    { "id": "detroit-techno", "label": "Detroit techno", "bpm": [125, 135], "feel": "hopeful, hypnotic and soulful", "sounds": "TR-909 drums, string-machine pads, deep bass and futuristic synth stabs", "groove": "driving four-on-the-floor", "vocals": "instrumental", "mix": "warm, analog, raw mix", "flip": { "to": "electro", "how": "swap the 909 for a broken TR-808 electro beat" }, "pad": "g-techno" },
+    { "id": "minimal-techno", "label": "Minimal techno", "bpm": [120, 130], "feel": "hypnotic, calm and mysterious", "sounds": "clicky percussion, a sub-bass pulse and tiny synth blips", "groove": "steady, stripped-back four-on-the-floor", "vocals": "instrumental", "mix": "dry, precise, sparse mix", "flip": { "to": "dub-techno", "how": "wash the chords in echoes and long reverb" }, "pad": "g-minimal-techno" },
+    { "id": "hard-techno", "label": "Hard techno", "bpm": [140, 155], "feel": "aggressive, intense and dark", "sounds": "a distorted rumbling kick, industrial percussion and screaming synth stabs", "groove": "relentless pounding four-on-the-floor", "vocals": "instrumental, with a shouted vocal sample", "mix": "loud, saturated warehouse mix", "flip": { "to": "hardstyle", "how": "add a reverse-bass kick and an epic synth lead at 150 BPM" } },
+    { "id": "dub-techno", "label": "Dub techno", "bpm": [115, 125], "feel": "hypnotic, calm and moody", "sounds": "echoing chord stabs, deep sub bass and soft vinyl hiss", "groove": "muffled four-on-the-floor", "vocals": "instrumental", "mix": "deep, dubby, spacious mix", "flip": { "to": "dub", "how": "slow to 75 BPM with a reggae one-drop and a melodica" } },
+    { "id": "acid-techno", "label": "Acid techno", "bpm": [130, 145], "feel": "aggressive, hypnotic and euphoric", "sounds": "screaming TB-303 lines, a distorted 909 kick and crashing cymbals", "groove": "relentless four-on-the-floor", "vocals": "instrumental", "mix": "raw, loud, overdriven mix", "flip": { "to": "acid-house", "how": "slow to 122 BPM and soften the 303" } },
+    { "id": "melodic-techno", "label": "Melodic techno", "bpm": [120, 128], "feel": "emotional, dark and epic", "sounds": "arpeggiated synths, deep driving bass, cinematic pads and big risers", "groove": "steady, rolling four-on-the-floor", "vocals": "instrumental, with a haunting vocal fragment", "mix": "wide, cinematic club mix", "flip": { "to": "progressive-trance", "how": "push to 132 BPM with a long trance lead" } },
+    { "id": "industrial-techno", "label": "Industrial techno", "bpm": [130, 145], "feel": "dark, menacing and intense", "sounds": "metallic percussion, a distorted kick, noise bursts and grinding bass", "groove": "pounding, mechanical rhythm", "vocals": "instrumental", "mix": "harsh, raw, saturated mix", "flip": { "to": "hard-techno", "how": "push to 150 BPM with a distorted rumble kick" } },
+    { "id": "ambient-techno", "label": "Ambient techno", "bpm": [110, 125], "feel": "dreamy, calm and hypnotic", "sounds": "a soft kick, floating pads, glassy arpeggios and deep bass", "groove": "gentle four-on-the-floor", "vocals": "instrumental", "mix": "spacious, airy mix", "flip": { "to": "ambient", "how": "let the beat fall away so only the pads and arpeggios float" } }
+   ]
+  },
+  {
+   "id": "trance",
+   "label": "Trance & hard dance",
+   "albums": [
+    "electronic"
+   ],
+   "about": "Big builds and bigger drops: rolling basslines, supersaws and euphoric breakdowns.",
+   "subs": [
+    { "id": "uplifting-trance", "label": "Uplifting trance", "bpm": [136, 140], "feel": "euphoric, uplifting and emotional", "sounds": "a soaring supersaw lead, rolling offbeat bass, lush pads and plucked arpeggios", "groove": "four-on-the-floor drive with long breakdowns", "vocals": "ethereal vocal over the breakdown", "mix": "huge, wide festival mix", "flip": { "to": "progressive-house", "how": "slow to 126 BPM and swap the supersaw for warm plucks" }, "pad": "g-trance" },
+    { "id": "progressive-trance", "label": "Progressive trance", "bpm": [128, 134], "feel": "hypnotic, emotional and dreamy", "sounds": "evolving arpeggios, rolling bass and atmospheric pads", "groove": "slow-building four-on-the-floor", "vocals": "instrumental", "mix": "deep, wide, polished mix", "flip": { "to": "melodic-techno", "how": "darken the chords and tighten the drums" } },
+    { "id": "psytrance", "label": "Psytrance", "bpm": [138, 148], "feel": "intense, hypnotic and euphoric", "sounds": "galloping rolling bass, acid synth squelches and psychedelic effects", "groove": "driving kick with sixteenth-note bass between the beats", "vocals": "instrumental, with spoken vocal samples", "mix": "loud, wide, trippy mix", "flip": { "to": "goa-trance", "how": "warm it up with melodic acid leads in Eastern scales" } },
+    { "id": "goa-trance", "label": "Goa trance", "bpm": [140, 150], "feel": "euphoric, mysterious and hypnotic", "sounds": "squelchy acid leads in Eastern scales, rolling bass and a sitar-like synth", "groove": "driving four-on-the-floor", "vocals": "instrumental", "mix": "warm, psychedelic mix", "flip": { "to": "psytrance", "how": "make it darker and tighter with rolling bass and crisp effects" } },
+    { "id": "hardstyle", "label": "Hardstyle", "bpm": [150, 160], "feel": "euphoric, aggressive and epic", "sounds": "a distorted reverse-bass kick, a screeching lead and epic supersaw chords", "groove": "pounding four-on-the-floor", "vocals": "anthemic vocal hook", "mix": "loud, compressed festival mix", "flip": { "to": "happy-hardcore", "how": "push to 170 BPM with piano stabs and a pitched-up vocal" }, "pad": "g-hardstyle" },
+    { "id": "happy-hardcore", "label": "Happy hardcore", "bpm": [165, 180], "feel": "euphoric, happy and energetic", "sounds": "bouncy piano riffs, hoover synths and pounding kicks", "groove": "fast four-on-the-floor with breakbeat fills", "vocals": "pitched-up sing-along vocal", "mix": "loud, bright rave mix", "flip": { "to": "eurodance", "how": "slow to 138 BPM with a rapped verse and a sung hook" } },
+    { "id": "eurodance", "label": "Eurodance", "bpm": [130, 142], "feel": "euphoric, energetic and playful", "sounds": "a stabbing synth riff, rave piano, a punchy kick and deep bass", "groove": "driving four-on-the-floor", "vocals": "soaring sung hook with a rapped verse", "mix": "bright, loud 90s mix", "flip": { "to": "dance-pop", "how": "slow to 124 BPM and polish it for radio" } }
+   ]
+  },
+  {
+   "id": "dnb",
+   "label": "Drum & bass and jungle",
+   "albums": [
+    "electronic"
+   ],
+   "about": "Breakbeats at 160 to 180 BPM: rolling sub bass under chopped breaks, from liquid to jungle.",
+   "subs": [
+    { "id": "dnb", "label": "Drum & bass", "bpm": [170, 176], "feel": "energetic, intense and dark", "sounds": "rolling sub bass, fast breakbeat drums, Reese bass and synth stabs", "groove": "fast two-step breakbeat", "vocals": "instrumental, with a vocal chop hook", "mix": "tight, loud, sub-heavy mix", "flip": { "to": "neurofunk", "how": "swap the Reese for twisted, robotic bass growls" }, "pad": "g-dnb" },
+    { "id": "liquid-dnb", "label": "Liquid drum & bass", "bpm": [170, 176], "feel": "uplifting, smooth and emotional", "sounds": "soulful pads, warm Rhodes, rolling bass and crisp breaks", "groove": "rolling, smooth two-step", "vocals": "soulful vocal hook", "mix": "clean, lush mix", "flip": { "to": "deep-house", "how": "slow to 122 BPM with a four-on-the-floor kick, keeping the Rhodes" }, "pad": "g-liquid-dnb" },
+    { "id": "jungle", "label": "Jungle", "bpm": [160, 175], "feel": "energetic, gritty and dark", "sounds": "chopped classic breakbeats, deep sub bass and ragga vocal samples", "groove": "frantic, edited breakbeats", "vocals": "ragga-style vocal shouts", "mix": "raw 90s rave mix", "flip": { "to": "dub", "how": "slow to 80 BPM with dub echoes and a one-drop, keeping the bass" }, "pad": "g-jungle" },
+    { "id": "neurofunk", "label": "Neurofunk drum and bass", "bpm": [172, 176], "feel": "dark, aggressive and intense", "sounds": "robotic bass growls, metallic snares and sci-fi effects", "groove": "tight, precise two-step", "vocals": "instrumental", "mix": "clean, heavy, futuristic mix", "flip": { "to": "dubstep", "how": "halve the tempo to 140 BPM, keeping the growls" } },
+    { "id": "jump-up", "label": "Jump-up drum and bass", "bpm": [172, 176], "feel": "energetic, playful and aggressive", "sounds": "bouncy wobbly bass riffs, punchy breaks and horn stabs", "groove": "bouncy two-step", "vocals": "hype-man style vocal shouts", "mix": "loud, punchy mix", "flip": { "to": "riddim", "how": "slow to 140 BPM and turn the bass into a repeating riddim" } },
+    { "id": "halftime", "label": "Halftime drum and bass", "bpm": [85, 90], "feel": "dark, menacing and hypnotic", "sounds": "heavy sub bass, sparse snares and cinematic textures", "groove": "slow half-time beat", "vocals": "instrumental", "mix": "heavy, spacious mix", "flip": { "to": "neurofunk", "how": "double it to 174 BPM with rolling breaks" } }
+   ]
+  },
+  {
+   "id": "uk-bass",
+   "label": "UK bass, dubstep & club",
+   "albums": [
+    "electronic"
+   ],
+   "about": "Sub-heavy club music from the UK and beyond: wobbles, two-step shuffles and stuttering footwork.",
+   "subs": [
+    { "id": "dubstep", "label": "Dubstep", "bpm": [138, 142], "feel": "dark, menacing and hypnotic", "sounds": "deep wobbling sub bass, sparse half-time drums, dub sirens and eerie pads", "groove": "half-time beat with a heavy snare on 3", "vocals": "instrumental, with a dark vocal sample", "mix": "deep, sub-heavy, spacious mix", "flip": { "to": "riddim", "how": "turn the bass into a repeating metallic riddim and push it louder" }, "pad": "g-dubstep" },
+    { "id": "riddim", "label": "Riddim dubstep", "bpm": [140, 150], "feel": "aggressive, menacing and hypnotic", "sounds": "repetitive metallic bass riffs, punchy snares and minimal percussion", "groove": "stomping half-time", "vocals": "instrumental", "mix": "loud, crushed, bass-forward mix", "flip": { "to": "jump-up", "how": "double to 174 BPM with bouncy breaks" } },
+    { "id": "future-bass", "label": "Future bass", "bpm": [130, 160], "feel": "euphoric, bright and emotional", "sounds": "wobbling supersaw chords, pitched vocal chops, trap drums and deep bass", "groove": "half-time trap groove with swells", "vocals": "sweet vocal hook with chopped echoes", "mix": "wide, glossy, sidechained mix", "flip": { "to": "hyperpop", "how": "pitch everything up, glitch the chords and crush the 808s" }, "pad": "g-future-bass" },
+    { "id": "uk-garage", "label": "UK garage", "bpm": [130, 138], "feel": "smooth, energetic and soulful", "sounds": "swung shuffling drums, chopped R&B vocals, warm organ stabs and bouncy bass", "groove": "skippy two-step shuffle with syncopated kicks", "vocals": "soulful vocal with chopped stutters", "mix": "crisp, bright late-90s club mix", "flip": { "to": "bassline", "how": "add a wobbling bassline and a four-on-the-floor kick" }, "pad": "g-uk-garage" },
+    { "id": "2-step", "label": "2-step garage", "bpm": [130, 136], "feel": "smooth, romantic and playful", "sounds": "skippy broken beats, warm bass, glossy chords and chopped vocals", "groove": "syncopated two-step that skips the downbeat kick", "vocals": "smooth R&B vocal", "mix": "clean, warm club mix", "flip": { "to": "future-garage", "how": "darken it with crackle, ghostly vocal chops and long reverb" }, "pad": "g-2-step" },
+    { "id": "bassline", "label": "Bassline", "bpm": [135, 142], "feel": "energetic, playful and gritty", "sounds": "wobbly organ-style bass riffs, a four-on-the-floor kick and chopped vocals", "groove": "bouncy four-on-the-floor with shuffled hats", "vocals": "pitched vocal chops and a shouted hook", "mix": "loud, bass-heavy club mix", "flip": { "to": "uk-garage", "how": "swap to a two-step shuffle with soulful vocals" } },
+    { "id": "footwork", "label": "Footwork", "bpm": [155, 165], "feel": "intense, playful and hypnotic", "sounds": "rapid-fire 808 kicks, chopped vocal loops and sparse claps", "groove": "stuttering triplet rhythms", "vocals": "chopped, repeated vocal snippets", "mix": "raw, dry mix", "flip": { "to": "jungle", "how": "swap the 808s for chopped breakbeats and deep sub" }, "pad": "g-footwork" },
+    { "id": "jersey-club", "label": "Jersey club", "bpm": [130, 145], "feel": "energetic, playful and euphoric", "sounds": "bouncing kick patterns, chopped vocal stutters, hand claps and a booming 808", "groove": "triplet kick bounces", "vocals": "chopped vocal stutters and chants", "mix": "loud, punchy party mix", "flip": { "to": "baile-funk", "how": "swap the kicks for tamborzao drums and chanted Portuguese hooks" }, "pad": "g-jersey-club" },
+    { "id": "breakbeat", "label": "Breakbeat", "bpm": [120, 140], "feel": "energetic, gritty and playful", "sounds": "chopped funk drum breaks, rolling bass and acid synth stabs", "groove": "syncopated broken beat", "vocals": "instrumental, with hype vocal samples", "mix": "punchy big-beat mix", "flip": { "to": "jungle", "how": "speed to 165 BPM and chop the breaks harder" }, "pad": "g-breakbeat" }
+   ]
+  },
+  {
+   "id": "chill",
+   "label": "Chill & downtempo",
+   "albums": [
+    "electronic"
+   ],
+   "about": "Slow, warm and textured: music for late nights, study and slow sunsets.",
+   "subs": [
+    { "id": "downtempo", "label": "Downtempo", "bpm": [70, 105], "feel": "relaxed, dreamy and warm", "sounds": "soft breakbeats, warm bass, airy pads and jazzy guitar", "groove": "slow, rolling groove", "vocals": "instrumental", "mix": "warm, spacious mix", "flip": { "to": "trip-hop", "how": "darken it with dusty breaks, vinyl and a smoky vocal" }, "pad": "g-downtempo" },
+    { "id": "trip-hop", "label": "Trip-hop", "bpm": [65, 95], "feel": "moody, mysterious and melancholic", "sounds": "dusty slow breakbeats, deep bass, eerie strings and scratched samples", "groove": "slow, heavy groove", "vocals": "smoky, intimate vocal", "mix": "dark, cinematic, lo-fi mix", "flip": { "to": "noir", "how": "add a brushed jazz kit, muted trumpet and rain" }, "pad": "g-trip-hop" },
+    { "id": "chillwave", "label": "Chillwave", "bpm": [80, 110], "feel": "nostalgic, dreamy and warm", "sounds": "washed-out synths, a lo-fi drum machine, warm bass and reverb guitar", "groove": "gentle, swaying groove", "vocals": "hazy, reverb-soaked vocal", "mix": "warm, saturated, VHS-like mix", "flip": { "to": "dreamwave", "how": "add gated drums and a shimmering 80s lead" }, "pad": "g-chillwave" },
+    { "id": "balearic", "label": "Balearic downtempo", "bpm": [95, 115], "feel": "relaxed, warm and dreamy", "sounds": "Spanish guitar, soft pads, warm bass, congas and gentle synths", "groove": "slow sunset groove", "vocals": "instrumental", "mix": "warm, wide, sunny mix", "flip": { "to": "deep-house", "how": "add a four-on-the-floor kick and a soulful vocal" } },
+    { "id": "vaporwave", "label": "Vaporwave", "bpm": [60, 100], "feel": "nostalgic, dreamy and eerie", "sounds": "slowed-down 80s samples, smooth saxophone, mall-muzak synths and reverb", "groove": "slow, looping groove", "vocals": "chopped, slowed vocal samples", "mix": "hazy, lo-fi, echoing mix", "flip": { "to": "city-pop", "how": "speed back to 112 BPM with clean slap bass and the saxophone up front" }, "pad": "g-vaporwave" },
+    { "id": "future-garage", "label": "Future garage", "bpm": [130, 138], "feel": "melancholic, dreamy and eerie", "sounds": "ghostly vocal chops, crackle, deep sub bass and shuffled garage drums", "groove": "swung two-step", "vocals": "pitched ghostly vocal chops", "mix": "dark, atmospheric mix", "flip": { "to": "ambient", "how": "let the beat fall away so only pads, crackle and vocal ghosts remain" } },
+    { "id": "chillhop", "label": "Chillhop", "bpm": [80, 95], "feel": "cozy, relaxed and warm", "sounds": "jazzy guitar, Rhodes, upright bass and dusty drums", "groove": "swung, laid-back groove", "vocals": "instrumental", "mix": "clean, warm mix", "flip": { "to": "jazz-rap", "how": "add a conversational rap verse" } },
+    { "id": "chillstep", "label": "Chillstep", "bpm": [70, 75], "feel": "calm, melancholic and dreamy", "sounds": "deep sub bass, airy vocal chops, lush reverb pads and soft piano", "groove": "slow half-time beat", "vocals": "airy vocal chops", "mix": "wide, soft, spacious mix", "flip": { "to": "future-bass", "how": "lift to 150 BPM with bright supersaw chords" } }
+   ]
+  },
+  {
+   "id": "retro",
+   "label": "Synthwave & retro",
+   "albums": [
+    "electronic"
+   ],
+   "about": "Neon nostalgia: 80s synths, drum machines and 8-bit chips, rebuilt for now.",
+   "subs": [
+    { "id": "outrun", "label": "Outrun synthwave", "bpm": [100, 118], "feel": "nostalgic, euphoric and energetic", "sounds": "analog arpeggios, a gated snare, octave bass and a soaring synth lead", "groove": "driving straight-eighths groove", "vocals": "instrumental", "mix": "wide, neon-bright 80s mix", "flip": { "to": "darksynth", "how": "darken it with distorted bass, horror pads and harder drums" }, "pad": "g-synthwave" },
+    { "id": "darksynth", "label": "Darksynth", "bpm": [100, 130], "feel": "dark, aggressive and menacing", "sounds": "distorted synth bass, horror-movie pads, metallic drums and a screaming lead", "groove": "pounding, driving groove", "vocals": "instrumental", "mix": "loud, saturated, dark mix", "flip": { "to": "industrial-techno", "how": "add a four-on-the-floor kick and metallic percussion at 135 BPM" } },
+    { "id": "dreamwave", "label": "Dreamwave", "bpm": [80, 100], "feel": "dreamy, romantic and nostalgic", "sounds": "lush synth pads, saxophone, gated drums and glassy keys", "groove": "slow, gliding groove", "vocals": "soft, reverb-drenched vocal", "mix": "soft, wide, airy mix", "flip": { "to": "city-pop", "how": "add slap bass and a breezy lead vocal" } },
+    { "id": "new-wave", "label": "New wave", "bpm": [120, 150], "feel": "energetic, playful and moody", "sounds": "angular guitars, quirky synth lines, a punchy drum machine and melodic bass", "groove": "driving, jerky beat", "vocals": "cool, detached lead vocal", "mix": "crisp, bright early-80s mix", "flip": { "to": "post-punk", "how": "darken the bass and add chorus-drenched guitar and a baritone vocal" } },
+    { "id": "electro", "label": "Electro", "bpm": [110, 130], "feel": "playful, mysterious and energetic", "sounds": "a TR-808 breakbeat, squelchy bass and laser synth zaps", "groove": "syncopated, robotic breakbeat", "vocals": "robotic vocoder vocal", "mix": "crisp, dry 80s mix", "flip": { "to": "detroit-techno", "how": "straighten it into a four-on-the-floor with string-machine pads" }, "pad": "g-electro" },
+    { "id": "chiptune", "label": "Chiptune", "bpm": [120, 180], "feel": "playful, happy and energetic", "sounds": "square-wave leads, triangle bass, noise-channel drums and fast arpeggios", "groove": "bouncy, fast groove", "vocals": "instrumental", "mix": "crisp, bright 8-bit mix", "flip": { "to": "cozy-game", "how": "slow to 80 BPM, warm the square waves and add lo-fi drums" }, "pad": "g-chiptune" },
+    { "id": "italo-disco", "label": "Italo disco", "bpm": [115, 125], "feel": "romantic, euphoric and nostalgic", "sounds": "arpeggiated synth bass, vocoder, a drum machine and string pads", "groove": "steady four-on-the-floor", "vocals": "dramatic, accented vocal with vocoder backing", "mix": "bright, glossy 80s mix", "flip": { "to": "nu-disco", "how": "modernize it with warmer bass, funk guitar licks and glossy pads" } }
+   ]
+  },
+  {
+   "id": "ambient",
+   "label": "Ambient, new age & meditation",
+   "albums": [
+    "electronic"
+   ],
+   "about": "Music as space: drones, pads, bowls and field recordings for focus, sleep and stillness.",
+   "subs": [
+    { "id": "ambient", "label": "Ambient", "bpm": [50, 80], "feel": "calm, peaceful and dreamy", "sounds": "evolving synth pads, soft piano notes, gentle field recordings and long reverb", "groove": "slow, free-floating pulse", "vocals": "instrumental", "mix": "wide, soft, spacious mix", "flip": { "to": "ambient-techno", "how": "add a gentle four-on-the-floor kick and a glassy arpeggio" }, "pad": "g-ambient" },
+    { "id": "dark-ambient", "label": "Dark ambient", "bpm": [50, 80], "feel": "dark, eerie and haunting", "sounds": "low synth drones, metallic scrapes, a distant choir and deep rumbles", "groove": "slow, shifting textures", "vocals": "instrumental", "mix": "vast, cavernous reverb mix", "flip": { "to": "horror", "how": "add tense strings, sudden stabs and a heartbeat drum" }, "pad": "g-dark-ambient" },
+    { "id": "drone", "label": "Drone ambient", "bpm": [50, 60], "feel": "hypnotic, calm and somber", "sounds": "a sustained organ drone, bowed strings, tanpura and slow harmonic swells", "groove": "still, pulse-free sustain", "vocals": "instrumental", "mix": "dense, resonant mix", "flip": { "to": "sound-bath", "how": "add singing bowls, gongs and chimes over the drone" } },
+    { "id": "space-ambient", "label": "Space ambient", "bpm": [50, 70], "feel": "mysterious, calm and epic", "sounds": "shimmering pads, deep sub swells, glassy bells and radio-static textures", "groove": "slow, weightless drift", "vocals": "instrumental", "mix": "vast, wide, shimmering mix", "flip": { "to": "sci-fi-score", "how": "add cinematic strings and timpani hits for a launch" } },
+    { "id": "new-age", "label": "New age", "bpm": [60, 90], "feel": "peaceful, uplifting and warm", "sounds": "soft synth pads, harp, flute, gentle piano and nature sounds", "groove": "slow, gentle pulse", "vocals": "instrumental", "mix": "soft, warm, airy mix", "flip": { "to": "celtic-folk", "how": "add tin whistle, bodhran and a fiddle melody" }, "pad": "g-new-age" },
+    { "id": "sound-bath", "label": "Sound bath ambient", "bpm": [50, 60], "feel": "calm, peaceful and hypnotic", "sounds": "crystal bowls, singing bowls, gongs, soft chimes and an ocean drum", "groove": "free-flowing, pulse-less waves", "vocals": "instrumental", "mix": "immersive, resonant mix", "flip": { "to": "drone", "how": "add a deep organ drone under the bowls" }, "pad": "g-sound-bath" },
+    { "id": "meditation", "label": "Meditation ambient", "bpm": [50, 65], "feel": "calm, peaceful and warm", "sounds": "a tanpura drone, soft singing bowls, bansuri flute and warm pads", "groove": "slow breathing pulse", "vocals": "instrumental, with soft wordless humming", "mix": "warm, quiet, intimate mix", "flip": { "to": "new-age", "how": "add a gentle piano melody and harp" } },
+    { "id": "nature-ambient", "label": "Nature ambient", "bpm": [50, 70], "feel": "peaceful, calm and hopeful", "sounds": "forest birdsong, gentle rain, soft piano and warm string pads", "groove": "free-flowing pulse", "vocals": "instrumental", "mix": "natural, wide, soft mix", "flip": { "to": "lofi-hiphop", "how": "add dusty drums and Rhodes over the rain" } }
+   ]
+  },
+  {
+   "id": "experimental",
+   "label": "Experimental & IDM",
+   "about": "Rules bent on purpose: glitches, edits, odd meters and found sound.",
+   "subs": [
+    { "id": "idm", "label": "IDM", "bpm": [90, 160], "feel": "mysterious, playful and melancholic", "sounds": "intricate glitchy drums, warm detuned synth pads and granular textures", "groove": "complex, shifting rhythms", "vocals": "instrumental", "mix": "detailed, crisp, wide mix", "flip": { "to": "ambient-techno", "how": "smooth it into a steady four-on-the-floor with floating pads" }, "pad": "g-idm" },
+    { "id": "glitch", "label": "Glitch electronic", "bpm": [90, 130], "feel": "playful, uneasy and mysterious", "sounds": "stuttering digital clicks, bit-crushed textures, granular pads and sub bass", "groove": "broken, stuttering rhythm", "vocals": "instrumental, with sliced vocal fragments", "mix": "crisp, detailed mix", "flip": { "to": "hyperpop", "how": "add a sugary pitched vocal hook over the glitches" } },
+    { "id": "breakcore", "label": "Breakcore", "bpm": [160, 200], "feel": "intense, aggressive and euphoric", "sounds": "hyper-chopped breakbeat drums, distorted bass and sampled melodies", "groove": "frantic, edited breakbeats", "vocals": "instrumental, with chopped vocal samples", "mix": "loud, distorted mix", "flip": { "to": "jungle", "how": "slow to 165 BPM and give the breaks room to roll" } },
+    { "id": "sound-collage", "label": "Sound collage electronic", "bpm": [60, 120], "feel": "mysterious, eerie and playful", "sounds": "found sounds, tape loops, detuned piano, warped strings and radio snippets", "groove": "shifting, collaged pulse", "vocals": "instrumental", "mix": "textured, tape-saturated mix", "flip": { "to": "vaporwave", "how": "glue it into a slow looping groove with saxophone" } },
+    { "id": "deconstructed-club", "label": "Deconstructed club electronic", "bpm": [100, 140], "feel": "tense, aggressive and eerie", "sounds": "metallic percussion, glass-shatter hits, sub bass and abrupt silences", "groove": "fractured, off-grid club rhythm", "vocals": "instrumental", "mix": "harsh, wide, hyper-detailed mix", "flip": { "to": "hard-techno", "how": "lock it to a steady four-on-the-floor at 145 BPM" } }
+   ]
+  },
+  {
+   "id": "rock",
+   "label": "Rock",
+   "albums": [
+    "rock"
+   ],
+   "about": "Guitars, drums and attitude: from 60s garages to stadium choruses.",
+   "subs": [
+    { "id": "classic-rock", "label": "Classic rock", "bpm": [100, 140], "feel": "energetic, triumphant and gritty", "sounds": "overdriven electric guitars, Hammond organ, driving bass and big live drums", "groove": "steady rock backbeat", "vocals": "powerful rock vocal with gang harmonies", "mix": "warm, analog 70s mix", "flip": { "to": "southern-rock", "how": "add slide guitar, honky-tonk piano and a twin-guitar solo" }, "pad": "g-classic-rock" },
+    { "id": "hard-rock", "label": "Hard rock", "bpm": [110, 150], "feel": "aggressive, energetic and triumphant", "sounds": "crunchy distorted riffs, pounding drums, driving bass and screaming solos", "groove": "heavy rock backbeat", "vocals": "gritty, high-powered vocal", "mix": "loud, punchy mix", "flip": { "to": "heavy-metal", "how": "speed it up with galloping riffs and twin leads" } },
+    { "id": "blues-rock", "label": "Blues rock", "bpm": [80, 120], "feel": "gritty, soulful and energetic", "sounds": "fuzzy overdriven guitar, Hammond organ, walking bass and loose drums", "groove": "shuffle-tinged groove", "vocals": "raw, bluesy vocal", "mix": "warm, live-in-the-room mix", "flip": { "to": "delta-blues", "how": "strip it to one slide guitar, foot stomps and a raw voice" } },
+    { "id": "psychedelic-rock", "label": "Psychedelic rock", "bpm": [90, 130], "feel": "dreamy, mysterious and hypnotic", "sounds": "fuzz guitar, sitar drones, swirling organ and backwards-tape effects", "groove": "loose, rolling groove", "vocals": "hazy, echo-drenched vocal", "mix": "wide, swirling 60s mix with phasing", "flip": { "to": "turkish-psych", "how": "swap the sitar for a baglama and a darbuka groove" } },
+    { "id": "garage-rock", "label": "Garage rock", "bpm": [130, 170], "feel": "energetic, gritty and playful", "sounds": "fuzzy guitars, a combo organ, tambourine and raw drums", "groove": "fast, raw backbeat", "vocals": "snarling, shouted vocal", "mix": "raw, lo-fi, overdriven mix", "flip": { "to": "punk", "how": "speed it up with buzzsaw guitars and gang shouts" } },
+    { "id": "surf-rock", "label": "Surf rock", "bpm": [140, 180], "feel": "energetic, playful and bright", "sounds": "reverb-drenched twangy guitar with tremolo picking, driving drums and bass", "groove": "fast galloping beat", "vocals": "instrumental, the melody on reverb guitar", "mix": "bright, spring-reverb mix", "flip": { "to": "western-score", "how": "slow to 90 BPM with whistling, trumpet and a lonely twang" }, "pad": "g-surf-rock" },
+    { "id": "southern-rock", "label": "Southern rock", "bpm": [90, 130], "feel": "warm, gritty and triumphant", "sounds": "twin lead guitars, slide guitar, Hammond organ and honky-tonk piano", "groove": "loose, rolling rock groove", "vocals": "soulful, drawling rock vocal", "mix": "warm, live 70s mix", "flip": { "to": "country-rock", "how": "add pedal steel and fiddle" } },
+    { "id": "prog-rock", "label": "Prog rock", "bpm": [70, 160], "feel": "epic, mysterious and intense", "sounds": "Mellotron strings, Moog leads, intricate guitars and melodic bass", "groove": "shifting, multi-part rhythm", "vocals": "theatrical lead vocal", "mix": "wide, detailed 70s mix", "flip": { "to": "djent", "how": "add down-tuned polyrhythmic riffs" }, "pad": "g-prog-rock" },
+    { "id": "stoner-rock", "label": "Stoner rock", "bpm": [70, 110], "feel": "hypnotic, gritty and dark", "sounds": "fuzz-drenched down-tuned guitars, thick bass and heavy drums", "groove": "slow, heavy groove", "vocals": "laid-back, hazy vocal", "mix": "thick, warm, fuzzy mix", "flip": { "to": "doom-metal", "how": "slow it further with darker riffs and tolling bells" } },
+    { "id": "arena-rock", "label": "Arena rock", "bpm": [110, 140], "feel": "anthemic, triumphant and euphoric", "sounds": "big chorus guitars, synth pads, pounding drums and bass", "groove": "stomping stadium beat", "vocals": "soaring vocal with a crowd-style gang chorus", "mix": "huge, polished mix with hall reverb", "flip": { "to": "power-ballad", "how": "slow to 70 BPM and lead with grand piano" } },
+    { "id": "soft-rock", "label": "Soft rock", "bpm": [80, 110], "feel": "warm, smooth and nostalgic", "sounds": "electric piano, clean guitars, smooth bass and soft drums", "groove": "relaxed, gliding groove", "vocals": "warm lead vocal with smooth harmonies", "mix": "polished, glossy 70s mix", "flip": { "to": "city-pop", "how": "add slap bass and saxophone" } },
+    { "id": "rockabilly", "label": "Rockabilly", "bpm": [150, 190], "feel": "energetic, playful and happy", "sounds": "slap upright bass, twangy hollow-body guitar and a snappy snare", "groove": "fast shuffle", "vocals": "hiccuping lead vocal with slapback echo", "mix": "bright, slapback-echo 50s mix", "flip": { "to": "western-swing", "how": "add fiddle, steel guitar and a two-step swing" } }
+   ]
+  },
+  {
+   "id": "alt-indie",
+   "label": "Alternative & indie",
+   "albums": [
+    "rock"
+   ],
+   "about": "Left of the radio: jangle, fuzz, crescendos and heart-on-sleeve songs.",
+   "subs": [
+    { "id": "alt-rock", "label": "Alt rock", "bpm": [100, 140], "feel": "moody, energetic and bittersweet", "sounds": "distorted guitars, driving bass and big drums", "groove": "steady backbeat with quiet verses and loud choruses", "vocals": "earnest lead vocal", "mix": "raw, punchy mix", "flip": { "to": "grunge", "how": "dirtier guitars, a slower tempo and a growling vocal" }, "pad": "g-alt-rock" },
+    { "id": "indie-rock", "label": "Indie rock", "bpm": [110, 150], "feel": "energetic, wistful and playful", "sounds": "angular guitars, driving bass and crisp drums", "groove": "upbeat, driving beat", "vocals": "casual, emotive lead vocal", "mix": "slightly raw, garage-style mix", "flip": { "to": "post-punk", "how": "darker bass, chorus guitar and a cooler vocal" }, "pad": "g-indie-rock" },
+    { "id": "grunge", "label": "Grunge", "bpm": [90, 130], "feel": "angry, gritty and melancholic", "sounds": "sludgy distorted guitars, heavy bass and pounding drums", "groove": "heavy, slow-to-mid groove", "vocals": "raw, strained vocal", "mix": "thick, muddy mix", "flip": { "to": "alt-rock", "how": "clean up the verses and lift the chorus" }, "pad": "g-grunge" },
+    { "id": "shoegaze", "label": "Shoegaze", "bpm": [80, 130], "feel": "dreamy, melancholic and euphoric", "sounds": "walls of fuzzy reverb guitars, buried synth pads, steady bass and drums", "groove": "steady, hazy groove", "vocals": "breathy vocal buried in the mix", "mix": "dense, washed-out mix", "flip": { "to": "dream-pop", "how": "lighten the fuzz into shimmering clean guitars" }, "pad": "g-shoegaze" },
+    { "id": "post-rock", "label": "Post-rock", "bpm": [70, 130], "feel": "epic, emotional and hopeful", "sounds": "delay-heavy guitars, bowed cymbals, swelling strings and big drums", "groove": "slow build to a crashing climax", "vocals": "instrumental", "mix": "wide, dynamic mix", "flip": { "to": "film-score", "how": "swap the guitars for an orchestra with the same build" }, "pad": "g-post-rock" },
+    { "id": "post-punk", "label": "Post-punk", "bpm": [120, 150], "feel": "dark, moody and tense", "sounds": "chorus-drenched guitar, a melodic driving bass and tight mechanical drums", "groove": "driving motorik beat", "vocals": "cool, detached baritone vocal", "mix": "dry, cold mix", "flip": { "to": "new-wave", "how": "brighten it with synths and a bigger chorus" } },
+    { "id": "midwest-emo", "label": "Midwest emo", "bpm": [110, 160], "feel": "emotional, wistful and bittersweet", "sounds": "twinkly tapped clean guitars, melodic bass and busy drums", "groove": "shifting, math-tinged rhythm", "vocals": "earnest, cracking vocal", "mix": "raw, roomy mix", "flip": { "to": "math-rock", "how": "make it instrumental with interlocking tapped guitars" } },
+    { "id": "math-rock", "label": "Math rock", "bpm": [110, 160], "feel": "playful, intense and bright", "sounds": "interlocking tapped guitars, melodic bass and intricate drums", "groove": "odd, shifting meters", "vocals": "instrumental", "mix": "clean, detailed mix", "flip": { "to": "midwest-emo", "how": "add an earnest vocal and a big shout-along chorus" } },
+    { "id": "britpop", "label": "Britpop", "bpm": [110, 140], "feel": "anthemic, playful and nostalgic", "sounds": "jangly and crunchy guitars, piano, tambourine and bass", "groove": "swaggering backbeat", "vocals": "swaggering lead vocal with a sing-along chorus", "mix": "bright, live mix", "flip": { "to": "arena-rock", "how": "bigger drums and a stadium chorus" } },
+    { "id": "jangle-pop", "label": "Jangle pop", "bpm": [110, 140], "feel": "bright, wistful and hopeful", "sounds": "jangly 12-string guitars, melodic bass and crisp drums", "groove": "bright, steady beat", "vocals": "sweet lead vocal with harmonies", "mix": "clean, chiming mix", "flip": { "to": "indie-pop", "how": "add glockenspiel and handclaps" } }
+   ]
+  },
+  {
+   "id": "punk",
+   "label": "Punk",
+   "albums": [
+    "rock"
+   ],
+   "about": "Fast, loud and honest: three chords, shout-along choruses and every second counts.",
+   "subs": [
+    { "id": "punk", "label": "Punk rock", "bpm": [150, 200], "feel": "aggressive, energetic and angry", "sounds": "buzzsaw guitars, driving bass and fast drums", "groove": "fast, straight-eight punk beat", "vocals": "snarling shouted vocal with gang shouts", "mix": "raw, loud, live mix", "flip": { "to": "ska-punk", "how": "add a horn section and upstroke guitars" }, "pad": "g-punk" },
+    { "id": "hardcore-punk", "label": "Hardcore punk", "bpm": [170, 200], "feel": "aggressive, angry and intense", "sounds": "down-picked distorted guitars, pounding bass and pummeling drums", "groove": "frantic, pummeling beat with breakdowns", "vocals": "shouted vocals with gang chants", "mix": "raw, loud mix", "flip": { "to": "metalcore", "how": "add breakdowns and a melodic sung chorus" } },
+    { "id": "pop-punk", "label": "Pop-punk", "bpm": [150, 190], "feel": "energetic, bittersweet and playful", "sounds": "bright distorted power chords, melodic bass and fast punchy drums", "groove": "fast, bouncy punk beat", "vocals": "earnest, melodic lead vocal with a sing-along chorus", "mix": "bright, polished mix", "flip": { "to": "midwest-emo", "how": "swap the power chords for twinkly clean guitars" }, "pad": "g-pop-punk" },
+    { "id": "ska-punk", "label": "Ska punk", "bpm": [150, 190], "feel": "happy, energetic and playful", "sounds": "upstroke guitars, a horn section, fast walking bass and punchy drums", "groove": "off-beat skank that switches to fast punk", "vocals": "shouted, sing-along vocal", "mix": "bright, live mix", "flip": { "to": "ska", "how": "slow down to a classic ska bounce with organ" } },
+    { "id": "post-hardcore", "label": "Post-hardcore", "bpm": [120, 170], "feel": "intense, emotional and angry", "sounds": "angular distorted guitars, driving bass and dynamic drums", "groove": "shifting tempos with breakdowns", "vocals": "screamed and sung vocals", "mix": "big, punchy mix", "flip": { "to": "post-rock", "how": "stretch it into a slow instrumental crescendo" } },
+    { "id": "celtic-punk", "label": "Celtic punk", "bpm": [140, 180], "feel": "energetic, joyful and gritty", "sounds": "tin whistle, accordion, banjo, buzzsaw guitars and pounding drums", "groove": "fast, stomping punk beat", "vocals": "gang-shouted, sing-along vocals", "mix": "raw, rowdy mix", "flip": { "to": "sea-shanty", "how": "slow to a stomping shanty with voices, claps and one accordion" } }
+   ]
+  },
+  {
+   "id": "metal",
+   "label": "Metal",
+   "about": "Heaviness as an art: riffs, double kicks, choirs and roars.",
+   "subs": [
+    { "id": "heavy-metal", "label": "Heavy metal", "bpm": [100, 180], "feel": "epic, aggressive and triumphant", "sounds": "twin harmonized lead guitars, galloping bass and double-kick drums", "groove": "galloping, driving beat", "vocals": "high, soaring metal vocal", "mix": "loud, punchy 80s mix", "flip": { "to": "power-metal", "how": "add choirs, keyboards and a faster double kick" }, "pad": "g-heavy-metal" },
+    { "id": "thrash", "label": "Thrash metal", "bpm": [160, 200], "feel": "aggressive, angry and intense", "sounds": "fast palm-muted guitar riffs, shredding solos, pounding bass and drums", "groove": "relentless, fast beat", "vocals": "shouted, aggressive vocal", "mix": "tight, loud mix", "flip": { "to": "hardcore-punk", "how": "rawer and shorter with gang shouts" } },
+    { "id": "death-metal", "label": "Death metal", "bpm": [100, 200], "feel": "dark, aggressive and menacing", "sounds": "down-tuned guttural riffs, blast-beat drums and rumbling bass", "groove": "blast beats and crushing slowdowns", "vocals": "deep growled vocals", "mix": "dense, heavy mix", "flip": { "to": "doom-metal", "how": "slow to 60 BPM and let the riffs crush" } },
+    { "id": "black-metal", "label": "Black metal", "bpm": [120, 200], "feel": "dark, haunting and intense", "sounds": "tremolo-picked guitars, blast-beat drums and icy synth pads", "groove": "relentless blast beats", "vocals": "shrieked, distant vocals", "mix": "cold, raw, atmospheric mix", "flip": { "to": "dark-ambient", "how": "keep only the icy pads and add a distant choir" } },
+    { "id": "doom-metal", "label": "Doom metal", "bpm": [50, 80], "feel": "somber, dark and brooding", "sounds": "crushing down-tuned riffs, slow heavy drums, tolling bells and organ", "groove": "slow, crushing beat", "vocals": "mournful clean vocal", "mix": "thick, heavy, cavernous mix", "flip": { "to": "stoner-rock", "how": "lift to 100 BPM with fuzz and a groove" } },
+    { "id": "power-metal", "label": "Power metal", "bpm": [140, 190], "feel": "triumphant, epic and euphoric", "sounds": "soaring guitar leads, symphonic keyboards and fast double-kick drums", "groove": "galloping fast beat", "vocals": "high, operatic vocal with choir", "mix": "bright, huge mix", "flip": { "to": "symphonic-metal", "how": "add a full orchestra and choir" } },
+    { "id": "symphonic-metal", "label": "Symphonic metal", "bpm": [90, 160], "feel": "epic, haunting and triumphant", "sounds": "full orchestra, choir, heavy guitars and double-kick drums", "groove": "driving, cinematic beat", "vocals": "operatic lead vocal with choir", "mix": "huge, cinematic mix", "flip": { "to": "epic-trailer", "how": "let the orchestra and choir carry it alone" } },
+    { "id": "metalcore", "label": "Metalcore", "bpm": [120, 180], "feel": "aggressive, emotional and intense", "sounds": "down-tuned chugging riffs, breakdowns and melodic lead guitar over pounding drums", "groove": "fast verses and half-time breakdowns", "vocals": "screamed verses and a sung chorus", "mix": "tight, modern, loud mix", "flip": { "to": "post-hardcore", "how": "rawer guitars and fewer breakdowns" }, "pad": "g-metalcore" },
+    { "id": "nu-metal", "label": "Nu metal", "bpm": [90, 110], "feel": "angry, aggressive and moody", "sounds": "down-tuned seven-string riffs, turntable scratches, slap bass and hip-hop drums", "groove": "bouncy, heavy groove", "vocals": "rapped verses and a screamed chorus", "mix": "thick, loud late-90s mix", "flip": { "to": "rage", "how": "swap the guitars for distorted synths and 808s" } },
+    { "id": "djent", "label": "Djent metal", "bpm": [110, 160], "feel": "intense, hypnotic and aggressive", "sounds": "down-tuned polyrhythmic riffs, ambient synth pads and tight drums", "groove": "syncopated polyrhythmic chugs", "vocals": "clean soaring vocals and screams", "mix": "precise, modern, wide mix", "flip": { "to": "math-rock", "how": "clean the tone and let tapped guitars interlock" } }
+   ]
+  },
+  {
+   "id": "jazz",
+   "label": "Jazz, big band & lounge",
+   "albums": [
+    "jazz"
+   ],
+   "about": "Swing, improvisation and rich chords, from New Orleans brass to cocktail lounges.",
+   "subs": [
+    { "id": "trad-jazz", "label": "New Orleans jazz", "bpm": [100, 180], "feel": "joyful, playful and energetic", "sounds": "trumpet, clarinet and trombone weaving lines over banjo, tuba and brushed drums", "groove": "bouncy two-beat swing", "vocals": "instrumental, the melody on trumpet", "mix": "warm, live, vintage mix", "flip": { "to": "big-band-swing", "how": "add a full horn section and a swinging four-four" } },
+    { "id": "big-band-swing", "label": "Big band swing jazz", "bpm": [140, 200], "feel": "joyful, energetic and triumphant", "sounds": "a full big band of trumpets, trombones and saxophones, walking upright bass and piano", "groove": "swinging four-four on the ride cymbal", "vocals": "smooth crooner lead vocal", "mix": "warm, live 40s mix", "flip": { "to": "electro-swing", "how": "add four-on-the-floor house drums and filter sweeps" } },
+    { "id": "bebop", "label": "Bebop jazz", "bpm": [160, 200], "feel": "energetic, intense and playful", "sounds": "fast alto saxophone and trumpet lines, walking bass, ride cymbal and comping piano", "groove": "fast swinging ride pattern", "vocals": "instrumental", "mix": "live, small-club mix", "flip": { "to": "cool-jazz", "how": "slow to 120 BPM with relaxed solos" }, "pad": "g-bebop" },
+    { "id": "cool-jazz", "label": "Cool jazz", "bpm": [90, 150], "feel": "relaxed, smooth and wistful", "sounds": "muted trumpet, soft tenor saxophone, piano, upright bass and brushes", "groove": "relaxed medium swing", "vocals": "instrumental", "mix": "soft, airy mix", "flip": { "to": "bossa-nova", "how": "add a nylon guitar and a soft bossa rhythm" }, "pad": "g-cool-jazz" },
+    { "id": "hard-bop", "label": "Hard bop jazz", "bpm": [120, 180], "feel": "soulful, gritty and energetic", "sounds": "tenor saxophone, trumpet, bluesy piano and driving bass", "groove": "hard-swinging groove", "vocals": "instrumental", "mix": "punchy, live mix", "flip": { "to": "jazz-funk", "how": "add a funk backbeat and Rhodes" } },
+    { "id": "modal-jazz", "label": "Modal jazz", "bpm": [100, 140], "feel": "mysterious, calm and hypnotic", "sounds": "modal piano voicings, muted trumpet, tenor saxophone and walking bass", "groove": "relaxed swing on the ride cymbal", "vocals": "instrumental", "mix": "spacious, warm mix", "flip": { "to": "ethio-jazz", "how": "add Ethiopian scales, vibraphone and a funky bass ostinato" } },
+    { "id": "fusion", "label": "Jazz fusion", "bpm": [90, 150], "feel": "energetic, playful and intense", "sounds": "electric piano, fretless bass, synth leads and intricate drums", "groove": "syncopated fusion groove", "vocals": "instrumental", "mix": "crisp, bright 70s mix", "flip": { "to": "prog-rock", "how": "add Mellotron and a big guitar solo" }, "pad": "g-jazz-fusion" },
+    { "id": "smooth-jazz", "label": "Smooth jazz", "bpm": [80, 110], "feel": "smooth, relaxed and romantic", "sounds": "a soprano saxophone lead, electric piano, slap bass and soft drums", "groove": "gentle, polished groove", "vocals": "instrumental", "mix": "glossy, polished mix", "flip": { "to": "quiet-storm", "how": "add a tender R&B vocal" }, "pad": "g-smooth-jazz" },
+    { "id": "latin-jazz", "label": "Latin jazz", "bpm": [100, 200], "feel": "energetic, joyful and warm", "sounds": "congas, timbales, montuno piano, trumpet and upright bass", "groove": "clave-based Afro-Cuban groove", "vocals": "instrumental", "mix": "bright, live mix", "flip": { "to": "salsa", "how": "add a lead singer and a full salsa horn section" } },
+    { "id": "acid-jazz", "label": "Acid jazz", "bpm": [95, 115], "feel": "smooth, soulful and playful", "sounds": "Hammond organ, wah guitar, funky bass, live breakbeats and flute", "groove": "breakbeat-funk groove", "vocals": "soulful lead vocal", "mix": "warm 90s club mix", "flip": { "to": "funk", "how": "tighten it to a dry funk groove with slap bass and horns" } },
+    { "id": "jazz-manouche", "label": "Jazz manouche", "bpm": [160, 200], "feel": "joyful, playful and energetic", "sounds": "fast acoustic lead guitar, strummed rhythm guitar, violin and upright bass", "groove": "driving, strummed swing", "vocals": "instrumental", "mix": "warm, acoustic mix", "flip": { "to": "electro-swing", "how": "add house drums and a sampled clarinet hook" } },
+    { "id": "electro-swing", "label": "Electro swing", "bpm": [120, 130], "feel": "playful, joyful and energetic", "sounds": "sampled swing horns, clarinet, upright bass, a four-on-the-floor kick and filter sweeps", "groove": "bouncy swing over a house kick", "vocals": "vintage crooner vocal chops", "mix": "punchy, modern mix with vintage samples", "flip": { "to": "big-band-swing", "how": "make it all live with a full big band, walking upright bass and ride cymbal" } },
+    { "id": "lounge", "label": "Lounge jazz", "bpm": [90, 120], "feel": "relaxed, smooth and playful", "sounds": "vibraphone, bongos, flute, organ and upright bass", "groove": "easy cocktail groove", "vocals": "instrumental", "mix": "warm, retro 60s mix", "flip": { "to": "bossa-nova", "how": "add nylon guitar and a soft whispered vocal" } },
+    { "id": "vocal-jazz", "label": "Vocal jazz ballad", "bpm": [60, 80], "feel": "romantic, smooth and warm", "sounds": "brushed drums, a piano trio, upright bass and soft strings", "groove": "slow swing ballad", "vocals": "smooth crooner lead vocal", "mix": "warm, intimate, live mix", "flip": { "to": "neo-soul", "how": "add Rhodes, ghost-note drums and stacked harmonies" } }
+   ]
+  },
+  {
+   "id": "blues",
+   "label": "Blues",
+   "albums": [
+    "jazz"
+   ],
+   "about": "Twelve bars, bent notes and the truth: the root of rock, soul and jazz.",
+   "subs": [
+    { "id": "delta-blues", "label": "Delta blues", "bpm": [60, 110], "feel": "gritty, lonely and soulful", "sounds": "slide resonator guitar, foot stomps and harmonica", "groove": "loose, swaying rhythm", "vocals": "raw, weathered vocal", "mix": "dry, close, room-sound mix", "flip": { "to": "hill-country", "how": "add a hypnotic one-chord drum groove" }, "pad": "g-delta-blues" },
+    { "id": "chicago-blues", "label": "Chicago blues", "bpm": [80, 130], "feel": "gritty, soulful and energetic", "sounds": "electric slide guitar, amplified harmonica, piano and walking bass", "groove": "shuffle backbeat", "vocals": "gritty, shouting vocal", "mix": "warm, live club mix", "flip": { "to": "blues-rock", "how": "louder guitars and a big rock drum kit" }, "pad": "g-chicago-blues" },
+    { "id": "texas-blues", "label": "Texas blues", "bpm": [90, 130], "feel": "gritty, soulful and smooth", "sounds": "stinging electric lead guitar, Hammond organ, bass and shuffle drums", "groove": "swinging Texas shuffle", "vocals": "smooth, confident vocal", "mix": "warm, punchy mix", "flip": { "to": "southern-rock", "how": "add a twin guitar and honky-tonk piano" } },
+    { "id": "jump-blues", "label": "Jump blues", "bpm": [140, 190], "feel": "joyful, energetic and playful", "sounds": "honking saxophone, boogie piano, walking upright bass and swing drums", "groove": "jumping swing shuffle", "vocals": "shouting, joyful vocal", "mix": "live, punchy 40s mix", "flip": { "to": "rockabilly", "how": "add slap bass and twangy guitar" } },
+    { "id": "boogie-woogie", "label": "Boogie-woogie blues", "bpm": [140, 180], "feel": "joyful, playful and energetic", "sounds": "rolling left-hand boogie piano, walking bass and brushed drums", "groove": "driving eight-to-the-bar shuffle", "vocals": "instrumental, the piano leading", "mix": "lively, roomy mix", "flip": { "to": "jump-blues", "how": "add a honking sax and a shouting vocal" } },
+    { "id": "hill-country", "label": "Hill country blues", "bpm": [80, 110], "feel": "hypnotic, gritty and dark", "sounds": "droning electric guitar, one-chord riffs and trance-like drums", "groove": "hypnotic, repeating groove", "vocals": "raw, hollering vocal", "mix": "raw, live, overdriven mix", "flip": { "to": "desert-blues", "how": "swap the drums for hand claps, calabash and desert guitar" } },
+    { "id": "soul-blues", "label": "Soul blues", "bpm": [60, 90], "feel": "soulful, emotional and warm", "sounds": "stinging lead guitar, horns, Hammond organ and electric piano", "groove": "slow, heavy shuffle", "vocals": "pleading, soulful vocal", "mix": "warm, polished mix", "flip": { "to": "southern-soul", "how": "add gospel backing singers and big horns" } }
+   ]
+  },
+  {
+   "id": "gospel",
+   "label": "Gospel & worship",
+   "albums": [
+    "rock"
+   ],
+   "about": "Joyful noise: choirs, Hammond organs and songs of praise, from hymns to worship anthems.",
+   "subs": [
+    { "id": "traditional-gospel", "label": "Traditional gospel", "bpm": [70, 130], "feel": "joyful, uplifting and soulful", "sounds": "Hammond B3 organ, gospel piano, tambourine and handclaps", "groove": "swinging backbeat with handclaps", "vocals": "powerful lead vocal with choir call-and-response", "mix": "live, church-room mix", "flip": { "to": "vocal-house", "how": "add a four-on-the-floor kick and piano stabs, keeping the choir" }, "pad": "g-gospel" },
+    { "id": "mass-choir", "label": "Mass choir gospel", "bpm": [70, 120], "feel": "triumphant, joyful and uplifting", "sounds": "a massive gospel choir, Hammond organ, piano and live drums", "groove": "rising, rousing groove with key changes", "vocals": "soaring lead with a huge choir answering", "mix": "big, live, reverberant mix", "flip": { "to": "contemporary-gospel", "how": "add 808s, synth bass and modern drums" } },
+    { "id": "contemporary-gospel", "label": "Contemporary gospel", "bpm": [70, 120], "feel": "uplifting, joyful and emotional", "sounds": "synth bass, modern drums, gospel piano, organ and choir stacks", "groove": "modern R&B-style groove", "vocals": "lead vocal with stacked choir harmonies and runs", "mix": "polished, modern mix", "flip": { "to": "christian-hip-hop", "how": "add a rap verse and trap drums" } },
+    { "id": "southern-gospel", "label": "Southern gospel", "bpm": [80, 130], "feel": "joyful, warm and hopeful", "sounds": "piano, acoustic guitar, bass and light drums", "groove": "bouncy country-gospel groove", "vocals": "four-part quartet harmonies", "mix": "clean, warm mix", "flip": { "to": "bluegrass", "how": "swap the piano for banjo, fiddle and mandolin" } },
+    { "id": "worship", "label": "Worship anthem", "bpm": [66, 80], "feel": "uplifting, anthemic and hopeful", "sounds": "ambient guitar swells, piano, synth pads and building drums", "groove": "slow build to a huge final chorus", "vocals": "heartfelt lead vocal with congregation-style group singing", "mix": "wide, atmospheric mix", "flip": { "to": "arena-rock", "how": "push the drums and guitars to stadium size" } },
+    { "id": "hymn", "label": "Hymn", "bpm": [60, 90], "feel": "peaceful, hopeful and warm", "sounds": "pipe organ, a string quartet and gentle piano", "groove": "steady, stately pulse", "vocals": "congregational choir in four-part harmony", "mix": "warm, church-hall mix", "flip": { "to": "mass-choir", "how": "lift it with Hammond organ, handclaps and a gospel choir" } },
+    { "id": "christian-hip-hop", "label": "Christian hip-hop", "bpm": [80, 145], "feel": "hopeful, triumphant and energetic", "sounds": "gospel piano chords, booming 808 bass, crisp trap drums and choir samples", "groove": "hard-hitting trap groove", "vocals": "confident rap verses with a sung choir hook", "mix": "polished, punchy mix", "flip": { "to": "traditional-gospel", "how": "turn the beat into a live organ, tambourine and choir groove" } },
+    { "id": "spiritual", "label": "Spiritual gospel", "bpm": [60, 90], "feel": "soulful, somber and hopeful", "sounds": "an a cappella choir, hand claps, foot stomps and a low droning organ", "groove": "slow, swaying pulse", "vocals": "a cappella lead with a group of voices answering", "mix": "intimate, natural room mix", "flip": { "to": "delta-blues", "how": "add a slide guitar and harmonica" } }
+   ]
+  },
+  {
+   "id": "country",
+   "label": "Country",
+   "albums": [
+    "folk"
+   ],
+   "about": "Story songs, steel guitars and front-porch twang, from honky-tonks to modern Nashville.",
+   "subs": [
+    { "id": "honky-tonk", "label": "Honky-tonk country", "bpm": [90, 130], "feel": "nostalgic, warm and lonely", "sounds": "twangy electric guitar, pedal steel, fiddle and honky-tonk piano", "groove": "shuffling two-step", "vocals": "twangy, heartfelt lead vocal", "mix": "warm, vintage 50s mix", "flip": { "to": "western-swing", "how": "add a swing beat, a horn section and a steel guitar solo" }, "pad": "g-country" },
+    { "id": "outlaw", "label": "Outlaw country", "bpm": [90, 130], "feel": "gritty, warm and moody", "sounds": "baritone twang guitar, pedal steel, harmonica and loose drums", "groove": "rolling, laid-back groove", "vocals": "weathered baritone vocal", "mix": "raw, live 70s mix", "flip": { "to": "southern-rock", "how": "add twin lead guitars and Hammond organ" }, "pad": "g-outlaw-country" },
+    { "id": "countrypolitan", "label": "Countrypolitan", "bpm": [70, 100], "feel": "romantic, smooth and bittersweet", "sounds": "lush strings, piano, a soft background choir and gentle steel guitar", "groove": "slow, smooth country ballad groove", "vocals": "smooth, emotional lead vocal", "mix": "polished, lush 60s mix", "flip": { "to": "power-ballad", "how": "add big drums and a soaring guitar solo" } },
+    { "id": "modern-country", "label": "Modern country", "bpm": [90, 130], "feel": "anthemic, warm and nostalgic", "sounds": "bright acoustic guitar, banjo, electric guitars and 808-tinged drums", "groove": "stomping, polished groove", "vocals": "warm twangy lead vocal with a big chorus", "mix": "radio-ready, loud mix", "flip": { "to": "trap", "how": "add 808 glides and trap hats, keeping the banjo" } },
+    { "id": "country-rock", "label": "Country rock", "bpm": [100, 140], "feel": "warm, energetic and nostalgic", "sounds": "electric guitars, pedal steel, piano and driving drums", "groove": "steady rock backbeat", "vocals": "harmony-rich lead vocal", "mix": "warm, live 70s mix", "flip": { "to": "classic-rock", "how": "louder guitars and a Hammond organ" } },
+    { "id": "western-swing", "label": "Western swing", "bpm": [130, 180], "feel": "joyful, playful and energetic", "sounds": "fiddle, steel guitar, upright bass, piano and swing drums", "groove": "swinging dance shuffle", "vocals": "smooth, easygoing lead vocal", "mix": "live, vintage 40s mix", "flip": { "to": "big-band-swing", "how": "swap the fiddle for a full horn section" } },
+    { "id": "red-dirt", "label": "Red dirt country", "bpm": [90, 130], "feel": "gritty, warm and nostalgic", "sounds": "acoustic and electric guitars, fiddle, organ and bar-band drums", "groove": "rolling roadhouse groove", "vocals": "raw, storytelling lead vocal", "mix": "raw, live mix", "flip": { "to": "alt-country", "how": "darker and sparser with pedal steel" } },
+    { "id": "alt-country", "label": "Alt-country", "bpm": [80, 120], "feel": "melancholic, warm and wistful", "sounds": "jangly guitars, pedal steel, mandolin and brushed drums", "groove": "loose, rolling groove", "vocals": "earnest, weathered vocal", "mix": "raw, roomy mix", "flip": { "to": "americana", "how": "add banjo, harmonica and a foot-stomp groove" } }
+   ]
+  },
+  {
+   "id": "folk",
+   "label": "Folk & Americana",
+   "albums": [
+    "folk"
+   ],
+   "about": "Acoustic roots: fingerpicked strings, fiddles and voices telling the truth.",
+   "subs": [
+    { "id": "americana", "label": "Americana", "bpm": [70, 120], "feel": "warm, nostalgic and hopeful", "sounds": "acoustic guitar, pedal steel, upright bass, harmonica and brushed drums", "groove": "easy, rolling groove", "vocals": "warm, storytelling lead vocal", "mix": "natural, roomy mix", "flip": { "to": "folk-rock", "how": "add electric guitars and a full drum kit" }, "pad": "g-americana" },
+    { "id": "bluegrass", "label": "Bluegrass", "bpm": [110, 180], "feel": "joyful, energetic and bright", "sounds": "fast banjo rolls, mandolin chops, fiddle, dobro and upright bass", "groove": "driving, fast two-beat", "vocals": "high, lonesome lead with close harmonies", "mix": "live, acoustic mix", "flip": { "to": "newgrass", "how": "add a jazzy chord progression and longer solos" }, "pad": "g-bluegrass" },
+    { "id": "old-time", "label": "Old-time Appalachian folk", "bpm": [100, 140], "feel": "joyful, nostalgic and warm", "sounds": "clawhammer banjo, fiddle, foot stomps and Appalachian dulcimer", "groove": "foot-tapping dance beat", "vocals": "rough-hewn group singing", "mix": "raw, front-porch mix", "flip": { "to": "bluegrass", "how": "faster, with mandolin and tight harmonies" } },
+    { "id": "indie-folk", "label": "Indie folk", "bpm": [70, 120], "feel": "wistful, warm and hopeful", "sounds": "fingerpicked acoustic guitar, banjo, soft piano, stomps and claps", "groove": "gentle, building groove", "vocals": "soft lead vocal with group harmonies", "mix": "warm, airy mix", "flip": { "to": "chamber-folk", "how": "add a string quartet and French horn" }, "pad": "g-indie-folk" },
+    { "id": "singer-songwriter", "label": "Singer-songwriter folk", "bpm": [60, 110], "feel": "warm, bittersweet and calm", "sounds": "fingerpicked acoustic guitar, soft piano and harmonica", "groove": "gentle, steady pulse", "vocals": "intimate, close-miked lead vocal", "mix": "dry, natural mix", "flip": { "to": "indie-folk", "how": "add banjo, group harmonies and stomps" } },
+    { "id": "folk-rock", "label": "Folk rock", "bpm": [100, 140], "feel": "warm, hopeful and energetic", "sounds": "jangling 12-string guitar, electric bass, organ and drums", "groove": "steady rock backbeat", "vocals": "warm lead vocal with harmonies", "mix": "warm, live 60s mix", "flip": { "to": "jangle-pop", "how": "brighter guitars and handclaps" } },
+    { "id": "chamber-folk", "label": "Chamber folk", "bpm": [70, 110], "feel": "wistful, romantic and calm", "sounds": "fingerpicked guitar, a string quartet, harp and clarinet", "groove": "gentle, waltzing pulse", "vocals": "delicate lead vocal", "mix": "intimate, warm mix", "flip": { "to": "chamber-pop", "how": "add glockenspiel and a fuller drum kit" } },
+    { "id": "newgrass", "label": "Newgrass folk", "bpm": [100, 160], "feel": "playful, energetic and bright", "sounds": "banjo, mandolin, fiddle, dobro and upright bass playing jazzy chords", "groove": "driving, syncopated groove", "vocals": "smooth lead vocal", "mix": "crisp, modern acoustic mix", "flip": { "to": "fusion", "how": "swap to electric piano, fretless bass and drums" } },
+    { "id": "sea-shanty", "label": "Sea shanty folk", "bpm": [90, 120], "feel": "joyful, energetic and hopeful", "sounds": "stomping feet, accordion, fiddle and bodhran", "groove": "stomping call-and-response pulse", "vocals": "a group of voices in call-and-response", "mix": "raw, live room mix", "flip": { "to": "celtic-punk", "how": "add buzzsaw guitars and pounding drums" } },
+    { "id": "cajun-zydeco", "label": "Cajun and zydeco", "bpm": [110, 160], "feel": "joyful, playful and energetic", "sounds": "accordion, fiddle, washboard and bass", "groove": "bouncing two-step dance beat", "vocals": "rowdy lead vocal with shouts", "mix": "live roadhouse mix", "flip": { "to": "western-swing", "how": "add steel guitar and swing drums" } }
+   ]
+  },
+  {
+   "id": "latin",
+   "label": "Latin",
+   "about": "Clave, dembow and passion: Caribbean, Mexican and Latin American rhythms.",
+   "subs": [
+    { "id": "reggaeton", "label": "Reggaeton", "bpm": [88, 100], "feel": "sensual, energetic and playful", "sounds": "a dembow drum pattern, deep bass, synth stabs and plucked guitar", "groove": "steady dembow beat", "vocals": "smooth lead vocal with chanted hooks, sung in Spanish", "mix": "loud, glossy, bass-heavy mix", "flip": { "to": "dembow", "how": "speed to 125 BPM with frantic snares and shouted hooks" }, "pad": "g-reggaeton" },
+    { "id": "dembow", "label": "Dominican dembow", "bpm": [115, 130], "feel": "energetic, aggressive and playful", "sounds": "rapid dembow drums, punchy snares, synth stabs and bass", "groove": "fast, repetitive dembow loop", "vocals": "shouted hooks and chants, sung in Spanish", "mix": "loud, raw party mix", "flip": { "to": "jersey-club", "how": "swap the snares for jersey kick bounces" }, "pad": "g-dembow" },
+    { "id": "latin-trap", "label": "Latin trap", "bpm": [125, 150], "feel": "dark, sensual and menacing", "sounds": "808 bass glides, trap hats, dark piano and Spanish guitar", "groove": "half-time trap groove", "vocals": "melodic rap with ad-libs, sung in Spanish", "mix": "dark, loud, modern mix", "flip": { "to": "reggaeton", "how": "swap to a dembow groove at 92 BPM" }, "pad": "g-latin-trap" },
+    { "id": "salsa", "label": "Salsa", "bpm": [150, 200], "feel": "joyful, energetic and romantic", "sounds": "montuno piano, a brass section, congas, timbales and bass", "groove": "clave-driven Afro-Cuban groove", "vocals": "passionate lead vocal with coro answers, sung in Spanish", "mix": "live, bright mix", "flip": { "to": "latin-jazz", "how": "make it instrumental with long trumpet and piano solos" }, "pad": "g-salsa" },
+    { "id": "bachata", "label": "Bachata", "bpm": [120, 140], "feel": "romantic, bittersweet and sensual", "sounds": "twinkling requinto guitar, bongos, guira and bass", "groove": "swaying four-beat dance rhythm", "vocals": "romantic, emotional lead vocal, sung in Spanish", "mix": "clean, warm mix", "flip": { "to": "contemporary-rnb", "how": "swap the bongos for 808s and soft trap drums" }, "pad": "g-bachata" },
+    { "id": "merengue", "label": "Merengue", "bpm": [120, 160], "feel": "joyful, energetic and playful", "sounds": "accordion, tambora drum, guira and saxophone riffs", "groove": "fast two-step merengue beat", "vocals": "joyful lead with chorus, sung in Spanish", "mix": "bright, live mix", "flip": { "to": "salsa", "how": "add horns and a clave-based montuno piano" } },
+    { "id": "cumbia", "label": "Cumbia", "bpm": [85, 110], "feel": "joyful, warm and playful", "sounds": "accordion, a guacharaca scraper, bass and congas", "groove": "swaying cumbia shuffle", "vocals": "warm lead vocal, sung in Spanish", "mix": "warm, live mix", "flip": { "to": "reggaeton", "how": "add a dembow beat and deep bass" }, "pad": "g-cumbia" },
+    { "id": "son-cubano", "label": "Son cubano", "bpm": [90, 130], "feel": "warm, joyful and nostalgic", "sounds": "tres guitar, bongos, maracas, upright bass and trumpet", "groove": "clave-based son groove", "vocals": "warm lead with a call-and-response coro, sung in Spanish", "mix": "live, vintage mix", "flip": { "to": "salsa", "how": "faster, with a full brass section" } },
+    { "id": "tango", "label": "Tango", "bpm": [110, 130], "feel": "romantic, intense and melancholic", "sounds": "bandoneon, violin, piano and upright bass", "groove": "dramatic staccato tango rhythm", "vocals": "passionate lead vocal, sung in Spanish", "mix": "intimate, live mix", "flip": { "to": "melodic-house", "how": "add a deep four-on-the-floor kick and electronic pads under the bandoneon" } },
+    { "id": "mariachi", "label": "Mariachi", "bpm": [90, 180], "feel": "joyful, triumphant and romantic", "sounds": "trumpets, violins, vihuela and Spanish guitar with a deep guitarron bass", "groove": "lively 6/8 rhythm", "vocals": "soaring lead vocal with shouts, sung in Spanish", "mix": "bright, live mix", "flip": { "to": "corridos-tumbados", "how": "swap the brass for twelve-string guitar and tuba bass" } },
+    { "id": "corridos-tumbados", "label": "Corridos tumbados", "bpm": [80, 120], "feel": "moody, gritty and romantic", "sounds": "requinto guitar, twelve-string guitar, tuba bass and light trap hats", "groove": "swaying, laid-back corrido rhythm", "vocals": "smooth storytelling vocal, sung in Spanish", "mix": "clean, modern mix", "flip": { "to": "latin-trap", "how": "add 808 glides and dark piano" } },
+    { "id": "latin-pop", "label": "Latin pop", "bpm": [95, 125], "feel": "romantic, joyful and bright", "sounds": "Spanish guitar, glossy synths, congas and punchy pop drums", "groove": "bouncy Latin groove", "vocals": "bright lead vocal with a big chorus, sung in Spanish", "mix": "polished, radio-ready mix", "flip": { "to": "bachata", "how": "swap the synths for requinto guitar and bongos" } }
+   ]
+  },
+  {
+   "id": "brazil",
+   "label": "Brazilian",
+   "about": "Saudade and street parties: bossa nova, samba, MPB and the bass of Rio's baile funk.",
+   "subs": [
+    { "id": "bossa-nova", "label": "Bossa nova", "bpm": [120, 140], "feel": "relaxed, romantic and wistful", "sounds": "nylon-string guitar, soft brushed drums, upright bass and flute", "groove": "gentle, syncopated bossa groove", "vocals": "soft, intimate vocal, sung in Portuguese", "mix": "warm, intimate mix", "flip": { "to": "lounge", "how": "add vibraphone, bongos and a cocktail organ" }, "pad": "g-bossa-nova" },
+    { "id": "samba", "label": "Samba", "bpm": [90, 110], "feel": "joyful, energetic and euphoric", "sounds": "surdo drums, tamborim, pandeiro, cavaquinho and acoustic guitar", "groove": "rolling samba batucada groove", "vocals": "joyful lead with chorus, sung in Portuguese", "mix": "live, festive mix", "flip": { "to": "baile-funk", "how": "swap the batucada for tamborzao drums and 808 bass" } },
+    { "id": "baile-funk", "label": "Baile funk", "bpm": [125, 140], "feel": "energetic, playful and aggressive", "sounds": "tamborzao drums, booming 808 bass and chopped vocal samples", "groove": "bouncy tamborzao rhythm", "vocals": "chanted hooks, sung in Portuguese", "mix": "loud, raw party mix", "flip": { "to": "drift-phonk", "how": "add distorted cowbells and drift-style riffs" }, "pad": "g-baile-funk" },
+    { "id": "mpb", "label": "MPB Brazilian pop", "bpm": [80, 120], "feel": "warm, nostalgic and soulful", "sounds": "acoustic guitar, Rhodes, light percussion, strings and bass", "groove": "gentle, swaying groove", "vocals": "warm, expressive vocal, sung in Portuguese", "mix": "lush, warm 70s mix", "flip": { "to": "bossa-nova", "how": "strip it to nylon guitar and a soft voice" } },
+    { "id": "forro", "label": "Forro", "bpm": [110, 140], "feel": "joyful, playful and warm", "sounds": "accordion, a zabumba drum, triangle and bass", "groove": "bouncing forro two-step", "vocals": "joyful lead vocal, sung in Portuguese", "mix": "live, festive mix", "flip": { "to": "cajun-zydeco", "how": "swap to washboard, fiddle and a Louisiana two-step" } }
+   ]
+  },
+  {
+   "id": "caribbean",
+   "label": "Reggae & Caribbean",
+   "about": "Island riddims: one-drops, offbeat skanks, steel pans and soca carnival energy.",
+   "subs": [
+    { "id": "roots-reggae", "label": "Roots reggae", "bpm": [60, 90], "feel": "warm, hopeful and relaxed", "sounds": "offbeat skank guitar, deep melodic bass, organ bubble and one-drop drums", "groove": "laid-back one-drop rhythm", "vocals": "soulful, uplifting lead vocal with harmonies", "mix": "warm, roomy 70s mix", "flip": { "to": "dub", "how": "strip it to drums and bass with heavy echoes and spring reverb" }, "pad": "g-reggae" },
+    { "id": "dub", "label": "Dub reggae", "bpm": [60, 90], "feel": "hypnotic, mysterious and relaxed", "sounds": "deep bass, rimshots, an echo-drenched skank, melodica and spring reverb", "groove": "slow one-drop with dropouts", "vocals": "instrumental, with echoing vocal fragments", "mix": "deep, spacious, echo-heavy mix", "flip": { "to": "dub-techno", "how": "add a muffled four-on-the-floor kick at 120 BPM" }, "pad": "g-roots-dub" },
+    { "id": "dancehall", "label": "Dancehall", "bpm": [90, 110], "feel": "energetic, sensual and playful", "sounds": "a digital riddim, punchy kicks, deep bass and synth stabs", "groove": "bouncy dancehall riddim", "vocals": "toasting-style lead vocal with a chanted hook", "mix": "loud, bass-heavy mix", "flip": { "to": "afrobeats", "how": "add shakers, congas and a smoother sung hook" }, "pad": "g-dancehall" },
+    { "id": "ska", "label": "Ska", "bpm": [100, 160], "feel": "happy, energetic and playful", "sounds": "upstroke guitar, walking bass, a horn section and organ", "groove": "bouncy offbeat skank", "vocals": "joyful lead vocal with group shouts", "mix": "bright, live 60s mix", "flip": { "to": "ska-punk", "how": "add distorted guitars and a faster punk beat" } },
+    { "id": "rocksteady", "label": "Rocksteady", "bpm": [70, 90], "feel": "romantic, smooth and warm", "sounds": "offbeat guitar, melodic bass, piano and organ", "groove": "slow, relaxed offbeat groove", "vocals": "sweet lead vocal with a harmony group", "mix": "warm, vintage mix", "flip": { "to": "roots-reggae", "how": "slow into a one-drop with organ bubble" } },
+    { "id": "lovers-rock", "label": "Lovers rock", "bpm": [70, 90], "feel": "romantic, smooth and sensual", "sounds": "soft reggae bass, offbeat guitar, electric piano and gentle drums", "groove": "slow, swaying reggae groove", "vocals": "sweet, romantic lead vocal", "mix": "soft, warm mix", "flip": { "to": "quiet-storm", "how": "swap the reggae groove for a slow R&B ballad" } },
+    { "id": "soca", "label": "Soca", "bpm": [115, 160], "feel": "euphoric, joyful and energetic", "sounds": "driving soca drums, brass stabs, steel pan, bass and synths", "groove": "relentless carnival groove", "vocals": "energetic lead vocal with chanted crowd hooks", "mix": "loud, festive mix", "flip": { "to": "dancehall", "how": "slow to 100 BPM with a digital riddim" }, "pad": "g-soca" },
+    { "id": "calypso", "label": "Calypso", "bpm": [100, 130], "feel": "happy, playful and warm", "sounds": "steel pan, acoustic guitar, bass and light percussion", "groove": "bouncy calypso rhythm", "vocals": "witty storytelling vocal", "mix": "warm, live mix", "flip": { "to": "soca", "how": "push to 150 BPM with brass and big drums" } },
+    { "id": "kompa", "label": "Kompa", "bpm": [90, 110], "feel": "romantic, smooth and sensual", "sounds": "electric guitar riffs, keyboard, bass, cowbell and congas", "groove": "smooth, swaying kompa groove", "vocals": "smooth lead vocal", "mix": "warm, polished mix", "flip": { "to": "bachata", "how": "swap in requinto guitar and bongos" } }
+   ]
+  },
+  {
+   "id": "african",
+   "label": "African",
+   "about": "From Lagos to Johannesburg: polyrhythms, log drums, highlife guitars and Afro-fusion.",
+   "subs": [
+    { "id": "afrobeats", "label": "Afrobeats", "bpm": [95, 115], "feel": "joyful, warm and sensual", "sounds": "syncopated Afro percussion, shakers, deep bass, plucked guitar and bright synths", "groove": "bouncy, swung Afro groove", "vocals": "smooth melodic lead vocal with chanted hooks", "mix": "warm, polished mix", "flip": { "to": "amapiano", "how": "slow to 112 BPM with log drums and airy piano" }, "pad": "g-afrobeats" },
+    { "id": "afrobeat", "label": "Afrobeat (70s)", "bpm": [100, 130], "feel": "energetic, hypnotic and gritty", "sounds": "interlocking guitars, a punchy horn section, Hammond organ, shekere and bass", "groove": "long, hypnotic polyrhythmic groove", "vocals": "call-and-response vocals with chants", "mix": "raw, live 70s mix", "flip": { "to": "funk", "how": "tighten it to a short funk groove with slap bass" }, "pad": "g-afrobeat-70s" },
+    { "id": "highlife", "label": "Highlife", "bpm": [100, 130], "feel": "joyful, bright and warm", "sounds": "bright interlocking guitars, horns, percussion and bass", "groove": "lilting highlife groove", "vocals": "joyful lead with group harmonies", "mix": "bright, live mix", "flip": { "to": "soukous", "how": "speed up with cascading sebene guitars" }, "pad": "g-highlife" },
+    { "id": "amapiano", "label": "Amapiano", "bpm": [108, 115], "feel": "hypnotic, smooth and euphoric", "sounds": "log drum bass, airy jazz piano, shakers and soft pads", "groove": "laid-back, bouncy groove with log-drum swings", "vocals": "soft chanted vocals", "mix": "warm, wide, spacious mix", "flip": { "to": "afro-house", "how": "push to 122 BPM with tribal percussion" }, "pad": "g-amapiano" },
+    { "id": "gqom", "label": "Gqom", "bpm": [120, 128], "feel": "dark, hypnotic and intense", "sounds": "heavy broken kicks, sparse percussion and dark synth stabs", "groove": "broken, off-kilter four-count", "vocals": "chanted vocal fragments", "mix": "raw, dark, bass-heavy mix", "flip": { "to": "hard-techno", "how": "straighten it to a pounding four-on-the-floor at 145 BPM" } },
+    { "id": "kwaito", "label": "Kwaito", "bpm": [100, 115], "feel": "relaxed, playful and smooth", "sounds": "a slowed house beat, deep bass, synth stabs and percussion", "groove": "laid-back house groove", "vocals": "chanted, half-spoken vocals", "mix": "warm, simple mix", "flip": { "to": "amapiano", "how": "add log drums and airy piano" } },
+    { "id": "soukous", "label": "Soukous", "bpm": [120, 150], "feel": "joyful, euphoric and energetic", "sounds": "cascading sebene guitars, bass, snare-driven drums and percussion", "groove": "fast, rolling dance groove", "vocals": "joyful lead vocal with chants", "mix": "bright, live mix", "flip": { "to": "highlife", "how": "slow to 115 BPM and add horns" } },
+    { "id": "ethio-jazz", "label": "Ethio-jazz", "bpm": [90, 120], "feel": "mysterious, hypnotic and smooth", "sounds": "vibraphone, saxophone, organ and funky bass in Ethiopian scales", "groove": "hypnotic funk groove", "vocals": "instrumental", "mix": "warm, vintage 70s mix", "flip": { "to": "modal-jazz", "how": "swap to walking bass and brushes" } },
+    { "id": "desert-blues", "label": "Desert blues", "bpm": [80, 120], "feel": "hypnotic, gritty and warm", "sounds": "desert-style electric guitar, hand claps, calabash percussion and bass", "groove": "hypnotic, rolling desert groove", "vocals": "chanted group vocals", "mix": "raw, dry, sunny mix", "flip": { "to": "hill-country", "how": "swap the calabash for a trance-like drum kit" } },
+    { "id": "afro-soul", "label": "Afro-soul", "bpm": [80, 100], "feel": "soulful, warm and hopeful", "sounds": "acoustic guitar, warm piano, light Afro percussion and bass", "groove": "gentle, swaying groove", "vocals": "soulful lead with rich harmonies", "mix": "warm, intimate mix", "flip": { "to": "neo-soul", "how": "add Rhodes and ghost-note drums" } }
+   ]
+  },
+  {
+   "id": "europe",
+   "label": "European folk & roots",
+   "albums": [
+    "folk"
+   ],
+   "about": "Fiddles, pipes and accordions: the dance and story traditions of Europe.",
+   "subs": [
+    { "id": "celtic-folk", "label": "Celtic folk", "bpm": [80, 130], "feel": "joyful, wistful and nostalgic", "sounds": "tin whistle, fiddle, bodhran, acoustic guitar and uilleann pipes", "groove": "lilting jig in 6/8", "vocals": "clear, airy lead vocal", "mix": "warm, live, roomy mix", "flip": { "to": "celtic-punk", "how": "add buzzsaw guitars and pounding drums" }, "pad": "g-celtic-folk" },
+    { "id": "flamenco", "label": "Flamenco", "bpm": [100, 180], "feel": "intense, romantic and haunting", "sounds": "flamenco guitar, palmas hand claps, cajon and castanets", "groove": "fiery, clapped compas rhythm", "vocals": "raw, passionate vocal, sung in Spanish", "mix": "live, intimate mix", "flip": { "to": "latin-pop", "how": "add pop drums, bass and a glossy chorus" } },
+    { "id": "fado", "label": "Fado", "bpm": [60, 90], "feel": "melancholic, bittersweet and lonely", "sounds": "twelve-string Portuguese guitar, classical guitar and soft bass", "groove": "slow, rubato sway", "vocals": "aching, expressive vocal, sung in Portuguese", "mix": "intimate, candle-lit room mix", "flip": { "to": "mpb", "how": "add strings and Rhodes" } },
+    { "id": "balkan-brass", "label": "Balkan brass folk", "bpm": [120, 180], "feel": "euphoric, energetic and joyful", "sounds": "trumpets, tuba, tenor horns and a big bass drum", "groove": "fast, stomping dance rhythm", "vocals": "instrumental", "mix": "loud, live, brassy mix", "flip": { "to": "electro-swing", "how": "add a house kick and filter sweeps" } },
+    { "id": "klezmer", "label": "Klezmer", "bpm": [90, 160], "feel": "joyful, melancholic and playful", "sounds": "wailing clarinet, violin, accordion, upright bass and cimbalom", "groove": "lively dance rhythm that speeds up", "vocals": "instrumental, the melody on clarinet", "mix": "warm, live mix", "flip": { "to": "balkan-brass", "how": "add trumpets and tuba" } },
+    { "id": "polka", "label": "Polka", "bpm": [110, 140], "feel": "happy, playful and energetic", "sounds": "accordion, tuba, clarinet and snare drum", "groove": "bouncy oom-pah two-beat", "vocals": "cheerful group singing", "mix": "bright, live mix", "flip": { "to": "ska", "how": "swap the oom-pah for an offbeat skank and horns" } },
+    { "id": "nordic-folk", "label": "Nordic folk", "bpm": [70, 120], "feel": "haunting, mysterious and epic", "sounds": "nyckelharpa, fiddle, frame drum, kantele and low drones", "groove": "slow, pounding ritual pulse", "vocals": "haunting, chanted vocal", "mix": "wide, atmospheric mix", "flip": { "to": "fantasy-adventure", "how": "add a full orchestra and choir" } },
+    { "id": "chanson", "label": "French chanson", "bpm": [70, 110], "feel": "romantic, wistful and nostalgic", "sounds": "accordion, nylon guitar, upright bass and brushed drums", "groove": "lilting waltz", "vocals": "intimate, expressive vocal, sung in French", "mix": "intimate, vintage mix", "flip": { "to": "jazz-manouche", "how": "speed it into a swinging jazz manouche with violin" } },
+    { "id": "tarantella", "label": "Tarantella", "bpm": [140, 180], "feel": "joyful, energetic and playful", "sounds": "mandolin, accordion, tambourine and acoustic guitar", "groove": "fast, whirling 6/8 dance", "vocals": "instrumental", "mix": "bright, live mix", "flip": { "to": "celtic-folk", "how": "turn the whirl into a jig with fiddle and tin whistle" } }
+   ]
+  },
+  {
+   "id": "asia-me",
+   "label": "Asian & Middle Eastern traditions",
+   "about": "Ragas, maqams and gongs: ancient scales and instruments from the Middle East to East Asia.",
+   "subs": [
+    { "id": "arabic-pop", "label": "Arabic pop", "bpm": [90, 120], "feel": "romantic, joyful and sensual", "sounds": "oud, qanun, darbuka, a string section and synth bass", "groove": "swaying maqsum groove", "vocals": "ornamented, emotional lead vocal", "mix": "lush, polished mix", "flip": { "to": "dabke", "how": "make it a stomping dabke with a reedy pipe and a big tabl drum" } },
+    { "id": "rai", "label": "Rai", "bpm": [95, 120], "feel": "energetic, romantic and gritty", "sounds": "synth stabs, darbuka, a bendir frame drum, accordion and bass", "groove": "bouncy, driving Maghreb groove", "vocals": "passionate, ornamented lead vocal", "mix": "raw, bright mix", "flip": { "to": "reggaeton", "how": "add a dembow beat and deep bass" } },
+    { "id": "turkish-psych", "label": "Turkish psych rock", "bpm": [90, 130], "feel": "mysterious, hypnotic and dreamy", "sounds": "fuzzy baglama, electric guitar, organ and darbuka", "groove": "hypnotic rock groove", "vocals": "haunting, ornamented vocal", "mix": "warm, vintage 70s mix", "flip": { "to": "psychedelic-rock", "how": "swap the baglama for sitar drones and fuzz guitar" } },
+    { "id": "dabke", "label": "Dabke", "bpm": [120, 140], "feel": "joyful, energetic and euphoric", "sounds": "a reedy mijwiz pipe, a big tabl drum, darbuka and synth", "groove": "stomping line-dance rhythm", "vocals": "celebratory lead vocal with group shouts", "mix": "loud, festive mix", "flip": { "to": "bhangra", "how": "swap to dhol drums and a tumbi riff" } },
+    { "id": "hindustani", "label": "Hindustani classical", "bpm": [50, 160], "feel": "peaceful, mysterious and intense", "sounds": "sitar, tabla, a tanpura drone and bansuri flute", "groove": "slow unmetered opening that builds into a fast rhythmic cycle", "vocals": "instrumental", "mix": "intimate, resonant mix", "flip": { "to": "meditation", "how": "stay in the slow opening with tanpura, bansuri and bowls" } },
+    { "id": "qawwali", "label": "Qawwali", "bpm": [80, 140], "feel": "joyful, euphoric and soulful", "sounds": "harmonium, tabla, dholak and hand claps", "groove": "building, ecstatic rhythm", "vocals": "soaring lead vocal with a group answering in call-and-response", "mix": "raw, live, devotional mix", "flip": { "to": "mass-choir", "how": "swap the harmonium for Hammond organ and a gospel choir" } },
+    { "id": "gamelan", "label": "Gamelan", "bpm": [60, 120], "feel": "hypnotic, mysterious and peaceful", "sounds": "bronze gongs, metallophones, kendang drums and a suling flute", "groove": "interlocking cyclical patterns", "vocals": "instrumental", "mix": "resonant, shimmering mix", "flip": { "to": "minimalist", "how": "swap to marimba and piano phasing patterns" } },
+    { "id": "japanese-folk", "label": "Japanese folk", "bpm": [60, 110], "feel": "calm, mysterious and nostalgic", "sounds": "koto, shakuhachi, shamisen and taiko drums", "groove": "slow, spacious pulse with taiko accents", "vocals": "instrumental", "mix": "natural, airy mix", "flip": { "to": "lofi-hiphop", "how": "add dusty drums and Rhodes under the koto" } },
+    { "id": "chinese-folk", "label": "Chinese folk", "bpm": [60, 110], "feel": "peaceful, wistful and romantic", "sounds": "guzheng, erhu, dizi flute and pipa", "groove": "flowing, gentle pulse", "vocals": "instrumental", "mix": "natural, airy mix", "flip": { "to": "mandopop", "how": "add piano, strings and a tender vocal" } }
+   ]
+  },
+  {
+   "id": "classical",
+   "label": "Classical",
+   "albums": [
+    "pristine"
+   ],
+   "about": "Four centuries of concert music: baroque counterpoint to film-like modern minimalism.",
+   "subs": [
+    { "id": "baroque", "label": "Baroque", "bpm": [60, 130], "feel": "joyful, bright and triumphant", "sounds": "harpsichord, a string orchestra, oboe and continuo cello", "groove": "steady, flowing pulse with counterpoint", "vocals": "instrumental", "mix": "crisp chamber-hall mix", "flip": { "to": "chamber-pop", "how": "add a pop vocal and drums over the harpsichord" }, "pad": "g-baroque" },
+    { "id": "classical-era", "label": "Classical era", "bpm": [80, 140], "feel": "bright, playful and calm", "sounds": "string quartet, piano, flute and French horns", "groove": "balanced, graceful pulse", "vocals": "instrumental", "mix": "clear concert-hall mix", "flip": { "to": "baroque", "how": "add harpsichord and continuo" } },
+    { "id": "romantic-orchestral", "label": "Romantic orchestral", "bpm": [50, 120], "feel": "emotional, epic and romantic", "sounds": "full orchestra, sweeping strings, French horns and harp", "groove": "expressive, flexible tempo", "vocals": "instrumental", "mix": "lush concert-hall mix", "flip": { "to": "film-score", "how": "add a modern percussion and synth pulse" }, "pad": "g-romantic-orchestral" },
+    { "id": "impressionist", "label": "Impressionist classical", "bpm": [50, 90], "feel": "dreamy, mysterious and peaceful", "sounds": "shimmering piano, harp, flute and soft strings", "groove": "floating, rubato pulse", "vocals": "instrumental", "mix": "soft, hazy mix", "flip": { "to": "dream-pop", "how": "add a breathy vocal and reverb guitars" } },
+    { "id": "minimalist", "label": "Minimalist classical", "bpm": [70, 140], "feel": "hypnotic, calm and hopeful", "sounds": "repeating piano patterns, marimba, strings and clarinet", "groove": "interlocking, pulsing patterns", "vocals": "instrumental", "mix": "clear, wide mix", "flip": { "to": "ambient-techno", "how": "add a soft four-on-the-floor kick" }, "pad": "g-minimalist-classical" },
+    { "id": "neoclassical-piano", "label": "Neoclassical piano", "bpm": [55, 90], "feel": "melancholic, calm and hopeful", "sounds": "felt piano, soft strings and a cello", "groove": "slow, gentle pulse", "vocals": "instrumental", "mix": "intimate, close-miked mix", "flip": { "to": "lofi-hiphop", "how": "add dusty drums and vinyl crackle" }, "pad": "g-neoclassical-piano" },
+    { "id": "string-quartet", "label": "String quartet classical", "bpm": [60, 140], "feel": "romantic, emotional and warm", "sounds": "two violins, viola and cello", "groove": "expressive chamber pulse", "vocals": "instrumental", "mix": "intimate, natural room mix", "flip": { "to": "chamber-folk", "how": "add fingerpicked guitar and a soft vocal" } },
+    { "id": "choral", "label": "Sacred choral", "bpm": [50, 80], "feel": "peaceful, haunting and uplifting", "sounds": "an a cappella SATB choir with a pipe organ", "groove": "slow, stately pulse", "vocals": "choir singing sustained sacred harmonies", "mix": "cathedral-reverb mix", "flip": { "to": "worship", "how": "add ambient guitars, piano and building drums" } },
+    { "id": "opera", "label": "Opera aria", "bpm": [50, 110], "feel": "emotional, epic and romantic", "sounds": "full orchestra, strings, woodwinds and harp", "groove": "flexible, dramatic tempo", "vocals": "soaring operatic lead vocal", "mix": "grand opera-house mix", "flip": { "to": "symphonic-metal", "how": "add heavy guitars and double-kick drums" } },
+    { "id": "gregorian", "label": "Gregorian chant", "bpm": [50, 70], "feel": "peaceful, somber and haunting", "sounds": "a unison male choir over a low organ drone", "groove": "free, unmetered flow", "vocals": "unison chant vocals", "mix": "vast cathedral reverb mix", "flip": { "to": "dark-ambient", "how": "add deep drones and distant rumbles" } },
+    { "id": "modern-classical", "label": "Modern classical", "bpm": [60, 140], "feel": "tense, mysterious and eerie", "sounds": "prepared piano, extended string techniques, percussion and electronics", "groove": "shifting, irregular pulse", "vocals": "instrumental", "mix": "detailed, wide mix", "flip": { "to": "horror", "how": "add sudden string stabs and a heartbeat drum" } },
+    { "id": "solo-recital", "label": "Solo recital classical", "bpm": [50, 120], "feel": "calm, emotional and warm", "sounds": "one solo instrument such as violin, cello, piano or flute, close and pristine", "groove": "free, expressive rubato", "vocals": "instrumental, one instrument carrying everything", "mix": "pristine, close-miked, natural-room mix", "flip": { "to": "string-quartet", "how": "add three more strings to make a quartet" } }
+   ]
+  },
+  {
+   "id": "cinematic",
+   "label": "Cinematic & game",
+   "about": "Music for pictures: trailers, horror, fantasy, sci-fi and video games.",
+   "subs": [
+    { "id": "film-score", "label": "Film score", "bpm": [60, 120], "feel": "emotional, epic and hopeful", "sounds": "full orchestra, piano, soft choir and swelling strings", "groove": "slow build to a big climax", "vocals": "instrumental", "mix": "wide, cinematic mix", "flip": { "to": "post-rock", "how": "swap the orchestra for delay guitars and big drums" }, "pad": "g-film-score" },
+    { "id": "epic-trailer", "label": "Epic trailer score", "bpm": [80, 140], "feel": "epic, intense and triumphant", "sounds": "huge taiko drums, brass braams, choir and staccato strings", "groove": "relentless build to a massive hit", "vocals": "instrumental, with a huge choir", "mix": "huge, loud, cinematic mix", "flip": { "to": "symphonic-metal", "how": "add heavy guitars and double-kick drums" }, "pad": "g-epic-trailer" },
+    { "id": "horror", "label": "Horror score", "bpm": [50, 90], "feel": "eerie, tense and menacing", "sounds": "dissonant string clusters, prepared piano, low drones and metallic hits", "groove": "slow, creeping pulse with sudden stabs", "vocals": "instrumental, with a whispering choir", "mix": "dark, wide, unsettling mix", "flip": { "to": "dark-ambient", "how": "let the drones take over with a distant choir" } },
+    { "id": "fantasy-adventure", "label": "Fantasy adventure score", "bpm": [90, 140], "feel": "epic, hopeful and triumphant", "sounds": "soaring French horns, strings, harp, tin whistle and choir", "groove": "heroic galloping rhythm", "vocals": "instrumental", "mix": "wide, lush mix", "flip": { "to": "celtic-folk", "how": "shrink it to fiddle, tin whistle and bodhran" } },
+    { "id": "sci-fi-score", "label": "Sci-fi score", "bpm": [60, 120], "feel": "mysterious, epic and tense", "sounds": "analog synth pulses, deep brass, shimmering pads and metallic percussion", "groove": "slow, pulsing build", "vocals": "instrumental", "mix": "vast, wide mix", "flip": { "to": "outrun", "how": "add gated drums and a synthwave lead" } },
+    { "id": "western-score", "label": "Western score", "bpm": [80, 120], "feel": "lonely, epic and gritty", "sounds": "twangy electric guitar, a whistled melody, trumpet, harmonica and galloping percussion", "groove": "galloping rhythm", "vocals": "instrumental, with a wordless choir", "mix": "wide, dusty mix", "flip": { "to": "surf-rock", "how": "speed up to 160 BPM with reverb guitar and drums" } },
+    { "id": "noir", "label": "Noir jazz score", "bpm": [60, 90], "feel": "mysterious, moody and romantic", "sounds": "muted trumpet, brushed drums, upright bass and smoky piano", "groove": "slow, smoky swing", "vocals": "instrumental", "mix": "dark, rainy, intimate mix", "flip": { "to": "trip-hop", "how": "add dusty breaks and a smoky vocal" } },
+    { "id": "rpg-game", "label": "Orchestral game score", "bpm": [80, 140], "feel": "epic, hopeful and playful", "sounds": "orchestra, harp, flute, light percussion and a heroic brass theme", "groove": "adventurous, looping groove", "vocals": "instrumental", "mix": "clean, loop-ready mix", "flip": { "to": "chiptune", "how": "rebuild it as 8-bit square waves" } },
+    { "id": "cozy-game", "label": "Cozy game score", "bpm": [70, 100], "feel": "cozy, playful and warm", "sounds": "music box, ukulele, marimba, soft piano and light percussion", "groove": "gentle bouncing loop", "vocals": "instrumental", "mix": "soft, loop-ready mix", "flip": { "to": "lofi-hiphop", "how": "add dusty drums and Rhodes" }, "pad": "g-lofi-game" }
+   ]
+  },
+  {
+   "id": "kids",
+   "label": "Kids & family",
+   "about": "Songs for little ears: lullabies, sing-alongs and bouncy dances.",
+   "subs": [
+    { "id": "lullaby", "label": "Lullaby", "bpm": [55, 75], "feel": "calm, peaceful and warm", "sounds": "music box, soft piano, celesta and gentle strings", "groove": "slow rocking 6/8", "vocals": "soft, gentle lead vocal", "mix": "soft, warm, intimate mix", "flip": { "to": "neoclassical-piano", "how": "turn it into a solo felt piano piece" }, "pad": "g-lullaby" },
+    { "id": "nursery-pop", "label": "Nursery pop", "bpm": [100, 120], "feel": "happy, playful and bright", "sounds": "ukulele, glockenspiel, handclaps and bouncy bass", "groove": "bouncy, simple groove", "vocals": "cheerful sing-along vocal with a kids' chorus", "mix": "bright, clean mix", "flip": { "to": "bubblegum-pop", "how": "add punchy pop drums and synths" } },
+    { "id": "kids-dance", "label": "Kids dance-pop party", "bpm": [115, 128], "feel": "happy, energetic and playful", "sounds": "a punchy kick, bright synths, handclaps and cartoon sound effects", "groove": "four-on-the-floor dance groove", "vocals": "shouted call-and-response kids' vocals", "mix": "bright, loud mix", "flip": { "to": "dance-pop", "how": "polish it for grown-ups with a big pop chorus" } },
+    { "id": "cartoon", "label": "Cartoon score", "bpm": [100, 160], "feel": "playful, happy and energetic", "sounds": "pizzicato strings, xylophone, bassoon, slide whistle and timpani", "groove": "bouncy, stop-start rhythm", "vocals": "instrumental", "mix": "bright, punchy mix", "flip": { "to": "big-band-swing", "how": "add a swinging big band" } },
+    { "id": "educational", "label": "Educational pop", "bpm": [90, 115], "feel": "happy, bright and hopeful", "sounds": "acoustic guitar, piano, glockenspiel and light drums", "groove": "steady, easy groove", "vocals": "clear, friendly lead vocal with simple repeated lines", "mix": "clean, bright mix", "flip": { "to": "indie-folk", "how": "add banjo and stomps" } }
+   ]
+  },
+  {
+   "id": "stage",
+   "label": "Stage & showtime",
+   "about": "Show-stoppers: Broadway, cabaret, ragtime, marching bands and barbershop.",
+   "subs": [
+    { "id": "showtune", "label": "Broadway showtune", "bpm": [90, 140], "feel": "triumphant, joyful and emotional", "sounds": "a pit orchestra of brass, strings, piano and drums", "groove": "building, theatrical rhythm", "vocals": "big theatrical lead vocal with ensemble", "mix": "bright theatre mix", "flip": { "to": "power-ballad", "how": "slow it into a big ballad with piano and strings" } },
+    { "id": "cabaret", "label": "Cabaret", "bpm": [90, 130], "feel": "playful, sensual and mysterious", "sounds": "piano, upright bass, muted trumpet, clarinet and brushed drums", "groove": "sly, swinging vamp", "vocals": "sultry, theatrical vocal", "mix": "smoky, intimate mix", "flip": { "to": "electro-swing", "how": "add a house kick and filter sweeps" } },
+    { "id": "ragtime", "label": "Ragtime", "bpm": [80, 120], "feel": "playful, happy and nostalgic", "sounds": "syncopated ragtime piano, banjo and tuba", "groove": "jaunty, syncopated march", "vocals": "instrumental, the piano leading", "mix": "warm, old-record mix", "flip": { "to": "boogie-woogie", "how": "swap to a rolling eight-to-the-bar left hand" } },
+    { "id": "marching-band", "label": "Marching band", "bpm": [110, 130], "feel": "triumphant, energetic and joyful", "sounds": "a brass section, snare drums, bass drums, glockenspiel and sousaphone", "groove": "strict marching beat", "vocals": "instrumental", "mix": "big, outdoor mix", "flip": { "to": "trap", "how": "add 808s and trap hats under the brass" } },
+    { "id": "barbershop", "label": "Barbershop", "bpm": [70, 110], "feel": "warm, nostalgic and playful", "sounds": "four-part a cappella voices with finger snaps", "groove": "close, ringing four-part harmony", "vocals": "a cappella quartet, a lead with three harmony voices", "mix": "warm, natural room mix", "flip": { "to": "spiritual", "how": "slow it into a soulful spiritual with handclaps" } }
+   ]
+  }
+ ],
+ "moves": [
+  {
+   "id": "genre-flip",
+   "label": "Genre flip",
+   "what": "The whole song in a new style. The melody, the voice and the words stay.",
+   "needs": [
+    "target"
+   ],
+   "template": "Turn the whole song into {target}: keep the melody, the lead vocal and the lyrics exactly as they are. {sound}, {bpm} BPM.",
+   "tip": "Lyria 4 keeps the melody and vocals through a flip. Name the new instruments and one tempo."
+  },
+  {
+   "id": "cover",
+   "label": "Cover, same vocals",
+   "what": "Keep your vocal take and rebuild the whole band around it.",
+   "needs": [
+    "target"
+   ],
+   "template": "Keep the lead vocal take exactly as recorded and replace the whole backing with {target}. {sound}, {bpm} BPM.",
+   "tip": "New in Lyria 4: covers that keep the vocals and replace the backing."
+  },
+  {
+   "id": "stem-swap",
+   "label": "Stem swap",
+   "what": "Trade one instrument for another playing the same part.",
+   "needs": [
+    "from",
+    "to"
+   ],
+   "template": "Replace the {from} with {to}, playing the same part in the same rhythm, and keep everything else exactly as it is.",
+   "tip": "Name the new instrument and how it is played, like 'brushed jazz drums'."
+  },
+  {
+   "id": "reorchestrate",
+   "label": "Re-orchestrate",
+   "what": "Same voice and melody, a whole new ensemble.",
+   "needs": [
+    "ensemble"
+   ],
+   "template": "Keep the lead vocal and the melody and re-orchestrate the backing for {ensemble}, following the same chords and sections.",
+   "tip": "Small ensembles (voice and cello, voice and guitar) make the most striking versions."
+  },
+  {
+   "id": "section",
+   "label": "Section rework",
+   "what": "Change one part and lock the rest.",
+   "needs": [
+    "start",
+    "end",
+    "section",
+    "change"
+   ],
+   "template": "From {start} to {end} ({section}), {change}. Keep the rest of the song exactly as it is.",
+   "tip": "Edit a whole section or at least 10 seconds. Very short spot fixes in a dense mix are Lyria 4's weak spot."
+  },
+  {
+   "id": "lyrics",
+   "label": "Lyric rewrite",
+   "what": "New words on the same melody.",
+   "needs": [
+    "section",
+    "theme"
+   ],
+   "template": "Rewrite the lyrics of the {section} about {theme}, keeping the same melody, rhythm and voice.",
+   "tip": "Keep the syllable count close to the old line so the melody fits."
+  },
+  {
+   "id": "translate",
+   "label": "Translate",
+   "what": "Same song in another language, same voice.",
+   "needs": [
+    "language"
+   ],
+   "template": "Translate the lyrics into {language}, keeping the melody, the rhythm and the same voice.",
+   "tip": "Google lists English, Spanish, Portuguese, French, German, Hindi, Japanese and Korean. Pronunciation in some languages is still improving."
+  },
+  {
+   "id": "build",
+   "label": "Build from a stem",
+   "what": "Upload a beat, riff, synth line, vocal or hum and grow a song around it.",
+   "needs": [
+    "stem",
+    "target"
+   ],
+   "template": "Use the uploaded {stem} as the foundation, exactly as recorded, and build a full {target} track around it. {sound}, {bpm} BPM.",
+   "tip": "Flow Music takes one stem as a reference. In the Gemini API, instrumental uploads work now and vocal uploads are coming."
+  },
+  {
+   "id": "extract",
+   "label": "Extract a stem",
+   "what": "Lift one part out on its own, ready for a DAW.",
+   "needs": [
+    "stem"
+   ],
+   "template": "Extract the {stem} on its own as a clean solo stem.",
+   "tip": "Finish fine mixing in a DAW: small mix tweaks are a weak spot for the model."
+  }
+ ]
+}

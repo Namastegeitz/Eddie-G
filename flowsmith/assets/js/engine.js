@@ -7,7 +7,7 @@ import { blueprint, maestroLines, tuningSentence, harmonySentence, chordLine, ch
 export const FLOW_URL = "https://flowmusic.app";
 export const LABS_URL = "https://labs.google";
 
-// Google's prompt order (Lyria 3 Pro guide): genre & style, mood, instrumentation,
+// Google's prompt order (Lyria guide, still the order for Lyria 4): genre & style, mood, instrumentation,
 // tempo & rhythm, vocal style & language, then lyrics. Structure and mix notes follow.
 export const SLOTS = ["genre", "mood", "instruments", "tempo", "vocals", "structure", "production"];
 
@@ -71,7 +71,7 @@ const NO_TEXT_MATCH = /^(vo-bass-voice|vo-lang-.+)$/;
 
 const NEG_RE = /\b(no|not|without|avoid|don't|dont|never|exclude|minus|less of)\b/i;
 const ARTIST_HINT_RE = /\b(in the style of|sounds? like|like)\s+([A-Z][\w'.&-]+(?:\s+[A-Z][\w'.&-]+){0,3})/;
-const ARTISTS = /\b(drake|beyonc|taylor swift|kanye|dilla|dr\.? dre|metro boomin|travis scott|billie eilish|weeknd|daft punk|skrillex|aphex|zimmer|beatles|michael jackson|madonna|eminem|kendrick|rihanna|adele|ed sheeran|bad bunny|burna|wizkid|bob marley|nirvana|radiohead|tame impala|frank ocean|sza|post malone|calvin harris|avicii|deadmau5|kraftwerk|vangelis|john williams|morricone|pink floyd|led zeppelin|metallica|miles davis|coltrane|ariana|dua lipa|bruno mars|the beatles|bts|blackpink|lil |young thug|future\b|21 savage|playboi carti|juice wrld|xxxtentacion)\b/i;
+const ARTISTS = /\b(drake|beyonc|taylor swift|kanye|dilla|dr\.? dre|metro boomin|travis scott|billie eilish|weeknd|daft punk|skrillex|aphex|zimmer|beatles|michael jackson|madonna|eminem|kendrick|rihanna|adele|ed sheeran|bad bunny|burna|wizkid|bob marley|nirvana|radiohead|tame impala|frank ocean|sza|post malone|calvin harris|avicii|deadmau5|kraftwerk|vangelis|john williams|morricone|pink floyd|led zeppelin|metallica|miles davis|coltrane|ariana|dua lipa|bruno mars|the beatles|bts|blackpink|lil |young thug|future\b(?![ -](?:bass|garage|funk|house|pop|beats?|soul))|21 savage|playboi carti|juice wrld|xxxtentacion)\b/i;
 
 // ---------- catalog ----------
 
@@ -560,7 +560,9 @@ export const RUBRIC = [
   { id: "conflicts", label: "No clashing instructions", weight: 0, fix: "Two BPMs, two keys, or 'instrumental' plus a singer confuse the model." },
 ];
 
-const GENRE_WORDS = /\b(hip[- ]?hop|trap|drill|r&b|rnb|soul|funk|disco|pop|house|techno|trance|dubstep|drum (?:&|and) bass|dnb|jungle|garage|ambient|synthwave|lo-?fi|jazz|blues|rock|metal|punk|indie|folk|country|reggae|reggaeton|dancehall|afrobeats?|amapiano|gospel|classical|orchestral|cinematic|score|ballad|edm|electronic|bossa|salsa|cumbia|phonk|grunge|shoegaze|chiptune|k-pop|j-pop|hyperpop|bluegrass|trip-hop|idm|breakbeat|electro)\b/i;
+const GENRE_WORDS = /\b(hip[- ]?hop|trap|drill|r&b|rnb|soul|funk|disco|pop|house|techno|trance|dubstep|drum (?:&|and) bass|dnb|jungle|garage|ambient|synthwave|lo-?fi|jazz|blues|rock|metal|punk|indie|folk|country|reggae|reggaeton|dancehall|afrobeats?|amapiano|gospel|classical|orchestral|cinematic|score|ballad|edm|electronic|bossa|salsa|cumbia|phonk|grunge|shoegaze|chiptune|k-pop|j-pop|hyperpop|bluegrass|trip-hop|idm|breakbeat|electro|rap|grime|bassline|footwork|jersey club|riddim|breakcore|glitch|downtempo|chillwave|chillhop|chillstep|vaporwave|darksynth|outrun|new wave|psytrance|hardstyle|hardcore|eurodance|emo|britpop|djent|ska|rocksteady|calypso|soca|kompa|latin|bachata|merengue|tango|samba|mariachi|corridos|flamenco|fado|klezmer|polka|chanson|tarantella|highlife|kwaito|gqom|soukous|qawwali|gamelan|rai|dabke|bhangra|bollywood|mandopop|baroque|neoclassical|opera|gregorian|hymn|worship|choral|bebop|big band|lounge|ragtime|boogie-woogie|zydeco|cajun|americana|honky-tonk|countrypolitan|rockabilly|new age|lullaby|showtune|cabaret|barbershop|marching band|mpb|forr[oó]|dembow|motown|newgrass|dub reggae|dub techno|neo-soul|boom bap|quiet storm|new jack swing|boogie|electropop|future bass|dreamwave|metalcore|western swing|son cubano)\b/i;
+/** True when the text names a genre or style the critic recognizes. */
+export const namesGenre = (text) => GENRE_WORDS.test(String(text || ""));
 const MOOD_WORDS = /\b(happy|sad|dark|bright|melanchol\w*|euphoric|dreamy|moody|calm|peaceful|aggressive|angry|romantic|nostalgic|uplifting|epic|eerie|haunting|chill|relaxed|energetic|intense|playful|hopeful|brooding|mysterious|tense|joyful|bittersweet|wistful|triumphant|menacing|cozy|warm|lonely|gritty|sensual|smooth|emotional|anthemic|hypnotic|uneasy|somber|soulful)\b/i;
 const INSTRUMENT_WORDS = /\b(drums?|kick|snare|hi-?hats?|808s?|909|505|percussion|bass|sub|synths?|pads?|leads?|arp\w*|piano|keys|rhodes|organ|guitars?|strings?|violin|cello|viola|brass|horns?|trumpet|trombone|sax\w*|flute|clarinet|choir|harp|bells?|marimba|vibraphone|sitar|tabla|kalimba|banjo|mandolin|ukulele|accordion|harmonica|congas?|bongos?|shaker|claps?|wurlitzer|mellotron|moog|juno|dx7|303|log drum|steel pan|orchestra|oboe|bassoon|cor anglais|english horn|euphonium|flugelhorn|tuba|piccolo|celesta|glockenspiel|xylophone|timpani|crotales|harpsichord|clavinet|theremin|ondes martenot|glass harmonica|music box|melodica|vocoder|bowls?|gongs?|chimes|tanpura|shruti box|didgeridoo|rainstick|ocean drum|tongue drum|handpan|hang drum|sarangi|sarod|veena|mridangam|dhol|bansuri|shehnai|santoor|guqin|guzheng|koto|shamisen|shakuhachi|erhu|pipa|dizi|gayageum|morin khuur|fiddle|oud|qanun|darbuka|riq|kamancheh|ney|duduk|bouzouki|ba[gğ]lama|kora|mbira|balafon|talking drum|udu|shekere|ngoni|djembe|cajon|charango|quena|pan flutes?|bombo|bandoneon|berimbau|bagpipes|tin whistle|uilleann pipes|bodhr[aá]n|hurdy-gurdy|balalaika|nyckelharpa|cimbalom|lute|kantele|dulcimer|gamelan|taiko|frame drum|tambourine|castanets|cowbell|timbales)\b/gi;
 const TEMPO_WORDS = /\b(\d{2,3}\s*bpm|slow|mid-?tempo|uptempo|up-tempo|fast|driving|laid-?back|half-?time|double-?time|swing\w*|shuffle|groove|four-on-the-floor|waltz|6\/8|3\/4|tempo)\b/i;
@@ -1053,7 +1055,7 @@ export function musicianship(prompt) {
 // ---------- house rules for Claude ----------
 
 export const HOUSE_RULES = [
-  "Write for Google Flow Music (Google Labs, running DeepMind's Lyria 3.5).",
+  "Write for Google Flow Music (Google Labs, running DeepMind's Lyria 4, released December 15, 2026).",
   "Order the prompt the way Google's Lyria guide does: genre and style (with era), then mood, then instrumentation, then tempo and rhythm (BPM, groove, key), then vocal style and language. Arrangement/length and mix notes may follow.",
   "Be specific and descriptive: vivid adjectives, named instruments with tone and playing style, BPM and key. Vague prompts get generic songs.",
   "Lyria has no negative prompts. Never write 'no X', 'without X' or 'avoid X'; describe what to include instead. For no vocals, write 'instrumental'.",

@@ -9,11 +9,14 @@ import { toSongBrief, libraryZip, flowPromptsZip, readPromptFiles } from "./reso
 import * as C from "./conductor.js";
 import * as T from "./theory.js";
 import { HarmonyPlayer } from "./harmony.js";
+import { createPrompter } from "./prompter-ui.js";
+import { createAtlas } from "./atlas-ui.js";
+import { studioStateOf } from "./prompter.js";
 
-const VERSION = "1.8.0";
+const VERSION = "1.11.0";
 export const PUBLIC_URL = "https://namastegeitz.github.io/Eddie-G/flowsmith/";
 const ARTIFACT_URL = "https://claude.ai/artifact/EWvVq4N26pJoT8vtwFJC3D";
-const VIEWS = ["studio", "songs", "next", "library", "learn", "setup", "stems", "tuner"];
+const VIEWS = ["studio", "prompter", "songs", "next", "library", "learn", "setup", "stems", "tuner"];
 const IN_ARTIFACT = !!globalThis.claude;
 const DEFAULT_SETTINGS = { aiMode: "auto", tier: "default", apiModel: "claude-opus-5-5", apiEffort: "medium", dailyCap: 80, claudeCritic: false, autoLesson: true };
 
@@ -132,7 +135,7 @@ async function boot() {
   });
   if (IN_ARTIFACT) {
     claude.use("sample").then((s) => { S.ai.sample = s; updateChrome(); });
-    claude.use("dictation").then((d) => { S.ai.dict = d; wireDictation(); if (current() === "studio") render(); });
+    claude.use("dictation").then((d) => { S.ai.dict = d; wireDictation(); if (["studio", "prompter"].includes(current())) render(); });
     claude.use("downloads").then((d) => { S.ai.downloads = d; });
     claude.use("desktop").then(async (d) => { S.ai.desk = d; if (d?.app?.dock) d.app.dock.setIcon(drawIcon()).catch(() => {}); if (current() === "setup") render(); });
   } else if ("serviceWorker" in navigator && location.protocol !== "file:") {
@@ -141,6 +144,7 @@ async function boot() {
   window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); S.installEvt = e; });
   conductorInit();
   updateChrome();
+  atlas.startSparks();
 }
 
 function drawIcon() {
@@ -239,7 +243,7 @@ function render() {
   if (v !== "studio" && v !== "songs") harmony.stop();
   const root = view();
   if (v !== "tuner") tunerStopPreview();
-  put(root, ({ studio: Studio, songs: Songs, next: Next, library: Library, learn: Learn, setup: Setup, stems: Stems, tuner: Tuner })[v]());
+  put(root, ({ studio: Studio, prompter: () => prompter.View(), songs: Songs, next: Next, library: Library, learn: Learn, setup: Setup, stems: Stems, tuner: Tuner })[v]());
   updateChrome();
 }
 
@@ -732,7 +736,12 @@ async function startFlowRun() {
   if (!A?.tracks?.length) return;
   if (!S.cond.present) { location.hash = "#setup"; toast("Set up the Resonara Conductor first (2 minutes)"); return; }
   if (activeRun()) { toast("A run is already going. Pause or stop it first."); return; }
-  const job = makeJob(A);
+  await runJobInFlow(makeJob(A));
+}
+/** Every Flow Music run goes through this one confirm, which names the credits. */
+async function runJobInFlow(job) {
+  if (!S.cond.present) { location.hash = "#setup"; toast("Set up the Resonara Conductor first (2 minutes)"); return; }
+  if (activeRun()) { toast("A run is already going. Pause or stop it first."); return; }
   const n = job.songs.length;
   const ok = await confirmBox("Make the album in Flow Music?", `${n} prompt${n > 1 ? "s" : ""} go to Flow Music, one at a time, and Flow makes ${n * job.takes} songs. This uses your Flow Music credits. A Flow Music window opens: log in there if it asks, and keep it visible. Files go to ${C.albumPath(job)}.`, "Start");
   if (!ok) return;
@@ -743,7 +752,9 @@ async function startFlowRun() {
 }
 function copyJob() {
   const A = S.albumOut; if (!A?.tracks?.length) return;
-  const job = makeJob(A);
+  copyJobText(makeJob(A));
+}
+function copyJobText(job) {
   recordRun({ jobId: job.jobId, album: { title: job.album.title, path: `${C.ROOT}/${job.album.folder}` }, status: "copied", songs: [], total: job.songs.length });
   copy(JSON.stringify(job), "Job copied: paste it into the Conductor (puzzle icon → Resonara Conductor)");
 }
@@ -954,7 +965,7 @@ function Readout() {
   return [
     o.stale ? h("div", { class: "notice" }, "Your buttons changed since this was written. ", h("button", { class: "btn sm primary", "data-needs-idle": "", onclick: writeWithClaude }, "Update with Claude"), " ", h("button", { class: "btn sm soft", onclick: () => { S.out.source = "none"; rebuildIfEngine(); saveDraft(); refreshStudio(); } }, "Rebuild instantly")) : null,
     h("div", { class: "screen" }, title, ta,
-      h("div", { class: "screenbar" }, h("span", { id: "wc", text: `${words(o.prompt)} words` }), h("span", { text: o.source === "claude" ? "Written by Claude" : o.source === "engine" ? "Built from your buttons" : "Edited by you" }))),
+      h("div", { class: "screenbar" }, h("span", { id: "wc", text: `${words(o.prompt)} words` }), h("span", { text: o.source === "claude" ? "Written by Claude" : o.source === "engine" ? "Built from your buttons" : o.source === "prompter" ? "From the Prompter" : "Edited by you" }))),
     lyr ? h("div", { class: "screen" }, h("h3", { text: "Lyrics" }), lyr,
       h("div", { class: "screenbar" }, h("span", { text: "Lyrics are copied on their own" }), h("button", { class: "btn sm soft", type: "button", onclick: () => copy(cleanCopy(lyr.value), "Lyrics copied") }, "Copy lyrics"))) : null,
     h("div", { class: "row" },
@@ -1075,14 +1086,18 @@ function anotherProgression() {
 // ---------- dictation ----------
 function speechApi() { return !IN_ARTIFACT && (globalThis.SpeechRecognition || globalThis.webkitSpeechRecognition) || null; }
 let dictOn = false, rec = null, dictBase = "";
+/** Dictation writes into the Studio bar or the Prompter's intake, whichever is on screen. */
+const dictEl = () => $("#ask") || $("#intake");
+const dictSet = (a, text) => { if (!a) return; a.value = text; if (a.id === "intake") a.dispatchEvent(new Event("input", { bubbles: true })); else showFound(text); };
+const micButton = () => ((S.ai.dict || speechApi()) ? h("button", { class: "mic", id: "mic", type: "button", "aria-label": "Speak your words", title: "Speak your words", onclick: toggleDictation }, "🎙") : null);
 function wireDictation() {
   const d = S.ai.dict; if (!d) return;
-  d.onPartial(({ text }) => { const a = $("#ask"); if (a) a.value = (dictBase + " " + text).trim(); });
-  d.onFinal(({ text }) => { dictBase = (dictBase + " " + text).trim(); const a = $("#ask"); if (a) { a.value = dictBase; showFound(dictBase); } });
+  d.onPartial(({ text }) => { const a = dictEl(); if (a) a.value = (dictBase + " " + text).trim(); });
+  d.onFinal(({ text }) => { dictBase = (dictBase + " " + text).trim(); dictSet(dictEl(), dictBase); });
   d.onState(({ state }) => { dictOn = state === "listening"; $("#mic")?.classList.toggle("on", dictOn); });
 }
 function toggleDictation() {
-  const a = $("#ask");
+  const a = dictEl();
   if (S.ai.dict) {
     if (dictOn) { S.ai.dict.stop().catch(() => {}); return; }
     dictBase = a?.value || "";
@@ -1092,7 +1107,7 @@ function toggleDictation() {
   const SR = speechApi(); if (!SR) return;
   if (rec) { rec.stop(); return; }
   rec = new SR(); rec.interimResults = true; rec.lang = "en-US"; dictBase = a?.value || "";
-  rec.onresult = (e) => { let t = ""; for (const r of e.results) t += r[0].transcript; if (a) { a.value = (dictBase + " " + t).trim(); showFound(a.value); } };
+  rec.onresult = (e) => { let t = ""; for (const r of e.results) t += r[0].transcript; dictSet(a, (dictBase + " " + t).trim()); };
   rec.onend = () => { rec = null; $("#mic")?.classList.remove("on"); };
   rec.onerror = () => toast("Couldn't hear that. You can type instead.");
   $("#mic")?.classList.add("on"); rec.start();
@@ -1157,6 +1172,7 @@ function SongDetail(song) {
       v.lyrics ? h("button", { class: "btn sm soft", type: "button", onclick: () => copy(cleanCopy(v.lyrics), "Lyrics copied") }, "Copy lyrics") : null,
       h("a", { class: "btn sm soft", href: E.FLOW_URL, target: "_blank", rel: "noopener" }, "Open Flow Music"),
       h("button", { class: "btn sm soft", onclick: () => loadVersionIntoStudio(song, v) }, "Tweak in Studio"),
+      h("button", { class: "btn sm soft", title: "Genre flips, covers that keep your vocal, section edits, stem swaps, translations", onclick: () => atlas.openRemix({ songId: song.id }) }, "Remix with Lyria 4"),
       h("a", { class: "btn sm soft", href: "#stems", title: "Play the stems you downloaded from Flow, in sync" }, "Play stems"),
       h("a", { class: "btn sm soft", href: "#tuner", title: "Retune the MP3 Flow made so its solfeggio note rings exactly" }, "Solfeggio tuner"),
       vs.length > 1 ? h("select", { "aria-label": "Compare with", class: "btn sm soft", style: "min-height:36px;width:auto", onchange: (e) => { S.cmpN = +e.target.value || null; render(); } }, h("option", { value: "" }, cmp ? "Stop comparing" : "Compare with…"), vs.filter((x) => x.n !== v.n).map((x) => h("option", { value: x.n, selected: x.n === S.cmpN }, `v${x.n}`))) : null),
@@ -1270,7 +1286,7 @@ async function branchSong(song, v) {
 // ======================================================================
 function NextColumn(song) {
   const items = song.next || [];
-  const kinds = [["next-song", "Next songs in the series"], ["compose", "Edit in Compose"], ["extend", "Extend"], ["cover", "Cover"], ["replace", "Replace a section"], ["stems", "Stems"], ["lyrics", "Lyrics"], ["variation", "Variations"]];
+  const kinds = [["next-song", "Next songs in the series"], ["compose", "Edit in Compose"], ["extend", "Extend"], ["cover", "Cover"], ["remix", "Remix (Lyria 4)"], ["replace", "Replace a section"], ["stems", "Stems"], ["lyrics", "Lyrics"], ["variation", "Variations"]];
   const children = S.songs.filter((s) => s.parentId === song.id);
   return [
     h("h2", { text: "Next" }),
@@ -1278,7 +1294,8 @@ function NextColumn(song) {
     busyBar(),
     h("div", { class: "row" },
       h("button", { class: "btn sm primary", "data-needs-idle": "", disabled: !!S.busy, onclick: () => addNextClaude(song) }, "Ask Claude for next steps"),
-      h("button", { class: "btn sm soft", onclick: () => addNextOffline(song) }, "Use templates")),
+      h("button", { class: "btn sm soft", onclick: () => addNextOffline(song) }, "Use templates"),
+      h("button", { class: "btn sm soft", onclick: () => atlas.openRemix({ songId: song.id }) }, "Remix with Lyria 4")),
     children.length ? h("div", { class: "card" }, h("b", { text: "Already made from this song" }), h("div", { class: "row", style: "margin-top:6px" }, children.map((c) => h("button", { class: "btn sm soft", onclick: () => { openSong(c.id); location.hash = "#songs"; render(); } }, c.title)))) : null,
     items.length ? null : h("div", { class: "empty" }, "Nothing here yet. Ask Claude, or use the templates."),
     ...kinds.filter(([k]) => items.some((i) => i.kind === k)).flatMap(([k, label]) => [
@@ -1351,7 +1368,7 @@ function Next() {
 // ======================================================================
 function Library() {
   const L = S.lib;
-  const tabs = [["snippets", "Snippets"], ["beats", "Beats"], ["stems", "Stem player"], ["recipes", "Recipes"], ["journeys", "Genre journeys"], ["transitions", "Transitions"], ["tunings", "Tunings"], ["moves", "Flow moves"], ["mine", "My snippets"]];
+  const tabs = [["snippets", "Snippets"], ["genres", "Genres"], ["beats", "Beats"], ["stems", "Stem player"], ["recipes", "Recipes"], ["journeys", "Genre journeys"], ["transitions", "Transitions"], ["tunings", "Tunings"], ["moves", "Flow moves"], ["mine", "My snippets"]];
   const body = h("div", { id: "libbody" });
   const fill = () => { put(body, libItems()); };
   const out = h("div", {},
@@ -1372,6 +1389,7 @@ function more(total, rerender) { return total > S.lib.limit ? h("div", { class: 
 function libItems() {
   const L = S.lib, q = L.q.trim();
   const rerender = () => put($("#libbody"), libItems());
+  if (L.tab === "genres") return atlas.libItems(q, rerender);
   if (L.tab === "snippets") {
     const list = S.cat.chips.filter((c) => (L.cat === "all" || c.cat === L.cat) && matches(q, c.label, c.group, c.desc, c.prompt, E.CAT_BY_ID[c.cat]?.label));
     if (!list.length) return [h("div", { class: "empty" }, S.cat.chips.length ? "Nothing matches." : "The snippet library hasn't loaded.")];
@@ -1456,9 +1474,9 @@ function libItems() {
         h("button", { class: "btn sm ghost", onclick: async () => { S.snippets.items = S.snippets.items.filter((y) => y.id !== s.id); await putList(S.store, "snippets", S.snippets.items); rerender(); } }, "Delete")))))]) : h("div", { class: "empty" }, "Your own reusable snippets land here.")];
 }
 
-async function addSnippet(title, text) {
+async function addSnippet(title, text, group = "") {
   await S.storeReady;
-  S.snippets.items = [{ id: newId("p"), title: title.slice(0, 80), text, createdAt: new Date().toISOString() }, ...(S.snippets.items || [])].slice(0, 3000);
+  S.snippets.items = [{ id: newId("p"), ...(group ? { group } : {}), title: title.slice(0, 80), text, createdAt: new Date().toISOString() }, ...(S.snippets.items || [])].slice(0, 3000);
   await putList(S.store, "snippets", S.snippets.items); toast("Snippet saved");
 }
 
@@ -1532,6 +1550,20 @@ function loadRecipe(r) {
   S.st = { ...E.blankState(), query: r.title, appliedQuery: r.title, brief: r.title, bpm: r.bpm, key: E.ALL_KEYS.includes(r.key) ? r.key : "", vocals: r.vocals ? "vocals" : "instrumental", lyricTheme: r.lyricsHint || "" };
   S.out = { title: r.title, prompt: r.prompt, lyrics: "", source: "manual", why: r.why, variations: [], stale: false, critic: null, changeNote: "" };
   S.edit = null; saveDraft(); location.hash = "#studio"; toast("Recipe loaded. Tap pads to shape it, then Update with Claude or edit by hand.");
+}
+
+/** A genre folder's prompt into the Studio (its pad tapped when it has one). */
+function loadAtlasPrompt({ title, prompt, bpm, vocals, chip, why }) {
+  S.busy?.ctl.abort(); // a late answer must not overwrite what is being loaded
+  S.st = { ...E.blankState(), query: title, appliedQuery: title, brief: title, bpm: bpm || null, vocals: vocals || "auto", chips: chip && S.cat.byId.has(chip) ? [chip] : [] };
+  S.out = { title, prompt, lyrics: "", source: "manual", why, variations: [], stale: false, critic: null, changeNote: "" };
+  S.edit = null; saveDraft(); location.hash = "#studio"; toast(`${title} loaded. Tap pads to shape it, then Update with Claude or edit by hand.`);
+}
+/** Add a line to the Studio's notes (sparks, snippets). */
+function addToStudioNotes(text, msg = "Added to the Studio notes") {
+  const t = String(text || "").trim(); if (!t) return;
+  S.st.notes = [String(S.st.notes || "").trim().replace(/[.\s]+$/, ""), t].filter(Boolean).join(". ");
+  studioChanged(); toast(msg);
 }
 
 // ---------- beat player ----------
@@ -2138,10 +2170,52 @@ function importDialog() {
   const file = h("input", { type: "file", accept: "application/json,.json", onchange: async (e) => { const f = e.target.files[0]; if (f) ta.value = await f.text(); } });
   dialog({ title: "Restore or import songs", body: h("div", {}, file, h("div", { style: "height:8px" }), ta, h("p", { class: "small muted", text: "Songs already here are kept; matching ones are skipped." })),
     actions: [{ label: "Cancel", value: null }, { label: "Import", primary: true, onClick: async () => {
-      try { const r = await importAll(S.store, JSON.parse(ta.value), new Set(S.songs.map((s) => s.id))); S.lessons = await S.store.getDoc("lessons", { items: [] }); S.snippets = await S.store.getDoc("snippets", { items: [] }); toast(`Imported ${r.added} songs${r.skipped ? `, skipped ${r.skipped}` : ""}`); render(); return true; }
+      try { const r = await importAll(S.store, JSON.parse(ta.value), new Set(S.songs.map((s) => s.id))); S.lessons = await S.store.getDoc("lessons", { items: [] }); S.snippets = await S.store.getDoc("snippets", { items: [] }); prompter.reset(); toast(`Imported ${r.added} songs${r.skipped ? `, skipped ${r.skipped}` : ""}${r.prompter ? `, ${r.prompter} Prompter songs` : ""}${r.crew ? `, ${r.crew} crew rounds` : ""}`); render(); return true; }
       catch (e) { toast(e.message || "That backup couldn't be read"); return false; } } }] });
 }
 
+// ======================================================================
+// PROMPTER (#prompter): intake → intent → Flow-ready packs, five-album tracker, queue, release, skills
+// ======================================================================
+/** "Open in Studio": the pack's genre pad, mood, instruments, BPM, key and lyrics, ready to tweak. */
+function openPackInStudio(pack, intake = "") {
+  S.st = { ...studioStateOf(pack, prompter.P || null, intake), solfeggio: S.st.solfeggio, depth: S.st.depth };
+  S.st.appliedQuery = S.st.query;
+  S.out = { ...blankOut(), title: pack.title, prompt: pack.prompt, lyrics: pack.lyrics || "", source: "prompter" };
+  S.edit = null; S.albumOut = null;
+  saveDraft(); location.hash = "#studio";
+  toast("Opened in Studio. Save it to keep it with your songs.");
+}
+const prompter = createPrompter({
+  h, put, $, toast, dialog, confirmBox, copy, cleanCopy, getJson, reportError, busyBar, ls, micButton,
+  rerender: () => { if (current() === "prompter") render(); },
+  storeReady: () => S.storeReady, catalog: () => S.cat,
+  callAgent: (agent, payload, o) => callAgent(agent, payload, o),
+  openInStudio: (pack, intake) => openPackInStudio(pack, intake),
+  addLesson: (text, evidence) => addLesson({ text, evidence, scope: "Prompter", status: "approved", source: "prompter" }),
+  usedFolders: () => ls.get("flowsmith.runs", []).map((r) => r.folder),
+  conductor: { canRun: () => S.cond.present && !IN_ARTIFACT, run: (job) => runJobInFlow(job), copy: (job) => copyJobText(job) },
+});
+
+const atlas = createAtlas({
+  h, put, $, toast, dialog, copy, saveFile, getJson, ls,
+  storeReady: () => S.storeReady, catalog: () => S.cat, songs: () => S.songs, sortedSongs: () => sortedSongs(),
+  openSongId: () => S.openId, limit: () => S.lib.limit, more: (total, rerender) => more(total, rerender),
+  latestVersions: async (songs) => { await S.storeReady; return latestVersions(songs); },
+  loadPrompt: (o) => loadAtlasPrompt(o),
+  addToStudio: (text) => { addToStudioNotes(text, "Spark added to the Studio notes"); if (current() !== "studio") location.hash = "#studio"; },
+  addSnippet: (title, text, group) => addSnippet(title, text, group),
+  addNext: async (songId, item) => {
+    await S.storeReady;
+    const song = S.songs.find((s) => s.id === songId); if (!song) return false;
+    await updateNext(song, [{ ...item, id: newId("n"), createdAt: new Date().toISOString(), used: false }, ...(song.next || [])]);
+    return true;
+  },
+  openSong: (id) => { openSong(id); if (current() !== "songs") location.hash = "#songs"; else render(); },
+  showLibraryTab: (tab) => { S.lib.tab = tab; S.lib.q = ""; S.lib.limit = 60; if (current() !== "library") location.hash = "#library"; else render(); },
+  clearSearch: () => { S.lib.q = ""; S.lib.limit = 60; render(); },
+});
+
 // expose a tiny hook for tests
-globalThis.__flowsmith = { S, E, buildRequest, player, stems };
+globalThis.__flowsmith = { S, E, buildRequest, player, stems, prompter, atlas };
 boot();
