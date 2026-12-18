@@ -53,6 +53,8 @@ import { statsScreen, achievementsScreen, howtoScreen } from './ui/screens/info.
 import { settingsScreen } from './ui/screens/settings.js';
 import { duelScreen } from './ui/screens/duel.js';
 import { SYMBOL_SETS } from './data/symbols.js';
+import { speciesDifficulty, diffName } from './data/species.js';
+import { h } from './ui/dom.js';
 
 const GFX_KEYS = ['graphics', 'renderScale', 'frameCap', 'bgMotion', 'glowEffects'];
 
@@ -96,6 +98,10 @@ async function boot() {
     list.forEach((a, k) => setTimeout(() => { sfx.achievement(); toast(`${a.name} — ${a.desc}`, { kind: 'achievement', icon: a.icon, duration: 3600 }); }, k * 700));
   });
   on('sets-unlocked', (keys) => keys.forEach((k) => toast(`New symbol set: ${SYMBOL_SETS[k].name}`, { kind: 'success', icon: '🧩' })));
+  // A win that unlocks a new species: a note over the result card, which opens about a second after the win.
+  on('species-unlocked', (keys) => keys.forEach((k, i) => setTimeout(() => toast(
+    `New species unlocked: ${SYMBOL_SETS[k].name}! Pick them for ${diffName(speciesDifficulty(k))} in Settings.`,
+    { kind: 'success', icon: h('span', { class: 'toast-glyph', html: SYMBOL_SETS[k].svgs[0] }), duration: 5200 }), 1400 + i * 900)));
 
   await initPlatform({
     onBack: () => handleBack(),

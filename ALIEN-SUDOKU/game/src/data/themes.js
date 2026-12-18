@@ -138,7 +138,8 @@ export const THEMES = {
     hero: 1,
   },
   // ---- Difficulty lineups: from super soft (Easy) to gnarly (Alien) ----
-  // Easy. Neutral by design; its colors come from EASY_PALETTES (Settings > Easy colors).
+  // Easy. Neutral by design; its colors come from EASY_PALETTES (Settings > Easy colors),
+  // like the new Easy species (bloomlings, puffdrifters, moonmallows; see EASY_LOOKS).
   softies: null,
   hostile: {
     name: 'Hostile Visitors',
@@ -236,8 +237,9 @@ export const STORY_LINEUP = { easy: 'creatures', medium: 'cadets', hard: 'hostil
 export const STORY_MODES = ['campaign', 'daily', 'quick'];
 export const isStoryMode = (mode) => STORY_MODES.includes(mode);
 /**
- * The alien lineup for a game, by its mode and difficulty. Zen Mode and Alien Duel
- * (and anything else) keep the original map, with Soft Visitors on Easy.
+ * The classic alien lineup for a game, by its mode and difficulty. Zen Mode and Alien Duel
+ * (and anything else) keep the original map, with Soft Visitors on Easy. A new species the
+ * player picked in Settings replaces it in every mode (ui/glyphs.js difficultyLineup).
  */
 export function lineupFor(mode, difficulty) {
   return (isStoryMode(mode) ? STORY_LINEUP : DIFFICULTY_LINEUP)[difficulty];
@@ -309,13 +311,28 @@ export const EASY_PALETTES = {
 export const EASY_PALETTE_ORDER = ['moonstone', 'graphite', 'sage', 'ocean', 'sand', 'paper'];
 export const DEFAULT_EASY_PALETTE = 'moonstone';
 
-/** The full Easy theme for one color scheme. */
-export function easyTheme(paletteKey) {
+/**
+ * Easy lineups: the Soft Visitors and the new Easy species (data/species.js). They all
+ * take their colors from the Easy color scheme; each has its own name and tagline,
+ * and the new species a mood line for the difficulty picker.
+ */
+export const EASY_LOOKS = {
+  softies: { name: 'Soft Visitors', tagline: 'Friendly visitors' },
+  bloomlings: { name: 'Bloomlings', tagline: 'A garden that waves back', mood: 'Petals, sprouts and caps' },
+  puffdrifters: { name: 'Puff Drifters', tagline: 'Fluff on the solar breeze', mood: 'Clouds, seeds and spores' },
+  moonmallows: { name: 'Moonmallows', tagline: 'Sweets from the sugar moon', mood: 'Gumdrops, jelly and sprinkles' },
+};
+export const EASY_LINEUPS = Object.keys(EASY_LOOKS);
+
+/** The full Easy theme for one color scheme (and one Easy lineup, Soft Visitors by default). */
+export function easyTheme(paletteKey, lineup = 'softies') {
   const p = EASY_PALETTES[paletteKey] || EASY_PALETTES[DEFAULT_EASY_PALETTE];
   const { name: paletteName, blurb, ...colors } = p;
+  const look = EASY_LOOKS[lineup] || EASY_LOOKS.softies;
   return {
-    name: 'Soft Visitors',
-    tagline: `Friendly visitors · ${paletteName}`,
+    name: look.name,
+    tagline: `${look.tagline} · ${paletteName}`,
+    ...(look.mood ? { mood: look.mood } : {}),
     style: 'neutral',
     font: "'Exo 2', 'Space Grotesk', system-ui, sans-serif",
     radius: { board: '18px', btn: '14px' },
@@ -326,4 +343,4 @@ export function easyTheme(paletteKey) {
     ...colors,
   };
 }
-THEMES.softies = easyTheme(DEFAULT_EASY_PALETTE);
+for (const k of EASY_LINEUPS) THEMES[k] = easyTheme(DEFAULT_EASY_PALETTE, k);

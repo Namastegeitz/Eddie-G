@@ -53,6 +53,19 @@ cd desktop && npm run dist:win && npm run dist:linux   # mac: npx electron-build
   per-game counters in the save, Daily counters by date), `core/hint-bank.js` (bought hints + purchase
   ledger; kept on Reset), `ui/supply-drop.js` (the shop), `platform/billing.js` (RevenueCat adapter + a
   mock), rewarded hints in `platform/ads.js`. Owner setup: `store-launch/iap-setup.md`.
+- New species (Unreleased, wave 1 = Easy): extra alien lineups per difficulty, 3 each, released one difficulty
+  per update. `data/species.js` (which lineups, unlock rule: #1/#2/#3 after 3/10/25 wins at that difficulty in
+  any mode, progress text). Wins = `stats.byDiff[d].won` (Quick, Campaign, Daily) + `zenDuelWins` (Zen and Duel,
+  counted from the species release; they stay out of the other stats), so nothing is stored per unlock and old
+  saves unlock at once. The pick is `settings.lineups[d]` (missing = Classic, today's `lineupFor`); a locked or
+  unknown pick plays Classic. `ui/glyphs.js difficultyLineup` applies it in every mode. Settings > Glyph lineup &
+  theme shows a row per difficulty that has species (`DIFFS.filter(hasSpecies)`); a win that unlocks one emits
+  `species-unlocked` (toast over the result card, `main.js`). Easy lineups (`EASY_LINEUPS`: softies + species)
+  take the Easy colors (`easyTheme(palette, lineup)`) and share `html[data-style='neutral']` CSS. Species stay out
+  of `SYMBOL_SET_ORDER` ("Symbol sets x / y", Archivist), Duel looks and the living cosmos.
+  To add a difficulty's wave: 3 glyph modules in `data/glyphs/` (soft ones can use `soft-kit.js`), register them
+  in `glyphs/index.js` `LINEUPS`, a THEMES entry each (or `EASY_LOOKS` for Easy), and the keys in `SPECIES`.
+  Check the art with `node tools/glyph-sheet.mjs <lineup>`.
 - Purchases: RevenueCat keys `VITE_REVENUECAT_ANDROID_KEY` / `VITE_REVENUECAT_IOS_KEY` (public `goog_`/`appl_`,
   in `.env` or Codemagic). No key = no packs on that platform. Never ship the secret `sk_` key.
   Web and desktop sell nothing and show no ads. Grant hints only through `grantTransactions` (ledger).
@@ -61,8 +74,8 @@ cd desktop && npm run dist:win && npm run dist:linux   # mac: npx electron-build
 
 ## Test
 ```bash
-npx vitest run                                             # unit (171)
-PW_CHROMIUM=/opt/pw-browsers/chromium npx playwright test --trace off   # browser, phone + desktop (92 incl. 3 screenshot tests)
+npx vitest run                                             # unit (189)
+PW_CHROMIUM=/opt/pw-browsers/chromium npx playwright test --trace off   # browser, phone + desktop (96 incl. 3 screenshot tests)
 npm run test:visual                                        # screenshots at 3 sizes vs visual.spec.js-snapshots/
 PW_CHROMIUM=/opt/pw-browsers/chromium npm run bench       # fails if >5% worse than perf/baseline.json
 ```

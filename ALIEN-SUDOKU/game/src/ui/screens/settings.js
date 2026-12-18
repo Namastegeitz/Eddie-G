@@ -1,9 +1,10 @@
 /* Settings screen. */
 import { h, icon } from '../dom.js';
-import { settings, setSetting, isSetUnlocked, resetEverything } from '../../core/profile.js';
+import { settings, setSetting, isSetUnlocked, resetEverything, DIFFS, winsAt, chosenLineup, setLineupChoice } from '../../core/profile.js';
 import { SYMBOL_SETS, SYMBOL_SET_ORDER } from '../../data/symbols.js';
 import { SECTORS } from '../../data/sectors.js';
-import { THEMES, EASY_PALETTES, EASY_PALETTE_ORDER } from '../../data/themes.js';
+import { THEMES, EASY_PALETTES, EASY_PALETTE_ORDER, lineupFor } from '../../data/themes.js';
+import { CLASSIC, SPECIES_WINS, speciesFor, hasSpecies, winsNeeded, unlockProgressText, diffName } from '../../data/species.js';
 import { topbar } from './campaign.js';
 import { confirmModal, toast } from '../modal.js';
 import { sfx, music, TIER_SONG, STORY_SONG, onMusicChange, audioStatus, testSound } from '../../audio/audio.js';
@@ -27,6 +28,13 @@ import { crashReportingAvailable, recentErrors } from '../../platform/crash.js';
 import { canOpenStorePage, openStorePage } from '../../platform/review.js';
 import { PUBLISHER } from '../../data/publisher.js';
 import { platform } from '../../platform/native.js';
+
+/** A difficulty's classic aliens: the Quick Play lineup, plus the Zen & Duel one when it differs. */
+function classicLineups(d) {
+  const quick = lineupFor('quick', d);
+  const zen = lineupFor('zen', d);
+  return quick === zen ? [quick] : [quick, zen];
+}
 
 function unlockHint(key) {
   const reach = SECTORS.find((s) => s.unlocksSet === key);
@@ -102,6 +110,61 @@ export const settingsScreen = {
       }));
     }
     renderEasy();
+
+    // New species: which aliens play at each difficulty (a row once a difficulty has more than its classic lineup).
+    const speciesRows = h('div', { class: 'species-rows' });
+    function speciesCard(d, key, wins, active) {
+      const classic = key === CLASSIC;
+      const lineups = classic ? classicLineups(d) : [key];
+      const t = THEMES[lineups[0]];
+      const set = SYMBOL_SETS[lineups[0]];
+      const name = classic ? 'Classic' : set.name;
+      const need = winsNeeded(key);
+      const unlocked = wins >= need;
+      const on = active === key;
+      const progress = unlockProgressText(key, wins);
+      const preview = lineups.flatMap((k) => SYMBOL_SETS[k].svgs.slice(0, 4 / lineups.length));
+      const sub = classic
+        ? lineups.map((k, i) => (i ? `Zen & Duel: ${SYMBOL_SETS[k].name}` : SYMBOL_SETS[k].name)).join(' · ')
+        : unlocked ? t.mood || t.tagline : progress;
+      return h('button', {
+        class: `species-card${on ? ' active' : ''}${unlocked ? '' : ' locked'}`,
+        type: 'button', role: 'radio', 'aria-checked': String(on), dataset: { lineup: key },
+        'aria-label': `${name}${unlocked ? '' : `, locked: ${progress}`}`,
+        style: {
+          '--card-c1': `rgb(${t.rgb.c1})`, '--card-dim': t.textDim, color: t.text,
+          background: `radial-gradient(circle at 30% 20%, rgba(${t.rgb.c2}, 0.24), transparent 60%), linear-gradient(160deg, ${t.cellUser}, ${t.bg})`,
+        },
+        onclick: () => {
+          if (!unlocked) { sfx.reject(); toast(`${progress} to unlock the ${name}.`); return; }
+          setLineupChoice(d, key);
+          sfx.select();
+          renderSpecies();
+        },
+      },
+      h('span', { class: 'species-preview', html: preview.join('') }),
+      h('span', { class: 'species-name', style: { color: `rgb(${t.rgb.c1})` } }, unlocked ? null : icon('lock'), name),
+      h('small', {}, sub),
+      unlocked ? null : h('span', { class: 'species-meter', 'aria-hidden': 'true', style: { '--fill': `${Math.round((Math.min(wins, need) / need) * 100)}%` } }));
+    }
+    function renderSpecies() {
+      const off = settings().difficultyAliens === false;
+      speciesRows.replaceChildren(...DIFFS.filter(hasSpecies).map((d) => {
+        const wins = winsAt(d);
+        const active = chosenLineup(d) || CLASSIC;
+        const label = diffName(d);
+        return h('div', { class: `set-row species-row${off ? ' is-off' : ''}`, dataset: { difficulty: d } },
+          h('span', { class: 'set-text' },
+            h('span', {}, `${label} aliens`),
+            h('small', {}, off
+              ? 'Used when each difficulty brings its own aliens (below).'
+              : `Your pick plays every ${label} puzzle, in every mode. New species join after ${SPECIES_WINS.join(', ').replace(/, (\d+)$/, ' and $1')} ${label} wins (you have ${wins}).`)),
+          h('div', { class: 'species-picks', role: 'radiogroup', 'aria-label': `${label} aliens` },
+            [CLASSIC, ...speciesFor(d)].map((k) => speciesCard(d, k, wins, active))));
+      }));
+    }
+    renderSpecies();
+    const offSpecies = on('settings', ({ key }) => { if (key === 'difficultyAliens' || key === 'easyPalette') renderSpecies(); });
 
     const triesSel = h('select', { class: 'select', 'aria-label': 'Tries per puzzle', onchange: (e) => setSetting('tries', Number(e.target.value)) },
       [[25, '25 · Explorer'], [10, '10 · Relaxed'], [5, '5 · Focused'], [3, '3 · Classic']].map(([v, label]) =>
@@ -208,8 +271,9 @@ export const settingsScreen = {
         group('Glyph lineup & theme', [
           setGrid,
           h('div', { class: 'set-row easy-row' },
-            h('span', { class: 'set-text' }, h('span', {}, 'Easy colors'), h('small', {}, 'The board and screens for Easy puzzles in Zen Mode')),
+            h('span', { class: 'set-text' }, h('span', {}, 'Easy colors'), h('small', {}, 'The board and screens for Easy puzzles in Zen Mode, and for the new Easy species')),
             easyRow),
+          speciesRows,
           toggle('difficultyAliens', 'Each difficulty brings its own aliens', 'Campaign, Daily & Quick Play: Easy Alien Creatures · Medium Star Cadets · Hard Hostile Visitors · Alien Gnarly Horde. Zen & Alien Duel: Easy Soft Visitors, the rest the same.'),
           toggle('sectorSymbols', 'Otherwise, campaign uses each sector\'s lineup', 'Only when difficulty aliens are off. Off = always use your lineup.'),
         ]),
@@ -260,7 +324,7 @@ export const settingsScreen = {
           h('b', {}, 'Alien Protocol'),
           h('small', {}, `Version ${appVersion()}${isElectron ? ' · desktop' : isNative ? '' : ' · web'}`),
           h('small', {}, 'Space photography, glyph art and synthesized music from the original Alien Glyph Sudoku. Fonts: Orbitron and Space Grotesk (SIL Open Font License).'))));
-    return { el, destroy: () => { offMusic(); offGfx(); offTilt(); } };
+    return { el, destroy: () => { offMusic(); offGfx(); offTilt(); offSpecies(); } };
   },
 };
 

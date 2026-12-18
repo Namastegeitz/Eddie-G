@@ -1,7 +1,7 @@
 /* Applies a lineup theme (data/themes.js) to the whole page as CSS custom
    properties plus <html data-theme="...">. */
 
-import { THEMES, DEFAULT_THEME, easyTheme } from '../data/themes.js';
+import { THEMES, DEFAULT_THEME, easyTheme, EASY_LINEUPS } from '../data/themes.js';
 import { emit } from '../core/events.js';
 
 let current = null;
@@ -9,12 +9,11 @@ let current = null;
 export const themeFor = (key) => THEMES[key] || THEMES[DEFAULT_THEME];
 export const currentTheme = () => current;
 
-/** Switch the Easy difficulty's color scheme. Every screen that reads THEMES sees it. */
+/** Switch the Easy color scheme (every Easy lineup). Every screen that reads THEMES sees it. */
 export function setEasyPalette(paletteKey) {
-  const next = easyTheme(paletteKey);
-  if (THEMES.softies?.palette === next.palette) return;
-  THEMES.softies = next;
-  if (current === 'softies') { current = null; applyTheme('softies'); }
+  if (THEMES.softies?.palette === easyTheme(paletteKey).palette) return;
+  for (const k of EASY_LINEUPS) THEMES[k] = easyTheme(paletteKey, k);
+  if (EASY_LINEUPS.includes(current)) { const k = current; current = null; applyTheme(k); }
 }
 
 export function applyTheme(key) {
@@ -54,6 +53,7 @@ export function applyTheme(key) {
   set('--text-glow-1', `0 0 ${Math.round(8 * g)}px rgba(${t.rgb.c1}, ${(0.8 * g).toFixed(2)}), 0 0 ${Math.round(24 * g)}px rgba(${t.rgb.c1}, ${(0.5 * g).toFixed(2)})`);
   set('--text-glow-2', `0 0 ${Math.round(8 * g)}px rgba(${t.rgb.c2}, ${(0.8 * g).toFixed(2)}), 0 0 ${Math.round(24 * g)}px rgba(${t.rgb.c2}, ${(0.5 * g).toFixed(2)})`);
   root.dataset.theme = key;
+  root.dataset.style = t.style; // shared looks, e.g. 'neutral' for every Easy lineup (styles/themes.css)
   root.dataset.tone = t.light ? 'light' : 'dark';
   root.style.colorScheme = t.light ? 'light' : 'dark';
 

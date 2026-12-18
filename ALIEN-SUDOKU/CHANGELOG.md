@@ -2,6 +2,11 @@
 
 Written for players. Store "What's new" text comes from `store-launch/listing/listing.json`.
 
+## Unreleased
+- **New Easy aliens: three new species to collect.** Win Easy puzzles in any mode to unlock them: the **Bloomlings** (flower and plant aliens) after 3 wins, the **Puff Drifters** (clouds, seeds and spores) after 10, and the **Moonmallows** (candy and dessert aliens) after 25. Wins you already have count, so you may find some waiting for you.
+- **Choose who plays Easy**: Settings > Glyph lineup & theme > Easy aliens. Classic keeps today's aliens; a new species plays every Easy puzzle, in every mode, in your Easy colors. Locked ones show how many wins they still need.
+- A note on the result card tells you when a win unlocks a new species.
+
 ## 1.5.0 (Dec 8, 2026)
 - **A new name: Alien Protocol.** Same game, same glyphs, and your progress carries over.
 - **Smarter hints, same button in every mode.** A hint now fixes a wrong glyph first, then fills the cell you selected, then the easiest cell on the board, with a golden beam from the mothership and one short line on why it fits. Its glyph also leaves the notes in that row, column and box.
