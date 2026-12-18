@@ -31,7 +31,10 @@ if git -C "$tmp" diff --cached --quiet; then
   echo "The live site already matches this commit: nothing to publish."
   exit 0
 fi
-git -C "$tmp" commit -q -m "FLOWSMITH: publish $rev"
+# PUBLISH_TRAILER (optional): lines added at the end of the publish commit's message, e.g. attribution.
+msg=(-m "FLOWSMITH: publish $rev")
+if [ -n "${PUBLISH_TRAILER:-}" ]; then msg+=(-m "$PUBLISH_TRAILER"); fi
+git -C "$tmp" commit -q "${msg[@]}"
 for i in 1 2 3 4; do
   git -C "$tmp" push -q origin HEAD:gh-pages && break
   [ "$i" = 4 ] && { echo "Push failed. If gh-pages moved on, run this script again." >&2; exit 1; }
