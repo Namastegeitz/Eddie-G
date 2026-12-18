@@ -3,7 +3,15 @@ import { randomTransform, applyTransform, identityTransform } from '../../src/en
 import { parseGrid, countSolutions, isSolved, solve, ROWS, COLS, BOXES } from '../../src/engine/sudoku.js';
 import { gradePuzzle } from '../../src/engine/logic.js';
 import { createRng } from '../../src/engine/rng.js';
-import { INKALA, INKALA_SOLUTION, TECHNIQUE_PUZZLES, TWO_SOLUTIONS } from './fixtures.js';
+import {
+  INKALA,
+  INKALA_SOLUTION,
+  TECHNIQUE_PUZZLES,
+  TWO_SOLUTIONS,
+  TIER5_PUZZLES,
+  ULTRA_STALL_50,
+  ALIEN_STALL_49,
+} from './fixtures.js';
 
 const isPerm = (arr, values) => [...arr].sort((a, b) => a - b).join() === values.join();
 
@@ -72,5 +80,19 @@ describe('applyTransform', () => {
     }
     // Non-unique stays non-unique.
     expect(countSolutions(applyTransform(parseGrid(TWO_SOLUTIONS), randomTransform(rng)))).toBe(2);
+  });
+
+  it('keeps ultra, quantum and the stall point the same under random transforms', () => {
+    const rng = createRng('preserve-tier5');
+    const puzzles = [ULTRA_STALL_50, ALIEN_STALL_49, ...Object.values(TIER5_PUZZLES)].map(parseGrid);
+    for (const p of puzzles) {
+      const g = gradePuzzle(p);
+      for (let k = 0; k < 12; k++) {
+        const g2 = gradePuzzle(applyTransform(p, randomTransform(rng)));
+        expect(g2.difficulty).toBe(g.difficulty);
+        expect(g2.maxTier).toBe(g.maxTier);
+        expect(g2.stallEmpties).toBe(g.stallEmpties);
+      }
+    }
   });
 });

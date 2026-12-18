@@ -11,12 +11,30 @@ import { parseGrid, solve } from './sudoku.js';
 import { createRng, seedToUint32 } from './rng.js';
 import { randomTransform, applyTransform } from './transform.js';
 
+/** The difficulties the menus list (easiest first). */
 export const DIFFICULTIES = ['easy', 'medium', 'hard', 'alien'];
 
-/** Number of base puzzles per difficulty. */
-export const POOL_SIZES = Object.fromEntries(DIFFICULTIES.map((d) => [d, POOL[d].length]));
+/**
+ * Every difficulty with a pool, easiest first: the menu four plus ULTRA and
+ * Quantum Entanglements (logic.js has the rules). getPuzzle, ids and the
+ * cache work for all of them; daily and campaign use only the first four.
+ */
+export const ALL_DIFFICULTIES = [...DIFFICULTIES, 'ultra', 'quantum'];
 
-const cache = Object.fromEntries(DIFFICULTIES.map((d) => [d, new Map()]));
+/** Display names, written like the screens' DIFF_LABEL maps (ULTRA is all capitals by design). */
+export const DIFFICULTY_LABELS = {
+  easy: 'Easy',
+  medium: 'Medium',
+  hard: 'Hard',
+  alien: 'Alien',
+  ultra: 'ULTRA',
+  quantum: 'Quantum Entanglements',
+};
+
+/** Number of base puzzles per difficulty. */
+export const POOL_SIZES = Object.fromEntries(ALL_DIFFICULTIES.map((d) => [d, POOL[d].length]));
+
+const cache = Object.fromEntries(ALL_DIFFICULTIES.map((d) => [d, new Map()]));
 
 function base(difficulty, index) {
   let entry = cache[difficulty].get(index);
@@ -29,7 +47,7 @@ function base(difficulty, index) {
 }
 
 function checkDifficulty(difficulty) {
-  if (!DIFFICULTIES.includes(difficulty)) throw new Error(`Unknown difficulty: ${difficulty}`);
+  if (!ALL_DIFFICULTIES.includes(difficulty)) throw new Error(`Unknown difficulty: ${difficulty}`);
 }
 
 function build(difficulty, index, seedHash) {
@@ -60,15 +78,24 @@ export function getPuzzle({ difficulty, seed = 0, index } = {}) {
   return build(difficulty, idx, seedHash);
 }
 
-/** Rebuild a puzzle from its id ("medium:123:abc12"). Ids are stable while the pool file is unchanged. */
-export function getPuzzleById(id) {
+/**
+ * Split a puzzle id ("quantum:12:abc12") into { difficulty, index, seedHash }.
+ * Throws on a malformed id, an unknown difficulty or an index past the pool.
+ */
+export function parsePuzzleId(id) {
   const m = /^(\w+):(\d+):([0-9a-z]+)$/.exec(String(id));
   if (!m) throw new Error(`Bad puzzle id: ${id}`);
   const [, difficulty, index, hash] = m;
   checkDifficulty(difficulty);
   const idx = Number(index);
   if (idx >= POOL[difficulty].length) throw new Error(`Puzzle id out of range: ${id}`);
-  return build(difficulty, idx, parseInt(hash, 36) >>> 0);
+  return { difficulty, index: idx, seedHash: parseInt(hash, 36) >>> 0 };
+}
+
+/** Rebuild a puzzle from its id ("medium:123:abc12"). Ids are stable while the pool file is unchanged. */
+export function getPuzzleById(id) {
+  const { difficulty, index, seedHash } = parsePuzzleId(id);
+  return build(difficulty, index, seedHash);
 }
 
 /** A fresh random puzzle (Math.random seed). */

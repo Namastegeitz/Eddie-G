@@ -3,8 +3,14 @@
  * Generate the graded puzzle pools: src/data/puzzle-pool.json
  *
  *   npm run gen:puzzles -- [--easy=300] [--medium=300] [--hard=250] [--alien=150]
+ *                          [--ultra=150] [--quantum=100] [--bands=ultra,quantum]
  *                          [--seed=alien-sudoku-v1] [--workers=N] [--batch=50]
  *                          [--medium-tier2=0.4] [--out=src/data/puzzle-pool.json]
+ *
+ * --bands: generate only these bands and keep every other band exactly as it is
+ * in the existing --out file (default: all bands). The ultra and quantum bands
+ * were added this way (Dec 2026) without touching the four older bands:
+ *   node tools/gen-puzzles.mjs --bands=ultra,quantum --workers=4
  *
  * Work is split into numbered batches; batch k of a band always uses the RNG
  * seed `${seed}:${band}:${k}` and results are consumed in batch order, so the
@@ -17,7 +23,7 @@
  */
 import { Worker, isMainThread, parentPort } from 'node:worker_threads';
 import { availableParallelism } from 'node:os';
-import { writeFileSync, mkdirSync } from 'node:fs';
+import { writeFileSync, mkdirSync, readFileSync, existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRng } from '../src/engine/rng.js';
@@ -31,7 +37,7 @@ import {
 } from '../src/engine/sudoku.js';
 import { gradePuzzle, poolBand, findNextStep, applyStep } from '../src/engine/logic.js';
 
-const BANDS = ['easy', 'medium', 'hard', 'alien'];
+const BANDS = ['easy', 'medium', 'hard', 'alien', 'ultra', 'quantum'];
 
 /** Carving parameters per band (symmetric carving stops at target or target - 1). */
 function carve(rng, band) {
@@ -46,9 +52,17 @@ function carve(rng, band) {
       return generatePuzzle(rng, { targetClues: (symmetric ? 26 : 25) + rng.int(4), symmetric });
     }
     default:
-      return generatePuzzle(rng, { targetClues: 22, symmetric: false }); // minimal, usually 22-26
+      // alien, ultra, quantum: minimal, usually 22-26
+      return generatePuzzle(rng, { targetClues: 22, symmetric: false });
   }
 }
+
+/**
+ * First-pass grade in the worker. Ultra puzzles never need tier 5, so their
+ * candidates are graded with tiers 1-4 only (much faster on the many puzzles
+ * that would need tier 5); every accepted puzzle is then fully re-checked by verify().
+ */
+const firstGrade = (puzzle, band) => gradePuzzle(puzzle, band === 'ultra' ? { maxTier: 4 } : {});
 
 /** Solve with the logic engine only; true if every step agrees with the true solution. */
 function logicAgreesWithSolution(puzzle, solution) {
@@ -82,7 +96,7 @@ if (!isMainThread) {
     const items = [];
     for (let k = 0; k < size; k++) {
       const { puzzle } = carve(rng, band);
-      const grade = gradePuzzle(puzzle);
+      const grade = firstGrade(puzzle, band);
       if (poolBand(grade) !== band) continue;
       const str = gridToString(puzzle);
       const full = verify(str, band);
@@ -101,6 +115,9 @@ function parseArgs(argv) {
     medium: 300,
     hard: 250,
     alien: 150,
+    ultra: 150,
+    quantum: 100,
+    bands: BANDS.join(','),
     seed: 'alien-sudoku-v1',
     workers: availableParallelism(),
     batch: 50,
@@ -169,7 +186,7 @@ async function generateBand(band, count, args, workers, seen) {
       if ((finished && !wasFinished) || (!finished && now - lastLog > 1000)) {
         lastLog = now;
         const secs = ((now - start) / 1000).toFixed(1);
-        process.stdout.write(`  ${band.padEnd(6)} ${String(accepted.length).padStart(4)}/${count}  attempts ${attempts}  ${secs}s\n`);
+        process.stdout.write(`  ${band.padEnd(7)} ${String(accepted.length).padStart(4)}/${count}  attempts ${attempts}  ${secs}s\n`);
       }
       if (!finished) dispatch(w);
       else if (inFlight === 0) done();
@@ -195,14 +212,35 @@ async function main() {
   const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
   const outPath = resolve(root, args.out);
   const nWorkers = Math.max(1, args.workers | 0);
-  console.log(`Generating puzzle pools with ${nWorkers} workers, seed "${args.seed}"`);
-  const workers = Array.from({ length: nWorkers }, () => new Worker(fileURLToPath(import.meta.url)));
-  const seen = new Set();
+  const asked = args.bands.split(',').filter(Boolean);
+  for (const band of asked) {
+    if (!BANDS.includes(band)) {
+      console.error(`Unknown band: ${band}`);
+      process.exit(1);
+    }
+  }
+  const todo = BANDS.filter((band) => asked.includes(band)); // always in BANDS order
   const pool = { version: 1, seed: args.seed };
+  const seen = new Set();
+  const kept = BANDS.filter((band) => !todo.includes(band));
+  if (kept.length) {
+    // Keep the other bands exactly as they are (same seed required, so the file stays coherent).
+    if (!existsSync(outPath)) throw new Error(`--bands needs the existing pool file ${outPath}`);
+    const old = JSON.parse(readFileSync(outPath, 'utf8'));
+    if (old.seed !== args.seed) throw new Error(`Seed mismatch: the pool file uses "${old.seed}"`);
+    for (const band of kept) {
+      if (!Array.isArray(old[band])) throw new Error(`The pool file has no "${band}" band to keep`);
+      pool[band] = old[band];
+      for (const s of old[band]) seen.add(s);
+    }
+    console.log(`Keeping ${kept.join(', ')} from ${args.out}`);
+  }
+  console.log(`Generating ${todo.join(', ')} with ${nWorkers} workers, seed "${args.seed}"`);
+  const workers = Array.from({ length: nWorkers }, () => new Worker(fileURLToPath(import.meta.url)));
   const totalStart = performance.now();
   const timings = [];
   try {
-    for (const band of BANDS) {
+    for (const band of todo) {
       const { list, ms, attempts } = await generateBand(band, args[band] | 0, args, workers, seen);
       // Easiest first (stable), so campaign levels can ramp within a band.
       list.sort((a, b) => a.score - b.score);
@@ -210,9 +248,12 @@ async function main() {
       const tiers = {};
       for (const it of list) tiers[`T${it.maxTier}`] = (tiers[`T${it.maxTier}`] || 0) + 1;
       const clues = list.map((it) => it.clues);
+      const scores = list.map((it) => it.score);
+      const avg = scores.reduce((s, x) => s + x, 0) / Math.max(1, scores.length);
       timings.push(
-        `${band.padEnd(6)} ${String(list.length).padStart(4)} puzzles in ${(ms / 1000).toFixed(2)}s ` +
-          `(${attempts} attempts, clues ${Math.min(...clues)}-${Math.max(...clues)}, tiers ${JSON.stringify(tiers)})`,
+        `${band.padEnd(7)} ${String(list.length).padStart(4)} puzzles in ${(ms / 1000).toFixed(2)}s ` +
+          `(${attempts} attempts, clues ${Math.min(...clues)}-${Math.max(...clues)}, tiers ${JSON.stringify(tiers)}, ` +
+          `score avg ${avg.toFixed(1)} min ${Math.min(...scores)} max ${Math.max(...scores)})`,
       );
     }
   } finally {

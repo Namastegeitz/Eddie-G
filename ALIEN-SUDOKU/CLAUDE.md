@@ -93,9 +93,25 @@ cd desktop && npm run dist:win && npm run dist:linux   # mac: npx electron-build
   Chapter 2's plates are set pieces from `scene/deepfield/features.js` (`cast.feature`, plates only; the
   live sky just gets each sector's palette). Render only the plates you changed.
 
+## Puzzle engine
+- `game/src/engine/logic.js`: human-style solver, grading and the difficulty rules (comment at the top of the file).
+  Tiers 1-4 are the classic techniques. Tier 5, "entanglements" (Skyscraper 44, Two-String Kite 46, XYZ-Wing 48,
+  Jellyfish 54, Simple Coloring 56, X-Chain 62, XY-Chain 66: grade-score weights), runs only when tiers 1-4 find
+  nothing, so every puzzle tiers 1-4 solve grades exactly as before. `describeStep` explains every step in plain words.
+- Six bands. `pool.js`: `DIFFICULTIES` = the four the menus list (easy, medium, hard, alien; daily and campaign use only
+  these); `ALL_DIFFICULTIES` adds **ultra** (shown "ULTRA": tier 4, and tiers 1-3 stall with 50+ empty cells) and
+  **quantum** (shown "Quantum Entanglements": needs tier 5); `DIFFICULTY_LABELS`, `parsePuzzleId`.
+  Pool scores (Dec 2026): alien avg 133.7, ultra 168.1 (1.26x, window 150-185), quantum 332.3 (2.49x, window 280-410).
+- Pools in `src/data/puzzle-pool.json` (`tools/gen-puzzles.mjs`, seed `alien-sudoku-v1`). Saves, campaign levels and
+  puzzle ids point at pool indexes: never regenerate a shipped band. `--bands=ultra,quantum --workers=4` regenerates
+  only those two and keeps the others byte for byte (~5 min, almost all of it ULTRA: about 1 carve in 5,000 qualifies).
+- `tests/engine/pool-grades.json`: hashes and grade scores of the four original pools from before tier 5. The pool test
+  checks them on every run; a mismatch means an engine change altered old puzzles. Fix the engine, never the file.
+- Hint speed (node, this machine): `findNextStep` along quantum solves averages 0.02 ms, worst 0.7 ms per call.
+
 ## Test
 ```bash
-npx vitest run                                             # unit (248)
+npx vitest run                                             # unit (282)
 PW_CHROMIUM=/opt/pw-browsers/chromium npx playwright test --trace off   # browser, phone + desktop (96 incl. 3 screenshot tests)
 npm run test:visual                                        # screenshots at 3 sizes vs visual.spec.js-snapshots/
 PW_CHROMIUM=/opt/pw-browsers/chromium npm run bench       # fails if >5% worse than perf/baseline.json
