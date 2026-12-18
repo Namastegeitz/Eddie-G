@@ -12,7 +12,7 @@ import { HarmonyPlayer } from "./harmony.js";
 import { createPrompter } from "./prompter-ui.js";
 import { studioStateOf } from "./prompter.js";
 
-const VERSION = "1.9.0";
+const VERSION = "1.10.0";
 export const PUBLIC_URL = "https://namastegeitz.github.io/Eddie-G/flowsmith/";
 const ARTIFACT_URL = "https://claude.ai/artifact/EWvVq4N26pJoT8vtwFJC3D";
 const VIEWS = ["studio", "prompter", "songs", "next", "library", "learn", "setup", "stems", "tuner"];
@@ -2151,7 +2151,7 @@ function importDialog() {
   const file = h("input", { type: "file", accept: "application/json,.json", onchange: async (e) => { const f = e.target.files[0]; if (f) ta.value = await f.text(); } });
   dialog({ title: "Restore or import songs", body: h("div", {}, file, h("div", { style: "height:8px" }), ta, h("p", { class: "small muted", text: "Songs already here are kept; matching ones are skipped." })),
     actions: [{ label: "Cancel", value: null }, { label: "Import", primary: true, onClick: async () => {
-      try { const r = await importAll(S.store, JSON.parse(ta.value), new Set(S.songs.map((s) => s.id))); S.lessons = await S.store.getDoc("lessons", { items: [] }); S.snippets = await S.store.getDoc("snippets", { items: [] }); prompter.reset(); toast(`Imported ${r.added} songs${r.skipped ? `, skipped ${r.skipped}` : ""}${r.prompter ? `, ${r.prompter} Prompter songs` : ""}`); render(); return true; }
+      try { const r = await importAll(S.store, JSON.parse(ta.value), new Set(S.songs.map((s) => s.id))); S.lessons = await S.store.getDoc("lessons", { items: [] }); S.snippets = await S.store.getDoc("snippets", { items: [] }); prompter.reset(); toast(`Imported ${r.added} songs${r.skipped ? `, skipped ${r.skipped}` : ""}${r.prompter ? `, ${r.prompter} Prompter songs` : ""}${r.crew ? `, ${r.crew} crew rounds` : ""}`); render(); return true; }
       catch (e) { toast(e.message || "That backup couldn't be read"); return false; } } }] });
 }
 

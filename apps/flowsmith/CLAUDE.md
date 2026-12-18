@@ -22,7 +22,7 @@ Stack: vanilla HTML/CSS/JS ES modules, no build step. Runs two ways from the sam
 ## Daily report
 - A Claude scheduled task, "FLOWSMITH daily report" (7:39 AM New York time, a fresh read-only session, push to
   Eddie's phone through the Claude app), runs `npm test`, `npm run smoke` and `npm run e2e`, checks the live site and
-  rates 16 tasks (16 = the Prompter) on Built 25% → Tested 50% → Live 75% → Proven with real Flow Music 100%, each with its next step.
+  rates 17 tasks (16 = the Prompter, 17 = the Crew) on Built 25% → Tested 50% → Live 75% → Proven with real Flow Music 100%, each with its next step.
 - When you ship a version or add a feature, update its prompt (baseline numbers, task list) with `update_trigger`
   (find it with `list_triggers`). It stays read-only for the project and never emails.
 - It ends with "Prompts for you": up to 2 ready-to-paste, additive Claude Code prompts when something important is
@@ -76,12 +76,17 @@ Stack: vanilla HTML/CSS/JS ES modules, no build step. Runs two ways from the sam
 - `assets/js/prompter.js` the Prompter's pure logic (intake → intent → packs, batch, five decors, refine, tracker,
   queue, release gate, skills, `enforcePack`, `PROMPTER_PLAYBOOK`); `assets/js/prompter-ui.js` its screen
   (`createPrompter(ctx)`: app.js passes its helpers in, so there is no circular import). See `PROMPTER.md`.
+- `assets/js/crew.js` the Crew's pure logic (purpose card, focus-group takes, `moderate`, the task board: `assign`,
+  `handOn`, `setTask`, `settle` = the Moderator as router, `verifyLog`; `checklist`; `closeRound`, `candidates` →
+  `approveStandard` / `deferCandidate` / `retireStandard`, `holdStandard`; `reprompt`; questions: `pickQuestions`,
+  `variantFor`, `usefulness`, `answerQuestion`, `rateQuestion`; `dailyPractice`, `selfKnowledge`; `enforceModeration`,
+  `enforceCoach` for Claude). `assets/js/crew-ui.js` its screen (`createCrew(ctx)`, Prompter → Crew). See `CREW.md`.
 - `assets/js/conductor.js` Agent orchestration, app side (pure): the five-agent `CREW`, `parseCount` /
   `stripCount` ("6 songs" in the bar), `criticPass`, `buildJob` (the job the Conductor runs), `freshFolder`,
   `albumPath`, `crewLights` / `crewNotes` (lights computed from state), `safeSegment` (same copy as the extension).
 - `conductor/` the **Resonara Conductor** browser extension (MV3, Edge/Chrome): Operator + Librarian. See below.
 - `data/*.json` all content, schema in `data/SCHEMA.md`; check with `node tests/validate-data.mjs`.
-- Tests: `npm test` (data + engine + theory + tuner + drum timing + bridge + Conductor + Prompter + Phoenix logger + both eval sets), `npm run smoke`
+- Tests: `npm test` (data + engine + theory + tuner + drum timing + bridge + Conductor + Prompter + Crew + Phoenix logger + both eval sets), `npm run smoke`
   (Chromium, standalone + mocked artifact, every drum lane rendered and measured, Agents tab, Deep dive, Start new,
   a real Tuner retune measured from the downloaded WAV), `npm run e2e` (the real extension driving a stand-in Flow
   Music site, `tests/mock-flow/`). Tuner fixtures: `tests/fixtures/tuner-436.mp3` and `01 - Night Bus.zip`
@@ -153,6 +158,33 @@ Ed's build prompt: `prompts/claude/flowsmith-prompter.md`. Roles, rules and the 
   (`putList`, chunked under the 256 KB limit); exported/imported with the backup (tracks merge by id).
 - Never publishes: the Release tab is Ed's checklist; "Published (by you)" is only selectable once the gate is green.
 - `npm run prompter -- "words"` runs the same engine in the terminal (`--batch N --album id`, `--five`, `--refine "..."`, `--json`).
+
+## Crew (v1.10)
+Ed's ask: the in-house agents delegate and task one another; no rules at first, a focus group with intent; standards
+only once a few songs have taught something; a daily practice that improves itself and asks Ed sharp questions with
+suggested answers. Checklist and loop: `CREW.md`. Data: `data/crew.json` (validated). Prompter → **Crew** tab.
+- One **round** per new song: purpose card (feeling, listener, what they do after, the promise, album, thread step) →
+  **focus group** (each agent's take; offline from templates, or the Moderator with Claude) → the **task board**: the
+  Moderator (`settle`) closes tasks whose work is visible and hands out the next one in order (write → check → fix →
+  make in Flow (Ed) → rate (Ed) → learn → seed), plus Claude's or Ed's own tasks; hand on (3 hops max, no
+  ping-pong), drop; every assign/hand-off/done/close is a SHA-256 chained log entry (`verifyLog`) → the 30-item
+  **checklist** in 6 stages (purpose, focus, make, listen, learn, release with intent) → close with a rating, one thing
+  that worked and one better way → the **seed** for the next song (Start the next song → Intake).
+- **Standards:** after `standardAfter` (3) closed songs, a topic that "worked" in 3+ songs becomes a candidate with its
+  evidence; the critic's check compares ratings with and without it; Ed approves (it also becomes an approved lesson,
+  so every Claude agent follows it), defers ("not yet": 2 more songs) or rejects (5 more). Each new song holds every
+  standard or writes a challenge; two challenges that rated well prompt "retire it?".
+- **Daily practice** (Coach, first open each day): look back (what worked, what's stuck), one better way to try today
+  (Ed's latest note, else the weakest topic, else the bank) → "Put it on the board", three questions with tap answers,
+  the how-we-work journal (`selfKnowledge`: first-pass check rate, problems caught, refines that ended at 4+, tasks
+  done and hours, release steps ticked, questions answered and changed, standards; the slowest hand-off).
+  **Question research:** each question has a plain and a sharper wording; both are tried twice, then the one whose
+  answers changed something wins (`usefulness`); a question nobody finds useful retires itself; 👍 keeps Claude's
+  questions in the bank. Answers change things: purpose fields, a Refiner task, standards, Bible album, slots, cadence,
+  next song's energy, notes to the crew.
+- Storage: doc `crew` (settings, standards, deferred, questions, practice days (21 kept), notes) + list `crew-rounds`
+  (`putList`); both in the backup (rounds merge by id). Nothing in the Crew spends, posts or sends: tasks with those
+  words always go to Ed (`RISKY`), and only Ed can mark them done.
 
 ## Agent orchestration (Resonara Studio Phase 0)
 Studio's third mode, **Agent orchestration**: the user types into the same bar ("6 songs, dark lo-fi into
@@ -280,27 +312,46 @@ instrumental directive.
 - Stop: one call, JSON (`+ changeNote, skill`); same caps and `enforcePack`. The skill lands in quarantine (pending)
   until Ed approves it in Prompter → Skills; approved skills become lessons for every agent.
 
+**Moderator** (Crew). Runs a song's focus group and routes the work: every agent's take, agree/differ, one question for
+Ed, tasks agent to agent.
+- Tools: none (one structured call) or the built-in engine (`focusTakes`, `moderate`, `settle`). Reads: Ed's words
+  (fenced), `roundBrief` (purpose, song state, open tasks, standards), the pack, Ed's notes to the crew, approved lessons,
+  `PROMPTER_PLAYBOOK`. Writes: takes, plan, question and tasks on the round's board (logged).
+- Stop: one call; JSON schema; at most 4 Claude tasks (half the board), 8 open tasks per round, 3 hops per task, no
+  self-tasks, nothing in Ed's name; daily cap; loop guard. `enforceModeration` drops unknown agents and sends any task
+  that spends, posts, uploads, sends or deletes to Ed. Approval: Ed's click runs it; Ed does the Flow and release tasks.
+
+**Coach** (Crew). Runs the daily practice: what worked, what's stuck, one better way (to one agent), three sharp
+questions with 2-3 tap answers, one line on how the crew works.
+- Tools: none. Reads: the day's numbers and engine practice, the last 8 closed songs, question stats, Ed's notes. Writes:
+  today's questions (asked, scored), the better way and the journal line, only when Ed presses Sharpen with Claude.
+- Stop: one call (tier quick); exactly 3 questions kept; never assigns to Ed; never invents numbers. Approval: Ed's 👍
+  is what keeps a Claude question in the bank.
+
 Built-in (no model) Prompter roles: **Intake reader** (`comprehend`, one question at most via `clarify`), **Batch & decor
-producer** (`batchAlbum`, `fiveDecors`), **Skill librarian** (`proposeSkill` → Ed), **Release clerk** (`releaseGate`).
+producer** (`batchAlbum`, `fiveDecors`), **Skill librarian** (`proposeSkill` → Ed; in the Crew also standards via `candidates`),
+**Release clerk** (`releaseGate`; in the Crew the 8 release-with-intent steps).
 
 Crew pattern (step 2): **hand-off chain**, Composer or Tweaker → deterministic rubric critic → user
 save; Librarian → quarantine → user. Prompter: Intake reader → Pack writer → `packChecks` critic → album slot → queue →
-Conductor (credits confirm) → Refiner → Skill librarian → Ed. Five agents but no LLM router: each button maps to exactly one
-agent and the user is the router. Every call is logged as a trace.
+Conductor (credits confirm) → Refiner → Skill librarian → Ed. Crew (v1.10): **group chat with a moderator** in front of the hand-off
+chain. With eight agents the **Moderator is the router**: it decides who acts next (`settle`, from the song's state, never
+set by hand) and every hand-off is logged in a hash chain. Claude is still only called on Ed's click. Every call is logged
+as a trace.
 
 ## Kernel checklist (steps 1 to 8)
 
 | Step | Status | Where |
 |---|---|---|
 | 1 Spec cards | done | this file |
-| 2 Crew pattern | done | hand-off chain; button = router; traces log every call |
+| 2 Crew pattern | done | hand-off chain; Crew: focus group + Moderator router (`settle`), every hand-off logged (`verifyLog`) |
 | 3 Shared memory | done (artifact db / IndexedDB); Supabase Bridge DB optional | `store.js`; `supabase/migrations/0001_flowsmith_bridge.sql` (not applied) |
-| 3a Quarantine → ledger | done | lessons `pending` → `approved` only by the user; Prompter skills `pending` → approved by Ed (then a lesson) |
-| 3b Receipts (hash chain) | done | every version is SHA-256 chained (`sealVersion`, Check history), Prompter track versions too; every Conductor action too (`receipts.jsonl`) |
+| 3a Quarantine → ledger | done | lessons `pending` → `approved` only by the user; Prompter skills `pending` → approved by Ed (then a lesson); Crew standards: candidate with evidence + critic's rating check → Ed approves (then a lesson), defers or retires |
+| 3b Receipts (hash chain) | done | every version is SHA-256 chained (`sealVersion`, Check history), Prompter track versions too; every Conductor action too (`receipts.jsonl`); every Crew hand-off (`round.log`, `verifyLog`, Check the log) |
 | 3c Traces | done | `_traces` doc: per-day calls/ok/fail/ms/cost + last 40 calls |
 | 4 Context rules | done | user text fenced as data; only approved lessons; heavy work is local code |
 | 5 Safety gates | done | nothing posts, sends, spends or deletes without a click; the Prompter never publishes (release gate is Ed's checklist); delete asks first; API key never synced or exported; Flow credits only after the approval gate; the Conductor runs on two domains only, never on sign-in pages, writes only under `Flow Music Albums/`; the Tuner never uploads audio; solfeggio never makes health claims |
-| 6 Quality | done | rubric critic on every output; musicianship checks (Deep dive); 26-case eval set (`tests/evals`) with a history in Arize Phoenix; 22-case Prompter eval set (`tests/evals/prompter-cases.json`, part of `npm test`); Prompter `packChecks` (sound-first, thread, album rule, Bible album, word tonality) (`npm run phoenix`); Claude eval runner with baseline; theory and tuner unit tests (retune measured to ±0.02 Hz) |
+| 6 Quality | done | rubric critic on every output; musicianship checks (Deep dive); 26-case eval set (`tests/evals`) with a history in Arize Phoenix; 22-case Prompter eval set (`tests/evals/prompter-cases.json`, part of `npm test`); Prompter `packChecks` (sound-first, thread, album rule, Bible album, word tonality) (`npm run phoenix`); Crew: 96 unit checks, the song checklist, standards proven against ratings, question usefulness tracked; Claude eval runner with baseline; theory and tuner unit tests (retune measured to ±0.02 Hz) |
 | 7 Production | done | daily call cap, loop guard, status light computed from traces, smoke test after builds; Conductor: daily prompt cap, step budget, max wait, pause on credits/tab closed/restart, e2e against a stand-in Flow site |
 | 7a Fallbacks | partial | API mode: server-side refusal fallback (`fallbacks: "default"`); any failure → copy & paste or offline builder. No local model. |
 | 8 Protocols | missing | no MCP server for FLOWSMITH yet (idea: expose songs/lessons to other Claude sessions) |

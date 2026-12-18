@@ -394,3 +394,35 @@ ins.add,del.del{text-decoration:none}del.del{text-decoration:line-through}
 .skills{padding-left:20px;display:grid;gap:10px}
 .crewlist{padding-left:18px;display:grid;gap:8px;font-size:14px}
 @media(max-width:600px){.prompter .ptabs button{padding:0 9px}.channel{grid-template-columns:minmax(0,1fr)}.slots{grid-template-columns:minmax(0,1fr)}.packhead h2{font-size:18px}}
+/* ---------- Crew (Prompter → Crew) ---------- */
+.crewtab h3{margin:12px 0 6px}.crewtab h4{margin:14px 0 4px;font-size:15px}
+.crewtab .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.crewtab .notice.phase-open{background:var(--creamsoft);border-color:var(--line)}
+.crewtab .notice.phase-standards{background:var(--orangesoft);border-color:var(--orange)}
+.crewpractice summary{display:flex;align-items:center;gap:8px;cursor:pointer}
+.crewpractice .count{background:var(--red);color:#fff;border-radius:999px;font-size:12px;padding:1px 7px}
+.crewqs{padding-left:20px;display:grid;gap:12px;margin:8px 0}
+.crewq.done{opacity:.85}
+.crewq .row{gap:6px;flex-wrap:wrap}
+.takes{list-style:none;padding:0;margin:8px 0;display:grid;gap:8px;font-size:14px}
+.takes li{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.board{list-style:none;padding:0;margin:8px 0;display:grid;gap:8px}
+.board .task{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--panel2);font-size:14px}
+.board .task .light{margin-top:6px}
+.board .task.done,.board .task.dropped{opacity:.6}
+.board .tbody{flex:1;min-width:0;display:grid;gap:4px}
+.board .acts{gap:6px;flex-wrap:wrap}.board select{width:auto;min-height:34px}
+.addtask{gap:6px;flex-wrap:wrap;align-items:center}.addtask select{width:auto}
+.crewtab .stage{border-top:1px solid var(--line);margin-top:8px}
+.crewtab .autoitem{display:flex;gap:8px;align-items:flex-start}
+.crewtab .autoitem .y{color:var(--ok);font-weight:700}.crewtab .autoitem .n{color:var(--muted)}
+.stdhold{list-style:none;padding:0;display:grid;gap:8px;font-size:14px}
+.stdhold li{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.crewrounds{list-style:none;padding:0;margin:8px 0;display:grid;gap:6px}
+.roundbtn{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 10px;align-items:center;text-align:left;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--panel2);color:var(--ink)}
+.roundbtn.on{border-color:var(--ink)}
+.roundbtn .rtitle{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.roundbtn .meter{grid-column:1/-1;height:6px}
+.handlog{padding-left:20px;display:grid;gap:4px;max-height:280px;overflow:auto}
+.journal{margin-top:10px}
+@media(max-width:600px){.crewtab .grid2{grid-template-columns:minmax(0,1fr)}.roundbtn{grid-template-columns:minmax(0,1fr) auto}}

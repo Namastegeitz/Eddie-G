@@ -1,13 +1,15 @@
 // FLOWSMITH Prompter screen (#prompter): Intake → one-line intent → one question at most → Flow-ready packs;
 // the five-album tracker (slots, statuses, versions, refine), the generation queue (copy blocks, Conductor),
+// the Crew (crew-ui.js: focus-group rounds, agents tasking agents, standards, the daily practice),
 // the free-release checklist and the skills ledger. Logic lives in prompter.js; this file is the UI.
 // The app passes its helpers in (createPrompter(ctx)), so nothing here imports app.js.
 import * as E from "./engine.js";
 import * as Pm from "./prompter.js";
 import * as C from "./conductor.js";
 import { putList, getList } from "./store.js";
+import { createCrew } from "./crew-ui.js";
 
-const TABS = [["intake", "Intake"], ["albums", "Albums"], ["queue", "Queue"], ["release", "Release"], ["skills", "Skills"]];
+const TABS = [["intake", "Intake"], ["albums", "Albums"], ["queue", "Queue"], ["crew", "Crew"], ["release", "Release"], ["skills", "Skills"]];
 const MODES = [["one", "One song"], ["batch", "Album batch"], ["five", "Five decors"]];
 
 export function createPrompter(ctx) {
@@ -64,7 +66,15 @@ export function createPrompter(ctx) {
     if (d?.built && Q.text.trim()) build({ quiet: true });
   }
   /** Reset after an import (the data changed under us). */
-  function reset() { Q.ready = null; Q.tracker = null; Q.results = []; }
+  function reset() { Q.ready = null; Q.tracker = null; Q.results = []; crew.reset(); }
+  /** From the Crew: put the next song's words in the Intake box. */
+  function startIntake(text) {
+    Object.assign(Q, { text: String(text || ""), patch: {}, results: [], forceAlbum: null, forceSlot: null, built: false, tab: "intake" });
+    ls.set("flowsmith.prompter.tab", "intake");
+    reread(); saveDraft(); rerender();
+    setTimeout(() => { const el = $("#intake"); if (el) { el.focus(); el.scrollIntoView({ behavior: "smooth", block: "center" }); } }, 40);
+    toast("The next song's words are in the Intake. Edit them, then build.");
+  }
 
   // ---------- intake ----------
   function reread() {
@@ -232,7 +242,8 @@ export function createPrompter(ctx) {
       return h("div", {}, h("h1", { text: "Prompter" }), h("p", { class: Q.error ? "notice red" : "muted", text: Q.error || "Opening the Prompter…" }));
     }
     const pending = T().skills.filter((s) => s.status === "pending").length;
-    const counts = { albums: T().tracks.length, queue: Pm.queueTracks(T()).length, skills: pending };
+    if (!crew.crew) crew.ensure().then(() => { if (crew.crew) rerender(); });
+    const counts = { albums: T().tracks.length, queue: Pm.queueTracks(T()).length, crew: crew.badge(), skills: pending };
     return h("div", { class: "prompter" },
       h("div", { class: "studiohead" },
         h("div", {}, h("h1", { text: "Prompter" }), h("p", { class: "small muted", style: "margin:4px 0 0", text: "Say it raw. Get a Flow-Music-ready pack: prompt, lyrics, decor, sound, album slot." }))),
@@ -241,7 +252,7 @@ export function createPrompter(ctx) {
           label, counts[id] ? h("span", { class: "count", text: String(counts[id]) }) : null))),
       Q.firstRun && Q.tab === "intake" ? h("div", { class: "notice", style: "margin:12px 0" }, `Your tracker is seeded: ${T().tracks.length} songs across the albums (Seed of Potentiality, The Rising, the wild instrumentals). `, h("button", { class: "btn sm soft", onclick: () => { Q.firstRun = false; Q.tab = "albums"; rerender(); } }, "See the albums")) : null,
       busyBar(),
-      ({ intake: Intake, albums: Albums, queue: Queue, release: Release, skills: Skills })[Q.tab]());
+      (({ intake: Intake, albums: Albums, queue: Queue, crew: () => crew.View(), release: Release, skills: Skills })[Q.tab] || Intake)());
   }
 
   // ---------- Intake ----------
@@ -311,7 +322,10 @@ export function createPrompter(ctx) {
         h("p", { class: "small muted", text: "Each song continues the one before it on the Seed of Potentiality thread; keys walk, energy follows the album's arc." })) : null,
       Q.results.map((r, i) => batch ? h("details", { class: "card packrow" },
         h("summary", {}, h("b", { text: `${r.n}. ${r.pack.title}` }), h("span", { class: "small muted", text: ` · ${r.role} · ${r.pack.spec.bpm} BPM ${r.pack.spec.key}${r.placed ? " · in the album ✓" : ""}` })),
-        PackCard(r, i, { inner: true })) : PackCard(r, i)));
+        PackCard(r, i, { inner: true })) : PackCard(r, i)),
+      !batch && Q.text.trim() ? h("p", { class: "small", style: "margin-top:12px" },
+        h("button", { class: "btn sm soft", onclick: () => { Q.tab = "crew"; ls.set("flowsmith.prompter.tab", "crew"); crew.fromIntake(Q.text); } }, "Run it past the crew"),
+        " Every agent gives its take on this song, then they hand the work to each other.") : null);
   }
 
   function PackCard(r, i, { inner = false } = {}) {
@@ -553,8 +567,16 @@ export function createPrompter(ctx) {
           ["Refiner", "Turns what you heard into the next version and names the skill.", "built in · Claude on your click"],
           ["Skill librarian", "Holds each new skill in quarantine until you approve it.", "you approve"],
           ["Release clerk", "Keeps the release gate shut until every track is Kept and every term is ticked. Never publishes.", "you publish"],
+          ["Moderator", "Runs each song's focus group in Crew and hands tasks from agent to agent.", "built in · Claude on your click"],
+          ["Coach", "Runs the daily practice in Crew: a look back, one better way, three questions for you.", "built in · Claude on your click"],
         ].map(([n, job, who]) => h("li", {}, h("b", { text: n }), ` ${job} `, h("span", { class: "small muted", text: `(${who})` }))))));
   }
 
-  return { View, ensure, reset, get P() { return Q.P; }, get tracker() { return Q.tracker; } };
+  const crew = createCrew({
+    h, put, $, toast, dialog, confirmBox, copy, getJson, reportError, busyBar, ls,
+    storeReady: ctx.storeReady, callAgent: ctx.callAgent, addLesson: ctx.addLesson, catalog: ctx.catalog, rerender,
+    P: () => Q.P, tracker: () => Q.tracker, saveTracker: () => save(), settings, opts, openTrack, startIntake, intakeText: () => Q.text,
+  });
+
+  return { View, ensure, reset, crew, get P() { return Q.P; }, get tracker() { return Q.tracker; } };
 }

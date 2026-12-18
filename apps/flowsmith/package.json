@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "vendor": "esbuild scripts/sdk-entry.mjs --bundle --format=esm --platform=browser --minify --outfile=vendor/anthropic-sdk.mjs",
-    "test": "node tests/validate-data.mjs && node tests/engine.test.mjs && node tests/theory.test.mjs && node tests/tuner.test.mjs && node tests/drums.test.mjs && node tests/stems.test.mjs && node tests/resonara.test.mjs && node tests/conductor.test.mjs && node tests/prompter.test.mjs && node tests/phoenix.test.mjs && node tests/evals/run-engine-evals.mjs && node tests/evals/run-prompter-evals.mjs",
+    "test": "node tests/validate-data.mjs && node tests/engine.test.mjs && node tests/theory.test.mjs && node tests/tuner.test.mjs && node tests/drums.test.mjs && node tests/stems.test.mjs && node tests/resonara.test.mjs && node tests/conductor.test.mjs && node tests/prompter.test.mjs && node tests/crew.test.mjs && node tests/phoenix.test.mjs && node tests/evals/run-engine-evals.mjs && node tests/evals/run-prompter-evals.mjs",
     "smoke": "node tests/smoke.mjs",
     "phoenix": "node scripts/phoenix-evals.mjs",
     "prompter": "node scripts/prompter.mjs",

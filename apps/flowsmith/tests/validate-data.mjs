@@ -286,5 +286,72 @@ if (targets.includes("prompter-seeds.json")) {
   }
 }
 
+// ---- Crew: roster, focus-group takes, hand-offs, the song checklist, topics, better ways, questions ----
+if (targets.includes("crew.json")) {
+  const f = "crew.json";
+  const j = load(f);
+  if (j) {
+    const IDS = ["moderator", "intake", "packer", "critic", "refiner", "librarian", "release", "coach", "ed"];
+    const TAKERS = IDS.filter((x) => !["moderator", "ed"].includes(x));
+    const VARS = { take: ["feeling", "energy", "album", "thread", "lead", "words", "move", "after", "n", "need", "k", "standard", "worked", "tryNext", "question", "title"],
+      handoff: ["title", "v", "k", "problems", "std"], question: ["title", "standard", "k", "avg", "task", "days"] };
+    const AUTO = ["words", "feeling", "listener", "album", "after", "promise", "takes", "plan", "tasks", "question", "pack", "checks", "standards", "queued", "generated", "rated", "worked", "tryNext", "skill", "seed"];
+    const WHEN_H = ["no-pack", "unchecked", "checks-fail", "has-pack", "checks-pass", "generated", "rated", "closed"];
+    const RUNS = ["write", "check", "refine", "release", "made", "rate", "close", "seed"];
+    const WHEN_Q = ["no-listener", "no-after", "low-rated", "high-rated", "candidate", "challenged", "stale-task", "bible-open", "slots-open", "no-cadence", "closed-round", "always"];
+    const EFFECTS = ["listener", "after", "refine", "worked", "standard", "retire", "task", "bible", "slots", "cadence", "energy", "journal"];
+    const vars = (where, s, allowed) => { for (const [, k] of String(s).matchAll(/\{(\w+)\}/g)) if (!allowed.includes(k)) err(f, `${where}: unknown placeholder {${k}}`); };
+    const T = (where, s, max = 40) => checkText(f, where, s, { max });
+    const ids = (j.agents || []).map((a) => a.id);
+    if (ids.join() !== IDS.join()) err(f, `agents must be ${IDS.join(", ")} in that order`);
+    for (const a of j.agents || []) { T(`agent ${a.id}.job`, a.job); T(`agent ${a.id}.name`, a.name, 4); }
+    for (const t of j.takes || []) {
+      if (!TAKERS.includes(t.agent)) err(f, `take: unknown agent ${t.agent}`);
+      if (t.when && !["open", "standards", "worked"].includes(t.when)) err(f, `take ${t.agent}: bad when ${t.when}`);
+      T(`take ${t.agent}`, t.text); vars(`take ${t.agent}`, t.text, VARS.take);
+    }
+    for (const a of TAKERS) if (!(j.takes || []).some((t) => t.agent === a && !t.when) && a !== "librarian") err(f, `${a} needs a take with no condition`);
+    for (const k of ["low", "mid", "high"]) T(`moves.${k}`, j.moves?.[k], 20);
+    const hids = new Set();
+    for (const h of j.handoffs || []) {
+      if (hids.has(h.id)) err(f, `handoff ${h.id}: duplicate`); hids.add(h.id);
+      if (!IDS.includes(h.from) || !IDS.includes(h.to) || h.from === h.to) err(f, `handoff ${h.id}: from/to`);
+      if (!WHEN_H.includes(h.when)) err(f, `handoff ${h.id}: bad when ${h.when}`);
+      if (!RUNS.includes(h.run)) err(f, `handoff ${h.id}: bad run ${h.run}`);
+      T(`handoff ${h.id}.task`, h.task, 30); T(`handoff ${h.id}.why`, h.why, 20); vars(`handoff ${h.id}`, h.task + h.why, VARS.handoff);
+    }
+    const iids = new Set();
+    if ((j.stages || []).map((s) => s.id).join() !== "purpose,focus,make,listen,learn,release") err(f, "stages must be purpose, focus, make, listen, learn, release");
+    for (const st of j.stages || []) {
+      if (!IDS.includes(st.who)) err(f, `stage ${st.id}: unknown owner ${st.who}`);
+      T(`stage ${st.id}.label`, st.label, 12);
+      for (const i of st.items || []) {
+        if (iids.has(i.id)) err(f, `item ${i.id}: duplicate`); iids.add(i.id);
+        if (i.auto && !AUTO.includes(i.auto)) err(f, `item ${i.id}: unknown auto check ${i.auto}`);
+        if (i.phase && i.phase !== "standards") err(f, `item ${i.id}: phase can only be standards`);
+        T(`item ${i.id}`, i.label, 32);
+      }
+    }
+    if ((j.stages || []).find((s) => s.id === "release")?.items.length !== 8) err(f, "the release stage has 8 steps");
+    const tids = new Set((j.topics || []).map((t) => t.id));
+    for (const t of j.topics || []) { if (!ID_RE.test(t.id) || !(t.words || []).length) err(f, `topic ${t.id}: id and words`); }
+    for (const [k, xs] of Object.entries(j.better || {})) { if (!tids.has(k)) err(f, `better.${k}: not a topic`); if (!Array.isArray(xs) || xs.length < 2) err(f, `better.${k}: at least 2 ways`); (xs || []).forEach((x, n) => T(`better.${k}[${n}]`, x, 30)); }
+    for (const t of tids) if (!(j.better || {})[t]) err(f, `topic ${t} has no better ways`);
+    const qids = new Set();
+    for (const q of j.questions || []) {
+      if (qids.has(q.id) || !/^q-[a-z0-9-]+$/.test(q.id || "")) err(f, `question ${q.id}: id`); qids.add(q.id);
+      if (!WHEN_Q.includes(q.when)) err(f, `question ${q.id}: bad when ${q.when}`);
+      if (!EFFECTS.includes(q.effect)) err(f, `question ${q.id}: bad effect ${q.effect}`);
+      T(`question ${q.id}.ask`, q.ask, 30); T(`question ${q.id}.sharper`, q.sharper, 40);
+      vars(`question ${q.id}`, q.ask + q.sharper, VARS.question);
+      if (!Array.isArray(q.suggestions) || q.suggestions.length < 2 || q.suggestions.length > 3) err(f, `question ${q.id}: 2-3 suggestions`);
+      (q.suggestions || []).forEach((x, n) => T(`question ${q.id}.suggestions[${n}]`, x, 8));
+    }
+    const s = j.settings || {};
+    if (!(s.standardAfter >= 2 && s.standardAfter <= 10 && s.questionsPerDay >= 1 && s.questionsPerDay <= 5 && s.maxTasks >= 4 && s.maxHops >= 1)) err(f, "settings out of range");
+    console.log(`${f}: ${ids.length} crew, ${(j.takes || []).length} takes, ${(j.handoffs || []).length} hand-offs, ${iids.size} checklist items in ${(j.stages || []).length} stages, ${tids.size} topics, ${(j.questions || []).length} questions`);
+  }
+}
+
 console.log(`\n${errors} errors, ${warnings} warnings`);
 process.exit(errors ? 1 : 0);

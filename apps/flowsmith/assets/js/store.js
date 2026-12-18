@@ -162,6 +162,8 @@ export async function exportAll(store, songs) {
   out.docs.snippets = await getList(store, "snippets");
   out.docs.prompter = await store.getDoc("prompter", null);
   out.docs.prompterTracks = await getList(store, "prompter-tracks");
+  out.docs.crew = await store.getDoc("crew", null);
+  out.docs.crewRounds = await getList(store, "crew-rounds");
   if (out.docs.settings) delete out.docs.settings.apiKey; // never export the key
   return out;
 }
@@ -200,5 +202,14 @@ export async function importAll(store, data, existingIds, { overwrite = false } 
     const fresh = (data.docs.prompterTracks?.items || []).filter((t) => t && t.id && !ids.has(t.id) && Array.isArray(t.versions));
     if (fresh.length) { await putList(store, "prompter-tracks", [...have.items, ...fresh]); prompter = fresh.length; }
   }
-  return { added, skipped, prompter };
+  // Crew: standards, questions and practice come in only if this device has none; song rounds merge by id
+  let crew = 0;
+  if (data.docs?.crew?.kind === "flowsmith.crew") {
+    if (!(await store.getDoc("crew", null))) await store.putDoc("crew", data.docs.crew);
+    const have = await getList(store, "crew-rounds");
+    const ids = new Set(have.items.map((r) => r.id));
+    const fresh = (data.docs.crewRounds?.items || []).filter((r) => r && r.id && !ids.has(r.id) && Array.isArray(r.tasks));
+    if (fresh.length) { await putList(store, "crew-rounds", [...have.items, ...fresh]); crew = fresh.length; }
+  }
+  return { added, skipped, prompter, crew };
 }

@@ -100,6 +100,21 @@
   Tests: 343 Prompter checks, 22-case Prompter eval set (avg 100), 4,410-pack stress run 0 failures; all earlier suites
   pass; smoke 202 (was 149), Conductor e2e 49. Not published (Ed's call); open questions for Ed in the Prompter's
   "Questions only you can answer" card.
+- 2026-12-18: FLOWSMITH Crew (v1.10.0). Ed's ask: in-house agents that delegate and task one another, a focus group
+  with intent and no rules at first, standards only after a few songs of learning and re-prompting, plus a daily
+  practice that improves itself and asks Ed sharper questions with suggested answers. New Prompter → Crew tab: one round
+  per song: purpose card (feeling, listener, what they do after, the promise, album, thread step) → every agent's take,
+  agree/differ and one question → task board (the Moderator routes: write → check → fix → Ed makes it in Flow → rate →
+  learn → seed; hand on with 3 hops max, no ping-pong; anything that spends, posts or sends goes to Ed; every hand-off a
+  SHA-256 chained log entry) → a 30-item checklist in 6 stages (purpose, focus, make, listen, learn, release with
+  intent) → close (rating, what worked, a better way) → the next song's seed. Standards: after 3 closed songs a topic
+  that kept working becomes a candidate with evidence (ratings with vs without), Ed approves (then a lesson every
+  agent follows), defers or retires; songs hold or challenge them. Daily practice (Coach): look back, one better way
+  to try today, 3 questions with tap answers (plain vs sharper wording tested, usefulness scored, useless ones retire,
+  👍 keeps Claude's), the how-we-work journal. Claude agents: Moderator and Coach (`enforceModeration`,
+  `enforceCoach`). Docs: `CREW.md`, README, CLAUDE.md spec cards. Tests: crew 96 checks; all earlier suites pass;
+  smoke 227 (was 202), Conductor e2e 49. Daily report now rates 17 tasks. Not published (Ed's call). Research on the
+  top 10 YouTube music channels (3 agents) feeds the release-with-intent stage.
 - Not done / next: Supabase sync migration written but not applied (`supabase/migrations/`); not tested
   inside the real Claude app on a phone yet (audio included); no MCP server; Conductor's first real run.
 - Next: install the Conductor (Setup → Agent orchestration), log in to flowmusic.app, run a 2-song album.

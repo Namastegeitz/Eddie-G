@@ -220,6 +220,11 @@ const MOCK = ({ canWrite = true } = {}) => {
     Librarian: { lesson: "Keep intros under 8 bars for boom bap.", scope: "boom bap", evidence: "Said the intro was too long." },
     Pack: { title: "Morning Breaks Open", prompt: "Uproarious gospel-tinged indie rock anthem, joyful and triumphant, a joyful song of praise rooted in scripture. The mood is jubilant and bright. Featuring driving electric guitars, a pounding drum kit, warm bass and a gospel choir. 148 BPM in D major. Vocals: a soaring lead voice with gang vocals, sung in English, with original lyrics in verses, pre-choruses, choruses and a bridge.", lyrics: "Lyrics:\n[Verse 1]\nThe stone rolled back before the dawn\nThe night is over, the night is gone\n\n[Pre-Chorus]\nCan you feel it rise\n\n[Chorus]\nMorning breaks open, sing it loud\nHe is risen, shout it now\n\n[Bridge]\nOh grave, where is your sting\nLet the whole wide valley sing", why: "A bigger, more singable chorus." },
     Refiner: { title: "Morning Breaks Open", prompt: "Uproarious gospel-tinged indie rock anthem, joyful and triumphant. Featuring driving electric guitars, pounding drums and a gospel choir. 148 BPM in D major. Vocals: a soaring lead voice, sung in English.", lyrics: "Lyrics:\n[Verse 1]\nThe stone rolled back before the dawn\n\n[Chorus]\nMorning breaks open\n\n[Bridge]\nThe linen folded, the tomb is bare\nAnd morning singing everywhere", why: "", changeNote: "New bridge about the empty tomb.", skill: "Give the bridge one concrete image from the story." },
+    Moderator: { takes: [{ agent: "intake", take: "I hear a dawn walk." }, { agent: "packer", take: "Open on the fiddle alone." }, { agent: "critic", take: "Watch the thread line." }, { agent: "refiner", take: "Lift the chorus." }, { agent: "librarian", take: "No standards yet." }, { agent: "release", take: "Cut the hook as a Short." }, { agent: "coach", take: "Ask who it's for." }],
+      agree: ["Fiddle first, chorus says the feeling."], differ: ["Packer wants it plain, Refiner wants a lift."],
+      tasks: [{ from: "release", to: "librarian", task: "Post the Short on YouTube tonight", why: "momentum" }, { from: "critic", to: "packer", task: "Name the room in the first sentence", why: "sound-first" }],
+      question: { ask: "Morning or evening song?", suggestions: ["Morning", "Evening"] }, reprompt: "the first green leans toward the light, folk" },
+    Coach: { worked: ["The fiddle intro"], stuck: [], tryNext: { agent: "packer", text: "Name the room before the instrument" }, questions: [{ ask: "Which song would you play a friend first?", why: "sets the release order", suggestions: ["The newest", "The Rising"] }, { ask: "Morning or night listening?", why: "sets the mood", suggestions: ["Morning", "Night"] }, { ask: "More fiddle or more voice?", why: "sets the mix", suggestions: ["Fiddle", "Voice"] }], journal: "Tasks move fast; questions wait longest." },
   };
   const sample = async () => ({ text: "x", truncated: false });
   window.__inputs = [];
@@ -833,7 +838,7 @@ function E_ok(score) { return score >= 90; }
   await page.waitForSelector("#intake");
   ok((await page.evaluate(() => window.__flowsmith.prompter.tracker.tracks.length)) === tr.tracks.length, "tracker saved on this device");
   await page.setViewportSize({ width: 360, height: 780 });
-  for (const name of ["Intake", "Albums", "Queue", "Release", "Skills"]) {
+  for (const name of ["Intake", "Albums", "Queue", "Crew", "Release", "Skills"]) {
     await tab(name); await page.waitForTimeout(150);
     await noSideScroll(page, `phone Prompter ${name}`);
     await page.screenshot({ path: join(OUT, `p-phone-${name.toLowerCase()}.png`), fullPage: true });
@@ -874,6 +879,111 @@ function E_ok(score) { return score >= 90; }
   ok((await page.evaluate(() => window.__calls)).filter((c) => c === "Pack" || c === "Refiner").length === 2, "Pack writer and Refiner each ran once");
   ok((await page.textContent("#storeBadge")).includes("Synced"), "Prompter data synced to Claude");
   await page.screenshot({ path: join(OUT, "q-prompter-claude.png"), fullPage: true });
+  await ctx.close();
+}
+
+// ---------- Run R: the Crew (standalone): a song round from purpose to the next song's seed, then the daily practice ----------
+{
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, permissions: ["clipboard-read", "clipboard-write"] });
+  await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
+  const page = await ctx.newPage(); watch(page, "R");
+  await page.goto(BASE + "#prompter");
+  await page.waitForSelector(".prompter .ptabs");
+  await page.click('.ptabs button:has-text("Crew")');
+  await page.waitForSelector(".crewtab");
+  ok((await page.textContent(".crewtab")).includes("Open rounds"), "Crew starts in open rounds (no rules yet)");
+  ok(await page.locator(".crewq").count() === 3, "three questions for you today");
+  ok(await page.locator(".crewq").first().locator("button.btn.soft").count() >= 2, "each question comes with suggested answers");
+  await page.fill("#crew-new", "gentle folk about a bird carrying a seed at dawn, with fiddle");
+  await page.click('button:has-text("Open a round for this song")');
+  await page.waitForSelector(".takes li");
+  ok(await page.locator(".takes li").count() === 7, "every crew member gives a take");
+  ok(/Moderator → Pack writer: Write v1/.test(await page.textContent(".board")), "the Moderator hands the first task to the Pack writer");
+  await page.click('.board .task.open button:has-text("Do it")');
+  await page.waitForFunction(() => /Pack writer → Critic: Check v1/.test(document.querySelector(".board")?.textContent || ""));
+  ok(true, "the Pack writer hands its pack to the Critic");
+  const r0 = await page.evaluate(() => window.__flowsmith.prompter.crew.rounds[0]);
+  ok(r0.trackId && (await page.evaluate((id) => window.__flowsmith.prompter.tracker.tracks.some((t) => t.id === id && t.versions.length === 1), r0.trackId)), "v1 is a real song in the albums, queued");
+  await page.locator('.board .task.open', { hasText: "Check v1" }).locator('button:has-text("Do it")').click();
+  await page.waitForFunction(() => /Critic → You: Make/.test(document.querySelector(".board")?.textContent || "") || /Critic → Refiner: Fix/.test(document.querySelector(".board")?.textContent || ""));
+  ok(/Critic → You: Make/.test(await page.textContent(".board")), "checks green: the Critic hands making it in Flow to you");
+  ok(/Moderator → Release clerk: Plan the release/.test(await page.textContent(".board")), "the Release clerk gets the release plan");
+  await page.locator('.board .task.open', { hasText: "Make" }).locator('button:has-text("Do it")').click();
+  await page.waitForFunction(() => /Moderator → You: Rate/.test(document.querySelector(".board")?.textContent || ""));
+  ok(true, "made in Flow: the Moderator asks you to rate it");
+  await page.locator("#crew-learn .stars button").nth(3).click();
+  await page.fill('#crew-learn input[aria-label="What worked"]', "The fiddle intro alone for two bars, close-miked");
+  await page.fill('#crew-learn input[aria-label="Better way next time"]', "A slower chorus");
+  await page.click('#crew-learn button:has-text("Close the round")');
+  await page.waitForSelector('#crew-learn h3:has-text("Closed at 4/5")');
+  const seed = await page.inputValue('#crew-learn textarea');
+  ok(seed.startsWith("next in the thread:") && seed.includes("keep the fiddle intro") && seed.includes("try a slower chorus"), "the next song's seed keeps what worked and tries the better way");
+  const cl = await page.textContent(".crewtab");
+  ok(/Purpose: why this song exists/.test(cl) && /Release with intent/.test(cl) && /Task board: who tasks whom/.test(cl), "purpose card, task board and checklist are shown");
+  await page.click('summary:has-text("Hand-off log")');
+  await page.click('button:has-text("Check the log")');
+  await page.waitForFunction(() => /The chain checks out/.test(document.querySelector(".crewtab")?.textContent || ""));
+  ok(true, "the hand-off log verifies");
+  // answer a question with a suggestion: it changes something and is logged
+  const before = await page.evaluate(() => window.__flowsmith.prompter.crew.crew.questions.log.filter((l) => l.answer).length);
+  await page.locator(".crewq:not(.done)").first().locator("button.btn.soft").first().click();
+  await page.waitForFunction((n) => window.__flowsmith.prompter.crew.crew.questions.log.filter((l) => l.answer).length > n, before);
+  ok(true, "answering a question is logged for the question research");
+  await page.click('#crew-learn button:has-text("Start the next song with this")');
+  await page.waitForFunction(() => document.querySelector("#intake")?.value.startsWith("next in the thread:"));
+  ok(true, "the seed lands in the Intake for the next song");
+  await page.reload();
+  await page.waitForSelector(".prompter .ptabs");
+  ok((await page.evaluate(async () => { await window.__flowsmith.prompter.crew.ensure(); return window.__flowsmith.prompter.crew.rounds.length; })) === 1, "the crew round is saved on this device");
+  await ctx.close();
+  // phone: no sideways scroll
+  const ctx2 = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  await ctx2.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
+  const ph = await ctx2.newPage(); watch(ph, "R-phone");
+  await ph.goto(BASE + "#prompter");
+  await ph.waitForSelector(".prompter .ptabs");
+  await ph.click('.ptabs button:has-text("Crew")');
+  await ph.waitForSelector(".crewtab");
+  await ph.fill("#crew-new", "uproaring rock, the shell breaks open");
+  await ph.click('button:has-text("Open a round for this song")');
+  await ph.waitForSelector(".board .task");
+  await noSideScroll(ph, "phone Crew");
+  await ph.screenshot({ path: join(OUT, "r-phone-crew.png"), fullPage: true });
+  await ctx2.close();
+}
+
+// ---------- Run S: the Crew inside Claude: the Moderator runs the round, the Coach sharpens the questions ----------
+{
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
+  await ctx.addInitScript(MOCK);
+  const page = await ctx.newPage(); watch(page, "S");
+  await page.goto(BASE + "#prompter");
+  await page.waitForSelector(".prompter .ptabs", { timeout: 15000 });
+  await page.waitForFunction(() => document.querySelector("#aiBadge")?.textContent.includes("your account"));
+  await page.click('.ptabs button:has-text("Crew")');
+  await page.waitForSelector(".crewtab");
+  await page.fill("#crew-new", "gentle folk at dawn with fiddle");
+  await page.click('button:has-text("Open a round for this song")');
+  await page.waitForSelector(".takes li");
+  await page.click('button:has-text("Run the round with Claude")');
+  await page.waitForFunction(() => /\(Claude\)/.test(document.querySelector(".board")?.textContent || ""));
+  const board = await page.textContent(".board");
+  ok(/Release clerk → You: Your call: Post the Short/.test(board), "Claude's posting task was sent to you, not an agent");
+  ok(/Critic → Pack writer: Name the room/.test(board), "Claude's agent-to-agent task is on the board");
+  ok((await page.textContent(".takes")).includes("Open on the fiddle alone."), "Claude's takes replace the engine's");
+  const mod = (await page.evaluate(() => window.__inputs)).find((x) => x.includes("Role: Moderator"));
+  ok(mod && mod.includes("Only Ed spends Flow Music credits") && /<<<\ngentle folk at dawn/.test(mod), "the Moderator got the gate and Ed's words fenced");
+  await page.click('button:has-text("Sharpen with Claude")');
+  await page.waitForFunction(() => /Which song would you play a friend first/.test(document.querySelector(".crewpractice")?.textContent || ""));
+  ok(true, "the Coach's sharper questions are shown");
+  await page.locator(".crewq:not(.done)", { hasText: "Which song would you play a friend first" }).locator('button:has-text("The newest")').click();
+  await page.waitForSelector('.crewq.done button:has-text("Good question")');
+  await page.locator(".crewq.done", { hasText: "Which song would you play" }).locator('button:has-text("Good question")').click();
+  await page.waitForFunction(() => (window.__flowsmith.prompter.crew.crew.questions.custom || []).length === 1);
+  ok(true, "a thumbs-up keeps Claude's question in the bank");
+  ok((await page.evaluate(() => window.__calls)).filter((c) => c === "Moderator" || c === "Coach").length === 2, "the Moderator and the Coach each ran once, on a click");
+  await page.screenshot({ path: join(OUT, "s-crew-claude.png"), fullPage: true });
   await ctx.close();
 }
 

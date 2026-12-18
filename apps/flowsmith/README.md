@@ -37,6 +37,11 @@ anyone who can view but not save keeps their songs in their browser).
   bridge (or an instrumental directive with a timeline), album placement and the thread it continues. One song,
   a whole album at once, or five genre decors of one seed; a five-album tracker; a queue; a release checklist.
   See **The Prompter: a session at speed** below.
+- **Crew** (new in 1.10, Prompter → Crew): the in-house agents run each new song like a focus group: a purpose
+  card (who it's for, the one feeling, what they do when it ends, the promise), every agent's take, a task board
+  where the agents hand each other the work, a 30-item song checklist, then listen, rate, learn and seed the next
+  song. No rules at first; after 3 songs the crew proposes standards from what kept working, and you approve them.
+  Each day: a look back, one better way to try, three questions for you with tap answers. See **The Crew** below.
 - **Maestro producer** (on by default; Basic turns it off): every prompt is written like a session musician
   would brief a band: who owns the low end, who carries the chords and who leads, the style's typical tempo when
   BPM is on Auto, a key, a real chord progression with one colour move (a borrowed chord, a Picardy third, a
@@ -167,13 +172,34 @@ npm run prompter -- "bird, seeds, whispering trees" --batch 16 --album folk
 
 How it works, the crew and the skills: `PROMPTER.md`.
 
+## The Crew: every song with a purpose
+
+**Prompter → Crew.** One round per new song; the full checklist and rules are in `CREW.md`.
+
+1. **New song.** Type a few raw words and press **New song** (or **Run it past the crew** under any pack). The purpose
+   card fills itself; add who it's for, what they do when it ends, and the promise.
+2. **Focus group.** Every agent gives a take; the Moderator writes what the crew agrees on and where it differs, and
+   asks you one question. **Run the round with Claude** has Claude moderate it from the real pack.
+3. **Task board.** The Moderator hands out the work in order: Pack writer writes v1 → Critic checks it → Refiner fixes
+   it → **you** make it in Flow and listen on two speakers → **you** rate it → Skill librarian logs the lesson → the
+   Intake reader seeds the next song. **Do it** runs each task; **Hand on** passes it along (3 hops at most). Anything
+   that spends credits, posts or sends is always yours. Every hand-off is logged in a hash chain (**Check the log**).
+4. **Close the round.** Stars, one line on why, one thing that worked, one better way. **Start the next song with
+   this** sends the seed to Intake.
+5. **Standards.** After 3 closed songs, a topic that kept working is shown with its evidence (ratings with it and
+   without it). **Make it a standard** and every agent follows it; **Not yet** waits 2 more songs. A song can
+   challenge a standard; one that keeps losing can be retired.
+6. **Today's practice** (top of the Crew tab, once a day): looking back, one better way to try today (**Put it on
+   the board**), three questions with tap answers, and the crew's journal of how it works. **Sharpen with Claude**
+   lets the Coach write sharper questions; 👍 keeps a good one.
+
 ## Develop
 
 ```
 npm install          # SDK + esbuild (only needed to rebuild vendor/ or run the Claude evals)
-npm test             # data validator + engine, theory and tuner tests + bridge + Conductor + Prompter + Phoenix logger + both eval sets (free)
+npm test             # data validator + engine, theory and tuner tests + bridge + Conductor + Prompter + Crew + Phoenix logger + both eval sets (free)
 npm run prompter -- "words"   # the Prompter in the terminal (--batch N, --five, --refine "notes", --album id, --json)
-npm run smoke        # Chromium: standalone + mocked Claude artifact, Deep dive, a real Tuner retune, the Prompter loop, phone widths
+npm run smoke        # Chromium: standalone + mocked Claude artifact, Deep dive, a real Tuner retune, the Prompter loop, a Crew round, phone widths
 npm run e2e          # the Conductor extension driving a stand-in Flow Music site (tests/mock-flow)
 PHOENIX_BASE_URL=http://localhost:6006 npm run phoenix  # log the eval set to Arize Phoenix (free; quality history)
 npm run conductor-zip  # build tests/out/conductor.zip (publish puts one on the public site)
