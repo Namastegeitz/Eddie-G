@@ -10,7 +10,10 @@ import {
   weekdayOf,
   getCampaignPuzzle,
   campaignDifficulty,
+  campaignChapter,
+  campaignIndex,
   CAMPAIGN,
+  CAMPAIGN_RAMP,
 } from '../../src/engine/pool.js';
 import { parseGrid, countSolutions, isSolved } from '../../src/engine/sudoku.js';
 import { gradePuzzle, poolBand } from '../../src/engine/logic.js';
@@ -144,13 +147,41 @@ describe('getDailyPuzzle', () => {
 describe('campaign', () => {
   const levels = [];
   for (let s = 0; s < CAMPAIGN.sectors; s++) for (let l = 0; l < CAMPAIGN.levelsPerSector; l++) levels.push([s, l]);
+  const chapterOf = (s) => (s < 6 ? 0 : 1);
 
-  it('has 6 sectors of 9 levels with the documented ramp', () => {
-    expect(CAMPAIGN).toEqual({ sectors: 6, levelsPerSector: 9 });
+  it('has 12 sectors of 9 levels in two chapters, with the documented ramp', () => {
+    expect(CAMPAIGN).toEqual({ sectors: 12, levelsPerSector: 9, chapters: [6, 6] });
+    expect(CAMPAIGN_RAMP).toHaveLength(12);
     const ramp = levels.map(([s, l]) => campaignDifficulty(s, l)[0]).join('');
     expect(ramp).toBe(
-      'eeeeeeeee' + 'eeeemmmmm' + 'mmmmmmmmm' + 'mmmmhhhhh' + 'hhhhhhhhh' + 'hhhaaaaaa',
+      // Chapter 1: unchanged since launch.
+      'eeeeeeeee' + 'eeeemmmmm' + 'mmmmmmmmm' + 'mmmmhhhhh' + 'hhhhhhhhh' + 'hhhaaaaaa' +
+      // Chapter 2: Medium→Hard, Hard, Hard→Alien, Alien, Alien, Alien.
+      'mmmmhhhhh' + 'hhhhhhhhh' + 'hhhhaaaaa' + 'aaaaaaaaa' + 'aaaaaaaaa' + 'aaaaaaaaa',
     );
+    for (let s = 0; s < 12; s++) expect(campaignChapter(s)).toBe(chapterOf(s));
+  });
+
+  // Saves store stars by levelKey ('sector-level') for the puzzle that level always deals.
+  // These are the chapter-1 puzzles as they were before chapter 2 existed: they must never move.
+  const CHAPTER_1_IDS = [
+    ['easy:3:7q9r4t', 'easy:37:vd3c1w', 'easy:51:svawih', 'easy:72:v8x3lj', 'easy:94:acbv8r', 'easy:116:1uxypjj', 'easy:145:1evtvyd', 'easy:172:mkyfzc', 'easy:206:8fmwuh'],
+    ['easy:213:1x1cf6i', 'easy:251:10e4tpw', 'easy:262:1u3vapz', 'easy:278:1jjwufc', 'medium:1:vka47w', 'medium:24:3abs4k', 'medium:34:hljcc5', 'medium:59:1wxj11u', 'medium:68:3jjw45'],
+    ['medium:94:op63l7', 'medium:114:1n1hog6', 'medium:116:7bg4gw', 'medium:141:rufsaf', 'medium:156:14oqu5k', 'medium:166:16ymq1z', 'medium:183:8pw2it', 'medium:208:pitdwq', 'medium:228:12b8l8'],
+    ['medium:242:b2kl5n', 'medium:255:2xydmn', 'medium:275:1q8js39', 'medium:297:xl1q8e', 'hard:11:14d2qjg', 'hard:19:e929rm', 'hard:30:1a8godh', 'hard:51:13xv22u', 'hard:68:q4hjqq'],
+    ['hard:84:1ysmatj', 'hard:100:y2awus', 'hard:105:5eac6j', 'hard:128:g1k97a', 'hard:142:cvk3zv', 'hard:157:m5pqhi', 'hard:167:1wwnxew', 'hard:189:s971eo', 'hard:201:inj8b7'],
+    ['hard:219:3q21e2', 'hard:223:efppmd', 'hard:249:zjndq4', 'alien:9:4n9ws1', 'alien:42:tiwbx8', 'alien:57:1xqdc3', 'alien:96:lcf0ev', 'alien:124:uraagu', 'alien:139:v2hj80'],
+  ];
+
+  it('chapter 1 deals exactly the puzzles it always did (existing saves keep their stars)', () => {
+    for (let s = 0; s < 6; s++) {
+      for (let l = 0; l < 9; l++) {
+        const p = getCampaignPuzzle(s, l);
+        expect(p.id, `${s}-${l}`).toBe(CHAPTER_1_IDS[s][l]);
+        expect(getPuzzleById(p.id).puzzle).toEqual(p.puzzle);
+        expect(campaignIndex(s, l)).toBe(Number(p.id.split(':')[1]));
+      }
+    }
   });
 
   it('is deterministic, valid and never reuses a base puzzle', () => {
@@ -165,16 +196,45 @@ describe('campaign', () => {
       const key = `${difficulty}:${index}`;
       expect(used.has(key)).toBe(false);
       used.add(key);
-      // Within a difficulty, later levels use later (harder-graded) pool entries.
-      if (difficulty in lastIndex) expect(Number(index)).toBeGreaterThan(lastIndex[difficulty]);
-      lastIndex[difficulty] = Number(index);
+      // Within a chapter and a difficulty, later levels use later (harder-graded) pool entries.
+      const band = `${chapterOf(s)}:${difficulty}`;
+      if (band in lastIndex) expect(Number(index)).toBeGreaterThan(lastIndex[band]);
+      lastIndex[band] = Number(index);
     }
-    expect(used.size).toBe(54);
+    expect(used.size).toBe(108);
+  });
+
+  it('chapter 2 has its own indices: unique, in range, none shared with chapter 1', () => {
+    const ch1 = new Set();
+    for (let s = 0; s < 6; s++) for (let l = 0; l < 9; l++) ch1.add(`${campaignDifficulty(s, l)}:${campaignIndex(s, l)}`);
+    const ch2 = new Set();
+    for (let s = 6; s < 12; s++) {
+      for (let l = 0; l < 9; l++) {
+        const d = campaignDifficulty(s, l), i = campaignIndex(s, l);
+        expect(Number.isInteger(i)).toBe(true);
+        expect(i).toBeGreaterThanOrEqual(0);
+        expect(i).toBeLessThan(POOL_SIZES[d]);
+        expect(ch1.has(`${d}:${i}`), `${s}-${l} ${d}:${i}`).toBe(false);
+        expect(ch2.has(`${d}:${i}`)).toBe(false);
+        ch2.add(`${d}:${i}`);
+      }
+    }
+    expect(ch2.size).toBe(54);
+  });
+
+  it('chapter 2 draws from the harder half of each band', () => {
+    for (let s = 6; s < 12; s++) {
+      for (let l = 0; l < 9; l++) {
+        const d = campaignDifficulty(s, l);
+        expect(campaignIndex(s, l)).toBeGreaterThanOrEqual(Math.floor(POOL_SIZES[d] * 0.45));
+      }
+    }
   });
 
   it('rejects out-of-range levels', () => {
-    expect(() => getCampaignPuzzle(6, 0)).toThrow();
+    expect(() => getCampaignPuzzle(12, 0)).toThrow();
     expect(() => getCampaignPuzzle(0, 9)).toThrow();
     expect(() => getCampaignPuzzle(-1, 0)).toThrow();
+    expect(() => campaignIndex(12, 0)).toThrow();
   });
 });

@@ -107,24 +107,43 @@ export function getDailyPuzzle(dateStr) {
 
 // --------------------------------------------------------------- campaign
 
-export const CAMPAIGN = { sectors: 6, levelsPerSector: 9 };
+/** Sectors per chapter, in play order: chapter 1 is sectors 0-5, chapter 2 sectors 6-11. */
+const CHAPTER_SIZES = [6, 6];
+export const CAMPAIGN = { sectors: CHAPTER_SIZES.reduce((a, b) => a + b, 0), levelsPerSector: 9, chapters: CHAPTER_SIZES };
 
-/** Difficulty of a campaign level (sector 0..5, level 0..8). */
-export function campaignDifficulty(sector, level) {
-  switch (sector) {
-    case 0:
-      return 'easy';
-    case 1:
-      return level <= 3 ? 'easy' : 'medium';
-    case 2:
-      return 'medium';
-    case 3:
-      return level <= 3 ? 'medium' : 'hard';
-    case 4:
-      return 'hard';
-    default:
-      return level <= 2 ? 'hard' : 'alien';
+const E = 'easy', M = 'medium', H = 'hard', A = 'alien';
+/** Difficulty of every campaign level: one row per sector, one column per transmission. */
+export const CAMPAIGN_RAMP = [
+  // transmission:         1  2  3  4  5  6  7  8  9
+  // Chapter 1 (never change these rows: saves keep their stars on these puzzles)
+  /*  0 Lunar Outpost     */ [E, E, E, E, E, E, E, E, E],
+  /*  1 Ring Belt         */ [E, E, E, E, M, M, M, M, M],
+  /*  2 Pink Nebula       */ [M, M, M, M, M, M, M, M, M],
+  /*  3 Emerald Pillars   */ [M, M, M, M, H, H, H, H, H],
+  /*  4 Spiral Arm        */ [H, H, H, H, H, H, H, H, H],
+  /*  5 Cluster Core      */ [H, H, H, A, A, A, A, A, A],
+  // Chapter 2
+  /*  6 Frost Comet Field */ [M, M, M, M, H, H, H, H, H],
+  /*  7 Ember Moon        */ [H, H, H, H, H, H, H, H, H],
+  /*  8 Tidal Ocean World */ [H, H, H, H, A, A, A, A, A],
+  /*  9 Storm Giant       */ [A, A, A, A, A, A, A, A, A],
+  /* 10 Crystal Belt      */ [A, A, A, A, A, A, A, A, A], // at merge: ultra (sector 10) and quantum (sector 11) replace alien
+  /* 11 The Dark Gate     */ [A, A, A, A, A, A, A, A, A],
+];
+
+/** Chapter (0-based) of a sector. */
+export function campaignChapter(sector) {
+  let first = 0;
+  for (let c = 0; c < CHAPTER_SIZES.length; c++) {
+    first += CHAPTER_SIZES[c];
+    if (sector < first) return c;
   }
+  return CHAPTER_SIZES.length - 1;
+}
+
+/** Difficulty of a campaign level (sector 0..11, level 0..8). */
+export function campaignDifficulty(sector, level) {
+  return CAMPAIGN_RAMP[sector]?.[level] ?? CAMPAIGN_RAMP[CAMPAIGN_RAMP.length - 1][CAMPAIGN.levelsPerSector - 1];
 }
 
 function checkCampaign(sector, level) {
@@ -134,31 +153,61 @@ function checkCampaign(sector, level) {
   }
 }
 
-// For each difficulty: the campaign levels using it, in play order.
-const CAMPAIGN_SLOTS = Object.fromEntries(DIFFICULTIES.map((d) => [d, []]));
-for (let s = 0; s < CAMPAIGN.sectors; s++) {
-  for (let l = 0; l < CAMPAIGN.levelsPerSector; l++) CAMPAIGN_SLOTS[campaignDifficulty(s, l)].push(`${s}:${l}`);
-}
+/* Where each chapter draws its levels in an (easiest-first) pool: the share of the entries no
+   earlier chapter uses where it starts. Chapter 1 spreads over the whole band; chapter 2 takes
+   the harder half of what is left. */
+const CHAPTER_FROM = [0, 0.5];
 
 /**
- * Base puzzle index for a campaign level. The k-th of n levels of a difficulty
- * draws from the k-th of n equal slices of that (easiest-first) pool, so
- * indices never repeat and difficulty ramps up within the band.
+ * Base puzzle index of every campaign level ('sector:level' -> index), chapter by chapter.
+ * Within a chapter, the k-th of its n levels of a difficulty draws from the k-th of n equal
+ * slices of the pool entries no earlier chapter uses, so indices never repeat and difficulty
+ * ramps up within the band. A new chapter only takes entries that are still free, so the
+ * puzzles (ids, and the stars saved on them) of earlier chapters never move. Chapter 1's
+ * picks are exactly the ones from before chapter 2 existed (tests/engine/pool.test.js pins them).
  */
-function campaignIndex(difficulty, sector, level) {
-  const slots = CAMPAIGN_SLOTS[difficulty];
-  const k = slots.indexOf(`${sector}:${level}`);
-  const n = slots.length;
-  const size = POOL[difficulty].length;
-  const lo = Math.floor((k * size) / n);
-  const hi = Math.max(lo + 1, Math.floor(((k + 1) * size) / n));
-  return lo + createRng(`campaign-pick:${difficulty}:${k}`).int(hi - lo);
+const CAMPAIGN_INDEX = (() => {
+  const picks = new Map();
+  const used = {};
+  let first = 0;
+  CHAPTER_SIZES.forEach((count, c) => {
+    // This chapter's levels of each difficulty, in play order.
+    const slots = {};
+    for (let s = first; s < first + count; s++) {
+      for (let l = 0; l < CAMPAIGN.levelsPerSector; l++) (slots[campaignDifficulty(s, l)] ||= []).push(`${s}:${l}`);
+    }
+    for (const [difficulty, list] of Object.entries(slots)) {
+      const taken = (used[difficulty] ||= new Set());
+      const free = [];
+      for (let i = 0; i < POOL[difficulty].length; i++) if (!taken.has(i)) free.push(i);
+      const start = Math.floor(free.length * (CHAPTER_FROM[c] ?? 0.5));
+      const size = free.length - start;
+      const n = list.length;
+      if (n > size) throw new Error(`Not enough ${difficulty} puzzles for campaign chapter ${c + 1}`);
+      list.forEach((key, k) => {
+        const lo = Math.floor((k * size) / n);
+        const hi = Math.max(lo + 1, Math.floor(((k + 1) * size) / n));
+        // Chapter 1 keeps its original seeds; later chapters get their own.
+        const seed = c === 0 ? `campaign-pick:${difficulty}:${k}` : `campaign-pick:${c + 1}:${difficulty}:${k}`;
+        picks.set(key, free[start + lo + createRng(seed).int(hi - lo)]);
+      });
+      for (const key of list) taken.add(picks.get(key));
+    }
+    first += count;
+  });
+  return picks;
+})();
+
+/** Base puzzle index of a campaign level in its difficulty's pool. */
+export function campaignIndex(sector, level) {
+  checkCampaign(sector, level);
+  return CAMPAIGN_INDEX.get(`${sector}:${level}`);
 }
 
-/** Deterministic campaign puzzle (sector 0..5, level 0..8). */
+/** Deterministic campaign puzzle (sector 0..11, level 0..8). */
 export function getCampaignPuzzle(sector, level) {
   checkCampaign(sector, level);
   const difficulty = campaignDifficulty(sector, level);
-  const index = campaignIndex(difficulty, sector, level);
+  const index = CAMPAIGN_INDEX.get(`${sector}:${level}`);
   return { ...getPuzzle({ difficulty, seed: `campaign:${sector}:${level}`, index }), sector, level };
 }

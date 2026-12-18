@@ -178,7 +178,7 @@ export const howtoScreen = {
       ]],
       ['Modes', [
         h('ul', {},
-          h('li', {}, h('b', {}, 'Campaign: '), '6 sectors × 9 transmissions of rising difficulty. Earn up to 3 stars each and unlock new symbol sets.'),
+          h('li', {}, h('b', {}, 'Campaign: '), 'two chapters of 6 sectors × 9 transmissions of rising difficulty. Earn up to 3 stars each and unlock new symbol sets.'),
           h('li', {}, h('b', {}, 'Daily Transmission: '), 'one puzzle a day, the same for everyone. Keep your streak going.'),
           h('li', {}, h('b', {}, 'Quick Play: '), 'a fresh puzzle at the difficulty you choose.'),
           h('li', {}, h('b', {}, 'Zen: '), 'no lives, no clock, unlimited hints.'),

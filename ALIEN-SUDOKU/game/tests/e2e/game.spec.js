@@ -547,6 +547,67 @@ test('HD maps: the star chart, the route map and the backdrop cut for the screen
   expect(errors).toEqual([]);
 });
 
+test('campaign chapters: chapter 2 opens after Cluster Core, with its own six sectors', async ({ page }) => {
+  const errors = errorsOf(page);
+  const missing = [];
+  page.on('response', (r) => { if (r.status() >= 400) missing.push(r.url()); });
+  // A veteran: all of chapter 1 at three stars, two transmissions into Frost Comet Field.
+  await page.addInitScript(() => {
+    if (localStorage.getItem('alien-sudoku:profile')) return;
+    const levels = {};
+    for (let s = 0; s < 6; s++) for (let l = 0; l < 9; l++) levels[`${s}-${l}`] = { stars: 3, bestMs: 200000 };
+    for (let l = 0; l < 2; l++) levels[`6-${l}`] = { stars: 2, bestMs: 300000 };
+    localStorage.setItem('alien-sudoku:profile', JSON.stringify({ settings: { seenTutorial: true, cosmos: 'off' }, campaign: { levels } }));
+  });
+  await openMenu(page);
+  await expect(page.locator('.menu-campaign')).toContainText('166 / 324 stars · 12 sectors');
+  await page.locator('.menu-campaign').click();
+  // It opens on the chapter being played.
+  const tabs = page.locator('.chapter-tab');
+  await expect(tabs).toHaveCount(2);
+  await expect(tabs.nth(1)).toHaveClass(/active/);
+  await expect(tabs.nth(0)).toContainText('162 / 162');
+  await expect(tabs.nth(1)).toContainText('4 / 162');
+  const cards = page.locator('.sector-card');
+  await expect(cards).toHaveCount(6);
+  await expect(cards.nth(0)).toContainText('Frost Comet Field');
+  await expect(cards.nth(5)).toContainText('The Dark Gate');
+  await expect(cards.nth(0)).toContainText('2 / 9 decoded');
+  await expect(cards.nth(1)).toHaveClass(/locked/);
+  expect(await cards.nth(0).locator('.sector-art').evaluate((e) => e.style.backgroundImage)).toMatch(/frost-comets\.card\.webp/);
+  await expect(page.getByRole('button', { name: 'Continue: Frost Comet Field · 3' })).toBeVisible();
+  // Chapter 1 is a tab away, and Back from a sector returns to the chapter you picked.
+  await tabs.nth(0).click();
+  await expect(cards.nth(0)).toContainText('Lunar Outpost');
+  await cards.nth(5).click();
+  await expect(page.locator('.level-node')).toHaveCount(9);
+  await page.locator('.topbar .icon-btn[aria-label="Back"]').click();
+  await expect(page.locator('.chapter-tab').nth(0)).toHaveClass(/active/);
+  await expect(page.locator('.sector-card').nth(0)).toContainText('Lunar Outpost');
+  // A Frost Comet Field transmission starts from its route map.
+  await page.locator('.chapter-tab').nth(1).click();
+  await page.locator('.sector-card').nth(0).click();
+  await expect(page.locator('.level-node.next')).toHaveCount(1);
+  await page.locator('.level-node').nth(2).click();
+  await expect(page.locator('.screen-play')).toBeVisible();
+  expect(missing).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('campaign chapters: a new player sees chapter 2 locked', async ({ page }) => {
+  const errors = errorsOf(page);
+  await page.addInitScript(() => { if (!localStorage.getItem('alien-sudoku:profile')) localStorage.setItem('alien-sudoku:profile', JSON.stringify({ settings: { seenTutorial: true, cosmos: 'off' } })); });
+  await openMenu(page);
+  await page.locator('.menu-campaign').click();
+  const tabs = page.locator('.chapter-tab');
+  await expect(tabs.nth(0)).toHaveClass(/active/);
+  await expect(tabs.nth(1)).toHaveClass(/locked/);
+  await expect(tabs.nth(1)).toContainText('Clear Cluster Core');
+  await tabs.nth(1).click();
+  await expect(page.locator('.sector-card.locked')).toHaveCount(6);
+  expect(errors).toEqual([]);
+});
+
 test('graphics: Settings quality changes what is drawn, and Auto names its level', async ({ page }, testInfo) => {
   const errors = errorsOf(page);
   // The photo backdrop and the 2D star field: what shows with the living cosmos off.

@@ -2,6 +2,17 @@
 
 Written for players. Store "What's new" text comes from `store-launch/listing/listing.json`.
 
+## Unreleased
+- **Chapter 2: Beyond the Core.** Six new sectors past Cluster Core, 54 new transmissions:
+  Frost Comet Field, Ember Moon, Tidal Ocean World, Storm Giant, Crystal Asteroid Belt and
+  The Dark Gate. They start at Medium and climb all the way to Alien.
+- Clear Cluster Core to open chapter 2. Your chapter 1 puzzles, records and stars stay exactly as they were.
+- Every new sector has its own space art and sky, drawn by the game itself: icy comets, a lava moon,
+  an ocean world under twin moons, a storm giant, glittering crystal rocks and an ancient ring around a dying red star.
+- The campaign map has a tab for each chapter, and the star count now goes up to 324.
+- New achievements: **Ice Breaker**, **Through the Gate** and **Hypernova** (all 324 stars).
+  Galactic Cartographer and Supernova still count chapter 1, so everything you earned stays earned.
+
 ## 1.5.0 (Dec 8, 2026)
 - **A new name: Alien Protocol.** Same game, same glyphs, and your progress carries over.
 - **Smarter hints, same button in every mode.** A hint now fixes a wrong glyph first, then fills the cell you selected, then the easiest cell on the board, with a golden beam from the mothership and one short line on why it fits. Its glyph also leaves the notes in that row, column and box.

@@ -6,6 +6,7 @@ import { program, target, textureFrom, quadBuffer } from './gl.js';
 import { GIANT } from './palettes.js';
 import { BEAM_GOLD, KEY_LIGHT, VIOLET } from './scene.js';
 import { createRng } from '../../engine/rng.js';
+import { FEATURE_KINDS, FS_FEATURE, featureParams } from './features.js';
 
 const AIRGLOW = [0.1, 0.32, 0.2];
 const HAZE = [0.16, 0.08, 0.17];
@@ -138,6 +139,15 @@ export function createGLRenderer(canvas) {
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     const pr = P.planet;
+    // A backdrop's set piece (features.js), under the planets. Compiled only when asked for.
+    const f = r.feature;
+    if (f && FEATURE_KINDS[f.kind]) {
+      if (!P.feature) P.feature = program(gl, S.VS_FULL, FS_FEATURE);
+      const fp = featureParams(f, L.W, L.H);
+      P.feature.use().f('uView', L.W, L.H).i('uKind', fp.kind).f('uSeed', (r.crystals % 997) / 37).f('uKey', ...KEY_LIGHT)
+        .fv('uP', fp.P, 4).fv('uR', fp.R, 4).i('uRN', fp.rn);
+      full(P.feature);
+    }
     const common = () => pr.use().f('uL', ...lightYUp()).f('uAmb', ...VIOLET).f('uTime', t).f('uDpr', size.dpr * size.tier.planetScale).f('uView', L.W, L.H);
     // Ringed giant.
     const G = L.giant, g = r.giant;

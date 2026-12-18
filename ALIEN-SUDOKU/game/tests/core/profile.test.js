@@ -188,3 +188,66 @@ describe('the visitors', () => {
     expect(P.getProfile().stats.totals.encounters).toBe(2);
   });
 });
+
+describe('campaign chapter 2', () => {
+  // A player who finished all of chapter 1 with 3 stars before chapter 2 existed.
+  async function veteran(extra = {}) {
+    vi.resetModules();
+    const storage = await import('../../src/core/storage.js');
+    await storage.initStorage();
+    const levels = {};
+    for (let s = 0; s < 6; s++) for (let l = 0; l < 9; l++) levels[`${s}-${l}`] = { stars: 3, bestMs: 100_000 + s * 1000 + l };
+    const achievements = { 'sector-all': 1700000000000, 'stars-all': 1700000000001, 'stars-50': 1700000000002 };
+    storage.save('profile', { settings: { seenTutorial: true }, campaign: { levels }, achievements, ...extra });
+    const P = await import('../../src/core/profile.js');
+    P.initProfile();
+    return { P, levels, achievements };
+  }
+
+  it('an old save keeps every chapter-1 star and record, and opens chapter 2', async () => {
+    const { P, levels } = await veteran();
+    for (let s = 0; s < 6; s++) for (let l = 0; l < 9; l++) expect(P.levelRecord(s, l)).toEqual(levels[`${s}-${l}`]);
+    expect(P.totalStars()).toBe(162);
+    // Clearing Cluster Core opened Frost Comet Field, and only its first transmission.
+    expect(P.isSectorUnlocked(6)).toBe(true);
+    expect(P.isLevelUnlocked(6, 0)).toBe(true);
+    expect(P.isLevelUnlocked(6, 1)).toBe(false);
+    expect(P.isSectorUnlocked(7)).toBe(false);
+    expect(P.nextCampaignLevel()).toEqual({ sector: 6, level: 0 });
+  });
+
+  it('earned achievements stay earned; chapter 2 brings its own', async () => {
+    const { P, achievements } = await veteran();
+    // Re-checking after the update changes nothing that was earned...
+    const fresh = P.evaluateAchievements(null).map((a) => a.id);
+    expect(fresh).not.toContain('chapter-2');
+    expect(fresh).not.toContain('stars-every');
+    for (const [id, at] of Object.entries(achievements)) expect(P.getProfile().achievements[id]).toBe(at);
+    // ...and chapter 1's goals are still met by a chapter-1 veteran.
+    const { ACHIEVEMENT_BY_ID } = await import('../../src/data/achievements.js');
+    const ctx = { profile: P.getProfile(), result: null };
+    expect(ACHIEVEMENT_BY_ID['sector-all'].check(ctx)).toBe(true);
+    expect(ACHIEVEMENT_BY_ID['stars-all'].check(ctx)).toBe(true);
+    expect(ACHIEVEMENT_BY_ID['stars-all'].desc).toBe('Earn all 162 stars of chapter 1.');
+    // Playing through chapter 2.
+    const won = (s, l) => P.recordResult(win({ mode: 'campaign', difficulty: 'hard', sector: s, level: l }));
+    let ids = [];
+    for (let l = 0; l < 9; l++) ids.push(...won(6, l).achievements.map((a) => a.id));
+    expect(ids).toContain('sector-7');
+    expect(P.isSectorUnlocked(7)).toBe(true);
+    ids = [];
+    for (let s = 7; s < 12; s++) for (let l = 0; l < 9; l++) ids.push(...won(s, l).achievements.map((a) => a.id));
+    expect(ids).toEqual(expect.arrayContaining(['chapter-2', 'stars-every']));
+    expect(P.totalStars()).toBe(324);
+    expect(P.nextCampaignLevel()).toBe(null);
+  });
+
+  it('a chapter-1 player who has not finished it gets no chapter-2 achievements', async () => {
+    const P = await loadProfile();
+    for (let l = 0; l < 9; l++) P.recordResult(win({ mode: 'campaign', sector: 0, level: l }));
+    const got = Object.keys(P.getProfile().achievements);
+    expect(got).toContain('sector-1');
+    for (const id of ['sector-all', 'stars-all', 'sector-7', 'chapter-2', 'stars-every']) expect(got).not.toContain(id);
+    expect(P.isSectorUnlocked(6)).toBe(false);
+  });
+});

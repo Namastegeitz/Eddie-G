@@ -4,7 +4,7 @@ import {
   loadSavedGame, clearSavedGame, totalStars, currentStreak, dailyRecord, settings, setSetting, getProfile, playerName, duelStats,
 } from '../../core/profile.js';
 import { resolveRival } from '../../game/rival.js';
-import { MAX_STARS } from '../../data/sectors.js';
+import { MAX_STARS, SECTORS } from '../../data/sectors.js';
 import { ACHIEVEMENTS } from '../../data/achievements.js';
 import { todayStr, formatTime } from '../../core/time.js';
 import { openModal, confirmModal } from '../modal.js';
@@ -128,7 +128,7 @@ export const menuScreen = {
           h('span', {}, `Lineup: ${theme.name}`), icon('back', 'chev'))),
       h('nav', { class: 'menu-list', 'aria-label': 'Main menu' },
         continueBtn,
-        big('menu-campaign', 'map', 'Campaign', `${stars} / ${MAX_STARS} stars · 6 sectors`, () => nav.go('campaign'), resumable ? {} : { 'data-autofocus': true }),
+        big('menu-campaign', 'map', 'Campaign', `${stars} / ${MAX_STARS} stars · ${SECTORS.length} sectors`, () => nav.go('campaign'), resumable ? {} : { 'data-autofocus': true }),
         big('menu-daily', 'calendar', 'Daily Transmission',
           dailyDone ? `Today's signal decoded ✓${streak ? ` · 🔥 ${streak}` : ''}` : `New signal today${streak ? ` · 🔥 ${streak}-day streak` : ''}`,
           () => nav.go('daily')),
