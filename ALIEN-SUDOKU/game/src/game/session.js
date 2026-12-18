@@ -65,6 +65,9 @@ export class GameSession {
     this.zen = this.mode === 'zen';
     this.maxMistakes = Math.min(25, Math.max(1, o.maxMistakes || MAX_MISTAKES));
     this.symbolSet = o.symbolSet || null;
+    // An alien holiday's game (data/holidays.js): its Daily or "Play the event". Kept in the save,
+    // so a resumed game keeps the holiday look.
+    this.holiday = typeof o.holiday === 'string' && o.holiday ? o.holiday : null;
     this.bg = o.bg || null;
     this.duel = this.mode === 'duel' && o.duel ? { clock: 0, outcome: null, ...o.duel } : null;
 
@@ -111,6 +114,7 @@ export class GameSession {
       puzzleId: this.puzzleId, mode: this.mode, difficulty: this.difficulty,
       sector: this.sector, level: this.level, date: this.date,
       symbolSet: this.symbolSet, bg: this.bg,
+      ...(this.holiday ? { holiday: this.holiday } : {}),
       duel: this.duel ? { ...this.duel } : null,
       puzzle: this.puzzle, solution: this.solution, board: this.board,
       fixed: this.fixed, hinted: this.hinted, notes: this.notes,

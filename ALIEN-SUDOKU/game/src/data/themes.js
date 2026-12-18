@@ -347,6 +347,103 @@ export const THEMES = {
 export const DEFAULT_THEME = 'encounters';
 
 /**
+ * Alien holidays (data/holidays.js): each holiday crew's board look, worn during its event
+ * (Daily, "Play the event") and whenever a kept crew is the player's lineup. Board extras
+ * per style in styles/themes.css ('haunted', 'frost', 'party', 'sweet').
+ */
+export const HOLIDAY_THEMES = {
+  haunted: {
+    name: 'Spooklings',
+    tagline: 'Friendly ghosts under a pumpkin moon',
+    mood: 'Boos, bats and candy corn',
+    style: 'haunted',
+    font: "'Fredoka', 'Space Grotesk', system-ui, sans-serif",
+    rgb: { c1: '255, 138, 31', c2: '155, 92, 255', c3: '124, 232, 90', c4: '255, 210, 63', panel: '26, 10, 40', deep: '12, 4, 22' },
+    bg: '#0c0418',
+    text: '#fff3e6',
+    textDim: '#c9b6dc',
+    cellBg: '#1d0b30',
+    cellFixed: '#12061f',
+    cellUser: '#2a1142',
+    line: 'rgba(155, 92, 255, 0.26)',
+    lineStrong: 'rgba(255, 138, 31, 0.8)',
+    radius: { board: '16px', btn: '14px' },
+    glow: 0.9,
+    backdrop: 'space/holiday-haunted.webp',
+    overlay: 'radial-gradient(ellipse at 50% 30%, rgba(120, 50, 10, 0.18) 0%, rgba(12, 4, 24, 0.78) 85%)',
+    stars: ['#ffffff', '#ffc27a', '#c9a6ff', '#b6ff9a'],
+    hero: 2,
+  },
+  frostlight: {
+    name: 'Frostlings',
+    tagline: 'Lantern light and falling star-snow',
+    mood: 'Snowflakes, lanterns and mittens',
+    style: 'frost',
+    font: "'Quicksand', 'Fredoka', system-ui, sans-serif",
+    rgb: { c1: '143, 219, 255', c2: '77, 240, 160', c3: '255, 200, 90', c4: '180, 140, 255', panel: '10, 22, 46', deep: '5, 12, 28' },
+    bg: '#050c1c',
+    text: '#f2f8ff',
+    textDim: '#a9bdd6',
+    cellBg: '#0f1f3d',
+    cellFixed: '#0a152c',
+    cellUser: '#16294e',
+    line: 'rgba(143, 219, 255, 0.22)',
+    lineStrong: 'rgba(143, 219, 255, 0.8)',
+    radius: { board: '18px', btn: '16px' },
+    glow: 0.85,
+    backdrop: 'space/holiday-frostlight.webp',
+    overlay: 'linear-gradient(180deg, rgba(77, 240, 160, 0.08) 0%, rgba(5, 12, 28, 0.55) 40%, rgba(5, 12, 28, 0.82) 100%)',
+    stars: ['#ffffff', '#d6f1ff', '#b5ffd9', '#ffe7a8'],
+    hero: 1,
+  },
+  newyear: {
+    name: 'Countdown Crew',
+    tagline: 'Firework comets count down to the new year',
+    mood: 'Clocks, comets and confetti',
+    style: 'party',
+    font: "'Bungee', 'Audiowide', system-ui, sans-serif",
+    rgb: { c1: '255, 201, 51', c2: '54, 226, 255', c3: '255, 79, 210', c4: '107, 232, 74', panel: '12, 12, 36', deep: '6, 6, 20' },
+    bg: '#06061a',
+    text: '#fffaea',
+    textDim: '#b9b6d6',
+    cellBg: '#13133a',
+    cellFixed: '#0b0b26',
+    cellUser: '#1d1d50',
+    line: 'rgba(54, 226, 255, 0.22)',
+    lineStrong: 'rgba(255, 201, 51, 0.8)',
+    radius: { board: '12px', btn: '10px' },
+    glow: 1,
+    backdrop: 'space/holiday-newyear.webp',
+    overlay: 'linear-gradient(180deg, rgba(255, 201, 51, 0.1) 0%, rgba(6, 6, 26, 0.6) 45%, rgba(6, 6, 26, 0.85) 100%)',
+    stars: ['#ffffff', '#ffe38a', '#9ff3ff', '#ff9be8'],
+    hero: 1,
+  },
+  hearts: {
+    name: 'Sweetheart Pulsars',
+    tagline: 'Heart-shaped pulsars in a pink nebula',
+    mood: 'Hearts, letters and sweets',
+    style: 'sweet',
+    font: "'Fredoka', 'Quicksand', system-ui, sans-serif",
+    rgb: { c1: '255, 92, 150', c2: '255, 51, 85', c3: '255, 201, 74', c4: '168, 107, 255', panel: '36, 8, 26', deep: '18, 3, 12' },
+    bg: '#14030c',
+    text: '#fff0f5',
+    textDim: '#dcb3c6',
+    cellBg: '#2a0b1e',
+    cellFixed: '#1c0614',
+    cellUser: '#3a1029',
+    line: 'rgba(255, 92, 150, 0.22)',
+    lineStrong: 'rgba(255, 92, 150, 0.8)',
+    radius: { board: '22px', btn: '18px' },
+    glow: 0.9,
+    backdrop: 'space/holiday-hearts.webp',
+    overlay: 'radial-gradient(ellipse at 50% 30%, rgba(255, 60, 120, 0.14) 0%, rgba(20, 3, 12, 0.8) 85%)',
+    stars: ['#ffffff', '#ffb3cf', '#ff8aa8', '#ffe0a8'],
+    hero: 1,
+  },
+};
+Object.assign(THEMES, HOLIDAY_THEMES);
+
+/**
  * Each difficulty has its own alien lineup, from super soft to gnarly, and above them the
  * Void Sovereigns (ULTRA) and The Entangled (Quantum Entanglements).
  */

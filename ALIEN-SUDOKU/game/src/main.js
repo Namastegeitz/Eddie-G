@@ -56,6 +56,7 @@ import { duelScreen } from './ui/screens/duel.js';
 import { SYMBOL_SETS } from './data/symbols.js';
 import { speciesDifficulty, diffName } from './data/species.js';
 import { h } from './ui/dom.js';
+import { THEMES } from './data/themes.js';
 
 const GFX_KEYS = ['graphics', 'renderScale', 'frameCap', 'bgMotion', 'glowEffects'];
 
@@ -103,6 +104,10 @@ async function boot() {
   on('species-unlocked', (keys) => keys.forEach((k, i) => setTimeout(() => toast(
     `New species unlocked: ${SYMBOL_SETS[k].name}! Pick them for ${diffName(speciesDifficulty(k))} in Settings.`,
     { kind: 'success', icon: h('span', { class: 'toast-glyph', html: SYMBOL_SETS[k].svgs[0] }), duration: 5200 }), 1400 + i * 900)));
+  // The third win of an alien holiday event keeps its crew (data/holidays.js).
+  on('holiday-kept', (k) => setTimeout(() => toast(
+    `Holiday crew kept: ${SYMBOL_SETS[k].name}! Pick them as your lineup in Settings.`,
+    { kind: 'success', icon: h('span', { class: 'toast-glyph', html: SYMBOL_SETS[k].svgs[THEMES[k].hero - 1] }), duration: 5200 }), 1400));
 
   await initPlatform({
     onBack: () => handleBack(),

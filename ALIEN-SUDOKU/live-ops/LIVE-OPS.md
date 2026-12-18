@@ -40,6 +40,7 @@ launch, never mid-game, so a switch takes up to a day to reach everyone.
 | `hints_zen_unlimited` | true | false: Zen hints follow the normal pots |
 | `deepfield_enabled` | true | false: living cosmos off for everyone (Canvas2D sky instead) |
 | `powerups_enabled` | true | false: no power-ups anywhere (button, tray, effects, Salvage Crates); owned ones stay saved |
+| `holidays_enabled` | true | false: no alien holiday events (menu banner, holiday Daily look and sky, event win count); crews already kept stay usable |
 | `min_version` / `force_below_version` / `update_message` | '' | ask or force players on old versions to update |
 
 Web and desktop have no remote switches: a fix there is a redeploy (web: gh-pages `alien-sudoku/`, with Eddie's go).

@@ -85,6 +85,29 @@ cd desktop && npm run dist:win && npm run dist:linux   # mac: npx electron-build
   gift is given once), `ui/powerup-tray.js`, `ui/salvage-crate.js` (results screen), `ui/powerup-icons.js`,
   `styles/powerups.css`. Scans use the engine's candidate logic on the current board, never the solution.
   Remote Config `powerups_enabled`.
+- Holidays (Unreleased): four alien holidays a year, each with its own crew, board look and sky: Haunted
+  Nebula (Oct 24 – Nov 1, Spooklings), Frostlight Festival (Dec 15 – 30, Frostlings, star-snow), Comet New
+  Year (Dec 31 – Jan 3, crosses the year, Countdown Crew), Pulsar Hearts (Feb 9 – 15, Sweetheart Pulsars).
+  Dates, texts and `activeHoliday(date)` in `data/holidays.js` (local calendar, inclusive). During an event: a
+  menu banner (`menu.js holidayBanner`: name, days left, progress, "Play the event" = Quick Play at
+  `settings.quickDifficulty` with `params.holiday`, stored in the save as `session.holiday`); the Daily wears the
+  holiday (`createSession` sets `holiday`; same puzzle); `ui/glyphs.js setKeyFor` puts `session.holiday` first.
+  3 wins in one event (any mode) keep the crew: `profile.holidays` `{ kept, wins: { '<key>-<start year>': n } }`
+  (end of `core/profile.js`), `recordResult().holiday`, event `holiday-kept` (toast in `main.js`), result-card
+  note, achievement Holiday Spirit. A kept crew is picked as "your lineup" (`settings.symbolSet`, Settings >
+  Holiday aliens) rather than a species row: it works in every mode, needs no per-difficulty slot, and leaves
+  the species rows alone. Crews: `data/glyphs/{haunted,frostlight,newyear,hearts}.js` (shared helpers in
+  `holiday-kit.js`), `HOLIDAY_LINEUPS`/`HOLIDAY_SETS` in `glyphs/index.js` (in `LINEUPS` and `SYMBOL_SETS`,
+  out of `SYMBOL_SET_ORDER`, Duel looks, difficulty lineups and the everyday sky), `HOLIDAY_THEMES` in
+  `themes.js`, board CSS in `styles/themes.css` (Alien holidays block), banner CSS in `styles/screens.css`.
+  Sky: `HOLIDAY_PALETTES` (`scene/deepfield/palettes.js`), `makeRecipe(seed, { holiday })` (palette, crew in the
+  beam, Frostlight's `snow`; an everyday recipe is unchanged), plates `holiday-<key>` in
+  `tools/plates/render-plates.mjs` (shown with the cosmos Off). Switch: Remote Config `holidays_enabled`
+  (false: no banner, holiday Daily, sky or win count; kept crews stay usable). Test hooks (`#e2e` or a dev
+  build): `?holiday=<key>` forces an event, `?rc=holidays_enabled:false` sets a switch (`overrideRemote`).
+  To add a holiday: an entry in `HOLIDAYS` (no overlapping dates), a glyph module with the same key (own id
+  prefix, 9 names, 9 moods, 9 clearly different colors), registered in `HOLIDAY_LINEUPS`, a `HOLIDAY_THEMES`
+  entry and CSS, a `HOLIDAY_PALETTES` entry, its plate, and the unit tests in `tests/game/holidays.test.js`.
 - Purchases: RevenueCat keys `VITE_REVENUECAT_ANDROID_KEY` / `VITE_REVENUECAT_IOS_KEY` (public `goog_`/`appl_`,
   in `.env` or Codemagic). No key = no packs on that platform. Never ship the secret `sk_` key.
   Web and desktop sell nothing and show no ads. Grant hints only through `grantTransactions` (ledger).
@@ -125,7 +148,7 @@ cd desktop && npm run dist:win && npm run dist:linux   # mac: npx electron-build
 
 ## Test
 ```bash
-npx vitest run                                             # unit (292)
+npx vitest run                                             # unit (311)
 PW_CHROMIUM=/opt/pw-browsers/chromium npx playwright test --trace off   # browser, phone + desktop (121 run + 11 device-only skips, incl. 3 screenshot tests)
 npm run test:visual                                        # screenshots at 3 sizes vs visual.spec.js-snapshots/
 PW_CHROMIUM=/opt/pw-browsers/chromium npm run bench       # fails if >5% worse than perf/baseline.json
@@ -136,7 +159,7 @@ PW_CHROMIUM=/opt/pw-browsers/chromium npm run bench       # fails if >5% worse t
   (`git worktree add`, build it, `node tools/perf-bench.mjs --dist=<its dist>`), alternating runs:
   the same build varies up to ~25% between runs here.
 - Test mocks (web build with `#e2e` only): `?store=mock` (`window.__alienMockStore`), `?ads=mock`
-  (`window.__alienMockAd`); hooks `window.__alienHints`, `__alienSession`, `__alienEvents`,
+  (`window.__alienMockAd`), `?holiday=<key>` (forces an alien holiday), `?rc=key:value,...` (Remote Config); hooks `window.__alienHints`, `__alienSession`, `__alienEvents`,
   `__alienPowerups` (the play screen's `PowerupManager`).
 - After an intended visual change: `npx playwright test visual --update-snapshots`, look at
   the new pictures, commit them.
@@ -159,7 +182,9 @@ PW_CHROMIUM=/opt/pw-browsers/chromium npm run bench       # fails if >5% worse t
 - Without a release: Remote Config `disable_ads`, `disable_interstitials`, `disable_rewarded`,
   `min_version`, `force_below_version`, `update_message`, `deepfield_enabled` (false turns the living
   cosmos off for everyone; see `src/platform/remote.js`), `powerups_enabled` (false hides power-ups
-  everywhere: no button, tray, effects or Salvage Crates; owned power-ups stay saved).
+  everywhere: no button, tray, effects or Salvage Crates; owned power-ups stay saved), `holidays_enabled`
+  (false turns the alien holidays off: no banner, holiday Daily look or sky, no event win count; crews
+  already kept stay kept and usable).
 
 ## Live ops
 - Runbook for the live-ops crew (skill `live-ops-crew`): `live-ops/LIVE-OPS.md` (where it is live,

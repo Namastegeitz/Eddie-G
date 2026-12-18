@@ -7,11 +7,11 @@ import { DEFAULT_SETTINGS } from '../../src/core/profile.js';
 const DAY = 86_400_000;
 
 describe('remote switches', () => {
-  it('defaults change nothing: ads on, no update notice, living cosmos on, hint rules as shipped, power-ups on', () => {
+  it('defaults change nothing: ads on, no update notice, living cosmos on, hint rules as shipped, power-ups and holidays on', () => {
     expect(REMOTE_DEFAULTS).toEqual({
       disable_ads: false, disable_interstitials: false, disable_rewarded: false, min_version: '', force_below_version: '', update_message: '', deepfield_enabled: true,
       hints_free_per_game: 3, hints_free_claim_per_game: 1, hints_ads_per_game: 10, hints_ads_enabled: true, hints_shop_enabled: true, hints_zen_unlimited: true,
-      powerups_enabled: true,
+      powerups_enabled: true, holidays_enabled: true,
     });
     expect(updateNotice(REMOTE_DEFAULTS, '1.2.0')).toBe(null);
   });

@@ -3,6 +3,15 @@
 Written for players. Store "What's new" text comes from `store-launch/listing/listing.json`.
 
 ## Unreleased
+- **Alien holidays.** Four times a year the aliens celebrate, each with its own crew, board and sky:
+  - **Haunted Nebula** (Oct 24 – Nov 1): the **Spooklings**, friendly ghosts, a pumpkin moon and witchy comets under a purple and orange sky.
+  - **Frostlight Festival** (Dec 15 – 30): the **Frostlings**, ice-crystal aliens and cozy lanterns under an aurora, with gently falling star-snow.
+  - **Comet New Year** (Dec 31 – Jan 3): the **Countdown Crew**, a clock-creature, firework comets and confetti in gold and cyan.
+  - **Pulsar Hearts** (Feb 9 – 15): the **Sweetheart Pulsars**, heart pulsars, love-letter aliens and cupid probes in a pink nebula.
+- During a holiday a banner on the home screen shows how many days are left and how close you are to keeping the crew. **Play the event** starts a Quick Play at your usual difficulty with the holiday crew.
+- The Daily Transmission dresses up for the holiday too. Same puzzle for everyone, only the look changes.
+- **Keep the crew**: win 3 puzzles during a holiday (any mode, any difficulty) and its crew is yours for good. Pick it in Settings > Glyph lineup & theme > Holiday aliens.
+- New achievement: **Holiday Spirit** (keep a holiday crew).
 - **New Easy aliens: three new species to collect.** Win Easy puzzles in any mode to unlock them: the **Bloomlings** (flower and plant aliens) after 3 wins, the **Puff Drifters** (clouds, seeds and spores) after 10, and the **Moonmallows** (candy and dessert aliens) after 25. Wins you already have count, so you may find some waiting for you.
 - **Choose who plays Easy**: Settings > Glyph lineup & theme > Easy aliens. Classic keeps today's aliens; a new species plays every Easy puzzle, in every mode, in your Easy colors. Locked ones show how many wins they still need.
 - **New Medium aliens: three more species, full of mischief.** Win Medium puzzles in any mode to unlock them: the **Pixel Pests** (bugs, glitches and cartridges escaped from an arcade) after 3 wins, the **Jelly Reef** (jellies, shells and stingers from the space sea) after 10, and the **Tinker Bots** (wind-up robots, gears and springs) after 25. Wins you already have count.

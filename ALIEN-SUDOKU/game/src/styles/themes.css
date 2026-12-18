@@ -165,6 +165,170 @@ body, .board, .cell, .glyph-btn, .menu-btn, .tool-btn { transition-property: bac
   pointer-events: none;
 }
 
+/* ---------- Alien holidays (data/holidays.js): each crew's board look ----------
+   Spooklings (haunted): pumpkin orange on purple, cobwebs in two corners, glyphs float in like ghosts.
+   Frostlings (frostlight): ice blue, a snowcap on the board, falling star-snow when Living cosmos is Off.
+   Countdown Crew (newyear): gold and cyan, a confetti ribbon over the board, glyphs pop like corks.
+   Sweetheart Pulsars (hearts): pink, a soft heartbeat glow, glyphs land with a little heartbeat.
+   Everything holds still with Reduce motion and Glow off (rules at the end of this block). */
+[data-theme='haunted'] .board {
+  border: 2px solid rgba(255, 138, 31, 0.85);
+  box-shadow: 0 0 18px rgba(255, 138, 31, 0.32), 0 0 46px rgba(155, 92, 255, 0.3), inset 0 0 26px rgba(155, 92, 255, 0.14);
+}
+[data-theme='haunted'] .cell { background-image: radial-gradient(circle at 50% 125%, rgba(255, 138, 31, 0.09), transparent 62%); }
+[data-theme='haunted'] .board-wrap::before, [data-theme='haunted'] .board-wrap::after {
+  content: '';
+  position: absolute;
+  width: 30px;
+  height: 30px;
+  pointer-events: none;
+  background:
+    repeating-radial-gradient(circle at 0 0, transparent 0 6px, rgba(230, 220, 255, 0.5) 6px 7px),
+    repeating-conic-gradient(from 90deg at 0 0, rgba(230, 220, 255, 0.5) 0 1.6deg, transparent 1.6deg 22.5deg);
+  -webkit-mask-image: radial-gradient(circle at 0 0, #000 66%, transparent 70%);
+  mask-image: radial-gradient(circle at 0 0, #000 66%, transparent 70%);
+}
+[data-theme='haunted'] .board-wrap::before { top: -12px; left: -12px; }
+[data-theme='haunted'] .board-wrap::after { bottom: -12px; right: -12px; transform: rotate(180deg); }
+[data-theme='haunted'] .cell.pop .cell-glyph { animation: booIn 0.55s cubic-bezier(0.2, 0.9, 0.3, 1); }
+@keyframes booIn {
+  0% { opacity: 0; transform: translateY(18%) scale(0.85); }
+  60% { opacity: 1; transform: translateY(-6%) scale(1.06) rotate(-4deg); }
+  100% { transform: none; }
+}
+[data-theme='haunted'] .cell.same .cell-glyph { filter: drop-shadow(0 0 4px rgba(255, 138, 31, 0.8)); }
+[data-theme='haunted'] .menu-btn, [data-theme='haunted'] .icon-tile, [data-theme='haunted'] .modal-card { border-radius: 20px; }
+[data-theme='haunted'] .title-glow, [data-theme='haunted'] .title-accent { text-shadow: 0 0 14px rgba(255, 138, 31, 0.7), 0 0 30px rgba(155, 92, 255, 0.5); }
+/* A pumpkin-orange glow low in the sky. */
+[data-theme='haunted'] .starfield::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 70% 40% at 70% 100%, rgba(255, 138, 31, 0.22), transparent 70%), radial-gradient(ellipse 60% 50% at 10% 0%, rgba(155, 92, 255, 0.2), transparent 70%);
+  pointer-events: none;
+}
+
+[data-theme='frostlight'] .board {
+  border: 2px solid rgba(190, 236, 255, 0.85);
+  box-shadow: 0 0 16px rgba(143, 219, 255, 0.35), 0 0 44px rgba(77, 240, 160, 0.16), inset 0 0 28px rgba(143, 219, 255, 0.12);
+}
+[data-theme='frostlight'] .cell { background-image: linear-gradient(160deg, rgba(220, 244, 255, 0.07), transparent 55%); }
+/* A snowcap resting on the board's top edge. */
+[data-theme='frostlight'] .board-wrap::before {
+  content: '';
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  top: -9px;
+  height: 12px;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 6px 12px, #f4fbff 0 7px, transparent 7.5px) 0 0 / 23px 12px repeat-x,
+    radial-gradient(circle at 15px 12px, #dff2ff 0 9px, transparent 9.5px) 0 0 / 37px 12px repeat-x;
+  filter: drop-shadow(0 0 4px rgba(190, 236, 255, 0.55));
+}
+[data-theme='frostlight'] .cell.pop .cell-glyph { animation: frostIn 0.5s ease-out; }
+@keyframes frostIn {
+  0% { opacity: 0; transform: scale(1.18); filter: blur(2px) brightness(1.8); }
+  100% { opacity: 1; transform: none; filter: none; }
+}
+[data-theme='frostlight'] .cell.same .cell-glyph { filter: drop-shadow(0 0 4px rgba(190, 236, 255, 0.9)); }
+[data-theme='frostlight'] .menu-btn, [data-theme='frostlight'] .icon-tile, [data-theme='frostlight'] .modal-card { border-radius: 22px; }
+[data-theme='frostlight'] .title-glow, [data-theme='frostlight'] .title-accent { text-shadow: 0 0 12px rgba(143, 219, 255, 0.75), 0 0 28px rgba(77, 240, 160, 0.35); }
+/* Falling star-snow, for when Living cosmos is Off (the living sky has its own). */
+[data-theme='frostlight'] .starfield::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(circle at 20% 30%, rgba(255, 255, 255, 0.9) 0 1.4px, transparent 2.6px),
+    radial-gradient(circle at 70% 60%, rgba(214, 241, 255, 0.85) 0 1px, transparent 2px),
+    radial-gradient(circle at 45% 85%, rgba(255, 255, 255, 0.75) 0 2px, transparent 3.6px),
+    radial-gradient(circle at 85% 15%, rgba(181, 255, 217, 0.7) 0 1px, transparent 2px);
+  background-size: 180px 180px, 130px 130px, 240px 240px, 100px 100px;
+  animation: starSnow 26s linear infinite;
+  opacity: 0.75;
+}
+@keyframes starSnow { to { background-position: 0 720px, 0 520px, 0 960px, 0 400px; } }
+html.deepfield-on[data-theme='frostlight'] .starfield::after { display: none; }
+
+[data-theme='newyear'] .board {
+  border: 2px solid rgba(255, 201, 51, 0.9);
+  box-shadow: 0 0 18px rgba(255, 201, 51, 0.35), 0 0 46px rgba(54, 226, 255, 0.2), inset 0 0 24px rgba(54, 226, 255, 0.1);
+}
+[data-theme='newyear'] .cell { background-image: radial-gradient(circle at 30% 25%, rgba(255, 201, 51, 0.07), transparent 55%); }
+/* A ribbon of confetti over the board. */
+[data-theme='newyear'] .board-wrap::before {
+  content: '';
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  top: -9px;
+  height: 5px;
+  border-radius: 3px;
+  pointer-events: none;
+  background: repeating-linear-gradient(90deg, #ffc933 0 9px, transparent 9px 14px, #36e2ff 14px 21px, transparent 21px 27px, #ff4fd2 27px 34px, transparent 34px 40px, #6be84a 40px 46px, transparent 46px 52px);
+  opacity: 0.85;
+}
+[data-theme='newyear'] .cell.pop .cell-glyph { animation: corkPop 0.45s cubic-bezier(0.2, 1.7, 0.4, 1); }
+@keyframes corkPop {
+  0% { transform: scale(0.4) translateY(20%); filter: brightness(1.8) drop-shadow(0 0 6px rgba(255, 201, 51, 0.9)); }
+  100% { transform: none; filter: none; }
+}
+[data-theme='newyear'] .cell.same .cell-glyph { filter: drop-shadow(0 0 4px rgba(255, 201, 51, 0.85)); }
+[data-theme='newyear'] .game-title, [data-theme='newyear'] .topbar-h1 { letter-spacing: 0.04em; }
+[data-theme='newyear'] .title-glow, [data-theme='newyear'] .title-accent { text-shadow: 0 0 12px rgba(255, 201, 51, 0.75), 0 0 26px rgba(54, 226, 255, 0.4); }
+[data-theme='newyear'] .starfield::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at 18% 22%, rgba(255, 201, 51, 0.16), transparent 22%), radial-gradient(circle at 82% 30%, rgba(54, 226, 255, 0.14), transparent 24%), radial-gradient(circle at 60% 12%, rgba(255, 79, 210, 0.12), transparent 18%);
+  animation: newYearTwinkle 6s ease-in-out infinite;
+}
+@keyframes newYearTwinkle { 0%, 100% { opacity: 0.6; } 50% { opacity: 1; } }
+
+[data-theme='hearts'] .board {
+  border: 2px solid rgba(255, 92, 150, 0.9);
+  box-shadow: 0 0 18px rgba(255, 92, 150, 0.35), 0 0 44px rgba(255, 51, 85, 0.2), inset 0 0 26px rgba(255, 92, 150, 0.12);
+}
+[data-theme='hearts'] .cell { background-image: radial-gradient(circle at 50% 40%, rgba(255, 92, 150, 0.08), transparent 65%); }
+/* A soft heartbeat glow around the board (outer shadow only: it never covers a cell). */
+[data-theme='hearts'] .board-wrap::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--r-board);
+  pointer-events: none;
+  box-shadow: 0 0 26px rgba(255, 92, 150, 0.55);
+  opacity: 0.35;
+  animation: heartbeatGlow 2.6s ease-in-out infinite;
+}
+@keyframes heartbeatGlow { 0%, 40%, 100% { opacity: 0.35; } 12% { opacity: 0.9; } 26% { opacity: 0.7; } }
+[data-theme='hearts'] .cell.pop .cell-glyph { animation: heartbeat 0.6s ease-out; }
+@keyframes heartbeat { 0% { transform: scale(0.7); } 30% { transform: scale(1.14); } 50% { transform: scale(0.96); } 70% { transform: scale(1.06); } 100% { transform: none; } }
+[data-theme='hearts'] .cell.same .cell-glyph { filter: drop-shadow(0 0 4px rgba(255, 92, 150, 0.85)); }
+[data-theme='hearts'] .menu-btn, [data-theme='hearts'] .icon-tile, [data-theme='hearts'] .modal-card { border-radius: 24px; }
+[data-theme='hearts'] .title-glow, [data-theme='hearts'] .title-accent { text-shadow: 0 0 14px rgba(255, 92, 150, 0.75), 0 0 28px rgba(255, 51, 85, 0.4); }
+[data-theme='hearts'] .starfield::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse 70% 50% at 30% 20%, rgba(255, 92, 150, 0.2), transparent 70%), radial-gradient(ellipse 60% 40% at 80% 90%, rgba(255, 51, 85, 0.16), transparent 70%);
+}
+
+/* Held still: Reduce motion (OS or Settings) and Glow off. */
+@media (prefers-reduced-motion: reduce) {
+  [data-theme='frostlight'] .starfield::after, [data-theme='newyear'] .starfield::after { animation: none; }
+  [data-theme='hearts'] .board-wrap::before { animation: none; opacity: 0.5; }
+}
+.reduce-motion[data-theme='frostlight'] .starfield::after, .reduce-motion[data-theme='newyear'] .starfield::after,
+[data-gfx-glow='off'][data-theme='newyear'] .starfield::after { animation: none; }
+.reduce-motion[data-theme='hearts'] .board-wrap::before,
+[data-gfx-glow='off'][data-theme='hearts'] .board-wrap::before { animation: none; opacity: 0.5; }
+
 /* ---------- Hostile Visitors (Hard): chiseled, armored, hazard stripes ---------- */
 [data-theme='hostile'] .board {
   border: 3px solid rgb(var(--c1-rgb));

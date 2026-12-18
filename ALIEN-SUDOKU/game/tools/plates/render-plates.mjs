@@ -1,4 +1,4 @@
-/* The sector backdrops (both chapters), rendered by the game's own Deep Field engine (no photos,
+/* The sector backdrops (both chapters) and the alien holidays' backdrops, rendered by the game's own Deep Field engine (no photos,
    so no third-party rights). Writes every cut ui/background.js asks for into public/space/:
      <name>.webp          2816x1536  wide
      <name>.tall.webp     1728x2304  upright
@@ -48,9 +48,28 @@ const CASTS = {
     heroes: [{ x: 0.68, y: 0.5, r: 0.15 }, { x: 0.86, y: 0.82, r: 0.19 }, { x: 0.4, y: 0.66, r: 0.09 }] } },
   'dark-gate': { ...SET, feature: { kind: 'gate', star: { x: 0.6, xTall: 0.5, y: 0.5, r: 0.24 }, ring: { w: 0.4, wTall: 0.47, h: 0.95, open: 0.3, tilt: -0.18, height: 0.12, thick: 0.035 } } },
 };
+// The alien holidays' backdrops (data/holidays.js): the holiday's own sky (HOLIDAY_PALETTES),
+// shown during the event when Living cosmos is Off. Frostlight's star-snow is in the picture.
+const HOLIDAY_PLATES = { 'holiday-haunted': 'haunted', 'holiday-frostlight': 'frostlight', 'holiday-newyear': 'newyear', 'holiday-hearts': 'hearts' };
+Object.assign(CASTS, {
+  // A glowing pumpkin moon in purple gas.
+  'holiday-haunted': { ...SET, feature: { kind: 'ember', moon: { x: 0.7, y: 0.42, r: 0.22 }, moonlet: { x: 0.18, y: 0.24, r: 0.035 }, plumes: [130, 60, 200], plumeSize: 0.1, spin: 0.4, haze: 0.5, embers: 0.6 } },
+  // An aurora over an icy world, a small moon; the star-snow comes with the holiday (recipe.snow).
+  'holiday-frostlight': { ...SET, feature: { kind: 'ocean', planet: { x: 0.42, top: 0.74, r: 0.85 }, light: [0.15, 0.85, -0.5],
+    moons: [{ x: 0.8, y: 0.2, r: 0.06 }], aurora: { from: -58, to: 14, height: 0.3, strength: 1.4 } } },
+  // Firework comets past a golden ringed planet.
+  'holiday-newyear': { ...SET, giant: { x: 0.68, y: 0.5, r: 0.14 }, feature: { kind: 'comets', haze: 0.4, shards: 0, drift: 20, comets: [
+    { x: 0.3, y: 0.22, r: 0.005, angle: 35, len: 0.3, curve: 0.12, bright: 1 },
+    { x: 0.86, y: 0.16, r: 0.004, angle: 150, len: 0.22, curve: -0.1, bright: 0.85 },
+    { x: 0.16, y: 0.62, r: 0.003, angle: 20, len: 0.16, curve: 0.1, bright: 0.6 },
+  ] } },
+  // A soft pink nebula with a small moon.
+  'holiday-hearts': { giant: HIDE, moon: { x: 0.82, y: 0.18, r: 0.05 }, extra: false, swirl: false },
+});
+
 // How far each plate leans into its sector's colors (the live sky uses 0.4), and the seeds
 // picked by eye for the nebula sectors (their gas is the picture).
-const MIX = { 'nebula-pink': 1, 'pillars-green': 1, 'frost-comets': 0.95, 'ember-moon': 1, 'tidal-ocean': 0.9, 'storm-giant': 0.9, 'crystal-belt': 1, 'dark-gate': 1 };
+const MIX = { 'holiday-haunted': 1, 'holiday-frostlight': 1, 'holiday-newyear': 1, 'holiday-hearts': 1, 'nebula-pink': 1, 'pillars-green': 1, 'frost-comets': 0.95, 'ember-moon': 1, 'tidal-ocean': 0.9, 'storm-giant': 0.9, 'crystal-belt': 1, 'dark-gate': 1 };
 const SEED = { 'nebula-pink': 'p2', 'pillars-green': 'e1' };
 const CUTS = [
   { suffix: '', w: 2816, h: 1536 },
@@ -83,14 +102,16 @@ const server = await createServer({ server: { port: 5191, strictPort: true, host
 await server.listen();
 const browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 try {
-  for (const [sector, name] of PLATES.entries()) {
+  for (const name of [...PLATES, ...Object.keys(HOLIDAY_PLATES)]) {
     if (only.length && !only.includes(name)) continue;
+    const sector = Math.max(0, PLATES.indexOf(name));
+    const holiday = HOLIDAY_PLATES[name] ? `&holiday=${HOLIDAY_PLATES[name]}` : '';
     const shots = {};
     for (const cut of CUTS) {
       const page = await browser.newPage({ viewport: { width: cut.w / 2, height: cut.h / 2 }, deviceScaleFactor: 2 });
       const errors = [];
       page.on('pageerror', (e) => errors.push(e.message));
-      await page.goto(`http://127.0.0.1:5191/tools/preview/deepfield.html?still=1&rm=1&tier=ultra&preset=plate&seed=${SEED[name] || `plate:${name}`}&sector=${sector}&mix=${MIX[name] ?? 0.85}&cast=${encodeURIComponent(JSON.stringify(CASTS[name]))}`);
+      await page.goto(`http://127.0.0.1:5191/tools/preview/deepfield.html?still=1&rm=1&tier=ultra&preset=plate&seed=${SEED[name] || `plate:${name}`}&sector=${sector}&mix=${MIX[name] ?? 0.85}&cast=${encodeURIComponent(JSON.stringify(CASTS[name]))}${holiday}`);
       await page.waitForFunction(() => window.__df && window.__df.state().atlasReady, null, { timeout: 60000 });
       const state = await page.evaluate(() => { window.__df.step(0.5); return window.__df.state(); });
       if (state.kind !== 'webgl2' || errors.length) throw new Error(`${name}${cut.suffix}: ${state.kind} ${errors.join('; ')}`);

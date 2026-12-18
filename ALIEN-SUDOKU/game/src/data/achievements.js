@@ -63,6 +63,8 @@ export const ACHIEVEMENTS = [
   { id: 'duel-lightning', icon: '🌩️', name: 'Faster Than Light', desc: 'Beat a rival set to Lightning speed.', check: ({ profile }) => duel(profile).lightning >= 1 },
   { id: 'duel-maw', icon: '🦷', name: 'Maw Slayer', desc: 'Beat The Maw at full strength.', check: ({ profile }) => (duel(profile).byRival.maw?.won || 0) >= 1 },
   { id: 'collector', icon: '🧩', name: 'Archivist', desc: 'Unlock every symbol set.', check: ({ profile }) => SYMBOL_SET_ORDER.every((k) => profile.unlockedSets.includes(k)) },
+  // Holidays (data/holidays.js): 3 wins during one event keep its crew.
+  { id: 'holiday-spirit', icon: '🎉', name: 'Holiday Spirit', desc: 'Keep a holiday crew: win 3 puzzles during a holiday event.', check: ({ profile }) => (profile.holidays?.kept?.length || 0) >= 1 },
 ];
 
 export const ACHIEVEMENT_BY_ID = Object.fromEntries(ACHIEVEMENTS.map((a) => [a.id, a]));

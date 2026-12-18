@@ -129,6 +129,19 @@ export function createScene(recipe, L, tier, { random = Math.random } = {}) {
     });
   }
 
+  // ---- Frostlight star-snow: soft flakes drifting down the whole sky (recipe.snow). Its own
+  // random stream; frozen with the rest of the motion under reduced motion.
+  const flrng = createRng(`snow:${recipe.seed}`);
+  const newFlake = (anywhere) => {
+    const z = flrng.next();
+    return {
+      x: flrng.next() * W, y: anywhere ? flrng.next() * H : -12, z,
+      size: (1.6 + z * 3.4) * (m / 800 + 0.55), vy: 10 + z * 26, sway: 6 + flrng.next() * 14,
+      ph: flrng.next() * 6.28, f: 0.25 + flrng.next() * 0.35, b: 0.45 + z * 0.5,
+    };
+  };
+  const flakes = recipe.snow ? Array.from({ length: Math.round(24 + tier.nearStars * 5) }, () => newFlake(true)) : [];
+
   // ---- the game's content
   const colorOf = (ref) => (ref.kind === 'glyph' ? hexRgb(LINEUPS[ref.set].colors[ref.n - 1]) : [0.6, 0.9, 0.7]);
   const cargo = recipe.cargo.slice(0, tier.cargo).map((ref, i, all) => ({
@@ -172,6 +185,10 @@ export function createScene(recipe, L, tier, { random = Math.random } = {}) {
       if (nextShoot <= 0) { spawnShooter(); const [a, b] = tier.shootEvery; nextShoot = a + random() * (b - a); }
     }
     for (const s of shooters) s.t += md;
+    for (let i = 0; i < flakes.length; i++) {
+      const f = flakes[i]; f.y += f.vy * md; f.ph += f.f * md;
+      if (f.y > H + 12) flakes[i] = newFlake(false);
+    }
     for (let i = shooters.length - 1; i >= 0; i--) if (shooters[i].t > shooters[i].life) shooters.splice(i, 1);
 
     if (events && md > 0) {
@@ -282,6 +299,14 @@ export function createScene(recipe, L, tier, { random = Math.random } = {}) {
       const w = s.width * 2.2;
       B.mid.push(K.STREAK, cx, cy, s.dx * len / 2, -s.dy * w, s.dy * len / 2, s.dx * w, 0, env * (s.fire ? 1 : 0.85), ...s.c);
       if (s.fire) B.mid.rect(K.GLOW, hx, hy, 60, 60, 0, 0, env * 0.3, [1, 0.7, 0.4]);
+    }
+
+    for (const f of flakes) {
+      const x = f.x + f.sway * Math.sin(f.ph * 6.2832);
+      B.mid.rect(K.GLOW, x, f.y, f.size * 2.4, f.size * 2.4, 0, 0, f.b * 0.3, [0.72, 0.88, 1]);
+      B.mid.rect(K.GLOW, x, f.y, f.size * 0.9, f.size * 0.9, 0, 0, f.b, [0.96, 0.99, 1]);
+      // The nearest flakes twinkle like little stars.
+      if (f.z > 0.78) B.mid.rect(K.GLINT, x, f.y, f.size * 1.6, f.size * 1.6, f.ph * 0.6, 0, f.b * 0.7, [1, 1, 1]);
     }
 
     if (!fg) return;
