@@ -122,6 +122,18 @@
   Music → Release with intent (98 lessons) and Lyria 4 in the guide's timeline. Checked by hand: YouTube's Dec 4, 2026
   AI-music payout change, Partner Program thresholds from Feb 1, 2027, Lyria 4 in Flow Music (Dec 15, 2026). Crew 102
   checks. NexLev's weekly quota ran out (resets 2026-12-25).
+- 2026-12-18: FLOWSMITH 1.11.0, Lyria 4 + Genres + remix + Sparks. Ed's ask: what Lyria 4 is, alerts with short ideas
+  to add and how to remix it all, folders for every genre and subgenre. Lyria 4 (DeepMind, Dec 15, 2026; checked by web
+  search, sources in Learn → Flow guide → Sources): timestamped song outline, one stem upload, section edits (10+ s),
+  stem edits and covers that keep the vocal, lyric rewrite/translation on the same melody, 45 s to ~5 min, 48 kHz,
+  SynthID. Flow guide updated (+ new lesson *Remixing with Lyria 4*; 99 lessons). New: Library → Genres (`data/genres.json`:
+  33 genres, 288 subgenres, all 115 genre pads linked; prompt, Open in Studio, Remix into this, Flip →, remix sheet, your
+  songs filed by pad or prompt; search; "Download all as folders" zip), Remix with Lyria 4 (9 moves, problems shown, where
+  in Flow, Add to Next; whole-album flip), ⚡ Sparks (`data/sparks.json`, 60 sparks in 3 lanes, 3 a day, same on every
+  device and in the daily report via `npm run sparks`, no repeat within 7 days, Not for me / Undo / Save, first-open
+  alert, backed up). Engine: more genre words; "future bass" no longer reads as an artist. Tests: atlas 1,905 checks (every
+  subgenre prompt passes the critic; barbershop is a cappella on purpose), smoke 255 (was 227), e2e 49, evals 26/26 and
+  22/22. Not published (Ed's call).
 - Not done / next: Supabase sync migration written but not applied (`supabase/migrations/`); not tested
   inside the real Claude app on a phone yet (audio included); no MCP server; Conductor's first real run.
 - Next: install the Conductor (Setup → Agent orchestration), log in to flowmusic.app, run a 2-song album.

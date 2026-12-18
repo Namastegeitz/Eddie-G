@@ -38,9 +38,10 @@
             {
               "type": "list",
               "items": [
-                "Inputs: text prompts, images, audio, and your own uploaded beats to remix.",
-                "Outputs: songs up to about 3 minutes with sung vocals and lyrics, or instrumentals; lyric and music-video generation; stems.",
-                "Vocal languages Google lists for Lyria: English, German, Spanish, French, Hindi, Japanese, Korean and Portuguese.",
+                "Inputs: text prompts, images, audio, and your own uploaded beats to remix. Since Lyria 4 you can upload one stem (a drum loop, guitar riff, synth line, vocal take or hum) and build a song around it.",
+                "Outputs: songs from about 45 seconds to about 5 minutes (the default is up to 3) at 48 kHz, with sung vocals and lyrics or instrumental; lyric and music-video generation; stems.",
+                "Lyria 4 plans each song as a timestamped outline, then lets you edit: change one section or time window while the rest stays, swap or re-orchestrate instruments around the vocal, keep the vocal and replace the band, or rewrite and translate the lyrics on the same melody.",
+                "Vocal languages Google lists for Lyria: English, German, Spanish, French, Hindi, Japanese, Korean and Portuguese. Pronunciation in some languages is still improving.",
                 "Every output carries Google's SynthID watermark and C2PA content credentials.",
                 "Apps: web (flowmusic.app) plus iPhone/iPad and Android apps."
               ]
@@ -108,7 +109,7 @@
           "body": [
             {
               "type": "p",
-              "text": "Google's prompting guide for Lyria 3 and 3 Pro gives one framework: [Genre and style] + [Mood] + [Instrumentation] + [Tempo and rhythm] + [Vocal style and language] + [Lyrics]. The Gemini API guide for Lyria 3.5 adds: be specific, because vague prompts give generic output, and name instruments, BPM, key, mood and structure. FLOWSMITH always builds prompts in this order."
+              "text": "Google's Lyria prompt guides, from Lyria 3 Pro to Lyria 4, give one framework: [Genre and style] + [Mood] + [Instrumentation] + [Tempo and rhythm] + [Vocal style and language] + [Lyrics]. The Gemini API guide for Lyria 3.5 adds: be specific, because vague prompts give generic output, and name instruments, BPM, key, mood and structure. FLOWSMITH always builds prompts in this order."
             },
             {
               "type": "table",
@@ -157,6 +158,10 @@
             {
               "type": "tip",
               "text": "Google's own examples are short and descriptive, such as a warm, modern lofi hip-hop beat for studying with a muffled drum break and dusty jazz piano samples, instrumental. Detail helps, but 50 to 150 words is usually plenty."
+            },
+            {
+              "type": "tip",
+              "text": "Lyria 4's guide adds: name the genre and the era, give a tempo between 50 and 200 BPM and a key (\"in A minor\"), and name each instrument with how it's played, such as fingerpicked acoustic guitar, brushed jazz drums or warm Rhodes piano chords. Start simple, then refine over a few turns."
             }
           ]
         },
@@ -193,7 +198,7 @@
           "body": [
             {
               "type": "p",
-              "text": "Songs run up to about 3 minutes. Say the length in the prompt. To control the arrangement, Google's guide describes timestamp prompting: one line per moment, each starting with a time in brackets. FLOWSMITH can write these for you (Timestamps switch in the Studio), working out where each section lands from your BPM."
+              "text": "Songs run up to about 3 minutes by default and up to about 5 with Lyria 4. Say the length in the prompt. To control the arrangement, Google's guide describes timestamp prompting: one line per moment, each starting with a time in brackets. FLOWSMITH can write these for you (Timestamps switch in the Studio), working out where each section lands from your BPM."
             },
             {
               "type": "prompt",
@@ -202,6 +207,10 @@
             {
               "type": "tip",
               "text": "At 4/4, one bar lasts 240 divided by the BPM, in seconds. At 120 BPM a bar is 2 seconds, so an 8-bar intro is 16 seconds."
+            },
+            {
+              "type": "tip",
+              "text": "Lyria 4 writes its own timeline before it plays, so timed directions land well. Google DeepMind's example: add a 20-second acoustic intro, drums enter at 0:20, and an explosive chorus at 0:55."
             }
           ]
         },
@@ -246,6 +255,16 @@
                   "Stems (in Spaces)",
                   "Split a song into drums, bass, vocals and other layers.",
                   "Split into stems so I can remix the drums."
+                ],
+                [
+                  "Section edit (Lyria 4)",
+                  "Change a named section or a time window of 10 seconds or more; the rest stays as it is.",
+                  "Strip back the drums and add a solo cello in the bridge from 1:15 to 1:45."
+                ],
+                [
+                  "Stem edit and cover (Lyria 4)",
+                  "Swap or re-orchestrate instruments around the vocal, or keep the vocal and replace the whole band.",
+                  "Keep the lead vocal take and replace the backing with a string quartet and harp."
                 ]
               ]
             },
@@ -256,6 +275,103 @@
             {
               "type": "prompt",
               "text": "Replace the second chorus with a bigger version: double-time hi-hats, a rising synth arpeggio, and gang vocals on the last line."
+            },
+            {
+              "type": "tip",
+              "text": "Every Lyria 4 remix move, with wording you can copy, is in the next lesson: Remixing with Lyria 4. FLOWSMITH writes them for you in Songs (open a song, then Remix with Lyria 4)."
+            }
+          ]
+        },
+        {
+          "id": "fl-remix",
+          "title": "Remixing with Lyria 4",
+          "summary": "Flip a genre, swap a stem, rework a section, translate the words or build from your own sound: the moves, the wording and the limits.",
+          "body": [
+            {
+              "type": "p",
+              "text": "Lyria 4 (in Flow Music since December 15, 2026) plans a song as a timestamped outline, then lets you change parts of it while the rest stays. That turns every song into a starting point. In FLOWSMITH, open a song in Songs and press Remix with Lyria 4: pick a move and it writes the wording. Library, then Genres, has a ready flip for every subgenre."
+            },
+            {
+              "type": "table",
+              "head": [
+                "Move",
+                "What stays",
+                "How to word it"
+              ],
+              "rows": [
+                [
+                  "Genre flip",
+                  "The melody, the vocal and the lyrics.",
+                  "Turn the whole song into bossa nova: keep the melody, the lead vocal and the lyrics exactly as they are. Nylon-string guitar, soft brushed drums, upright bass and flute, gentle, syncopated bossa groove, 130 BPM."
+                ],
+                [
+                  "Cover, same vocals",
+                  "Your vocal take.",
+                  "Keep the lead vocal take exactly as recorded and replace the whole backing with a string quartet and harp."
+                ],
+                [
+                  "Stem swap",
+                  "Everything except one part.",
+                  "Replace the drums with soft jazz brushes on snare and ride, playing the same groove, and keep everything else exactly as it is."
+                ],
+                [
+                  "Re-orchestrate",
+                  "The voice and the melody.",
+                  "Keep the lead vocal and the melody and re-orchestrate the backing for a solo cello, following the same chords and sections."
+                ],
+                [
+                  "Section rework",
+                  "The rest of the song.",
+                  "From 1:15 to 1:45 (the bridge), strip back the drums and add a solo cello. Keep the rest of the song exactly as it is."
+                ],
+                [
+                  "Lyric rewrite or translation",
+                  "The melody, the rhythm and the voice.",
+                  "Translate the lyrics into Spanish, keeping the melody, the rhythm and the same voice."
+                ],
+                [
+                  "Build from a stem",
+                  "Your uploaded sound, as recorded.",
+                  "Use the uploaded guitar loop as the foundation, exactly as recorded, and build a full indie rock song around it."
+                ],
+                [
+                  "Extract a stem",
+                  "The part you lift out.",
+                  "Extract the lead vocal on its own as a clean solo stem."
+                ]
+              ]
+            },
+            {
+              "type": "h",
+              "text": "How to remix it all"
+            },
+            {
+              "type": "list",
+              "items": [
+                "One song, many lives: make the original, then a genre flip, an unplugged re-orchestration and a translated version. Save each one as a new version in the song's folder, so every take stays in its history.",
+                "A whole album in one new genre: Library, then Genres, then Remix a whole album (or Remix into this on any subgenre, then Whole album). You get one flip per song, ready to paste, plus a .zip, and it can go straight into every song's Next column.",
+                "Remix the remix: flip the genre, then rework one section, then extract stems and finish the mix in a DAW.",
+                "Stay sound-first: name the new instruments and how they're played, and give one tempo.",
+                "Every day the Sparks button (the lightning bolt at the top) gives you one thing to add, one remix and one Lyria 4 move."
+              ]
+            },
+            {
+              "type": "h",
+              "text": "Where Lyria 4 still struggles"
+            },
+            {
+              "type": "list",
+              "items": [
+                "Very short spot fixes inside a dense mix: edit a whole section or a window of at least 10 seconds.",
+                "Fine mixing tweaks: extract stems and mix them in a DAW.",
+                "Complex time-signature changes: change the feel (half-time or double-time) and keep the meter.",
+                "Pronunciation in some languages is still improving, so listen closely to translated vocals.",
+                "Vocal uploads: Flow Music takes a hum or a vocal take as a reference; in the Gemini API, instrumental uploads work now and vocal uploads are coming."
+              ]
+            },
+            {
+              "type": "tip",
+              "text": "Every Lyria 4 track carries Google's SynthID watermark. When you post a remix, say it was made with AI wherever the platform asks; see Release with intent."
             }
           ]
         },
@@ -337,6 +453,10 @@
             {
               "type": "tip",
               "text": "Making a new version in Flow? Solo the stem you want to change, listen for what's wrong, then write a Replace-section or Compose edit that names that part, such as 'tighter, punchier kick and snare in the chorus'."
+            },
+            {
+              "type": "tip",
+              "text": "Lyria 4 can also work on stems by prompt: extract one part on its own, swap it for another instrument playing the same part, or keep the vocal and rebuild everything around it. Fine mixing is still best done in a DAW."
             },
             {
               "type": "list",
@@ -791,7 +911,8 @@
                 "Generations cost credits, so testing ideas with short clips before full songs saves credits.",
                 "Reports say Google does not claim ownership of what you make, but commentators note that isn't the same as a commercial licence. Read the current terms before releasing music commercially.",
                 "Every output carries SynthID and C2PA content credentials, which identify it as AI-generated.",
-                "In May 2026 Google partnered with Believe and TuneCore to bring Flow Music to their artists."
+                "In May 2026 Google partnered with Believe and TuneCore to bring Flow Music to their artists.",
+                "Lyria 4 also runs in the Gemini API and Google AI Studio, and in the Gemini app for eligible Google AI Ultra subscribers. One report puts the API price at $0.10 per track; check Google's pricing page before you build on it."
               ]
             },
             {
@@ -814,6 +935,10 @@
                 "Google Flow Help, Create and manage songs: https://support.google.com/flow/answer/17084348",
                 "Google, Lyria 3.5 announcement: https://blog.google/innovation-and-ai/models-and-research/google-labs/lyria-3-5/",
                 "Google, Introducing Lyria 4 in Flow Music: https://blog.google/innovation-and-ai/models-and-research/google-labs/introducing-lyria-4/",
+                "Google DeepMind, Lyria prompt guide: https://deepmind.google/models/lyria/prompt-guide/",
+                "Google DeepMind, Lyria 4 model card: https://deepmind.google/models/model-cards/lyria-4/",
+                "9to5Google on Lyria 4 (Dec 15, 2026): https://9to5google.com/2026/12/15/lyria-4-music/",
+                "Android Authority on Lyria 4 in Flow Music: https://www.androidauthority.com/google-lyria-4-released-flow-music-3746731/",
                 "YouTube, Partner Program updates for 2027: https://blog.youtube/news-and-events/youtube-partner-program-updates-2027-new-opportunities-earn/",
                 "Tubefilter on YouTube's AI music payout change (Dec 2026): https://www.tubefilter.com/2026/12/07/youtube-demonetizing-ai-music/",
                 "Google, Flow Music plugins: https://blog.google/innovation-and-ai/models-and-research/google-labs/create-music-production-plugins-google-flow/",

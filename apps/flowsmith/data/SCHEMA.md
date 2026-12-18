@@ -5,7 +5,8 @@ and edited without touching code. Text is plain text (no HTML, no Markdown); the
 renders it with `textContent`. Use straight quotes, UTF-8, and keep ids lowercase
 `a-z0-9-` and unique within their file.
 
-Prompt fragments (`prompt` fields) are written for **Google Flow Music (Lyria 3.5)**:
+Prompt fragments (`prompt` fields) are written for **Google Flow Music** (Lyria 3.5 when they were written; Flow Music
+runs DeepMind's Lyria 4 since December 15, 2026, and Google's Lyria 4 prompt guide keeps the same rules):
 
 - Describe what you WANT. Lyria has no negative prompts, so never write "no X" or "without X"
   in a fragment. (The one allowed phrase is "instrumental" for no vocals.)
@@ -223,3 +224,48 @@ release steps (from the top-10 channel research, `research/youtube-top10-2026-12
 better-way bank is a topic; questions have both wordings, a known `when` and `effect`, and 2-3 suggestions. Effects
 `cadence`, `formula` and `era` fill Ed's release plan (`releasePlan`: weekly slot, one title formula, the era's name), shown
 in the release stage and sent to the Moderator.
+
+## genres.json (Library → Genres: a folder for every genre and subgenre, and the Lyria 4 remix moves)
+
+Read by `assets/js/atlas.js` (`indexAtlas`, `subPrompt`, `remixText`, `fileSongs`, `atlasFiles`). One subgenre per line.
+
+```json
+{
+  "version": 1, "updated": "2026-12-18", "model": "Lyria 4 (Flow Music, December 15, 2026)",
+  "genres": [{ "id": "hip-hop", "label": "Hip-hop & rap", "albums": ["rock (optional: Prompter album ids it feeds)"], "about": "one line",
+    "subs": [{ "id": "boom-bap", "label": "Boom bap", "bpm": [84, 96], "feel": "nostalgic, gritty and head-nodding",
+      "sounds": "dusty sampled drum breaks, a chopped soul loop...", "groove": "swung hi-hats with a hard cracking snare on 2 and 4",
+      "vocals": "confident rap verses with a chanted hook", "mix": "punchy, mono-leaning mix with vinyl crackle",
+      "flip": { "to": "jazz-rap", "how": "swap the soul loop for upright bass, brushed drums and a muted trumpet line" }, "pad": "g-boom-bap (optional)" }] }],
+  "moves": [{ "id": "genre-flip", "label": "Genre flip", "what": "one line", "needs": ["target"], "template": "Turn the whole song into {target}: ... {sound}, {bpm} BPM.", "tip": "one line" }]
+}
+```
+
+The prompt for a subgenre is built, never stored: `<label (+ genre when the label isn't a genre name)>, <feel>. <Sounds>.
+<Groove>, <middle of the bpm range> BPM. <Vocals>. <Mix>, a full song of about 3 minutes.` (Google's order; one tempo,
+clamped to Lyria 4's 50-200 BPM). So the text fields are fragments: no BPM numbers in them (the validator checks), no
+negative words, no artist names; `vocals` starts with "instrumental" for instrumental styles. `flip.to` is another
+subgenre; `pad` is a genre pad in the chip files, and no pad is linked twice. The nine `moves` are fixed (`genre-flip,
+cover, stem-swap, reorchestrate, section, lyrics, translate, build, extract`); a template's `{placeholders}` are its
+`needs` plus `sound` and `bpm` (filled from the target subgenre). `remixText` flags a section window under 10 seconds or
+past 5:00, a language Google doesn't list, and negative words. Every subgenre prompt passes the critic (the a cappella
+barbershop prompt has no instruments on purpose): `tests/atlas.test.mjs`.
+
+## sparks.json (⚡ Sparks: three short ideas a day)
+
+Read by `assets/js/sparks.js` (`sparksForDay`) in the app (the ⚡ button) and by `npm run sparks` for the daily report.
+
+```json
+{
+  "version": 1, "updated": "2026-12-18",
+  "lanes": [{ "id": "add", "label": "Add this", "about": "one line" }, { "id": "remix", "label": "Remix it" }, { "id": "lyria4", "label": "Lyria 4 move" }],
+  "sparks": [{ "id": "r-lofi", "lane": "remix", "title": "The 2 a.m. version (8 words max)", "text": "why it's good, 6-30 words",
+    "prompt": "the paste-ready line, 4-60 words", "tags": ["flip"], "move": "genre-flip (optional)", "to": "lofi-hiphop (optional subgenre id)" }]
+}
+```
+
+Lanes are exactly `add, remix, lyria4`, each with 8+ sparks; every `remix` spark names a `move`; `to` is a subgenre in
+genres.json. A genre-flip, cover or build spark with a `to` must paste exactly what the remix builder writes for it (the
+test checks). The day's three come from one weighted chain anchored before 2026-12-01, so every device shows the same
+three, none repeats within 7 days, and "Not for me" (stored per person in the `sparks` doc) hides one and makes its tags
+rarer.

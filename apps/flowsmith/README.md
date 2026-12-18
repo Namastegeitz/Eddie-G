@@ -42,6 +42,23 @@ anyone who can view but not save keeps their songs in their browser).
   where the agents hand each other the work, a 32-item song checklist, then listen, rate, learn and seed the next
   song. No rules at first; after 3 songs the crew proposes standards from what kept working, and you approve them.
   Each day: a look back, one better way to try, three questions for you with tap answers. See **The Crew** below.
+- **Genres** (new in 1.11, Library → Genres): a folder for every genre and subgenre, 33 genres and 288 subgenres
+  (boom bap to bossa nova, amapiano to Appalachian folk, baroque to drift phonk). Each folder has a ready Flow prompt
+  in Google's order (Copy it, or Open in Studio with its pad and tempo), Remix into this, its own flip (Flip → jazz rap),
+  a Lyria 4 remix sheet, and your saved songs that belong there. Search finds any subgenre by mood, instrument or
+  country. **Download all as folders** saves the whole tree as `FLOWSMITH Genres.zip` (prompt.txt, remix.txt and
+  notes.txt per subgenre, plus a My songs folder with yours).
+- **Remix with Lyria 4** (new in 1.11, in every song folder and Next column): Flow Music now runs Google DeepMind's
+  Lyria 4 (since December 15, 2026), which can flip a song's genre while keeping the melody and voice, cover it with
+  the same vocal take, swap or re-orchestrate instruments, rework one section (a whole section or 10+ seconds), rewrite
+  or translate lyrics on the same melody, build a song around one uploaded stem, and lift stems out. Pick the song and
+  the move, fill in a field or two, and copy the line (it says where in Flow it goes) or add it to the song's Next
+  column. **Whole album**: every song flipped into one subgenre, a brand new record. Learn → Google Flow Music →
+  *Remixing with Lyria 4* explains each move and where the model still struggles.
+- **⚡ Sparks** (new in 1.11, the ⚡ button at the top): three short ideas a day, one thing to add, one way to remix,
+  one Lyria 4 move, each with a paste-ready line. The number on ⚡ shows what's new, the first visit of the day says so,
+  and the daily report brings the same three to your phone. Copy, Add to Studio, Remix a song, Open in Genres, Save
+  (My snippets → Sparks), or Not for me (it hides that one and makes ones like it rarer). None repeats within a week.
 - **Maestro producer** (on by default; Basic turns it off): every prompt is written like a session musician
   would brief a band: who owns the low end, who carries the chords and who leads, the style's typical tempo when
   BPM is on Auto, a key, a real chord progression with one colour move (a borrowed chord, a Picardy third, a
@@ -103,10 +120,10 @@ anyone who can view but not save keeps their songs in their browser).
   one-at-a-time media players, apps that can't read .m4a).
 - **Songs**: one folder per song; versions v1, v2, v3...; quick tweaks; "what should change?";
   compare two versions; rate what Flow made; history check (each version is fingerprinted).
-- **Next**: additive prompts per song: Compose / Extend / Cover / Replace moves for Flow, and the
+- **Next**: additive prompts per song: Compose / Extend / Cover / Replace moves for Flow, Lyria 4 remixes, and the
   next songs in the series ("Start this song" makes a linked folder).
-- **Library**: snippets per instrument, drum machine, tuning, beat, genre recipes, Flow edit moves,
-  your own snippets. The 30 beat grids **play**: Play/Stop, a tempo slider, a moving playhead, and tap
+- **Library**: snippets per instrument, drum machine, tuning, beat, a folder per genre and subgenre, genre recipes,
+  Flow edit moves, your own snippets. The 30 beat grids **play**: Play/Stop, a tempo slider, a moving playhead, and tap
   a drum's name to mute it. Drums are synthesized in the browser (no samples), so they work offline
   and inside Claude.
 - **Learn**: theory, the producer's ear (solfeggio honestly, chord colour, voice leading and registers,
@@ -200,9 +217,10 @@ How it works, the crew and the skills: `PROMPTER.md`.
 
 ```
 npm install          # SDK + esbuild (only needed to rebuild vendor/ or run the Claude evals)
-npm test             # data validator + engine, theory and tuner tests + bridge + Conductor + Prompter + Crew + Phoenix logger + both eval sets (free)
+npm test             # data validator + engine, theory and tuner tests + bridge + Conductor + Prompter + Crew + Genres and Sparks + Phoenix logger + both eval sets (free)
+npm run sparks       # today's three sparks, as the daily report shows them (-- 2026-12-25 for another day, --json)
 npm run prompter -- "words"   # the Prompter in the terminal (--batch N, --five, --refine "notes", --album id, --json)
-npm run smoke        # Chromium: standalone + mocked Claude artifact, Deep dive, a real Tuner retune, the Prompter loop, a Crew round, phone widths
+npm run smoke        # Chromium: standalone + mocked Claude artifact, Deep dive, a real Tuner retune, the Prompter loop, a Crew round, Genres + remix + Sparks, phone widths
 npm run e2e          # the Conductor extension driving a stand-in Flow Music site (tests/mock-flow)
 PHOENIX_BASE_URL=http://localhost:6006 npm run phoenix  # log the eval set to Arize Phoenix (free; quality history)
 npm run conductor-zip  # build tests/out/conductor.zip (publish puts one on the public site)

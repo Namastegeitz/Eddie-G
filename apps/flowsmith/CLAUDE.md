@@ -1,6 +1,6 @@
 # FLOWSMITH: notes for Claude
 
-Prompt studio for **Google Flow Music** (Google Labs, Lyria 3.5). The user types a few words, taps
+Prompt studio for **Google Flow Music** (Google Labs; DeepMind's Lyria 4 since December 15, 2026). The user types a few words, taps
 sound pads (drum machines, synths, moods, keys...), and Claude writes the Flow prompt. Every song is a
 folder of hash-chained versions; a Next column holds additive follow-up prompts; a Library holds
 copy-paste snippets; Learn holds music theory and the Flow guide.
@@ -22,9 +22,11 @@ Stack: vanilla HTML/CSS/JS ES modules, no build step. Runs two ways from the sam
 ## Daily report
 - A Claude scheduled task, "FLOWSMITH daily report" (7:39 AM New York time, a fresh read-only session, push to
   Eddie's phone through the Claude app), runs `npm test`, `npm run smoke` and `npm run e2e`, checks the live site and
-  rates 17 tasks (16 = the Prompter, 17 = the Crew) on Built 25% → Tested 50% → Live 75% → Proven with real Flow Music 100%, each with its next step.
+  rates 19 tasks (16 = the Prompter, 17 = the Crew, 18 = Genres and the Lyria 4 remix, 19 = Sparks) on Built 25% → Tested 50% → Live 75% → Proven with real Flow Music 100%, each with its next step.
 - When you ship a version or add a feature, update its prompt (baseline numbers, task list) with `update_trigger`
   (find it with `list_triggers`). It stays read-only for the project and never emails.
+- It carries a "⚡ Today's sparks" section from `npm run sparks` (the same three the app shows that day; the first one
+  goes in the text message).
 - It ends with "Prompts for you": up to 2 ready-to-paste, additive Claude Code prompts when something important is
   worth doing (none on quiet days).
 - Text message: once Eddie connects the Inkbox connector (free plan: iMessage only, about 2,000 a month, no phone
@@ -81,12 +83,19 @@ Stack: vanilla HTML/CSS/JS ES modules, no build step. Runs two ways from the sam
   `approveStandard` / `deferCandidate` / `retireStandard`, `holdStandard`; `reprompt`; questions: `pickQuestions`,
   `variantFor`, `usefulness`, `answerQuestion`, `rateQuestion`; `dailyPractice`, `selfKnowledge`; `enforceModeration`,
   `enforceCoach` for Claude). `assets/js/crew-ui.js` its screen (`createCrew(ctx)`, Prompter → Crew). See `CREW.md`.
+- `assets/js/atlas.js` the Genre Atlas and Lyria 4 remix moves (pure): `indexAtlas`, `subPrompt` (a folder's prompt in
+  Google's order, one tempo in 50-200 BPM), `remixText` (fills a move, flags windows under 10 s, unlisted languages,
+  negatives), `flipText` / `flipInto` / `coverInto` / `remixSheet`, `searchAtlas`, `fileSongs` (pad first, else the
+  longest subgenre name in the prompt's first sentence), `atlasFiles` (the "FLOWSMITH Genres" zip tree), `albumRemix`.
+  `assets/js/sparks.js` Sparks (pure): `sparksForDay`, `markSeen`, `sayNope` / `undoNope`, `sparksText`.
+  `assets/js/atlas-ui.js` their screens (`createAtlas(ctx)`): Library → Genres, the remix builder, the ⚡ panel.
+  `scripts/sparks.mjs` (`npm run sparks [-- YYYY-MM-DD] [--json]`) prints the day's three for the daily report.
 - `assets/js/conductor.js` Agent orchestration, app side (pure): the five-agent `CREW`, `parseCount` /
   `stripCount` ("6 songs" in the bar), `criticPass`, `buildJob` (the job the Conductor runs), `freshFolder`,
   `albumPath`, `crewLights` / `crewNotes` (lights computed from state), `safeSegment` (same copy as the extension).
 - `conductor/` the **Resonara Conductor** browser extension (MV3, Edge/Chrome): Operator + Librarian. See below.
 - `data/*.json` all content, schema in `data/SCHEMA.md`; check with `node tests/validate-data.mjs`.
-- Tests: `npm test` (data + engine + theory + tuner + drum timing + bridge + Conductor + Prompter + Crew + Phoenix logger + both eval sets), `npm run smoke`
+- Tests: `npm test` (data + engine + theory + tuner + drum timing + bridge + Conductor + Prompter + Crew + Atlas and Sparks + Phoenix logger + both eval sets), `npm run smoke`
   (Chromium, standalone + mocked artifact, every drum lane rendered and measured, Agents tab, Deep dive, Start new,
   a real Tuner retune measured from the downloaded WAV), `npm run e2e` (the real extension driving a stand-in Flow
   Music site, `tests/mock-flow/`). Tuner fixtures: `tests/fixtures/tuner-436.mp3` and `01 - Night Bus.zip`
@@ -190,6 +199,28 @@ suggested answers. Checklist and loop: `CREW.md`. Data: `data/crew.json` (valida
 - Storage: doc `crew` (settings, standards, deferred, questions, practice days (21 kept), notes) + list `crew-rounds`
   (`putList`); both in the backup (rounds merge by id). Nothing in the Crew spends, posts or sends: tasks with those
   words always go to Ed (`RISKY`), and only Ed can mark them done.
+
+## Genres, Lyria 4 remix and Sparks (v1.11)
+Ed's ask: what Lyria 4 is, alerts with short ideas to add and how to remix it all, and folders for every genre and subgenre.
+- **Lyria 4** (DeepMind, December 15, 2026: Flow Music, the Gemini API, AI Studio, the Gemini app): plans a song as a
+  timestamped outline; one stem upload as a reference; prompt-controlled section edits (a named section or 10+ seconds),
+  stem edits, covers that keep the vocal, lyric rewrites and translation that keep the melody; 45 s to about 5 min at
+  48 kHz; SynthID on every track. Weak spots: tiny edits in dense mixes, fine mixing, complex meter changes. All of it is
+  in Learn → Google Flow Music (`fl-what`, `fl-formula`, `fl-timestamps`, `fl-editing`, the new `fl-remix`, `fl-plans`,
+  `fl-sources`). Re-check before changing these facts; the API price ($0.10 a track) has a single source.
+- **Genres** (Library → Genres, `data/genres.json`): 33 genre folders, 288 subgenres, each with a prompt (Copy, Open in
+  Studio with its pad and tempo), Remix into this, its own flip (Flip → X), a remix sheet, and the saved songs filed there.
+  All 115 genre pads link to one subgenre each. Search covers every subgenre. **Download all as folders** saves
+  `FLOWSMITH Genres.zip`: `NN - Genre/about.txt`, `NN - Genre/NN - Sub/prompt.txt, remix.txt, notes.txt, My songs/`.
+- **Remix with Lyria 4** (song folder, Next column, Genres): one song × one of 9 moves (genre flip, cover with the same
+  vocal, stem swap, re-orchestrate, section rework, lyric rewrite, translate, build from a stem, extract a stem), live text
+  with its problems, where it goes in Flow (Cover, Compose, Replace section, Stems), Copy or Add to this song's Next (kind
+  `remix`). Whole album: every song flipped into one subgenre (Copy all, .zip, Add to every song's Next).
+- **⚡ Sparks** (header button, `data/sparks.json`): three a day (Add this / Remix it / Lyria 4 move), the same on every
+  device and in the daily report, none repeats within 7 days. The count shows what's new; the first open of the day
+  toasts "⚡ 3 new sparks today". Copy, Add to Studio (notes), Remix a song, Open in Genres, Save (My snippets → Sparks),
+  Not for me (hides it, its tags come up less; Undo; Bring back). Storage: doc `sparks` (seen 21 days, nope, less, saved,
+  used), in the backup. Nothing here calls Claude, spends, posts or sends.
 
 ## Agent orchestration (Resonara Studio Phase 0)
 Studio's third mode, **Agent orchestration**: the user types into the same bar ("6 songs, dark lo-fi into
@@ -333,6 +364,9 @@ questions with 2-3 tap answers, one line on how the crew works.
 - Stop: one call (tier quick); exactly 3 questions kept; never assigns to Ed; never invents numbers. Approval: Ed's 👍
   is what keeps a Claude question in the bank.
 
+Built-in (no model), v1.11: **Spark picker** (`sparksForDay`, deterministic, one per lane a day) and **Remix builder**
+(`remixText`, fills and checks a Lyria 4 move); neither calls Claude.
+
 Built-in (no model) Prompter roles: **Intake reader** (`comprehend`, one question at most via `clarify`), **Batch & decor
 producer** (`batchAlbum`, `fiveDecors`), **Skill librarian** (`proposeSkill` → Ed; in the Crew also standards via `candidates`),
 **Release clerk** (`releaseGate`; in the Crew the 10 release-with-intent steps).
@@ -356,7 +390,7 @@ as a trace.
 | 3c Traces | done | `_traces` doc: per-day calls/ok/fail/ms/cost + last 40 calls |
 | 4 Context rules | done | user text fenced as data; only approved lessons; heavy work is local code |
 | 5 Safety gates | done | nothing posts, sends, spends or deletes without a click; the Prompter never publishes (release gate is Ed's checklist); delete asks first; API key never synced or exported; Flow credits only after the approval gate; the Conductor runs on two domains only, never on sign-in pages, writes only under `Flow Music Albums/`; the Tuner never uploads audio; solfeggio never makes health claims |
-| 6 Quality | done | rubric critic on every output; musicianship checks (Deep dive); 26-case eval set (`tests/evals`) with a history in Arize Phoenix; 22-case Prompter eval set (`tests/evals/prompter-cases.json`, part of `npm test`); Prompter `packChecks` (sound-first, thread, album rule, Bible album, word tonality) (`npm run phoenix`); Crew: 102 unit checks, the song checklist, standards proven against ratings, question usefulness tracked; Claude eval runner with baseline; theory and tuner unit tests (retune measured to ±0.02 Hz) |
+| 6 Quality | done | rubric critic on every output; musicianship checks (Deep dive); 26-case eval set (`tests/evals`) with a history in Arize Phoenix; 22-case Prompter eval set (`tests/evals/prompter-cases.json`, part of `npm test`); Prompter `packChecks` (sound-first, thread, album rule, Bible album, word tonality) (`npm run phoenix`); Crew: 102 unit checks, the song checklist, standards proven against ratings, question usefulness tracked; Genres: every one of the 288 subgenre prompts passes the critic, remix moves and sparks checked (1,905 atlas checks); Claude eval runner with baseline; theory and tuner unit tests (retune measured to ±0.02 Hz) |
 | 7 Production | done | daily call cap, loop guard, status light computed from traces, smoke test after builds; Conductor: daily prompt cap, step budget, max wait, pause on credits/tab closed/restart, e2e against a stand-in Flow site |
 | 7a Fallbacks | partial | API mode: server-side refusal fallback (`fallbacks: "default"`); any failure → copy & paste or offline builder. No local model. |
 | 8 Protocols | missing | no MCP server for FLOWSMITH yet (idea: expose songs/lessons to other Claude sessions) |

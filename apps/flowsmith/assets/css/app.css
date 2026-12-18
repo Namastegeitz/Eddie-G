@@ -261,7 +261,8 @@ input[type=range]{width:100%;accent-color:var(--red);min-height:32px}
 .share .qr{width:168px;height:168px;border-radius:12px;background:#fff;padding:6px;border:1px solid var(--line)}
 .sharelink{font-weight:650;overflow-wrap:anywhere}
 @media(max-width:560px){.share{grid-template-columns:minmax(0,1fr);gap:10px}.share .qr{justify-self:center;width:132px;height:132px}}
-@media(max-width:400px){.topin .brand b{font-size:17px}.topin{gap:6px}.topin .btn.sm{padding:0 10px}}
+@media(max-width:400px){.topin .brand b{font-size:16px}.topin .brand{gap:7px}.topin .logo{grid-template-columns:repeat(4,7px);gap:2px}.topin .logo i{height:15px}.topin{gap:6px}.topin .btn.sm{padding:0 9px}}
+@media(max-width:350px){.topin .status{display:none}.topin .sparkbtn{margin-left:auto}.topin .brand b{font-size:14px}}
 
 /* ---------- dialog + toast ---------- */
 .dlg{position:fixed;inset:0;z-index:50;background:#0009;display:grid;place-items:center;padding:16px}
@@ -426,3 +427,35 @@ ins.add,del.del{text-decoration:none}del.del{text-decoration:line-through}
 .handlog{padding-left:20px;display:grid;gap:4px;max-height:280px;overflow:auto}
 .journal{margin-top:10px}
 @media(max-width:600px){.crewtab .grid2{grid-template-columns:minmax(0,1fr)}.roundbtn{grid-template-columns:minmax(0,1fr) auto}}
+
+/* Genres, remix and Sparks (v1.11) */
+.atlastop{margin-bottom:16px}
+.gfolders{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:24px 12px;padding-top:12px}
+.gfolder{position:relative;text-align:left;border:1px solid var(--line);background:var(--panel);border-radius:2px 12px 12px 12px;padding:14px;display:flex;flex-direction:column;gap:6px;min-height:140px;color:inherit;font:inherit;cursor:pointer}
+.gfolder::before{content:"";position:absolute;left:-1px;top:-12px;width:44%;height:12px;border:1px solid var(--line);border-bottom:0;border-radius:8px 10px 0 0;background:var(--panel)}
+.gfolder:hover,.gfolder:focus-visible{border-color:var(--ink)}.gfolder:hover::before,.gfolder:focus-visible::before{border-color:var(--ink)}
+.gfolder h3{font:800 18px/1.15 var(--disp);font-stretch:108%}
+.gfolder .about{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;color:var(--muted)}
+.gfolder .meta{margin-top:auto;font-size:13px;font-weight:600}
+.feeds{align-self:flex-start;display:inline-block;font:700 12px/1 var(--disp);border-radius:6px;padding:5px 8px;background:var(--yellowsoft)}
+.gtitle{font:800 26px/1.1 var(--disp)}
+.cards.subs{grid-template-columns:repeat(auto-fill,minmax(330px,1fr))}
+.subcard.focus{outline:3px solid var(--orange);outline-offset:2px}
+.subcard .mine{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.subcard details summary{cursor:pointer;color:var(--muted)}
+.remix .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.remix select,.remix input{width:100%}
+.remixout{margin-top:12px;white-space:pre-wrap;font-size:15px}
+.problems{color:var(--warn);font-size:13px;padding-left:18px;margin:6px 0 0}
+.kind.k-remix{background:var(--orange);color:#1a1a1c}
+.sparkbtn{position:relative;font-size:16px;gap:2px}
+.sparkbtn .n{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--red);color:#fff;font:800 12px/1 var(--disp);margin-left:4px}
+.sparkbtn .n[hidden]{display:none}
+@media(max-width:720px){.topin .brand{flex:none}.sparkbtn{padding:0 9px;min-width:40px}.sparkbtn .n{position:absolute;top:-7px;right:-7px;margin:0;min-width:18px;height:18px;padding:0 5px;font-size:11px}}
+.sparkbtn.fresh{border-color:var(--orange);box-shadow:0 0 0 3px var(--orangesoft)}
+.sparkgrid{display:grid;gap:12px}
+.spark{border-left:5px solid var(--orange)}
+.spark.l-add{border-left-color:var(--red)}.spark.l-remix{border-left-color:var(--orange)}.spark.l-lyria4{border-left-color:var(--yellow)}
+.spark .lane{align-self:flex-start;font:800 12px/1 var(--disp);text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.sparkline{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+@media(max-width:600px){.remix .grid2,.cards.subs{grid-template-columns:minmax(0,1fr)}.gfolders{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}}

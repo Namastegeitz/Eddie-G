@@ -353,5 +353,79 @@ if (targets.includes("crew.json")) {
   }
 }
 
+// ---- genres.json: the Genre Atlas (a folder per genre and subgenre) + the Lyria 4 remix moves ----
+const ALBUM_IDS = ["folk", "jazz", "rock", "electronic", "pristine"];
+const MOVE_IDS = ["genre-flip", "cover", "stem-swap", "reorchestrate", "section", "lyrics", "translate", "build", "extract"];
+const MOVE_FIELDS = ["target", "from", "to", "ensemble", "start", "end", "section", "change", "theme", "language", "stem"];
+let atlasSubs = new Set();
+if (targets.includes("genres.json") || targets.includes("sparks.json")) {
+  const f = "genres.json";
+  const j = load(f);
+  if (j) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(j.updated || "")) err(f, "updated must be YYYY-MM-DD");
+    const gids = new Set(), subs = new Map();
+    for (const g of j.genres || []) {
+      if (!ID_RE.test(g.id || "") || gids.has(g.id)) err(f, `genre id ${g.id}: bad or repeated`); gids.add(g.id);
+      checkText(f, `genre ${g.id}.label`, g.label, { max: 6 }); checkText(f, `genre ${g.id}.about`, g.about, { min: 6, max: 30 });
+      for (const a of g.albums || []) if (!ALBUM_IDS.includes(a)) err(f, `genre ${g.id}: unknown album ${a}`);
+      if (!Array.isArray(g.subs) || g.subs.length < 4) err(f, `genre ${g.id}: at least 4 subgenres`);
+      for (const s of g.subs || []) {
+        const w = `${g.id}/${s.id}`;
+        if (!ID_RE.test(s.id || "") || subs.has(s.id)) err(f, `${w}: bad or repeated id`); subs.set(s.id, s);
+        checkText(f, `${w}.label`, s.label, { max: 5 });
+        if (!(Array.isArray(s.bpm) && s.bpm.length === 2 && s.bpm[0] >= 40 && s.bpm[1] <= 220 && s.bpm[0] < s.bpm[1])) err(f, `${w}: bpm [lo, hi] within 40-220`);
+        checkText(f, `${w}.feel`, s.feel, { min: 2, max: 8, prompt: true });
+        checkText(f, `${w}.sounds`, s.sounds, { min: 3, max: 30, prompt: true });
+        checkText(f, `${w}.groove`, s.groove, { min: 2, max: 16, prompt: true });
+        checkText(f, `${w}.vocals`, s.vocals, { min: 1, max: 16, prompt: true });
+        checkText(f, `${w}.mix`, s.mix, { min: 2, max: 12, prompt: true });
+        checkText(f, `${w}.flip.how`, s.flip?.how, { min: 4, max: 24, prompt: true });
+        if (/\d{2,3}\s*bpm/i.test(`${s.feel} ${s.sounds} ${s.groove} ${s.vocals} ${s.mix}`)) err(f, `${w}: the tempo comes from bpm only (one BPM per prompt)`);
+        if (s.pad && !only && !allChipIds.has(s.pad)) err(f, `${w}: unknown pad ${s.pad}`);
+      }
+    }
+    for (const s of subs.values()) if (!subs.has(s.flip?.to) || s.flip.to === s.id) err(f, `${s.id}: flip.to must be another subgenre`);
+    const pads = [...subs.values()].map((s) => s.pad).filter(Boolean);
+    if (new Set(pads).size !== pads.length) err(f, "a pad is linked to two subgenres");
+    if (!only) for (const id of allChipIds) if (id.startsWith("g-") && !pads.includes(id)) warn(f, `genre pad ${id} has no subgenre folder`);
+    const mids = new Set();
+    for (const m of j.moves || []) {
+      if (!MOVE_IDS.includes(m.id) || mids.has(m.id)) err(f, `move ${m.id}: unknown or repeated`); mids.add(m.id);
+      checkText(f, `move ${m.id}.label`, m.label, { max: 4 }); checkText(f, `move ${m.id}.what`, m.what, { max: 20 }); checkText(f, `move ${m.id}.tip`, m.tip, { max: 30 });
+      checkText(f, `move ${m.id}.template`, m.template, { max: 40, prompt: true });
+      const used = [...String(m.template).matchAll(/\{(\w+)\}/g)].map((x) => x[1]);
+      for (const k of m.needs || []) if (!MOVE_FIELDS.includes(k) || !used.includes(k)) err(f, `move ${m.id}: need ${k} is not a field in its template`);
+      for (const k of used) if (![...(m.needs || []), "sound", "bpm"].includes(k)) err(f, `move ${m.id}: {${k}} is never filled`);
+    }
+    if (mids.size !== MOVE_IDS.length) err(f, `moves: want all ${MOVE_IDS.length}`);
+    atlasSubs = new Set(subs.keys());
+    if (targets.includes(f)) console.log(`${f}: ${gids.size} genres, ${subs.size} subgenres, ${pads.length} linked pads, ${mids.size} remix moves`);
+  }
+}
+
+// ---- sparks.json: three short ideas a day (add / remix / lyria4) ----
+if (targets.includes("sparks.json")) {
+  const f = "sparks.json";
+  const j = load(f);
+  if (j) {
+    const lanes = (j.lanes || []).map((l) => l.id);
+    if (lanes.join() !== "add,remix,lyria4") err(f, "lanes must be add, remix, lyria4");
+    const ids = new Set(), per = {};
+    for (const s of j.sparks || []) {
+      if (!ID_RE.test(s.id || "") || ids.has(s.id)) err(f, `spark ${s.id}: bad or repeated id`); ids.add(s.id);
+      if (!lanes.includes(s.lane)) err(f, `spark ${s.id}: unknown lane ${s.lane}`); per[s.lane] = (per[s.lane] || 0) + 1;
+      checkText(f, `spark ${s.id}.title`, s.title, { max: 8 });
+      checkText(f, `spark ${s.id}.text`, s.text, { min: 6, max: 30 });
+      checkText(f, `spark ${s.id}.prompt`, s.prompt, { min: 4, max: 60, prompt: true });
+      if (!Array.isArray(s.tags) || !s.tags.length) err(f, `spark ${s.id}: tags`);
+      if (s.move && !MOVE_IDS.includes(s.move)) err(f, `spark ${s.id}: unknown move ${s.move}`);
+      if (s.to && atlasSubs.size && !atlasSubs.has(s.to)) err(f, `spark ${s.id}: unknown subgenre ${s.to}`);
+      if (s.lane === "remix" && !s.move) err(f, `spark ${s.id}: remix sparks name their move`);
+    }
+    for (const l of lanes) if ((per[l] || 0) < 8) err(f, `lane ${l}: at least 8 sparks (a week without repeats)`);
+    console.log(`${f}: ${ids.size} sparks (${lanes.map((l) => `${per[l] || 0} ${l}`).join(", ")})`);
+  }
+}
+
 console.log(`\n${errors} errors, ${warnings} warnings`);
 process.exit(errors ? 1 : 0);

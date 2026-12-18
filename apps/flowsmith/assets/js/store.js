@@ -164,6 +164,7 @@ export async function exportAll(store, songs) {
   out.docs.prompterTracks = await getList(store, "prompter-tracks");
   out.docs.crew = await store.getDoc("crew", null);
   out.docs.crewRounds = await getList(store, "crew-rounds");
+  out.docs.sparks = await store.getDoc("sparks", null);
   if (out.docs.settings) delete out.docs.settings.apiKey; // never export the key
   return out;
 }
@@ -211,5 +212,7 @@ export async function importAll(store, data, existingIds, { overwrite = false } 
     const fresh = (data.docs.crewRounds?.items || []).filter((r) => r && r.id && !ids.has(r.id) && Array.isArray(r.tasks));
     if (fresh.length) { await putList(store, "crew-rounds", [...have.items, ...fresh]); crew = fresh.length; }
   }
+  // Sparks: what was seen, saved and hidden comes in only if this device has none
+  if (data.docs?.sparks?.kind === "flowsmith.sparks" && !(await store.getDoc("sparks", null))) await store.putDoc("sparks", data.docs.sparks);
   return { added, skipped, prompter, crew };
 }

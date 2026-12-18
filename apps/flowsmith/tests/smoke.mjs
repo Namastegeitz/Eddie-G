@@ -249,6 +249,11 @@ const MOCK = ({ canWrite = true } = {}) => {
   await page.waitForFunction(() => document.querySelector("#aiBadge")?.textContent.includes("your account"));
   ok(true, "artifact mode uses the Claude account");
   ok((await page.textContent("#storeBadge")).includes("Synced"), "artifact mode stores in Claude");
+  await page.waitForFunction(() => document.querySelector("#sparkN")?.textContent === "3");
+  await page.click("#sparkBtn"); await page.waitForSelector(".dlgbox .spark");
+  await page.waitForFunction(async () => ((await window.__flowsmith.S.store.getDoc("sparks", null))?.seen || {})[Object.keys((await window.__flowsmith.S.store.getDoc("sparks", null))?.seen || {})[0]]?.length === 3);
+  ok(true, "artifact mode: seen sparks are saved in Claude's storage");
+  await page.keyboard.press("Escape");
   await page.fill("#ask", "rainy night boom bap with 808s");
   await page.click('button:has-text("Write it")');
   await page.waitForFunction(() => document.querySelector("#readout textarea")?.value.includes("SP-1200"));
@@ -984,6 +989,118 @@ function E_ok(score) { return score >= 90; }
   ok(true, "a thumbs-up keeps Claude's question in the bank");
   ok((await page.evaluate(() => window.__calls)).filter((c) => c === "Moderator" || c === "Coach").length === 2, "the Moderator and the Coach each ran once, on a click");
   await page.screenshot({ path: join(OUT, "s-crew-claude.png"), fullPage: true });
+  await ctx.close();
+}
+
+// ---------- Run V: Genres, Lyria 4 remix and Sparks (v1.11) ----------
+{
+  const { unzip } = await import("../assets/js/stems.js");
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, acceptDownloads: true, permissions: ["clipboard-read", "clipboard-write"] });
+  await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
+  const page = await ctx.newPage(); watch(page, "V");
+  const clip = () => page.evaluate(() => navigator.clipboard.readText());
+  await page.goto(BASE + "#studio"); await page.waitForSelector(".pad");
+  // Sparks: the first open of the day says so; the ⚡ count clears once they're seen
+  await page.waitForSelector('.toast:has-text("3 new sparks today")', { timeout: 8000 });
+  ok((await page.textContent("#sparkN")) === "3", "⚡ shows 3 new sparks");
+  await page.click('.toastbtn:has-text("Open")');
+  await page.waitForSelector(".dlgbox .spark");
+  ok(await page.locator(".dlgbox .spark").count() === 3, "the panel shows today's three sparks");
+  ok((await page.locator(".dlgbox .spark .lane").allTextContents()).join("|") === "Add this|Remix it|Lyria 4 move", "one per lane");
+  await page.waitForFunction(() => document.querySelector("#sparkN").hidden);
+  ok(true, "the count clears once they're seen");
+  const first = page.locator(".dlgbox .spark").first();
+  const firstId = await first.getAttribute("data-spark");
+  await first.locator('button:has-text("Copy")').first().click();
+  ok((await clip()) === (await first.locator(".snip").textContent()), "Copy copies the paste-ready line");
+  await first.locator('button:has-text("Not for me")').click();
+  await page.waitForFunction((id) => document.querySelector(".dlgbox .spark")?.dataset.spark !== id, firstId);
+  ok(true, "Not for me swaps in another spark");
+  await page.click('.toastbtn:has-text("Undo")');
+  await page.waitForFunction((id) => document.querySelector(".dlgbox .spark")?.dataset.spark === id, firstId);
+  ok(true, "Undo brings it back");
+  await page.locator(".dlgbox .spark").nth(2).locator('button:has-text("Save")').click();
+  await page.waitForSelector('.dlgbox .spark button:has-text("Saved ✓")');
+  ok(await page.evaluate(() => window.__flowsmith.S.snippets.items.some((x) => x.group === "Sparks")), "Save files it under My snippets → Sparks");
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(400);
+  await page.reload(); await page.waitForSelector(".pad"); await page.waitForTimeout(1800);
+  ok(await page.locator('.toast:has-text("new sparks")').count() === 0 && await page.evaluate(() => document.querySelector("#sparkN").hidden), "after a reload: no second alert today, nothing new");
+  // Genres: folders for every genre and subgenre
+  await page.goto(BASE + "#library");
+  await page.click('.cat:has-text("Genres")');
+  await page.waitForSelector(".gfolder");
+  ok(await page.locator(".gfolder").count() === 33 && (await page.textContent(".atlastop")).includes("288 subgenres"), "33 genre folders, 288 subgenres");
+  await page.click('.gfolder[data-genre="hip-hop"]');
+  await page.waitForSelector(".subcard");
+  ok(await page.locator(".subcard").count() === 14, "Hip-hop opens to its 14 subgenres");
+  const boom = page.locator('.subcard[data-sub="boom-bap"]');
+  await boom.locator('button:has-text("Copy prompt")').click();
+  const boomPrompt = await clip();
+  ok(boomPrompt.startsWith("Boom bap, ") && boomPrompt === (await boom.locator(".snip").first().textContent()), "Copy prompt copies the folder's prompt");
+  await boom.locator('button:has-text("Open in Studio")').click();
+  await page.waitForSelector("#readout textarea");
+  ok((await page.inputValue("#readout textarea")) === boomPrompt && await page.evaluate(() => window.__flowsmith.S.st.chips.includes("g-boom-bap") && window.__flowsmith.S.st.bpm === 90), "Open in Studio loads the prompt, the Boom bap pad and 90 BPM");
+  await page.fill("#readout input.title", "Corner Store");
+  await page.click('button:has-text("Save as new song")'); await page.waitForTimeout(500);
+  // the remix builder on a saved song
+  await page.goto(BASE + "#songs"); await page.waitForSelector(".folder"); await page.click(".folder"); await page.waitForSelector(".vbtn");
+  await page.click('.detail button:has-text("Remix with Lyria 4")');
+  await page.waitForSelector(".remix .remixout");
+  ok((await page.textContent(".remixout")).startsWith("Turn the whole song into jazz rap: keep the melody"), "the builder starts on the flip of this song's folder (boom bap → jazz rap)");
+  await page.selectOption('select[aria-label="Remix move"]', "section");
+  await page.fill('input[aria-label="To (m:ss)"]', "1:20");
+  ok((await page.textContent(".remix .problems")).includes("5 seconds"), "a 5-second window is flagged");
+  await page.fill('input[aria-label="To (m:ss)"]', "1:45");
+  ok(await page.locator(".remix .problems").count() === 0 && (await page.textContent(".remixout")).startsWith("From 1:15 to 1:45 (the bridge), "), "a 30-second section edit reads like Google's example");
+  await page.click('.remix button:has-text("Copy")');
+  ok((await clip()) === (await page.textContent(".remixout")), "Copy copies the remix text");
+  await page.click('.remix button:has-text("Add to this song")');
+  await page.waitForSelector('.nitem .k-remix');
+  ok((await page.textContent(".nextcol")).includes("Remix (Lyria 4)") && (await page.textContent(".nextcol")).includes("From 1:15 to 1:45"), "the remix lands in the song's Next column");
+  await page.keyboard.press("Escape");
+  // search across every subgenre, then open its folder
+  await page.goto(BASE + "#library");
+  await page.fill('input[aria-label="Search the library"]', "cello");
+  await page.waitForTimeout(200);
+  const hits = await page.locator(".subcard").count();
+  ok(hits >= 3, `search finds subgenres with cello (${hits})`);
+  await page.locator('.subcard button:has-text("Open its folder")').first().click();
+  await page.waitForSelector(".subcard.focus");
+  ok((await page.inputValue('input[aria-label="Search the library"]')) === "" && await page.locator(".subcard.focus").count() === 1, "Open its folder clears the search and marks the folder");
+  // everything as folders, with your song filed in its subgenre
+  await page.click('button:has-text("← All genres")');
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.click('button:has-text("Download all as folders")')]);
+  const entries = await unzip(new Uint8Array(readFileSync(await dl.path())));
+  ok(dl.suggestedFilename() === "FLOWSMITH Genres.zip" && entries.filter((e) => e.name.endsWith("/prompt.txt")).length === 288, `the zip holds 288 subgenre folders (${entries.length} files)`);
+  const mine = entries.find((e) => /\/\d\d - Boom bap\/My songs\/Corner Store\.txt$/.test(e.name));
+  ok(mine && new TextDecoder().decode(mine.data).startsWith("Boom bap, "), "your saved song sits in Boom bap/My songs");
+  // a whole album into one subgenre
+  await page.goto(BASE + "#studio"); await page.waitForSelector(".pad");
+  await page.click('.seg button:has-text("Album (1–20 songs)")');
+  await page.fill('input[aria-label="How many songs"]', "3"); await page.press('input[aria-label="How many songs"]', "Tab");
+  await page.click('button:has-text("Plan it")'); await page.waitForSelector(".track");
+  await page.locator('input[aria-label="Album title"]').fill("Night Bus");
+  await page.click('button:has-text("Save album (3 folders)")'); await page.waitForTimeout(800);
+  await page.goto(BASE + "#library"); await page.fill('input[aria-label="Search the library"]', ""); await page.waitForSelector(".atlastop");
+  await page.click('button:has-text("Remix a whole album")');
+  await page.waitForSelector(".remix .remixout");
+  const albumText = await page.textContent(".remixout");
+  ok(albumText.startsWith("Remix “Night Bus” into ") && /\n01 [^\n]+\nTurn the whole song into/.test(albumText) && /\n03 /.test(albumText), "album remix: one line per song, in order");
+  await page.click('.remix button:has-text("Add to every song")');
+  await page.waitForSelector('.toast:has-text("Next column of 3 songs")');
+  ok(true, "the album remix lands in all 3 songs' Next columns");
+  await page.keyboard.press("Escape");
+  await page.screenshot({ path: join(OUT, "v-genres.png") });
+  // phone: the ⚡ button fits the header, the folders fit the screen
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.goto(BASE + "#library"); await page.waitForSelector(".gfolder"); await page.waitForTimeout(200);
+  await noSideScroll(page, "phone genres");
+  await page.click('.gfolder[data-genre="folk"]'); await page.waitForSelector(".subcard");
+  await noSideScroll(page, "phone genre folder");
+  await page.click("#sparkBtn"); await page.waitForSelector(".dlgbox .spark");
+  await noSideScroll(page, "phone sparks");
+  await page.screenshot({ path: join(OUT, "v-phone-sparks.png") });
   await ctx.close();
 }
 

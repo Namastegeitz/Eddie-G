@@ -10,9 +10,10 @@ import * as C from "./conductor.js";
 import * as T from "./theory.js";
 import { HarmonyPlayer } from "./harmony.js";
 import { createPrompter } from "./prompter-ui.js";
+import { createAtlas } from "./atlas-ui.js";
 import { studioStateOf } from "./prompter.js";
 
-const VERSION = "1.10.0";
+const VERSION = "1.11.0";
 export const PUBLIC_URL = "https://namastegeitz.github.io/Eddie-G/flowsmith/";
 const ARTIFACT_URL = "https://claude.ai/artifact/EWvVq4N26pJoT8vtwFJC3D";
 const VIEWS = ["studio", "prompter", "songs", "next", "library", "learn", "setup", "stems", "tuner"];
@@ -143,6 +144,7 @@ async function boot() {
   window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); S.installEvt = e; });
   conductorInit();
   updateChrome();
+  atlas.startSparks();
 }
 
 function drawIcon() {
@@ -1170,6 +1172,7 @@ function SongDetail(song) {
       v.lyrics ? h("button", { class: "btn sm soft", type: "button", onclick: () => copy(cleanCopy(v.lyrics), "Lyrics copied") }, "Copy lyrics") : null,
       h("a", { class: "btn sm soft", href: E.FLOW_URL, target: "_blank", rel: "noopener" }, "Open Flow Music"),
       h("button", { class: "btn sm soft", onclick: () => loadVersionIntoStudio(song, v) }, "Tweak in Studio"),
+      h("button", { class: "btn sm soft", title: "Genre flips, covers that keep your vocal, section edits, stem swaps, translations", onclick: () => atlas.openRemix({ songId: song.id }) }, "Remix with Lyria 4"),
       h("a", { class: "btn sm soft", href: "#stems", title: "Play the stems you downloaded from Flow, in sync" }, "Play stems"),
       h("a", { class: "btn sm soft", href: "#tuner", title: "Retune the MP3 Flow made so its solfeggio note rings exactly" }, "Solfeggio tuner"),
       vs.length > 1 ? h("select", { "aria-label": "Compare with", class: "btn sm soft", style: "min-height:36px;width:auto", onchange: (e) => { S.cmpN = +e.target.value || null; render(); } }, h("option", { value: "" }, cmp ? "Stop comparing" : "Compare with…"), vs.filter((x) => x.n !== v.n).map((x) => h("option", { value: x.n, selected: x.n === S.cmpN }, `v${x.n}`))) : null),
@@ -1283,7 +1286,7 @@ async function branchSong(song, v) {
 // ======================================================================
 function NextColumn(song) {
   const items = song.next || [];
-  const kinds = [["next-song", "Next songs in the series"], ["compose", "Edit in Compose"], ["extend", "Extend"], ["cover", "Cover"], ["replace", "Replace a section"], ["stems", "Stems"], ["lyrics", "Lyrics"], ["variation", "Variations"]];
+  const kinds = [["next-song", "Next songs in the series"], ["compose", "Edit in Compose"], ["extend", "Extend"], ["cover", "Cover"], ["remix", "Remix (Lyria 4)"], ["replace", "Replace a section"], ["stems", "Stems"], ["lyrics", "Lyrics"], ["variation", "Variations"]];
   const children = S.songs.filter((s) => s.parentId === song.id);
   return [
     h("h2", { text: "Next" }),
@@ -1291,7 +1294,8 @@ function NextColumn(song) {
     busyBar(),
     h("div", { class: "row" },
       h("button", { class: "btn sm primary", "data-needs-idle": "", disabled: !!S.busy, onclick: () => addNextClaude(song) }, "Ask Claude for next steps"),
-      h("button", { class: "btn sm soft", onclick: () => addNextOffline(song) }, "Use templates")),
+      h("button", { class: "btn sm soft", onclick: () => addNextOffline(song) }, "Use templates"),
+      h("button", { class: "btn sm soft", onclick: () => atlas.openRemix({ songId: song.id }) }, "Remix with Lyria 4")),
     children.length ? h("div", { class: "card" }, h("b", { text: "Already made from this song" }), h("div", { class: "row", style: "margin-top:6px" }, children.map((c) => h("button", { class: "btn sm soft", onclick: () => { openSong(c.id); location.hash = "#songs"; render(); } }, c.title)))) : null,
     items.length ? null : h("div", { class: "empty" }, "Nothing here yet. Ask Claude, or use the templates."),
     ...kinds.filter(([k]) => items.some((i) => i.kind === k)).flatMap(([k, label]) => [
@@ -1364,7 +1368,7 @@ function Next() {
 // ======================================================================
 function Library() {
   const L = S.lib;
-  const tabs = [["snippets", "Snippets"], ["beats", "Beats"], ["stems", "Stem player"], ["recipes", "Recipes"], ["journeys", "Genre journeys"], ["transitions", "Transitions"], ["tunings", "Tunings"], ["moves", "Flow moves"], ["mine", "My snippets"]];
+  const tabs = [["snippets", "Snippets"], ["genres", "Genres"], ["beats", "Beats"], ["stems", "Stem player"], ["recipes", "Recipes"], ["journeys", "Genre journeys"], ["transitions", "Transitions"], ["tunings", "Tunings"], ["moves", "Flow moves"], ["mine", "My snippets"]];
   const body = h("div", { id: "libbody" });
   const fill = () => { put(body, libItems()); };
   const out = h("div", {},
@@ -1385,6 +1389,7 @@ function more(total, rerender) { return total > S.lib.limit ? h("div", { class: 
 function libItems() {
   const L = S.lib, q = L.q.trim();
   const rerender = () => put($("#libbody"), libItems());
+  if (L.tab === "genres") return atlas.libItems(q, rerender);
   if (L.tab === "snippets") {
     const list = S.cat.chips.filter((c) => (L.cat === "all" || c.cat === L.cat) && matches(q, c.label, c.group, c.desc, c.prompt, E.CAT_BY_ID[c.cat]?.label));
     if (!list.length) return [h("div", { class: "empty" }, S.cat.chips.length ? "Nothing matches." : "The snippet library hasn't loaded.")];
@@ -1469,9 +1474,9 @@ function libItems() {
         h("button", { class: "btn sm ghost", onclick: async () => { S.snippets.items = S.snippets.items.filter((y) => y.id !== s.id); await putList(S.store, "snippets", S.snippets.items); rerender(); } }, "Delete")))))]) : h("div", { class: "empty" }, "Your own reusable snippets land here.")];
 }
 
-async function addSnippet(title, text) {
+async function addSnippet(title, text, group = "") {
   await S.storeReady;
-  S.snippets.items = [{ id: newId("p"), title: title.slice(0, 80), text, createdAt: new Date().toISOString() }, ...(S.snippets.items || [])].slice(0, 3000);
+  S.snippets.items = [{ id: newId("p"), ...(group ? { group } : {}), title: title.slice(0, 80), text, createdAt: new Date().toISOString() }, ...(S.snippets.items || [])].slice(0, 3000);
   await putList(S.store, "snippets", S.snippets.items); toast("Snippet saved");
 }
 
@@ -1545,6 +1550,20 @@ function loadRecipe(r) {
   S.st = { ...E.blankState(), query: r.title, appliedQuery: r.title, brief: r.title, bpm: r.bpm, key: E.ALL_KEYS.includes(r.key) ? r.key : "", vocals: r.vocals ? "vocals" : "instrumental", lyricTheme: r.lyricsHint || "" };
   S.out = { title: r.title, prompt: r.prompt, lyrics: "", source: "manual", why: r.why, variations: [], stale: false, critic: null, changeNote: "" };
   S.edit = null; saveDraft(); location.hash = "#studio"; toast("Recipe loaded. Tap pads to shape it, then Update with Claude or edit by hand.");
+}
+
+/** A genre folder's prompt into the Studio (its pad tapped when it has one). */
+function loadAtlasPrompt({ title, prompt, bpm, vocals, chip, why }) {
+  S.busy?.ctl.abort(); // a late answer must not overwrite what is being loaded
+  S.st = { ...E.blankState(), query: title, appliedQuery: title, brief: title, bpm: bpm || null, vocals: vocals || "auto", chips: chip && S.cat.byId.has(chip) ? [chip] : [] };
+  S.out = { title, prompt, lyrics: "", source: "manual", why, variations: [], stale: false, critic: null, changeNote: "" };
+  S.edit = null; saveDraft(); location.hash = "#studio"; toast(`${title} loaded. Tap pads to shape it, then Update with Claude or edit by hand.`);
+}
+/** Add a line to the Studio's notes (sparks, snippets). */
+function addToStudioNotes(text, msg = "Added to the Studio notes") {
+  const t = String(text || "").trim(); if (!t) return;
+  S.st.notes = [String(S.st.notes || "").trim().replace(/[.\s]+$/, ""), t].filter(Boolean).join(". ");
+  studioChanged(); toast(msg);
 }
 
 // ---------- beat player ----------
@@ -2178,6 +2197,25 @@ const prompter = createPrompter({
   conductor: { canRun: () => S.cond.present && !IN_ARTIFACT, run: (job) => runJobInFlow(job), copy: (job) => copyJobText(job) },
 });
 
+const atlas = createAtlas({
+  h, put, $, toast, dialog, copy, saveFile, getJson, ls,
+  storeReady: () => S.storeReady, catalog: () => S.cat, songs: () => S.songs, sortedSongs: () => sortedSongs(),
+  openSongId: () => S.openId, limit: () => S.lib.limit, more: (total, rerender) => more(total, rerender),
+  latestVersions: async (songs) => { await S.storeReady; return latestVersions(songs); },
+  loadPrompt: (o) => loadAtlasPrompt(o),
+  addToStudio: (text) => { addToStudioNotes(text, "Spark added to the Studio notes"); if (current() !== "studio") location.hash = "#studio"; },
+  addSnippet: (title, text, group) => addSnippet(title, text, group),
+  addNext: async (songId, item) => {
+    await S.storeReady;
+    const song = S.songs.find((s) => s.id === songId); if (!song) return false;
+    await updateNext(song, [{ ...item, id: newId("n"), createdAt: new Date().toISOString(), used: false }, ...(song.next || [])]);
+    return true;
+  },
+  openSong: (id) => { openSong(id); if (current() !== "songs") location.hash = "#songs"; else render(); },
+  showLibraryTab: (tab) => { S.lib.tab = tab; S.lib.q = ""; S.lib.limit = 60; if (current() !== "library") location.hash = "#library"; else render(); },
+  clearSearch: () => { S.lib.q = ""; S.lib.limit = 60; render(); },
+});
+
 // expose a tiny hook for tests
-globalThis.__flowsmith = { S, E, buildRequest, player, stems, prompter };
+globalThis.__flowsmith = { S, E, buildRequest, player, stems, prompter, atlas };
 boot();
