@@ -138,6 +138,18 @@ static func build(tree: SceneTree) -> void:
 	# the bottom row and the pyramid clatters down (everyone looks).
 	g.can_pyramid("CanPyramid", Vector3(97, 38, -20.6))
 	g.resting_prop("soda_can", Vector3(97, 39.32, -27.6), Vector3(0, 0, PI * 0.5))
+	# More: chain reaction - a lemon on the table lined up with the salt
+	# shaker: roll it along (a cricket or stronger) and it bowls the shaker
+	# over the edge.
+	g.resting_prop("lemon", Vector3(-12, 32.6, 17.5))
+	# A wooden spoon on the table (push an end and it swings round), a wine
+	# cork on the island (rolls off in a straight line), a box of matches by
+	# the stove (slides, rattles when it lands) and a roll of tape standing on
+	# its edge on the floor (rolls away like a wheel, then flops over).
+	g.resting_prop("wooden_spoon", Vector3(-8, 31.675, 4.5))
+	g.resting_prop("wine_cork", Vector3(64, 30.48, 37), Vector3(0, 0.2, 0))
+	g.resting_prop("matchbox", Vector3(-2.5, 38.3, -22.5), Vector3(0, 0.3, 0))
+	g.resting_prop("tape_roll", Vector3(5, 1.5, 4))
 
 	# --- Warm air for the fly: over the stove while cooking, over the toaster ---
 	g.thermal("StoveHeat", Vector3(13, 56, -30), Vector3(22, 36, 20), 7.0, ["breakfast", "lunch", "late_snack", "midnight_snack"])

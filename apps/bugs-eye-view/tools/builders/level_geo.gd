@@ -926,12 +926,90 @@ func can_pyramid(n: String, base: Vector3, rows: int = 3, yaw: float = 0.0) -> P
 		colors, &"clang", 3)
 
 
+## A handful of jumbo crayons dropped on the floor at `base`, lying every
+## which way. They roll apart when pushed (a push on one end swings it
+## round); far too quiet for anyone to look. One multimesh draws them all.
+func crayon_pile(n: String, base: Vector3, yaw: float = 0.0) -> PropStack:
+	var r := 0.44
+	var spots: Array[Transform3D] = []
+	for c: Array in [[0.3, -2.9, 0.12], [-0.5, -1.45, -0.06], [0.6, 0.0, 0.1], [-0.2, 1.45, -0.12], [0.4, 2.9, 0.05]]:
+		spots.append(Transform3D(Basis(Vector3.UP, float(c[2])), Vector3(float(c[0]), r, float(c[1]))))
+	var colors := PackedColorArray([Color(0.9, 0.15, 0.12), Color(0.15, 0.4, 0.9), Color(1.0, 0.82, 0.1),
+		Color(0.2, 0.7, 0.25), Color(0.6, 0.25, 0.75)])
+	var stack := _prop_stack(n, "crayon", base, yaw, spots, [[ActorBuilder.crayon_mesh(), "crayon_wax", true, "Crayons"]],
+		colors, &"clatter", spots.size() + 1, 45.0)
+	return stack
+
+
+## A stack of cork coasters on a table at `base`. Push it and they slide
+## apart; once three have gone over the edge (and clattered down) everyone
+## looks.
+func coaster_stack(n: String, base: Vector3, count: int = 6, yaw: float = 0.0) -> PropStack:
+	var h := 0.35
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(n)
+	# The physics lets light stacked discs sink into each other a hair (about
+	# 0.024 a layer): placed like that already, the stack doesn't settle
+	# (drop) the moment something wakes it.
+	var sink := 0.024
+	var spots: Array[Transform3D] = []
+	for i in count:
+		spots.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU),
+			Vector3(rng.randf_range(-0.15, 0.15), h * 0.5 + i * h - sink * (i + 1), rng.randf_range(-0.15, 0.15))))
+	var colors := PackedColorArray([Color(1.0, 1.0, 1.0), Color(0.82, 0.78, 0.74), Color(0.95, 0.9, 0.85)])
+	var stack := _prop_stack(n, "coaster", base, yaw, spots, [[ActorBuilder.coaster_mesh(), "cork", true, "Coasters"]],
+		colors, &"clatter", 3, 50.0)
+	# Only the ones that leave the table count (sliding about on it is quiet).
+	stack.displaced = 8.0
+	stack.commotion_time = 2.5
+	return stack
+
+
+## A toy bowling set standing on the floor: six wooden skittles in a
+## triangle, the point towards -X (local), and their wooden ball `lane` units
+## in front of it. Roll the ball into them: three down and everyone looks.
+func skittles(n: String, base: Vector3, yaw: float = 0.0, lane: float = 7.0) -> PropStack:
+	var spots: Array[Transform3D] = []
+	for row in 3:
+		for i in row + 1:
+			spots.append(Transform3D(Basis.IDENTITY, Vector3(row * 1.35, 1.5, (i - row * 0.5) * 1.5)))
+	var colors := PackedColorArray([Color(0.95, 0.2, 0.15), Color(0.2, 0.5, 0.95), Color(1.0, 0.8, 0.15),
+		Color(0.25, 0.75, 0.3), Color(1.0, 0.5, 0.12), Color(0.65, 0.3, 0.8)])
+	var stack := _prop_stack(n, "skittle", base, yaw, spots, [[ActorBuilder.skittle_mesh(), "toy_paint", true, "Pins"]],
+		colors, &"clatter", 3, 50.0)
+	stack.commotion_time = 2.5
+	resting_prop("bowling_ball", base + Basis(Vector3.UP, yaw) * Vector3(-lane, 0.9, 0))
+	return stack
+
+
+## A little cairn of flat stones stacked by a child at `base`, leaning a
+## little toward +X (turned by `yaw`): it stands, just. Knock the bottom
+## stones from the -X side and the top ones lean out past the edge and
+## clatter down (everyone looks).
+func pebble_cairn(n: String, base: Vector3, yaw: float = 0.0) -> PropStack:
+	var h := 0.55
+	var lean := [0.0, 0.25, 0.5, 0.7, 0.85]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(n)
+	var spots: Array[Transform3D] = []
+	for i in lean.size():
+		spots.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU),
+			Vector3(float(lean[i]), h * 0.5 + i * h, rng.randf_range(-0.08, 0.08))))
+	var colors := PackedColorArray([Color(0.62, 0.6, 0.57), Color(0.5, 0.46, 0.42), Color(0.7, 0.66, 0.58),
+		Color(0.45, 0.47, 0.5)])
+	var stack := _prop_stack(n, "pebble", base, yaw, spots, [[ActorBuilder.pebble_mesh(), "pebble", true, "Stones"]],
+		colors, &"clatter", 2, 70.0)
+	stack.commotion_time = 2.5
+	return stack
+
+
 ## A stack of loose pieces of one prop kind (see PropStack): `spots` are the
 ## pieces' transforms in the stack's space, `layers` the meshes that draw them
 ## all at once ([mesh, material, painted per piece, node name]). The pieces
-## start asleep, so a stack costs nothing until something disturbs it.
+## start asleep, so a stack costs nothing until something disturbs it. Past
+## `draw_dist` from the camera the stack isn't drawn.
 func _prop_stack(n: String, kind: String, base: Vector3, yaw: float, spots: Array[Transform3D], layers: Array,
-		colors: PackedColorArray, sound: StringName, needed: int) -> PropStack:
+		colors: PackedColorArray, sound: StringName, needed: int, draw_dist: float = 90.0) -> PropStack:
 	var stack := PropStack.new()
 	stack.name = uniq(n)
 	stack.position = base
@@ -959,8 +1037,8 @@ func _prop_stack(n: String, kind: String, base: Vector3, yaw: float, spots: Arra
 		mmi.name = String(layer[3])
 		mmi.multimesh = mm
 		mmi.material_override = mat(String(layer[1]))
-		mmi.visibility_range_end = 90.0
-		mmi.visibility_range_end_margin = 12.0
+		mmi.visibility_range_end = draw_dist
+		mmi.visibility_range_end_margin = 12.0 * draw_dist / 90.0
 		stack.add_child(mmi)
 	return stack
 

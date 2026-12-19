@@ -55,6 +55,7 @@
 [ext_resource type="AudioStream" path="res://assets/sfx/revolver_fire.wav" id="35_xrcpg"]
 [ext_resource type="AudioStream" path="res://assets/sfx/revolver_spin.wav" id="36_0adl8"]
 [ext_resource type="AudioStream" path="res://assets/sfx/tv_mumble.wav" id="36_afmb2"]
+[ext_resource type="AudioStream" path="res://assets/sfx/rattle.wav" id="36_b08cr"]
 [ext_resource type="AudioStream" path="res://assets/sfx/ui_click.wav" id="37_hrod6"]
 [ext_resource type="AudioStream" path="res://assets/sfx/vacuum.wav" id="38_rc8cy"]
 [ext_resource type="AudioStream" path="res://assets/sfx/voice_call.wav" id="39_1onq0"]
@@ -74,6 +75,7 @@
 [ext_resource type="AudioStream" path="res://assets/sfx/splat.wav" id="49_xfmrt"]
 [ext_resource type="AudioStream" path="res://assets/sfx/treasure.wav" id="51_4p8jt"]
 [ext_resource type="AudioStream" path="res://assets/sfx/treasure_legendary.wav" id="52_2bok5"]
+[ext_resource type="AudioStream" path="res://assets/sfx/squeak.wav" id="53_dkav3"]
 [ext_resource type="AudioStream" path="res://assets/sfx/voice_sigh.wav" id="69_0r01i"]
 
 [resource]
@@ -113,6 +115,7 @@ sounds = {
 &"pot_crash": ExtResource("33_xfmrt"),
 &"powerup": ExtResource("27_emf2l"),
 &"push": ExtResource("23_o6h5b"),
+&"rattle": ExtResource("36_b08cr"),
 &"revolver_click": ExtResource("34_o6h5b"),
 &"revolver_fire": ExtResource("35_xrcpg"),
 &"revolver_spin": ExtResource("36_0adl8"),
@@ -129,6 +132,7 @@ sounds = {
 &"splat": ExtResource("49_xfmrt"),
 &"spray": ExtResource("28_0r01i"),
 &"sprinkler": ExtResource("29_cy23i"),
+&"squeak": ExtResource("53_dkav3"),
 &"squelch": ExtResource("30_b08cr"),
 &"squish": ExtResource("31_dkav3"),
 &"stun": ExtResource("32_uowyk"),

@@ -1,0 +1,15 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/textures/wood.png" id="1_woucj"]
+[ext_resource type="Texture2D" path="res://assets/textures/wood_n.png" id="2_k5hj0"]
+
+[resource]
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.38520002, 0.2782, 0.1819, 1)
+albedo_texture = ExtResource("1_woucj")
+roughness = 0.95
+normal_enabled = true
+normal_texture = ExtResource("2_k5hj0")
+uv1_scale = Vector3(0.5, 0.5, 0.5)
+uv1_triplanar = true
+uv1_triplanar_sharpness = 4.0

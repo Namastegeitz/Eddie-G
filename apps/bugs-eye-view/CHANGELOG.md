@@ -2,6 +2,26 @@
 
 Written for players. Newest first.
 
+## Muddy bugs and flying trash - 19 Dec 2026
+- **Bugs that look like they've been somewhere:** every bug now carries
+  cakes of mud - dark and wet in the middle, drying lighter at the edges -
+  with grit specks and a film of grime that takes the shine off their
+  shells. In first person you'll see mud flecks on your own antennae.
+  (Medium and up; Low keeps the clean look.)
+- **People throw trash at you:** spot you from across the room and they'll
+  take aim and toss whatever's to hand - an apple core, a banana peel, a
+  crushed can, an empty chip bag, a ball of paper. It goes up, hangs in the
+  air for a moment, then drops right where you're heading (they aim a
+  little ahead). Watch for the ring on the floor and move. Hit or miss,
+  they sigh.
+- **More to push in every room:** a lemon, a wooden spoon, a wine cork, a
+  box of matches and a roll of tape in the kitchen; a toy bowling set, a
+  stack of coasters, dice, jumbo crayons and a squeaky rubber duck in the
+  living room; a golf ball, a cairn of flat pebbles, a sand bucket, a
+  shuttlecock and a forked twig in the backyard. Each room has a new chain
+  reaction: roll the lemon into the salt shaker, bowl a strike, or knock the
+  golf ball into the pebble cairn.
+
 ## Graphics update - 15 Dec 2026
 - **More things to knock over:** salt and pepper shakers, soda cans, an egg
   that cracks, marbles, a soup-can pyramid, a toy car, a block tower, a

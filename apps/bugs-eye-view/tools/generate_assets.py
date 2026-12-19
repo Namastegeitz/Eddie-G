@@ -586,6 +586,30 @@ def build_sigh_sfx():
     write("voice_sigh", out, peak=0.7)
 
 
+def build_more_prop_sfx():
+    """More household props: a rubber duck's squeak (a reedy rising whistle
+    with a breathy edge) and a box of matches rattling (a scatter of tiny
+    wooden clicks)."""
+    os.makedirs(SFX, exist_ok=True)
+    n = lambda d: int(RATE * d)
+    rng = np.random.default_rng(44)
+    dur = 0.26
+    t = t_axis(dur)
+    pitch = lambda tt: 1250 + 900 * np.sin(np.pi * np.clip(tt / dur, 0, 1) * 0.9) + 40 * np.sin(2 * math.pi * 31 * tt)
+    reed = tone(pitch, dur, "saw") * 0.35 + tone(lambda tt: pitch(tt) * 2.0, dur) * 0.25 + tone(pitch, dur) * 0.6
+    breath = highpass(rng.uniform(-1, 1, n(dur)), 2500) * 0.18
+    squeak = lowpass(reed + breath, 5200) * env(n(dur), 0.012, 0.09) * (0.75 + 0.25 * np.sin(2 * math.pi * 9 * t))
+    write("squeak", squeak, peak=0.7)
+    out = np.zeros(n(0.22))
+    for k in range(9):
+        at = int(rng.uniform(0.0, 0.17) * RATE)
+        dl = n(0.012)
+        click = highpass(rng.uniform(-1, 1, dl), 2200) * env(dl, 0.0005, 0.01) * rng.uniform(0.4, 1.0)
+        knock = tone(rng.uniform(900, 1600), 0.012) * env(dl, 0.0005, 0.01) * 0.4
+        out[at:at + dl] += (click + knock)[:len(out) - at]
+    write("rattle", lowpass(out, 6000), peak=0.6)
+
+
 if __name__ == "__main__":
     import sys
     # --only=prop_sfx,crash_sfx builds just those groups (leaves every other
@@ -607,6 +631,7 @@ if __name__ == "__main__":
     build_crash_sfx()
     build_prop_sfx()
     build_sigh_sfx()
+    build_more_prop_sfx()
     build_addon_icons()
     build_view_overlays()
     build_icons()

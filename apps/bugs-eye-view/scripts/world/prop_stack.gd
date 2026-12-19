@@ -1,6 +1,8 @@
 class_name PropStack
 extends Node3D
-## A stack of loose things: a tower of toy blocks, a pyramid of soup cans.
+## A stack of loose things: a tower of toy blocks, a pyramid of soup cans, a
+## pile of coasters, a cairn of pebbles (or a set of them: toy skittles, a
+## handful of crayons).
 ## The pieces are separate rigid bodies that sleep until something disturbs
 ## them (a bug, a pet, a toy car rolled into it). Knock enough of them out of
 ## place and the whole thing comes down with a clatter, and everyone in the

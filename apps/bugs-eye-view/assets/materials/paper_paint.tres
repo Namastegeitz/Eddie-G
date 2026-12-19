@@ -1,0 +1,15 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/textures/plaster.png" id="1_un6gu"]
+[ext_resource type="Texture2D" path="res://assets/textures/plaster_n.png" id="2_2hski"]
+
+[resource]
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("1_un6gu")
+roughness = 0.85
+normal_enabled = true
+normal_scale = 0.2
+normal_texture = ExtResource("2_2hski")
+uv1_scale = Vector3(0.16666667, 0.16666667, 0.16666667)
+uv1_triplanar = true
+uv1_triplanar_sharpness = 4.0

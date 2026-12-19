@@ -97,6 +97,17 @@ static func build(tree: SceneTree) -> void:
 	g.resting_prop("pinecone", Vector3(-68, 0.9, 64), Vector3(0, 0.7, 0))
 	g.resting_prop("pinecone", Vector3(-50, 0.9, 66), Vector3(0, -0.4, 0))
 	g.resting_prop("garden_gnome", Vector3(7.6, 7.5, 53))
+	# More: chain reaction - a golf ball on the patio and a child's leaning
+	# cairn of flat stones: roll the ball (a cricket or stronger) into its
+	# foot and the top stones clatter down.
+	g.resting_prop("golf_ball", Vector3(23, 0.9, -50))
+	g.pebble_cairn("PebbleCairn", Vector3(26, 0.05, -50))
+	# A child's pail full of sand at the edge of the patio (too heavy for
+	# all but the cockroach to tip), a shuttlecock in the grass (rolls round
+	# in a circle) and a forked twig by the woodpile (swings round).
+	g.resting_prop("sand_bucket", Vector3(-24, 1.3, -30))
+	g.resting_prop("shuttlecock", Vector3(-14, 0.5, 48), Vector3(0, 0.9, 0.272))
+	g.resting_prop("twig", Vector3(-44, 0.25, 64), Vector3(0, -0.3, 0))
 
 	# --- Vegetable garden (soil camo, shade under the leaves) ---
 	g.box("VeggieBed", Vector3(95, -0.2, 28), Vector3(24, 0.5, 44), "soil", &"soil", &"soil", 0.0, false)

@@ -285,5 +285,35 @@ func _shot_trash_lob() -> void:
 	await unload(lv)
 
 
+## Close-ups of the Dec 19 household things (props_*.png), no HUD.
+func _shot_props() -> void:
+	var views := [
+		[&"kitchen", "props_kitchen", Vector3(-12, 32.6, 15.5), Vector3(10, 7, 14)],
+		[&"living_room", "props_bowling", Vector3(36, 1.5, -36), Vector3(-14, 8, 16)],
+		[&"living_room", "props_coffee_table", Vector3(-14, 17.5, -14), Vector3(4, 8, 15)],
+		[&"backyard", "props_cairn", Vector3(24.5, 1.5, -50), Vector3(-10, 6, 13)],
+	]
+	for v in views:
+		var lv := await load_level(v[0], &"cockroach")
+		HouseClock.set_hour(10.0)
+		lv.player.teleport_to(Transform3D(Basis.IDENTITY, Vector3(200, 2, 200)))
+		for t in PerceptionSystem.threats:
+			if lv.is_ancestor_of(t):
+				t.process_mode = Node.PROCESS_MODE_DISABLED
+				t.visible = false
+		var cam := Camera3D.new()
+		cam.fov = 50.0
+		cam.far = 900.0
+		lv.add_child(cam)
+		var at: Vector3 = v[2]
+		cam.look_at_from_position(at + (v[3] as Vector3), at, Vector3.UP)
+		cam.make_current()
+		for c in get_tree().root.find_children("*", "CanvasLayer", true, false):
+			(c as CanvasLayer).visible = false
+		await frames(30)
+		await _save(String(v[1]))
+		await unload(lv)
+
+
 func _shot_kitchen_beam() -> void:
 	await _wide(&"kitchen", Vector3(30, 22, 45), Vector3(-40, 14, -5), "kitchen_beam")
