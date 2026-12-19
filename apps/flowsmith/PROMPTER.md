@@ -1,6 +1,6 @@
 # The FLOWSMITH Prompter: roles, skills and the engineering loop
 
-The Prompter (FLOWSMITH 1.9, `#prompter`) turns Ed's raw intake into Flow-Music-ready packs at speed.
+The Prompter (FLOWSMITH 1.9, Christmas lane, Review & file and release production in 1.12, `#prompter`) turns Ed's raw intake into Flow-Music-ready packs at speed.
 Build prompt: `../../prompts/claude/flowsmith-prompter.md`. How Ed runs a session: `README.md` →
 *The Prompter: a session at speed*. Agent spec cards: `CLAUDE.md` → *Prompter*.
 
@@ -22,6 +22,23 @@ intake (typed or dictated)
   → release            releaseGate(): every track Kept + every terms item ticked; Ed publishes by hand
 ```
 
+The Christmas albums (1.12) run the same tracker, one song at a time:
+
+```
+Christmas lane       applyChristmas(): five albums, in order; Album 5's pack; Ed's pasted packs (parsePack)
+  → next song        laneStatus().next → albumJob(…, { only: "next" }) with confirmEach
+  → Conductor        shows the prompt, waits for "Generate this one", downloads both takes, writes manifest.json
+  → syncFromRun()    the song is "generated" and never sent again unless Ed disposes it
+  → Review & file    scanAlbum() → measureAudio() (plays?) → Ed's Keep / Dispose (applyReview)
+                     → filePlan() → writeFiled(): Desktop › Flow Music Albums, read back + replayed = verified
+                     → filedManifest() / mergeManifest()
+  → album complete   albumComplete() → FLOWSMITH asks Ed: "Start release production?"
+  → release          itinerary() + releaseDates() + releaseKit(); RELEASE_PLAYBOOK; Ed does every upload
+```
+
+Plain-words handoff: `CHRISTMAS.md`. Release itinerary and checklist: `RELEASE.md`. Skills for Claude Code:
+`.claude/skills/flow-music-generation` and `.claude/skills/album-release` (repo root).
+
 Pure logic: `assets/js/prompter.js`. Screen: `assets/js/prompter-ui.js`. Content: `data/prompter.json`
 (schema in `data/SCHEMA.md`). Seeds: `data/prompter-seeds.json`. Storage: the `prompter` document (settings,
 queue, skills, release, ticks, album names) and the `prompter-tracks` list (tracks with their versions), on the
@@ -36,7 +53,9 @@ artifact's db or IndexedDB, included in Setup → backup.
 | Batch & decor producer | One intake → an album's free slots along the thread (roles, energies, key walk), or five genre decors | built-in, instant | Ed presses Add all |
 | Refiner | Listening notes → the next version, with what changed and the skill gained | built-in; Claude (`refiner`) on Ed's click | Ed presses Make vN |
 | Skill librarian | Holds each new skill in quarantine; approved skills become lessons for every agent | built-in | **Ed approves or rejects** |
-| Release clerk | Keeps the release gate shut until every track is Kept and every term ticked | built-in | **Ed publishes, by hand** |
+| Christmas lane clerk | Hands out the Christmas songs one at a time in album order; never resends a made song | built-in | **Ed presses Generate this one** (credits) |
+| Filing clerk | Files only kept takes on the Desktop, reads each back and plays it, writes the manifest | built-in | **Ed keeps each take and picks the folder** |
+| Release clerk | Keeps the release gate shut until every track is Kept and every term ticked; asks to start release production when an album is complete; writes the itinerary and the release kit | built-in | **Ed uploads and publishes, by hand** |
 
 Hand-off chain, the user is the router: each button maps to one role, every Claude call is traced like the rest
 of FLOWSMITH (daily cap, loop guard, status light). Nothing posts, spends, uploads or signs up.

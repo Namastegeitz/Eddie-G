@@ -809,7 +809,9 @@ function E_ok(score) { return score >= 90; }
   await tab("Release");
   ok((await page.textContent(".prompter")).includes("never publishes"), "release says FLOWSMITH never publishes");
   ok(/Not ready yet/.test(await page.textContent(".gatecard")) && /terms items to verify/.test(await page.textContent(".gatecard")), "release gate locked until Kept and terms ticked");
-  ok(await page.locator('option[value="published"][disabled]').count() === 3, "Published can't be picked while the gate is shut");
+  ok(await page.locator('option[value="published"][disabled]').count() === 9, "Published can't be picked on any of the 9 channels while the gate is shut");
+  ok(await page.locator(".itinerary .itin .step").count() >= 20 && /Check you may put Flow Music songs on the stores/.test(await page.textContent(".itinerary")), "the release itinerary starts with checking Flow's terms");
+  ok(await page.locator(".platforms .plat").count() === 16, "where the music can go: 11 platforms and 5 distributors");
   // 7. skills: quarantine → approved → lessons
   await tab("Skills");
   ok(await page.locator(".skills .lesson").count() === 1, "one skill waiting");
@@ -843,7 +845,7 @@ function E_ok(score) { return score >= 90; }
   await page.waitForSelector("#intake");
   ok((await page.evaluate(() => window.__flowsmith.prompter.tracker.tracks.length)) === tr.tracks.length, "tracker saved on this device");
   await page.setViewportSize({ width: 360, height: 780 });
-  for (const name of ["Intake", "Albums", "Queue", "Crew", "Release", "Skills"]) {
+  for (const name of ["Intake", "Christmas", "Albums", "Queue", "Review", "Crew", "Release", "Skills"]) {
     await tab(name); await page.waitForTimeout(150);
     await noSideScroll(page, `phone Prompter ${name}`);
     await page.screenshot({ path: join(OUT, `p-phone-${name.toLowerCase()}.png`), fullPage: true });
@@ -1101,6 +1103,137 @@ function E_ok(score) { return score >= 90; }
   await page.click("#sparkBtn"); await page.waitForSelector(".dlgbox .spark");
   await noSideScroll(page, "phone sparks");
   await page.screenshot({ path: join(OUT, "v-phone-sparks.png") });
+  await ctx.close();
+}
+
+// ---------- Run X: the Christmas albums, one song at a time → Review & file (OPFS stand-in folders) → release production ----------
+{
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, permissions: ["clipboard-read", "clipboard-write"] });
+  await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
+  const page = await ctx.newPage(); watch(page, "X");
+  const clip = () => page.evaluate(() => navigator.clipboard.readText());
+  const tab = (name) => page.click(`.ptabs button:has-text("${name}")`);
+  const trk = () => page.evaluate(() => window.__flowsmith.prompter.tracker);
+  await page.goto(BASE + "#prompter");
+  await page.waitForSelector("#intake", { timeout: 15000 });
+  await tab("Christmas");
+  await page.click('button:has-text("Use the Christmas albums")');
+  await page.waitForSelector(".lanes");
+  let tr = await trk();
+  ok(await page.locator(".lanes .lane").count() === 5, "five albums, in order");
+  ok(tr.albumNames.folk === "Seed of Potentiality: A Christmas Eve Journey" && tr.albumNames.pristine === "Wild Songs, No Words", "the lanes carry the album titles");
+  const lan = tr.tracks.find((t) => t.xmas?.album === 1 && t.xmas?.no === 2);
+  ok(lan && lan.title === "Lanterns on the Treeline" && lan.status === "generated" && lan.doNotRegenerate, "Lanterns on the Treeline is recorded as made, never sent again unasked");
+  ok(tr.tracks.filter((t) => t.xmas?.album === 5 && t.versions.length).length === 15, "Album 5's 15 prompts are in place");
+  ok(/Track 1 has no prompt in FLOWSMITH yet/.test(await page.textContent(".xalbum")), "Album 1 waits for its pack (songs are made in order)");
+  ok(await page.locator('.xalbum button:has-text("Review the takes")').count() === 1, "the made song offers Review the takes");
+  // paste Album 1's pack (a two-song excerpt)
+  await page.click('summary:has-text("Paste Album 1")');
+  await page.fill("#packpaste", "1. Seed of Potentiality\nWarm acoustic folk, fingerpicked guitar and soft harmonium on Christmas Eve. It begins the Seed of Potentiality thread. Sound-first, hear the sounds themselves: strings and breath. 84 BPM in D major.\nLyrics:\n[Verse 1]\nA seed beneath the snow\n[Chorus]\nGrow, grow\n\n3. Snow on the Porch Light\nGentle folk waltz with mandolin. It continues “Lanterns on the Treeline”: now the porch. Sound-first, hear the sounds themselves: mandolin tremolo. 90 BPM in G major.\nLyrics:\n[Verse 1]\nThe porch light hums\n");
+  await page.click('button:has-text("Read it")');
+  await page.waitForSelector(".parsed li");
+  ok(await page.locator(".parsed li").count() === 2 && /Track 2 is missing/.test(await page.textContent(".xalbum")), "the paste is read into numbered songs; the gap is named (track 2 is already made)");
+  await page.click('button:has-text("Put 2 songs in Album 1")');
+  await page.waitForSelector("#nextsong");
+  ok(/Next: 01 - Seed of Potentiality/.test(await page.textContent("#nextsong")), "Album 1's next song is track 1");
+  await page.click('#nextsong button:has-text("Copy Conductor job")');
+  let job = JSON.parse(await clip());
+  ok(job.confirmEach === true && job.songs.length === 1 && job.songs[0].no === 1 && job.album.no === 1 && job.album.folder === "Seed of Potentiality A Christmas Eve Journey", "one song at a time: the job holds track 1 only, asks before sending, files into the album's own folder");
+  ok(/\nLyrics:\n\[Verse 1\]/.test(job.songs[0].prompt), "the lyrics ride in the same box");
+  // Album 5: its first creature
+  await page.click('.lane button:has-text("Wild Songs, No Words")');
+  await page.waitForSelector('#nextsong:has-text("Springtails on the Snow")');
+  await page.click('#nextsong button:has-text("Copy Conductor job")');
+  job = JSON.parse(await clip());
+  ok(job.songs[0].no === 1 && job.songs[0].title === "Springtails on the Snow" && job.album.folder === "Wild Songs, No Words" && job.album.no === 5, "Album 5 starts at track 1, Springtails on the Snow");
+  // the Conductor files song 1 → it becomes made
+  await page.evaluate(() => window.__flowsmith.prompter.onConductor({ album: { path: "Flow Music Albums/Wild Songs, No Words" }, songs: [{ no: 1, status: "filed", takes: [{ k: 1, title: "Springtails", url: "https://www.flowmusic.app/song/a", file: "take 1 - Springtails.mp3" }] }] }));
+  await page.waitForSelector('#nextsong:has-text("The Winter Moth")');
+  ok((await trk()).tracks.find((t) => t.xmas?.album === 5 && t.xmas?.no === 1).status === "generated", "a song the Conductor filed is marked made; the next in order is The Winter Moth");
+  await page.screenshot({ path: join(OUT, "x-christmas.png"), fullPage: true });
+  // stand-in folders (OPFS): Downloads/Flow Music Albums/<album>/01 - …/ and a Desktop
+  await page.evaluate(async () => {
+    const root = await navigator.storage.getDirectory();
+    const mp3 = new Uint8Array(await (await fetch("/tests/fixtures/tuner-436.mp3")).arrayBuffer());
+    const put = async (dir, name, data) => { const w = await (await dir.getFileHandle(name, { create: true })).createWritable(); await w.write(data); await w.close(); };
+    const album = await (await root.getDirectoryHandle("dl", { create: true })).getDirectoryHandle("Wild Songs, No Words", { create: true });
+    const song = await album.getDirectoryHandle("01 - Springtails on the Snow", { create: true });
+    await put(song, "take 1 - Springtails.mp3", mp3);
+    await put(song, "take 2 - Springtails II.mp3", new TextEncoder().encode("not really audio"));
+    await put(song, "prompt.txt", "Bright kalimba solo…");
+    await put(song, "links.txt", "https://www.flowmusic.app/song/a\n");
+    const desktop = await root.getDirectoryHandle("Desktop", { create: true });
+    window.showDirectoryPicker = async (o) => (o?.mode === "readwrite" ? desktop : album);
+  });
+  await tab("Review");
+  await page.click('button:has-text("Open an album folder")');
+  await page.waitForSelector("#rv-1");
+  await page.waitForFunction(() => /plays/.test(document.querySelector("#rvm-1-1")?.textContent || "") && /✗/.test(document.querySelector("#rvm-1-2")?.textContent || ""), null, { timeout: 15000 });
+  ok(/✓ plays · 0:12/.test(await page.textContent("#rvm-1-1")), "take 1 is decoded on the device: it plays, 0:12");
+  ok(/✗/.test(await page.textContent("#rvm-1-2")), "a take that won't decode is flagged");
+  ok(await page.locator("#rv-1 audio").count() === 2, "a player for every take (press play)");
+  ok(/Wild Songs, No Words/.test(await page.textContent(".review h2")), "the folder is matched to Album 5");
+  await page.click('button[aria-label="Keep take 1 of Springtails on the Snow"]');
+  await page.click('button[aria-label="Dispose take 2 of Springtails on the Snow"]');
+  await page.waitForSelector('#rvo-1:has-text("kept")');
+  tr = await trk();
+  ok(tr.tracks.find((t) => t.xmas?.album === 5 && t.xmas?.no === 1).status === "kept", "keeping a take keeps the song");
+  ok(/1 song ready: 01 - Springtails on the Snow/.test(await page.textContent("#rvfile")), "one song ready to file");
+  await page.click('button:has-text("File them on my Desktop")');
+  await page.waitForSelector('#rvfile:has-text("re-checked on disk")', { timeout: 15000 });
+  const disk = await page.evaluate(async () => {
+    const root = await navigator.storage.getDirectory();
+    const al = await (await (await root.getDirectoryHandle("Desktop")).getDirectoryHandle("Flow Music Albums")).getDirectoryHandle("Wild Songs, No Words");
+    const so = await al.getDirectoryHandle("01 - Springtails on the Snow");
+    const names = []; for await (const [n] of so.entries()) names.push(n);
+    const m = JSON.parse(await (await (await al.getFileHandle("manifest.json")).getFile()).text());
+    const txt = await (await (await al.getFileHandle("manifest.txt")).getFile()).text();
+    const dl = await (await (await root.getDirectoryHandle("dl")).getDirectoryHandle("Wild Songs, No Words")).getDirectoryHandle("01 - Springtails on the Snow");
+    const left = []; for await (const [n] of dl.entries()) left.push(n);
+    return { names: names.sort(), m, txt, left: left.sort(), size: (await (await so.getFileHandle("take 1 - Springtails.mp3")).getFile()).size };
+  });
+  ok(disk.names.join() === "links.txt,prompt.txt,take 1 - Springtails.mp3" && disk.size === 193141, `Desktop › Flow Music Albums › Wild Songs, No Words › 01 - Springtails on the Snow holds the kept take, prompt and links (${disk.names})`);
+  ok(disk.m.stage === "filed" && disk.m.verified && disk.m.album.no === 5 && disk.m.tracks[0].takes[0].verified && disk.m.tracks[0].takes[0].duration === "0:12" && disk.m.tracks[0].takes[1].review === "dispose" && !disk.m.tracks[0].takes[1].saved, "the album manifest: kept take saved, re-decoded from disk and verified; the disposed take not filed");
+  ok(/Stage: filed/.test(disk.txt), "manifest.txt written beside it");
+  ok(disk.left.length === 4, "nothing deleted: the disposed take is still in Downloads");
+  ok((await trk()).tracks.find((t) => t.xmas?.album === 5 && t.xmas?.no === 1).filed?.verified, "the song is marked filed and verified");
+  await page.screenshot({ path: join(OUT, "x-review.png"), fullPage: true });
+  // filing again changes nothing on disk ("already there")
+  await page.click('button:has-text("File them on my Desktop")');
+  await page.waitForSelector('#rvfile:has-text("already there")', { timeout: 15000 });
+  ok(true, "filing twice finds the files already there (no duplicates)");
+  // album complete → FLOWSMITH asks to start release production
+  await page.evaluate(() => { const T = window.__flowsmith.prompter.tracker; for (const t of T.tracks) if (t.xmas?.album === 5) { t.status = "kept"; t.filed = { verified: true }; } });
+  await tab("Christmas");
+  await page.waitForSelector(".notice.complete");
+  ok(/Album 5, Wild Songs, No Words, is complete/.test(await page.textContent(".notice.complete")), "a complete album asks: start its release production now?");
+  await page.click('.notice.complete button:has-text("Start release production")');
+  await page.waitForSelector(".itinerary");
+  tr = await trk();
+  ok(tr.release.pristine.production.startedAt && tr.release.pristine.steps.start.ok, "pressing Start records it and opens the itinerary");
+  ok(/Started/.test(await page.textContent(".itinerary")), "the itinerary says production started");
+  await page.click('.itinerary button:has-text("Copy release kit")');
+  const kit = await clip();
+  ok(kit.includes("Album 5: Wild Songs, No Words") && kit.includes("Primary genre: Holiday") && kit.includes("Untick TIDAL") && kit.includes("[ED: artist name]"), "the release kit is ready to copy, unknowns marked for Ed");
+  await page.selectOption('.itinerary label:has-text("Route") select', "A");
+  await page.waitForTimeout(200);
+  ok(!/Upload to the distributor/.test(await page.textContent(".itinerary")), "route A (free channels only) hides the store steps");
+  await page.fill('.itinerary input[type="date"]', "2027-11-05");
+  await page.locator('.itinerary input[type="date"]').dispatchEvent("change");
+  await page.waitForSelector('.itinerary:has-text("Upload by 2027-10-15")');
+  ok(true, "a release date gives the upload and pitch deadlines");
+  await page.locator(".itinerary .step").first().locator('input[type="checkbox"]').check();
+  await page.waitForTimeout(250);
+  ok((await trk()).releaseOnce.steps["flow-rights"].ok, "ticking a once-only step saves it for all five albums");
+  ok(await page.locator('.itinerary a[href^="https://"]').count() >= 10, "every step links what's needed");
+  await page.screenshot({ path: join(OUT, "x-release.png"), fullPage: true });
+  await page.setViewportSize({ width: 360, height: 780 });
+  for (const name of ["Christmas", "Review", "Release"]) {
+    await tab(name); await page.waitForTimeout(200);
+    ok(await page.evaluate(() => { const bar = document.querySelector(".prompter .ptabs"), b = bar.querySelector('[aria-selected="true"]'); const r = b.getBoundingClientRect(), q = bar.getBoundingClientRect(); return r.left >= q.left - 1 && r.right <= q.right + 1; }), `phone: the open tab (${name}) is in view in the tab bar`);
+    await noSideScroll(page, `phone ${name}`);
+    await page.screenshot({ path: join(OUT, `x-phone-${name.toLowerCase()}.png`), fullPage: true });
+  }
   await ctx.close();
 }
 

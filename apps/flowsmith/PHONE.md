@@ -1,7 +1,7 @@
 # FLOWSMITH on your phone
 
 Two things, both from your phone: **make songs** in FLOWSMITH, and **run the project** with Claude Code in the
-Claude app. Your computer can be off for both. (Written 2026-12-18, v1.11.0.)
+Claude app. Your computer can be off for both. (Written 2026-12-18, v1.11.0; Christmas and release added 2026-12-19, v1.12.0.)
 
 ## 1. Make songs
 
@@ -18,11 +18,17 @@ Claude app. Your computer can be off for both. (Written 2026-12-18, v1.11.0.)
 - **Into Flow Music:** copy a prompt in FLOWSMITH and paste it into Flow Music (flowmusic.app, or its iPhone and
   Android apps), then generate.
 - **⚡ Sparks:** the ⚡ button shows three new ideas each day. The daily report brings the same three.
+- **The Christmas albums (v1.12):** Prompter → **Christmas** shows the next song of the album you're on. Copy its prompt
+  (and lyrics) into Flow, generate, then press **I made it in Flow myself**. When an album's last song is kept,
+  FLOWSMITH asks whether to start its release production; **Prompter → Release** is the checklist, and `RELEASE.md`
+  has the same steps with every link.
 
 **Still needs a computer:**
 - **The Resonara Conductor.** It's the browser extension that pastes a whole album into Flow and files the MP3s,
   and it runs only in Chrome or Edge on a computer. On the phone, Agent orchestration still plans and writes the
   album: tap Copy all, then paste each song into Flow.
+- **Review & file's "File them on my Desktop".** Keeping songs on your Desktop, checked by playing them back, needs
+  Chrome or Edge on the computer. On the phone you can still listen and press Keep or Dispose.
 - **The Tuner's "Save next to the originals".** It also needs Chrome or Edge on a computer. Anywhere else, the
   retuned song downloads instead.
 
@@ -63,6 +69,16 @@ FLOWSMITH fix. Repo namastegeitz/Eddie-G, app folder apps/flowsmith, branch clau
 **Publish**
 ```
 FLOWSMITH publish. Repo namastegeitz/Eddie-G, app folder apps/flowsmith, branch claude/ai-music-google-flow-app-fup0ia (fetch it and check it out first). Run npm test, then publish the public site with npm run publish and update the Claude version, both as apps/flowsmith/CLAUDE.md says under "Where it's live". Check both live and show me the two links.
+```
+
+**Christmas albums** (prepares, makes nothing in Flow)
+```
+FLOWSMITH Christmas albums. Repo namastegeitz/Eddie-G, app folder apps/flowsmith, branch claude/ai-music-google-flow-app-fup0ia (fetch it and check it out first; commit and push there). Follow the flow-music-generation skill (.claude/skills) and apps/flowsmith/CHRISTMAS.md. <What you want: e.g. here is Album 2's pack, put it in; or: show me the next song's prompt>. One song at a time, in album order. Never claim a song was made or saved; label anything unverified. Run npm test before you commit.
+```
+
+**Release** (tells you the next step, publishes nothing)
+```
+FLOWSMITH release. Repo namastegeitz/Eddie-G, app folder apps/flowsmith, branch claude/ai-music-google-flow-app-fup0ia (fetch it and check it out first). Follow the album-release skill (.claude/skills) and apps/flowsmith/RELEASE.md. Album <N> is complete. My route is <A, B or C>, artist name <name>, release date <date or not set>. Tell me the next 3 steps, who does each, what to click and the link, and the deadlines. Never sign up, upload, publish or pay for me.
 ```
 
 **Ideas**

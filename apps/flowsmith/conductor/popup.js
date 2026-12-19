@@ -15,11 +15,13 @@ async function refresh() {
   $("#realClicks").checked = !!s.realClicks;
   $("#today").textContent = `(${r.today} used today)`;
   if (v.status === "idle") { $("#status").innerHTML = `<p class="muted">Nothing running. Plan an album in FLOWSMITH's Agents tab, then start it there.</p>`; return; }
-  const btns = v.status === "running" ? `<button data-a="pause">Pause</button><button data-a="stop">Stop</button>`
+  const approve = v.status === "running" && v.need?.kind === "approve-song";
+  const btns = approve ? `<button data-a="approve" class="p">Generate this one</button><button data-a="skip">Skip</button><button data-a="stop">Stop</button>`
+    : v.status === "running" ? `<button data-a="pause">Pause</button><button data-a="stop">Stop</button>`
     : v.status === "paused" ? `<button data-a="resume" class="p">Resume</button><button data-a="stop">Stop</button>` : "";
   $("#status").innerHTML = `<h2>${esc(v.album.title)}</h2>
     <p>${v.status === "done" ? "Done." : v.status === "stopped" ? "Stopped." : v.status === "paused" ? "Paused." : `Song ${v.i + 1} of ${v.total}.`} ${esc(v.message)}</p>
-    ${v.need ? `<p class="ask">${esc(v.need.text)}</p>` : ""}
+    ${v.need ? `<p class="ask">${esc(v.need.text)}</p>` : ""}${approve && v.need.prompt ? `<pre class="prompt">${esc(v.need.prompt)}</pre>` : ""}
     <p class="muted">Saving to Downloads › ${esc(v.album.path.replace(/\//g, " › "))}</p>
     <ol>${v.songs.map((x) => `<li class="${x.status === "filed" ? "ok" : x.status === "failed" ? "bad" : ""}">${esc(x.title)}: ${esc(x.note || SONG_STATUS[x.status] || x.status)}</li>`).join("")}</ol>
     <div class="row">${btns}<button data-a="show">Show Flow window</button></div>`;

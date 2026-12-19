@@ -40,6 +40,12 @@ prompts for running the project from the Claude app (Code tab).
   bridge (or an instrumental directive with a timeline), album placement and the thread it continues. One song,
   a whole album at once, or five genre decors of one seed; a five-album tracker; a queue; a release checklist.
   See **The Prompter: a session at speed** below.
+  New in 1.12: **Christmas** (Ed's five Christmas albums as lanes, one song at a time in album order, the next
+  song's prompt ready to copy or send to the Conductor, which asks before every song), **Review & file** (pick
+  an album folder from Downloads, play each take, Keep or Dispose; kept songs are filed on the Desktop in
+  `Flow Music Albums/<Album>/<NN - Song>/` with a manifest, every file read back and played to verify it), and
+  release production: when an album is complete FLOWSMITH asks you to start it, and **Release** shows the
+  itinerary and checklist (routes, deadlines, links, a copy-ready release kit). See `CHRISTMAS.md` and `RELEASE.md`.
 - **Crew** (new in 1.10, Prompter → Crew): the in-house agents run each new song like a focus group: a purpose
   card (who it's for, the one feeling, what they do when it ends, the promise), every agent's take, a task board
   where the agents hand each other the work, a 32-item song checklist, then listen, rate, learn and seed the next
@@ -216,6 +222,33 @@ How it works, the crew and the skills: `PROMPTER.md`.
    the board**), three questions with tap answers, and the crew's journal of how it works. **Sharpen with Claude**
    lets the Coach write sharper questions; 👍 keeps a good one.
 
+## Christmas albums and release production (1.12)
+
+The five Christmas albums (Ed's direction, 2026-12-17: *make all the songs one by one, in order per album*):
+
+1. **Prompter → Christmas.** Five lanes, Album 1 to 5. Each lane shows the next song: its prompt (and lyrics), the
+   checks, **Make this song in Flow Music** (the Conductor shows the prompt and waits for **Generate this one**
+   before it uses any credits), **Copy Conductor job**, or **I made it in Flow myself**. Albums 1-4 need their
+   packs pasted (**Paste Album N's pack**): they live in Ed's original thread. Album 5 is ready (15 creatures,
+   smallest to largest). Album 1, track 2 is already made and waits for Ed's keep or dispose.
+2. **Prompter → Review & file.** Pick the album folder in `Downloads/Flow Music Albums`. Every take plays in the
+   page and is measured (✓ plays · 3:31). **Keep** or **Dispose** each take. **File them on my Desktop** writes
+   only the kept songs into `Desktop/Flow Music Albums/<Album>/<NN - Song>/` plus `manifest.json` and
+   `manifest.txt`, reads every file back and plays it again from the Desktop: that is the only "verified".
+   Nothing is deleted. Inside the Claude artifact (no folder access) you get a zip, labelled unverified.
+3. **Album complete.** When every song of an album is kept, FLOWSMITH asks: *Album N is complete. Start its
+   release production now?* **Start release production** opens **Release** for that album; song making
+   carries on with the next album.
+4. **Prompter → Release.** The itinerary and checklist: once-only steps (Flow terms, artist name, route,
+   licence, accounts, timing), then per album: track order, WAV, listen, cover, the release kit, the date,
+   uploads, pitches, release day and after. Each step says who does it, links what it needs, and shows its
+   deadline from the release date. **Copy release kit** has everything the upload forms ask.
+
+The plain-words versions, with every link: `CHRISTMAS.md` (the handoff and every prompt in order) and
+`RELEASE.md` (how to get the albums on Spotify, Apple Music and iTunes, Amazon, YouTube and YouTube Music,
+SoundCloud, Deezer and the Internet Archive, which doors are closed to AI music, and the timing). Both are
+generated from `data/` (`npm run docs`). FLOWSMITH and Claude never sign up, upload, publish or pay.
+
 ## Develop
 
 ```
@@ -223,7 +256,8 @@ npm install          # SDK + esbuild (only needed to rebuild vendor/ or run the 
 npm test             # data validator + engine, theory and tuner tests + bridge + Conductor + Prompter + Crew + Genres and Sparks + Phoenix logger + both eval sets (free)
 npm run sparks       # today's three sparks, as the daily report shows them (-- 2026-12-25 for another day, --json)
 npm run prompter -- "words"   # the Prompter in the terminal (--batch N, --five, --refine "notes", --album id, --json)
-npm run smoke        # Chromium: standalone + mocked Claude artifact, Deep dive, a real Tuner retune, the Prompter loop, a Crew round, Genres + remix + Sparks, phone widths
+npm run docs         # rewrite RELEASE.md and CHRISTMAS.md from data/ (npm test fails when they are stale)
+npm run smoke        # Chromium: standalone + mocked Claude artifact, Deep dive, a real Tuner retune, the Prompter loop, a Crew round, Genres + remix + Sparks, Christmas → Review & file → release, phone widths
 npm run e2e          # the Conductor extension driving a stand-in Flow Music site (tests/mock-flow)
 PHOENIX_BASE_URL=http://localhost:6006 npm run phoenix  # log the eval set to Arize Phoenix (free; quality history)
 npm run conductor-zip  # build tests/out/conductor.zip (publish puts one on the public site)

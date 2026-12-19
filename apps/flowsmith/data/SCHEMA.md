@@ -269,3 +269,54 @@ genres.json. A genre-flip, cover or build spark with a `to` must paste exactly w
 test checks). The day's three come from one weighted chain anchored before 2026-12-01, so every device shows the same
 three, none repeats within 7 days, and "Not for me" (stored per person in the `sparks` doc) hides one and makes its tags
 rarer.
+
+## christmas-albums.json (the five Christmas albums, made one song at a time, in order)
+
+```json
+{ "version": 1,
+  "project": { "id": "christmas-2026", "title": "Five Christmas albums", "root": "Flow Music Albums",
+    "desktop": "Desktop/Flow Music Albums", "order": "Album 1 first ... one track at a time.", "loop": ["..."], "direction": ["Ed's words"] },
+  "seedMotif": "three rising notes: root, fifth, octave",
+  "albums": [{ "no": 1, "lane": "folk", "title": "Seed of Potentiality: A Christmas Eve Journey", "genre": "folk",
+    "tracks": 15, "lyrical": true, "pack": "original", "packNote": "...",
+    "known": [{ "no": 2, "title": "Lanterns on the Treeline", "status": "generated", "review": "pending",
+      "doNotRegenerate": true, "takes": [{ "k": 1, "duration": "4:02" }], "note": "..." }] },
+    { "no": 5, "lane": "pristine", "pack": "here", "design": ["..."],
+      "songs": [{ "no": 1, "title": "Springtails on the Snow", "creature": "...", "size": "...", "being": "...",
+        "instrument": "kalimba", "bpm": 138, "key": "E major", "seedId": "(optional) prompter-seeds id",
+        "story": "...", "prompt": "the full Flow prompt with its [mm:ss] timeline" }] }],
+  "reconcile": [{ "id": "nature-album", "topic": "...", "decision": "...", "conflict": "...", "askEd": "..." }],
+  "gates": [{ "id": "login", "who": "Ed", "what": "..." }] }
+```
+
+- Albums are numbered 1..N in run order; each uses a different Prompter lane (`prompter.json` album id). A title may
+  hold a colon (the folder name is made safe by `safeSegment`), never a slash.
+- `pack: "original"` means Ed's pack lives in the original thread: paste it in the Prompter (Christmas → Paste Album N's
+  pack). `pack: "here"` means the prompts are in this file (`songs`).
+- `known` lists songs already made in Flow Music. `doNotRegenerate` keeps them out of every job until Ed says dispose.
+- Album 5 songs: numbered in order, titles unique and folder-safe, tempo never rises as the creatures grow, each
+  prompt 60-210 words with the sound-first sentence, an "It continues “<previous title>”" / "It begins" sentence,
+  "instrumental", a `[mm:ss]` timeline, no lyrics, no negative wording, no artist names.
+- `gates` are Ed's alone (`who: "Ed"`): nothing in FLOWSMITH or the Conductor passes them for him.
+
+## release-plan.json (release production: platforms, distributors and the itinerary)
+
+```json
+{ "version": 1, "checkedOn": "2026-12-19", "summary": "... what FLOWSMITH never does ...", "honesty": ["..."],
+  "timing": { "today": "2026-12-19", "note": "...", "plan": "..." },
+  "platforms": [{ "id": "spotify", "name": "Spotify", "how": "direct | distributor | closed", "listeners": "...",
+    "ai": "the platform's AI rule in plain words", "cost": "(optional)", "artists": { "label": "...", "url": "https://..." },
+    "links": [{ "label": "...", "url": "https://..." }] }],
+  "distributors": [{ "id": "routenote-free", "name": "...", "fit": "yes | no | ...", "cost": "...", "ai": "...", "url": "https://...", "links": [] }],
+  "phases": [{ "id": "once", "title": "...", "when": "once | album" }],
+  "steps": [{ "id": "flow-rights", "phase": "once", "who": "ed | agent | both", "gate": true, "route": ["B", "C"],
+    "lyrical": true, "offset": -21, "title": "...", "simple": "8-90 words, plain", "how": ["short steps"], "links": [] }] }
+```
+
+- `checkedOn` is the day the rules were researched; AI rules change often, so every platform and step links the page to
+  re-check. `summary` says what FLOWSMITH and Claude never do (sign up, log in, upload, publish, pay).
+- `gate: true` means Ed's permission: only `who: "ed"` steps can be gates. `route` hides a step unless Ed's route (A free
+  channels, B RouteNote Free, C DistroKid) is listed; no route chosen shows everything. `lyrical` steps are skipped for the
+  instrumental album. `offset` is whole days from the store release date (the itinerary shows "by <date>").
+- The platforms must include Spotify, Apple, Amazon, YouTube, YouTube Music, SoundCloud, Deezer, TIDAL and Bandcamp; every
+  link is https. Checked by `node tests/validate-data.mjs` and `tests/release.test.mjs`.

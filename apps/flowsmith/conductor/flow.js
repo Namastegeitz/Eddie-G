@@ -346,7 +346,9 @@
       : cur ? `Song ${view.i + 1} of ${n} · “${cur.title}” · ${cur.note || cur.status}` : "Getting ready…";
     const ask = noteLoud && note ? note : need?.text || "";
     const btn = (id, label, primary) => `<button data-a="${id}" class="${primary ? "p" : ""}">${label}</button>`;
-    const btns = view.status === "running" ? btn("pause", "Pause") + btn("stop", "Stop") + (need?.kind === "find-songs" ? btn("continue", "Continue with what I have", true) : "")
+    const approve = need?.kind === "approve-song";
+    const btns = view.status === "running" && approve ? btn("approve", "Generate this one", true) + btn("skip", "Skip") + btn("stop", "Stop")
+      : view.status === "running" ? btn("pause", "Pause") + btn("stop", "Stop") + (need?.kind === "find-songs" ? btn("continue", "Continue with what I have", true) : "")
       : view.status === "paused" ? btn("resume", "Resume", true) + btn("stop", "Stop") : btn("close", "Close");
     const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
     shadow.innerHTML = `<style>
@@ -355,8 +357,9 @@
       .l{width:9px;height:9px;border-radius:50%;background:${need ? "#4aa8ff" : view.status === "running" ? "#ffb547" : view.status === "done" ? "#3ddc84" : view.status === "paused" ? "#ff6b5a" : "#888"}}
       .m{margin:4px 0 0}.ask{margin:8px 0 0;padding:8px 10px;border-radius:8px;background:#203a57;color:#fff;font-weight:600}
       .bar{height:4px;background:#333;border-radius:2px;margin-top:8px;overflow:hidden}.bar i{display:block;height:100%;background:#ffb547;width:${n ? Math.round((done / n) * 100) : 0}%}
+      .pr{margin:8px 0 0;max-height:160px;overflow:auto;white-space:pre-wrap;font:12px/1.45 ui-monospace,Menlo,Consolas,monospace;background:#111015;border:1px solid #3a3842;border-radius:8px;padding:8px}
       .r{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}button{font:inherit;font-size:12px;border-radius:8px;border:1px solid #4a4752;background:#2a2930;color:#f4efe6;padding:5px 10px;cursor:pointer}button.p{background:#ffb547;color:#1b1a1f;border-color:#ffb547;font-weight:700}
-    </style><div class="b" role="status" aria-live="polite"><div class="t"><span class="l"></span>Resonara Conductor</div><div class="m">${esc(line)}</div>${ask ? `<div class="ask">${esc(ask)}</div>` : ""}<div class="bar"><i></i></div><div class="r">${btns}</div></div>`;
+    </style><div class="b" role="status" aria-live="polite"><div class="t"><span class="l"></span>Resonara Conductor</div><div class="m">${esc(line)}</div>${ask ? `<div class="ask">${esc(ask)}</div>` : ""}${approve && need.prompt ? `<div class="pr" aria-label="The prompt">${esc(need.prompt)}</div>` : ""}<div class="bar"><i></i></div><div class="r">${btns}</div></div>`;
     for (const b of shadow.querySelectorAll("button")) b.addEventListener("click", (e) => {
       e.stopPropagation();
       const a = b.dataset.a;

@@ -151,5 +151,46 @@ ok(mf.content_scripts[1].matches.every((m) => m.startsWith("https://namastegeitz
 ok(!/Flow/.test(mf.name), "the extension's name doesn't use “Flow” (trademark)");
 eq(mf.version, L.VERSION, "manifest and lib versions match");
 
+// ---------- one track at a time: own numbers, ask before each, the album manifest ----------
+{
+  const j = { kind: L.JOB_KIND, album: { title: "Wild Songs, No Words", folder: "Wild Songs, No Words", no: 5 }, confirmEach: true, project: "Five Christmas albums",
+    songs: [{ no: 4, title: "Wren at First Light", prompt: "p4" }, { no: 9, title: "Wild Bow", prompt: "p9" }] };
+  const v = L.validateJob(j);
+  ok(v.ok, "a job with its own track numbers is valid");
+  eq(v.job.songs.map((s) => s.folder), ["04 - Wren at First Light", "09 - Wild Bow"], "folders use the track's own number");
+  eq([v.job.confirmEach, v.job.album.no, v.job.project], [true, 5, "Five Christmas albums"], "ask-each, album number and project are kept");
+  eq(L.validateJob({ ...j, confirmEach: "yes" }).job.confirmEach, false, "only a real true turns ask-each on");
+  ok(!L.validateJob({ ...j, songs: [{ no: 2, title: "A", prompt: "a" }, { no: 2, title: "B", prompt: "b" }] }).ok, "a track number twice is refused");
+  eq(L.validateJob({ ...j, songs: [{ title: "A", prompt: "a" }, { title: "B", prompt: "b" }] }).job.songs.map((s) => s.no), [1, 2], "without numbers, songs count from 1");
+  eq(L.validateJob({ ...j, songs: [{ no: 0, title: "A", prompt: "a" }] }).job.songs[0].no, 1, "a bad number falls back to the place in the run");
+  const job = v.job;
+  const filed = { no: 4, title: "Wren at First Light", folder: "04 - Wren at First Light", status: "filed", takes: [
+    { k: 1, title: "Wren", url: "https://www.flowmusic.app/song/aaaaaaaa-1", ok: true, file: "Flow Music Albums/Wild Songs, No Words/04 - Wren at First Light/take 1 - Wren.mp3", bytes: 1234 },
+    { k: 2, title: "Wren II", url: "https://www.flowmusic.app/song/aaaaaaaa-2", ok: false, error: "the download stopped" }] };
+  let led = L.ledgerUpdate(null, job, filed, "2026-12-18T10:00:00.000Z");
+  eq([led.format, led.album.no, led.verified, led.where], [L.MANIFEST_FORMAT, 5, false, "Downloads/Flow Music Albums/Wild Songs, No Words"], "a new ledger for the album");
+  eq(led.tracks[0].takes.map((k) => [k.file, k.saved, k.review, k.plays]), [["take 1 - Wren.mp3", true, "pending", null], ["", false, "pending", null]], "takes: file name only, saved or not, review pending, nothing claimed as played");
+  eq(led.tracks[0].flowLinks.length, 2, "both Flow links are kept");
+  led = L.ledgerUpdate(led, job, { no: 9, title: "Wild Bow", folder: "09 - Wild Bow", status: "skipped", takes: [] });
+  led = L.ledgerUpdate(led, job, { no: 4, title: "Wren at First Light", folder: "04 - Wren at First Light", status: "skipped", takes: [] });
+  eq(led.tracks.map((t) => `${t.no}:${t.status}`), ["4:filed", "9:skipped"], "a skip never hides a song that was made");
+  const again = L.ledgerUpdate(led, job, { ...filed, takes: [{ k: 1, title: "Wren 3", url: "https://www.flowmusic.app/song/bbbbbbbb-1", ok: true, file: "x/take 1 - Wren 3.mp3" }] });
+  eq(again.tracks[0].earlier.map((k) => k.file), ["take 1 - Wren.mp3"], "making a song again keeps the earlier takes on record");
+  ok(L.ledgerUpdate(led, { ...job, album: { ...job.album, folder: "Other" } }, filed).tracks.length === 1, "another album folder starts its own ledger");
+  const txt = L.manifestText(again);
+  ok(/Album 5/.test(txt) && /04\. Wren at First Light: filed/.test(txt) && /review: pending/.test(txt) && /checked by ear/.test(txt), "manifest.txt reads plainly and claims nothing heard");
+  ok(L.SONG_STATUS.waiting && L.SONG_STATUS.skipped, "the waiting and skipped states have words");
+  const run = { job, status: "running", need: { kind: "approve-song", no: 4, title: "Wren", prompt: "p4" }, songs: [{ no: 4, title: "Wren", folder: "04 - Wren", status: "waiting", takes: [] }], i: 0, receipts: [] };
+  const pub = L.publicState(run);
+  eq([pub.confirmEach, pub.need.kind, pub.need.prompt], [true, "approve-song", "p4"], "the run view carries the waiting prompt");
+}
+{
+  const C = await import("../assets/js/conductor.js");
+  const b = C.buildJob({ title: "Seed of Potentiality: A Christmas Eve Journey", folder: "Seed of Potentiality A Christmas Eve Journey", no: 1, tracks: [{ n: 3, no: 3, title: "Snow", prompt: "x" }] }, { usedFolders: ["Seed of Potentiality A Christmas Eve Journey"], confirmEach: true, project: "P" });
+  eq([b.album.folder, b.album.no, b.confirmEach, b.project, b.songs[0].no], ["Seed of Potentiality A Christmas Eve Journey", 1, true, "P", 3], "FLOWSMITH's job keeps a fixed album folder (no “(2)”) and the track number");
+  const plain = C.buildJob({ title: "Night", tracks: [{ n: 1, title: "A", prompt: "x" }] }, { usedFolders: ["Night"] });
+  eq([plain.album.folder, "confirmEach" in plain, plain.songs[0].no], ["Night (2)", false, undefined], "ordinary jobs are unchanged");
+}
+
 console.log(`Conductor: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

@@ -285,6 +285,100 @@ if (targets.includes("prompter-seeds.json")) {
     console.log(`${f}: ${(j.tracks || []).length} seeded tracks`);
   }
 }
+if (targets.includes("christmas-albums.json")) {
+  const f = "christmas-albums.json";
+  const j = load(f), pj = load("prompter.json"), sj = load("prompter-seeds.json");
+  if (j && pj) {
+    const lanes = new Set(pj.albums.map((a) => a.id));
+    const seedIds = new Set((sj?.tracks || []).map((t) => t.id));
+    if (!isStr(j.project?.id) || !isStr(j.project?.root)) err(f, "project id and root");
+    if (!isStr(j.project?.order)) err(f, "project.order: say the run order");
+    const nos = (j.albums || []).map((a) => a.no);
+    if (nos.join() !== nos.map((_, i) => i + 1).join()) err(f, `albums must be numbered 1..N in order (got ${nos.join()})`);
+    const usedLanes = new Set();
+    let nSongs = 0;
+    for (const a of j.albums || []) {
+      const w = `album ${a.no}`;
+      if (!lanes.has(a.lane)) err(f, `${w}: unknown lane ${a.lane}`);
+      if (usedLanes.has(a.lane)) err(f, `${w}: lane ${a.lane} used twice`); usedLanes.add(a.lane);
+      if (!isStr(a.title) || /[\\/]/.test(a.title)) err(f, `${w}: title (a slash would split the folder)`);
+      if (!Number.isInteger(a.tracks) || a.tracks < 1 || a.tracks > 20) err(f, `${w}: tracks 1-20`);
+      if (!["original", "here"].includes(a.pack)) err(f, `${w}: pack must be original or here`);
+      for (const k of a.known || []) {
+        if (!Number.isInteger(k.no) || k.no < 1 || k.no > a.tracks || !isStr(k.title)) err(f, `${w}: known track number and title`);
+        if (!["generated", "listened", "kept"].includes(k.status)) err(f, `${w}: known track ${k.no} status`);
+      }
+      if (a.pack === "here") {
+        const songs = a.songs || [];
+        if (songs.length !== a.tracks) err(f, `${w}: ${songs.length} songs, want ${a.tracks}`);
+        const titles = new Set();
+        let lastBpm = Infinity;
+        for (const [i, s] of songs.entries()) {
+          const sw = `${w} #${s.no}`;
+          if (s.no !== i + 1) err(f, `${sw}: songs must be numbered in order`);
+          if (!isStr(s.title) || /[\\/:*?"<>|]/.test(s.title)) err(f, `${sw}: title must be a safe folder name`);
+          if (titles.has(s.title)) err(f, `${sw}: title used twice`); titles.add(s.title);
+          if (!(s.bpm <= lastBpm)) err(f, `${sw}: tempo must not rise as the creatures grow (${s.bpm} after ${lastBpm})`); lastBpm = s.bpm;
+          if (s.seedId && !seedIds.has(s.seedId)) err(f, `${sw}: unknown seedId ${s.seedId}`);
+          for (const k of ["creature", "instrument", "story", "key"]) if (!isStr(s[k])) err(f, `${sw}: missing ${k}`);
+          const p = String(s.prompt || "");
+          const n = words(p);
+          if (n < 60 || n > 210) err(f, `${sw}: prompt ${n} words (want 60-210)`);
+          if (!/Sound-first, hear the sounds themselves:/.test(p)) err(f, `${sw}: missing the sound-first sentence`);
+          if (!/\bIt (continues|begins)\b/.test(p)) err(f, `${sw}: missing the thread sentence`);
+          if (!/instrumental/i.test(p) || !/\[\d\d:\d\d\]/.test(p)) err(f, `${sw}: instrumental with a [mm:ss] timeline`);
+          if (/lyrics:|\[verse/i.test(p)) err(f, `${sw}: instrumental prompt has lyrics`);
+          const m = p.match(NEG_RE); if (m) err(f, `${sw}: negative wording "${m[0]}"`);
+          const ar = p.match(ARTISTS); if (ar) err(f, `${sw}: names an artist "${ar[0]}"`);
+          if (i > 0 && !p.includes(`“${songs[i - 1].title}”`)) err(f, `${sw}: should continue “${songs[i - 1].title}”`);
+          nSongs++;
+        }
+      }
+    }
+    for (const r of j.reconcile || []) if (!ID_RE.test(r.id || "") || !isStr(r.decision)) err(f, `reconcile ${r.id}: id and decision`);
+    for (const g of j.gates || []) if (!ID_RE.test(g.id || "") || g.who !== "Ed" || !isStr(g.what)) err(f, `gate ${g.id}: id, who "Ed", what`);
+    console.log(`${f}: ${(j.albums || []).length} albums, ${nSongs} prompts here, ${(j.reconcile || []).length} reconcile notes, ${(j.gates || []).length} gates`);
+  }
+}
+
+if (targets.includes("release-plan.json")) {
+  const f = "release-plan.json";
+  const j = load(f);
+  if (j) {
+    const URL_RE = /^https:\/\/[a-z0-9.-]+\.[a-z]{2,}(\/\S*)?$/i;
+    const linkOk = (w, l) => { if (!l || !isStr(l.label) || !URL_RE.test(l.url || "")) err(f, `${w}: link needs a label and an https URL (${l?.url || "none"})`); };
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(j.checkedOn || "")) err(f, "checkedOn must be a date");
+    if (!isStr(j.summary) || !/never/i.test(j.summary)) err(f, "summary must say what FLOWSMITH never does");
+    if (!isStr(j.timing?.note) || !isStr(j.timing?.plan)) err(f, "timing note and plan");
+    const pids = new Set();
+    for (const p of j.platforms || []) {
+      if (!ID_RE.test(p.id || "") || pids.has(p.id)) err(f, `platform ${p.id}: id`); pids.add(p.id);
+      if (!["direct", "distributor", "closed"].includes(p.how)) err(f, `platform ${p.id}: how must be direct, distributor or closed`);
+      if (!isStr(p.ai)) err(f, `platform ${p.id}: say its AI rule`);
+      if (p.artists) linkOk(`platform ${p.id}`, p.artists);
+      for (const l of p.links || []) linkOk(`platform ${p.id}`, l);
+    }
+    for (const must of ["spotify", "apple", "amazon", "youtube", "ytmusic", "soundcloud", "deezer", "tidal", "bandcamp"]) if (!pids.has(must)) err(f, `platforms: missing ${must}`);
+    for (const d of j.distributors || []) { if (!ID_RE.test(d.id || "") || !isStr(d.fit) || !isStr(d.ai)) err(f, `distributor ${d.id}: id, fit, ai`); linkOk(`distributor ${d.id}`, { label: d.name, url: d.url }); for (const l of d.links || []) linkOk(`distributor ${d.id}`, l); }
+    const phases = new Set((j.phases || []).map((p) => p.id));
+    const sids = new Set();
+    for (const s of j.steps || []) {
+      const w = `step ${s.id}`;
+      if (!ID_RE.test(s.id || "") || sids.has(s.id)) err(f, `${w}: id`); sids.add(s.id);
+      if (!phases.has(s.phase)) err(f, `${w}: unknown phase ${s.phase}`);
+      if (!["ed", "agent", "both"].includes(s.who)) err(f, `${w}: who must be ed, agent or both`);
+      if (s.gate && s.who !== "ed") err(f, `${w}: a permission gate belongs to Ed alone`);
+      if (s.route && (!Array.isArray(s.route) || s.route.some((r) => !["A", "B", "C"].includes(r)))) err(f, `${w}: route is a list of A, B, C`);
+      if (s.offset !== undefined && !Number.isInteger(s.offset)) err(f, `${w}: offset is whole days from the release date`);
+      checkText(f, `${w} title`, s.title, { max: 14 });
+      checkText(f, `${w} simple`, s.simple, { min: 8, max: 90 });
+      for (const x of s.how || []) checkText(f, `${w} how`, x, { max: 40 });
+      for (const l of s.links || []) linkOk(w, l);
+    }
+    for (const p of phases) if (![...(j.steps || [])].some((s) => s.phase === p)) err(f, `phase ${p} has no steps`);
+    console.log(`${f}: ${(j.platforms || []).length} platforms, ${(j.distributors || []).length} distributors, ${(j.steps || []).length} steps in ${phases.size} phases (checked ${j.checkedOn})`);
+  }
+}
 
 // ---- Crew: roster, focus-group takes, hand-offs, the song checklist, topics, better ways, questions ----
 if (targets.includes("crew.json")) {

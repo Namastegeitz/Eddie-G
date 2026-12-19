@@ -285,6 +285,7 @@ input[type=range]{width:100%;accent-color:var(--red);min-height:32px}
 .run{margin-top:12px}
 .run .meter{margin:8px 0}
 .ask-you{margin:8px 0;padding:9px 11px;border-radius:10px;background:light-dark(#e4effc,#18263a);border:1.5px solid #2f7fd8;font-weight:600}
+.needprompt{white-space:pre-wrap;max-height:220px;overflow:auto;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;background:var(--panel2,light-dark(#f4f1ea,#17161b));border:1px solid var(--line,#d8d2c4);border-radius:10px;padding:10px;margin:0 0 8px}
 .runlist{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:4px;max-height:340px;overflow:auto}
 .rs{display:flex;gap:8px;align-items:flex-start;font-size:14px;padding:4px 6px;border-radius:8px}
 .rs.now{background:var(--orangesoft)}.rs .ri{width:18px;text-align:center;flex:none;font-weight:800}
@@ -335,8 +336,8 @@ input[type=range]{width:100%;accent-color:var(--red);min-height:32px}
 .tunectl .field{min-width:220px}
 
 /* ---------- Prompter ---------- */
-.prompter .ptabs{margin-top:14px;max-width:100%;overflow-x:auto}
-.prompter .ptabs button{white-space:nowrap}
+.prompter .ptabs{margin-top:14px;max-width:100%;overflow-x:auto;display:flex;flex-wrap:nowrap;-webkit-overflow-scrolling:touch}
+.prompter .ptabs button{white-space:nowrap;flex:0 0 auto}
 .prompter .count{display:inline-block;margin-left:6px;min-width:20px;padding:0 6px;border-radius:9px;background:var(--line);color:var(--ink);font-size:12px;line-height:20px}
 .prompter .seg button[aria-pressed=true] .count{background:var(--red);color:#fff}
 .intent{margin-top:12px;display:grid;gap:10px}
@@ -394,6 +395,43 @@ ins.add,del.del{text-decoration:none}del.del{text-decoration:line-through}
 .channel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:10px;align-items:center}
 .skills{padding-left:20px;display:grid;gap:10px}
 .crewlist{padding-left:18px;display:grid;gap:8px;font-size:14px}
+/* Christmas lane, Review & file, release itinerary (1.12) */
+.lanes{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:8px}
+.lane button{width:100%;display:grid;grid-template-columns:32px minmax(0,1fr) auto auto;align-items:center;gap:10px;text-align:left;min-height:56px;padding:8px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--panel2)}
+.lane.sel button{border-color:var(--ink);box-shadow:0 0 0 2px var(--orange)}
+.lane .sno{font:800 18px/1 var(--disp);color:var(--muted)}
+.xalbum{border-top:5px solid var(--album,var(--red))}
+.nextsong{margin:12px 0;padding:12px;border-radius:10px;background:var(--creamsoft)}
+.xslots{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+.xslots .slot{display:grid;gap:6px}
+.xslots .slot .stitle{white-space:normal;overflow:visible}
+.xslots .slot>.btn{justify-self:start}
+.slot button:disabled{cursor:default;opacity:.85}
+.parsed{padding-left:22px}
+#packpaste{width:100%;font:13px/1.45 ui-monospace,Menlo,Consolas,monospace}
+.notice.complete{border-left:5px solid var(--ok)}
+.rvsong{margin-top:12px}
+.rvtake{display:grid;gap:6px;padding:10px 0;border-top:1px solid var(--line)}
+.rvtake audio{width:100%;max-width:560px}
+.rvm .red,.step .red,.red{color:var(--bad)}
+.filedlist{padding-left:18px;margin:6px 0 0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px}
+.itinerary{border-top:5px solid var(--yellow)}
+.phase{margin-top:10px;border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--panel2)}
+.phase summary{cursor:pointer}
+.itin{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:12px}
+.step{padding-top:10px;border-top:1px solid var(--line)}
+.step label{display:inline-flex;gap:8px;align-items:center}
+.step input[type=checkbox]{width:18px;height:18px;flex:none}
+.step.done b{text-decoration:line-through;color:var(--muted)}
+.step.late{border-top-color:var(--bad)}
+.step .how{margin:4px 0;padding-left:20px}
+.links a{text-decoration:underline;text-underline-offset:2px}
+.pill.gate{background:var(--redsoft);border-color:var(--red)}
+.pill.who-ed{background:var(--yellowsoft)}.pill.who-agent{background:var(--creamsoft)}.pill.who-both{background:var(--orangesoft)}
+.platforms{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:10px}
+.plat{padding:8px 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--panel2)}
+.plat.closed{opacity:.75;border-style:dashed}
+@media(max-width:600px){.lane button{grid-template-columns:28px minmax(0,1fr);row-gap:4px}.lane button>span:nth-child(n+3){grid-column:2;justify-self:start}.xslots{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.prompter .ptabs button{padding:0 9px}.channel{grid-template-columns:minmax(0,1fr)}.slots{grid-template-columns:minmax(0,1fr)}.packhead h2{font-size:18px}}
 /* ---------- Crew (Prompter → Crew) ---------- */
 .crewtab h3{margin:12px 0 6px}.crewtab h4{margin:14px 0 4px;font-size:15px}

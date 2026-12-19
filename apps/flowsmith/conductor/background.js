@@ -187,8 +187,8 @@ async function start(rawJob, from) {
   const used = daily?.date === L.today() ? daily.prompts : 0;
   if (used + v.job.songs.length > settings.dailyCap) return { ok: false, error: `Today's limit is ${settings.dailyCap} prompts and ${used} are used. Send fewer songs, or raise the limit in the Conductor menu.` };
   run = { job: v.job, status: "running", need: null, message: "", i: 0, startedAt: Date.now(), updatedAt: Date.now(), tabId: null, windowId: null, from, head: "", receipts: [], steps: 0,
-    songs: v.job.songs.map((s) => ({ no: s.no, title: s.title, folder: s.folder, status: "queued", phase: "queued", takes: [], before: [] })) };
-  await note("run-start", { songs: v.job.songs.length, takes: v.job.takes, from });
+    songs: v.job.songs.map((s, idx) => ({ idx, no: s.no, title: s.title, folder: s.folder, status: "queued", phase: "queued", takes: [], before: [] })) };
+  await note("run-start", { songs: v.job.songs.length, takes: v.job.takes, from, confirmEach: v.job.confirmEach });
   await save();
   chrome.alarms.create("tick", { periodInMinutes: 1 });
   drive();
@@ -221,7 +221,7 @@ function drive() {
 }
 
 async function doSong(s) {
-  const song = run.job.songs[s.no - 1];
+  const song = jobSong(s);
   if (++run.steps > run.job.songs.length * 40) throw new Error("The step budget for this run is used up (something kept repeating)");
   try {
     if (s.phase === "queued" || s.phase === "pasting") {
@@ -229,7 +229,13 @@ async function doSong(s) {
       await openFlow(FLOW_HOME);
       let p = await whenSignedIn();
       if (!p.promptBox) { await openFlow(FLOW_HOME); p = await ask("probe"); }
-      s.note = "pasting the prompt"; await save();
+      if (!(await approveSong(s, song))) {
+        s.status = "skipped"; s.phase = "done"; s.note = "skipped by you";
+        await recordSong(s);
+        await save();
+        return;
+      }
+      s.status = "pasting"; s.note = "pasting the prompt"; await save();
       await fill(song.prompt);
       s.before = ((await ask("songs", {})).all || []).map((x) => x.id);
       s.phase = "submitting"; await save();
@@ -256,8 +262,37 @@ async function doSong(s) {
     s.note = ok >= run.job.takes ? `filed ${ok} MP3s` : ok ? `filed ${ok} of ${run.job.takes} takes` : (s.error ? `Flow said: ${s.error}` : "no MP3s were saved");
     s.phase = "done";
     await note("song-filed", { agent: "librarian", song: s.no, files: s.takes.filter((t) => t.ok).map((t) => t.file) });
+    await recordSong(s);
     await save();
   }
+}
+
+const jobSong = (s) => run.job.songs[s.idx ?? s.no - 1];
+
+/** One track at a time: Ed reads the prompt and presses "Generate this one" (it uses his Flow credits) or Skip. */
+async function approveSong(s, song) {
+  if (!run.job.confirmEach || s.approved) return true;
+  s.status = "waiting"; s.note = "waiting for you to press Generate";
+  await needYou("approve-song", `Song ${s.no}: “${s.title}”. Read the prompt, then press Generate this one (it uses your Flow credits), or Skip.`, { no: s.no, title: s.title, prompt: String(song.prompt || "").slice(0, 4000) });
+  await note("asked-approval", { agent: "operator", song: s.no, title: s.title });
+  while (!s.approved && !s.skipped) { check(); await sleep(300); }
+  await clearNeed();
+  return !s.skipped;
+}
+
+/** The album's manifest: this song folded into the ledger for its folder (kept across runs), saved next to the MP3s. */
+async function recordSong(s) {
+  try {
+    const key = run.job.album.folder;
+    const { albums = {} } = await local.get("albums");
+    const led = L.ledgerUpdate(albums[key], run.job, s);
+    albums[key] = led;
+    await local.set({ albums });
+    const dir = `${L.ROOT}/${key}`;
+    await saveText(`${dir}/manifest.json`, `${JSON.stringify(led, null, 2)}\n`);
+    await saveText(`${dir}/manifest.txt`, L.manifestText(led));
+    await note("manifest", { agent: "librarian", song: s.no, tracks: led.tracks.length });
+  } catch (e) { await note("manifest-failed", { agent: "librarian", song: s.no, error: String(e?.message || e).slice(0, 160) }).catch(() => {}); }
 }
 
 async function whenSignedIn() {
@@ -308,7 +343,7 @@ async function submit(s) {
 }
 
 async function collectTakes(s) {
-  const need = run.job.takes, song = run.job.songs[s.no - 1];
+  const need = run.job.takes, song = jobSong(s);
   if (s.sessionUrl && s.takes.length < need && (await tab()).url !== s.sessionUrl) await openFlow(s.sessionUrl);
   for (;;) {
     check();
@@ -470,6 +505,14 @@ async function userAction(action) {
     await save(); return { ok: true };
   }
   if (action === "continue") { run.flags = { ...(run.flags || {}), continue: true }; return { ok: true }; }
+  if (action === "approve" || action === "skip") {
+    const s = run.songs[run.i];
+    if (run.status !== "running" || run.need?.kind !== "approve-song" || !s || s.no !== run.need.no) return { ok: false, error: "No song is waiting for your go-ahead." };
+    if (action === "approve") s.approved = true; else s.skipped = true;
+    await note(action === "approve" ? "song-approved" : "song-skipped", { agent: "you", song: s.no, title: s.title });
+    await save();
+    return { ok: true };
+  }
   return { ok: false, error: `Can't ${action} now.` };
 }
 
@@ -521,7 +564,7 @@ chrome.runtime.onConnect.addListener((port) => {
     let r = { ok: true };
     try {
       if (m.type === "run") r = await start(m.payload?.job, "flowsmith");
-      else if (["pause", "resume", "stop"].includes(m.type)) r = await userAction(m.type);
+      else if (["pause", "resume", "stop", "approve", "skip"].includes(m.type)) r = await userAction(m.type);
       else if (m.type === "open-flow") { if (run?.tabId != null) await focusFlow(); else await chrome.tabs.create({ url: FLOW_HOME }); }
     } catch (e) { r = { ok: false, error: String(e?.message || e) }; }
     try { port.postMessage({ type: "reply", payload: { to: m.type, id: m.id, ...r } }); port.postMessage({ type: "state", payload: view() }); } catch {}

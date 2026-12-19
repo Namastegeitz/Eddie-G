@@ -13,7 +13,7 @@ import { createPrompter } from "./prompter-ui.js";
 import { createAtlas } from "./atlas-ui.js";
 import { studioStateOf } from "./prompter.js";
 
-const VERSION = "1.11.0";
+const VERSION = "1.12.0";
 export const PUBLIC_URL = "https://namastegeitz.github.io/Eddie-G/flowsmith/";
 const ARTIFACT_URL = "https://claude.ai/artifact/EWvVq4N26pJoT8vtwFJC3D";
 const VIEWS = ["studio", "prompter", "songs", "next", "library", "learn", "setup", "stems", "tuner"];
@@ -671,6 +671,7 @@ function onConductorState(v) {
   if (v?.version) S.cond.version = v.version;
   S.cond.view = v;
   if (v?.jobId) recordRun(v);
+  try { prompter.onConductor(v); } catch (e) { console.warn(e); }
   conductorChanged();
 }
 /** Live updates touch only the crew strip and the run panel, so typing elsewhere is never interrupted. */
@@ -743,7 +744,9 @@ async function runJobInFlow(job) {
   if (!S.cond.present) { location.hash = "#setup"; toast("Set up the Resonara Conductor first (2 minutes)"); return; }
   if (activeRun()) { toast("A run is already going. Pause or stop it first."); return; }
   const n = job.songs.length;
-  const ok = await confirmBox("Make the album in Flow Music?", `${n} prompt${n > 1 ? "s" : ""} go to Flow Music, one at a time, and Flow makes ${n * job.takes} songs. This uses your Flow Music credits. A Flow Music window opens: log in there if it asks, and keep it visible. Files go to ${C.albumPath(job)}.`, "Start");
+  const ok = job.confirmEach
+    ? await confirmBox(n > 1 ? `Make ${n} songs in Flow Music, one at a time?` : `Make “${job.songs[0].title}” in Flow Music?`, `Before each song the Flow Music window stops and shows you its exact prompt: nothing is sent until you press Generate this one (or Skip). Each song you generate uses your Flow Music credits and makes ${job.takes} takes. Log in there if it asks, and keep the window visible. Files go to ${C.albumPath(job)}.`, "Start")
+    : await confirmBox("Make the album in Flow Music?", `${n} prompt${n > 1 ? "s" : ""} go to Flow Music, one at a time, and Flow makes ${n * job.takes} songs. This uses your Flow Music credits. A Flow Music window opens: log in there if it asks, and keep it visible. Files go to ${C.albumPath(job)}.`, "Start");
   if (!ok) return;
   const r = await postConductor("run", { job });
   if (!r?.ok) { toast(r?.error || "The Conductor couldn't start"); return; }
@@ -779,12 +782,16 @@ function RunPanel() {
   const v = S.cond.view;
   if (!v || v.status === "idle") return null;
   const done = v.songs.filter((s) => ["filed", "failed", "skipped"].includes(s.status)).length;
-  const icon = { queued: "·", pasting: "⌨", generating: "♪", downloading: "⇩", filed: "✓", failed: "✗", skipped: "–" };
+  const icon = { queued: "·", waiting: "⏸", pasting: "⌨", generating: "♪", downloading: "⇩", filed: "✓", failed: "✗", skipped: "–" };
   const head = v.status === "done" ? `Done: ${v.songs.filter((s) => s.status === "filed").length} of ${v.total} songs filed` : v.status === "stopped" ? "Stopped" : v.status === "paused" ? "Paused" : `Song ${v.i + 1} of ${v.total}`;
   return h("div", { class: "card run" },
     h("div", { class: "row", style: "justify-content:space-between" }, h("b", { text: `${v.album.title}: ${head}` }), h("span", { class: "small muted", text: `Downloads › ${v.album.path.replace(/\//g, " › ")}` })),
     v.message ? h("p", { class: "small", text: v.message }) : null,
     v.need ? h("p", { class: "ask-you", role: "alert", text: `👉 ${v.need.text}` }) : null,
+    v.need?.kind === "approve-song" && v.need.prompt ? h("pre", { class: "needprompt", "aria-label": "The prompt waiting for you", text: v.need.prompt }) : null,
+    v.need?.kind === "approve-song" && v.status === "running" ? h("div", { class: "row" },
+      h("button", { class: "btn sm primary", onclick: () => conductorDo("approve") }, "Generate this one"),
+      h("button", { class: "btn sm soft", onclick: () => conductorDo("skip") }, "Skip")) : null,
     h("div", { class: "meter", role: "progressbar", "aria-valuemin": 0, "aria-valuemax": v.total, "aria-valuenow": done }, h("i", { style: `width:${v.total ? Math.round((done / v.total) * 100) : 0}%` })),
     h("ol", { class: "runlist" }, v.songs.map((s, i) => h("li", { class: `rs ${s.status}${i === v.i && v.status === "running" ? " now" : ""}` },
       h("span", { class: "ri", "aria-hidden": "true", text: icon[s.status] || "·" }),
@@ -2195,6 +2202,7 @@ const prompter = createPrompter({
   addLesson: (text, evidence) => addLesson({ text, evidence, scope: "Prompter", status: "approved", source: "prompter" }),
   usedFolders: () => ls.get("flowsmith.runs", []).map((r) => r.folder),
   conductor: { canRun: () => S.cond.present && !IN_ARTIFACT, run: (job) => runJobInFlow(job), copy: (job) => copyJobText(job) },
+  runPanel: () => RunPanel(), saveFile: (name, data) => saveFile(name, data), inArtifact: IN_ARTIFACT,
 });
 
 const atlas = createAtlas({

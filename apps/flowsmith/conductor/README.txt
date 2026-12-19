@@ -10,7 +10,7 @@ What it does
         take 1 - <Flow's title>.mp3
         take 2 - <Flow's title>.mp3
         prompt.txt   brief.json   links.txt
-    Downloads\Flow Music Albums\<Album>\album.txt  and  receipts.jsonl
+    Downloads\Flow Music Albums\<Album>\album.txt, manifest.json and receipts.jsonl
 
 Install (Microsoft Edge or Google Chrome on your computer)
   1. Right-click the zip > Extract All.
@@ -19,6 +19,12 @@ Install (Microsoft Edge or Google Chrome on your computer)
   4. Edge Settings > Downloads: switch off "Ask me what to do with each download".
   5. Open https://namastegeitz.github.io/Eddie-G/flowsmith/#studio > Agent orchestration.
      The Conductor light turns green. When the Flow Music window opens, log in if it asks.
+
+Ask before each song (version 0.2.0)
+  Album jobs from FLOWSMITH's Christmas lane ask before every song: the bar at the top of the Flow
+  Music window (and the Conductor icon) shows the song's prompt and waits for "Generate this one"
+  (it uses your Flow credits) or "Skip". Nothing is sent to Flow until you press it. Running the same
+  album again reuses its folder, and manifest.json lists every song and take made so far.
 
 While it runs
   - A bar at the top of the Flow Music window shows what it's doing, with Pause and Stop.

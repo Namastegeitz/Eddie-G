@@ -75,18 +75,21 @@ export function freshFolder(title, usedFolders = []) {
 }
 
 /** The job the Conductor runs. Only text goes in: titles, prompts and brief.json files. */
-export function buildJob(album, { brief = () => null, usedFolders = [], takes = TAKES, now = new Date(), rand = Math.random } = {}) {
+export function buildJob(album, { brief = () => null, usedFolders = [], takes = TAKES, now = new Date(), rand = Math.random, confirmEach = false, project = "" } = {}) {
   const title = String(album.title || "").trim() || "Untitled album";
   return {
     kind: JOB_KIND, v: 1,
     jobId: `job-${now.getTime().toString(36)}-${Math.floor(rand() * 1e6).toString(36)}`,
     createdAt: now.toISOString(),
-    album: { title, folder: freshFolder(title, usedFolders), concept: String(album.concept || "") },
+    // a fixed folder (an album made over several runs, one song at a time) is reused; otherwise a fresh one
+    album: { title, folder: album.folder ? safeSegment(album.folder, 50) : freshFolder(title, usedFolders), concept: String(album.concept || ""), ...(Number.isInteger(album.no) ? { no: album.no } : {}) },
     takes,
+    ...(confirmEach ? { confirmEach: true } : {}),
+    ...(project ? { project: String(project) } : {}),
     albumText: albumAsText(album),
     songs: album.tracks.map((t) => {
       const b = brief(t);
-      return { title: String(t.title || `Song ${t.n}`), prompt: String(t.prompt || "").replace(/\r\n?/g, "\n").replace(/[ \t]+$/gm, "").trim(), files: b ? { "brief.json": `${JSON.stringify(b, null, 2)}\n` } : {} };
+      return { ...(Number.isInteger(t.no) ? { no: t.no } : {}), title: String(t.title || `Song ${t.n}`), prompt: String(t.prompt || "").replace(/\r\n?/g, "\n").replace(/[ \t]+$/gm, "").trim(), files: b ? { "brief.json": `${JSON.stringify(b, null, 2)}\n` } : {} };
     }),
   };
 }
