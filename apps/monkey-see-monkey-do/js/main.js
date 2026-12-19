@@ -314,7 +314,10 @@ async function boot() {
 
   // Offline support when served from a web host (not inside a sandboxed preview).
   if (!window.MSMD_NO_SW && !app.native && 'serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
-    const hadController = !!navigator.serviceWorker.controller;
+    // only an earlier copy of the game itself counts: on the beta website the landing
+    // page's own worker also covers the game, and that is not an older version of it
+    const ctrl = navigator.serviceWorker.controller;
+    const hadController = !!ctrl && ctrl.scriptURL === new URL('sw.js', location.href).href;
     navigator.serviceWorker.register('sw.js').then((reg) => {
       // a new version finished installing while the game is open: offer a reload
       reg.addEventListener('updatefound', () => {

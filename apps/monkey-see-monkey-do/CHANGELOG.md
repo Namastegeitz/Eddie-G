@@ -40,7 +40,8 @@ Written for players. The newest version is at the top.
   and Frame rate (Max, 60, 30 to save battery).
 - Settings > Help and privacy > Report a problem: your version, device and any
   recent errors, ready to copy into a bug report.
-- On the web: when a new version is ready, a small bar offers to reload.
+- On the web: when a new version is ready, a small bar offers to reload. It
+  waits until you are back on the menus, so it never covers the dance buttons.
 
 **Smoother**
 - The monkey moves on soft springs now: arms, legs and head follow through and
