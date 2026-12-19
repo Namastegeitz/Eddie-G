@@ -7,7 +7,7 @@ crew acts on what this file says. Paths below are relative to `ALIEN-SUDOKU/`.
 | Platform | Store / URL | Track | Version (build) | Since |
 |---|---|---|---|---|
 | Android | Google Play `com.eddieg.aliensudoku` ("Alien Protocol: Sudoku") | internal test | 1.5.0 (versionCode 6) | Dec 13, 2026 |
-| Android | (built, not uploaded) | next: closed test | 1.5.0 (versionCode 8): new name, symbols inside, Sentry on. Replaces 7 (built without Sentry, never to be uploaded) | Dec 13, 2026 |
+| Android | Google Play `com.eddieg.aliensudoku` | closed test (Alpha), all countries, in Google review | 1.5.0 (versionCode 8): new name, symbols inside, Sentry on. 7 was never uploaded | sent Dec 18, 2026 |
 | Web | https://namastegeitz.github.io/Eddie-G/alien-sudoku/play/ | public | 1.5.0, Sentry on | Dec 13, 2026 |
 | iOS | App Store `com.eddieg.aliensudoku` | not yet (Codemagic → TestFlight) | | |
 | Desktop | Windows, macOS, Linux builds in `builds/desktop/` | not published | 1.5.0 | |
@@ -55,7 +55,7 @@ Web and desktop have no remote switches: a fix there is a redeploy (web: gh-page
 
 ## Release
 - Steps: `CLAUDE.md` → Release. Android: skill `android-play-release` (`check_aab.py` must say ready).
-- Last numbers uploaded: Android versionCode **6**; 8 is built but not uploaded (7 was built and skipped). iOS: none yet.
+- Last numbers uploaded: Android versionCode **8** (closed test Alpha, Dec 18, 2026; 6 is on internal test; 7 skipped). iOS: none yet.
 - The next patch is 1.5.1. Before production, Android needs the real AdMob ids (versionCode 9 or higher).
 - Roll back: `CLAUDE.md` → Roll back (Play: Halt rollout; App Store: Pause phased release; Remote Config switches).
 
