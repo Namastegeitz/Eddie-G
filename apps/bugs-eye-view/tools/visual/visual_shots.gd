@@ -3,7 +3,7 @@ extends TestBase
 ## before/after comparisons (upgrade step 6 and 9). Needs a display (xvfb).
 ##   xvfb-run -a godot --path . --resolution 1280x720 res://tools/visual/visual_shots.tscn -- --out=DIR
 ## Args: --out=DIR  --shots=menu,settings_top,settings_privacy,kitchen
-##       --quality=medium  --text=1.0 (text size)
+##       --quality=medium  --text=1.0 (text size)  --all-bugs  --no-mud (clean bugs)
 
 var out := ""
 var shots: PackedStringArray = ["menu", "settings_top", "settings_privacy", "kitchen"]
@@ -26,6 +26,8 @@ func _ready() -> void:
 			text_size = a.substr(7)
 		elif a == "--all-bugs":
 			all_bugs = true
+		elif a == "--no-mud":
+			GameManager.bug_mud_enabled = false
 	DirAccess.make_dir_recursive_absolute(out)
 	GameManager.guides_enabled = false
 	GameManager.auto_quality_enabled = false
@@ -175,6 +177,112 @@ func _shot_living_wide() -> void:
 
 func _shot_backyard_wide() -> void:
 	await _wide(&"backyard", Vector3(0, 12, 60), Vector3(0, 18, -40), "backyard_wide")
+
+
+## Every bug close up on the kitchen floor (shell detail, mud): bug_<id>.png.
+func _shot_bugs_close() -> void:
+	for id in GameManager.BUG_IDS:
+		var lv := await load_level(&"kitchen", StringName(id))
+		face(lv, 0.4)
+		await frames(30)
+		lv.player.invuln = 0.0
+		lv.player.visual.visible = true
+		var b := lv.player.visual.global_basis
+		var fwd := -b.z.normalized()
+		var right := b.x.normalized()
+		var at := lv.player.global_position + Vector3.UP * 0.35
+		var cam := Camera3D.new()
+		cam.fov = 38.0
+		lv.add_child(cam)
+		cam.look_at_from_position(at + fwd * 2.6 + right * 2.2 + Vector3.UP * 1.9, at, Vector3.UP)
+		cam.make_current()
+		await frames(15)
+		await _save("bug_" + String(id))
+		await unload(lv)
+
+
+## The gardener lobs trash at the bug across the lawn: caught mid-float,
+## seen from the side (trash_lob.png).
+func _shot_trash_lob() -> void:
+	var lv := await load_level(&"backyard", &"cockroach")
+	HouseClock.set_hour(10.0)
+	var g: Human = null
+	for n in get_tree().get_nodes_in_group(Phys.GROUP_HUMAN):
+		if lv.is_ancestor_of(n) and String((n as Node).name).begins_with("Gardener"):
+			g = n
+	for n in get_tree().get_nodes_in_group(Phys.GROUP_PET):
+		if lv.is_ancestor_of(n):
+			(n as Node3D).global_position = Vector3(90, 0.5, 90)
+			(n as Node).process_mode = Node.PROCESS_MODE_DISABLED
+	g.force_present(true)
+	g.end_activity()
+	var home := Vector3(6, 0, 15)
+	var space := g.get_world_3d().direct_space_state
+	var dir := Vector3.ZERO
+	var spot := Vector3.ZERO
+	for k in 24:
+		var d := Vector3(sin(TAU * k / 24.0), 0, cos(TAU * k / 24.0))
+		var at := home + d * 45.0
+		var down := space.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * 40.0, at + Vector3.DOWN * 20.0, Phys.WORLD))
+		if down.is_empty() or (down.position as Vector3).y > 2.0:
+			continue
+		var eye := home + Vector3.UP * 70.0
+		var gp: Vector3 = down.position
+		# Clear from their eyes to the bug, and from the bug's height to them
+		# (so the camera behind the bug sees them too).
+		if space.intersect_ray(PhysicsRayQueryParameters3D.create(eye, gp + Vector3.UP * 0.5, Phys.WORLD)).is_empty() \
+				and space.intersect_ray(PhysicsRayQueryParameters3D.create(gp + Vector3.UP * 4.0 - d * 8.0, home + Vector3.UP * 40.0, Phys.WORLD)).is_empty():
+			dir = d
+			spot = gp
+			break
+	var yaw := atan2(-dir.x, -dir.z)
+	g.route = PackedVector3Array()
+	g.global_position = home
+	g._body_pos = home
+	g.rotation.y = yaw
+	g._plant_feet(home, yaw)
+	g.reset_physics_interpolation()
+	var p := lv.player
+	p.invuln = 1000.0
+	p.teleport_to(Transform3D(Basis.IDENTITY, spot + Vector3.UP * 0.2))
+	face(lv, atan2(-dir.x, -dir.z))
+	await frames(20)
+	g._attack_cd = 999.0
+	g._throw_cd = 999.0
+	g._lob_cd = 0.0
+	var lob: ThrownObject = null
+	for i in 400:
+		await get_tree().physics_frame
+		g.alert.force(AlertState.SUSPICIOUS, p.global_position)
+		if lob == null:
+			for c in lv.get_children():
+				if c is ThrownObject and (c as ThrownObject).lob:
+					lob = c
+		if lob and lob._phase == ThrownObject.FLY and lob._t > lob.lob_time * (ThrownObject.LOB_RISE + 0.08):
+			break
+	lv.process_mode = Node.PROCESS_MODE_DISABLED
+	lv.player.visual.visible = true
+	# Just the scene (no HUD) for these two.
+	for c in get_tree().root.find_children("*", "CanvasLayer", true, false):
+		(c as CanvasLayer).visible = false
+	var cam := Camera3D.new()
+	cam.fov = 55.0
+	cam.far = 900.0
+	lv.add_child(cam)
+	var mid := (home + spot) * 0.5
+	var side := dir.cross(Vector3.UP).normalized()
+	var look := (lob.global_position if lob else mid + Vector3.UP * 26.0).lerp(mid + Vector3.UP * 20.0, 0.4)
+	var from := look + side * 90.0 + Vector3.UP * 6.0
+	for sgn: float in [1.0, -1.0]:
+		var c := look + side * 90.0 * sgn + Vector3.UP * 6.0
+		if space.intersect_ray(PhysicsRayQueryParameters3D.create(c, look, Phys.WORLD)).is_empty():
+			from = c
+			break
+	cam.look_at_from_position(from, look, Vector3.UP)
+	cam.make_current()
+	await _save("trash_lob")
+	lv.process_mode = Node.PROCESS_MODE_INHERIT
+	await unload(lv)
 
 
 func _shot_kitchen_beam() -> void:

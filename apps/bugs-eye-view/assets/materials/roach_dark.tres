@@ -1,7 +1,9 @@
 [gd_resource type="StandardMaterial3D" format=3]
 
 [ext_resource type="Texture2D" path="res://assets/textures/chitin.png" id="1_cslr7"]
+[ext_resource type="Texture2D" path="res://assets/textures/mud.png" id="2_8dp8e"]
 [ext_resource type="Texture2D" path="res://assets/textures/chitin_n.png" id="2_y7nwt"]
+[ext_resource type="Texture2D" path="res://assets/textures/mud_n.png" id="3_q5bdr"]
 
 [resource]
 vertex_color_use_as_albedo = true
@@ -14,6 +16,17 @@ normal_texture = ExtResource("2_y7nwt")
 rim_enabled = true
 rim = 0.3
 rim_tint = 0.6
+detail_uv_layer = 1
+detail_albedo = ExtResource("2_8dp8e")
+detail_normal = ExtResource("3_q5bdr")
 uv1_scale = Vector3(0.8333333, 0.8333333, 0.8333333)
 uv1_triplanar = true
 uv1_triplanar_sharpness = 4.0
+uv2_scale = Vector3(0.625, 0.625, 0.625)
+uv2_triplanar = true
+uv2_triplanar_sharpness = 3.0
+metadata/mud = true
+metadata/clean_roughness = 0.4
+metadata/clean_rim = 0.3
+metadata/mud_roughness = 0.6500000059604645
+metadata/mud_rim = 0.165

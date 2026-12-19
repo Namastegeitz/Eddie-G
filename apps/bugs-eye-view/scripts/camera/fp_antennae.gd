@@ -30,7 +30,15 @@ func setup(b: BugBase, cam: Camera3D) -> void:
 	_mat = ShaderMaterial.new()
 	_mat.shader = load("res://shaders/viewmodel.gdshader")
 	_mat.set_shader_parameter("base_color", Color(1, 1, 1))
+	_update_mud()
 	frame(cam)
+
+
+## Mud flecks (vertex alpha marks where): on from Medium up, like the mud on
+## the bugs' shells (GameManager.bug_mud_enabled).
+func _update_mud() -> void:
+	var on := GameManager.bug_mud_enabled and GameManager.quality_at_least("medium")
+	_mat.set_shader_parameter("mud", 1.0 if on else 0.0)
 
 
 ## (Re)build for the camera's field of view and aspect: each tip rests at
@@ -66,6 +74,8 @@ func frame(cam: Camera3D) -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
+	if Engine.get_process_frames() % 30 == 0:
+		_update_mud()
 	var sensing := bug != null and is_instance_valid(bug) and bug.sense_active
 	var still := not bool(SaveSystem.get_setting("screen_shake", true))
 	for arm in arms:
@@ -112,11 +122,16 @@ func _build(side: float) -> ArrayMesh:
 		var col := color.lerp(color.darkened(0.55), smoothstep(0.55, 1.0, t))
 		if p["bands"] and int(t * 5.0) % 2 == 1:
 			col = col.lightened(0.45)
+		# Clumps of dried mud along the shaft, thickest underneath (where it
+		# dragged through the dirt). Stored as 1 - alpha: 0 = clean.
+		var clump := smoothstep(0.35, 0.75, (sin(t * 23.0 + side * 3.0) * sin(t * 7.3 + 1.1 + side)) * 0.5 + 0.5)
 		var ring: Array = []
 		for k in 6:
 			var a := TAU * k / 6.0
 			var off := (right * cos(a) + up * sin(a)) * r
-			ring.append([pts[i] + off, off.normalized(), col])
+			var under := clampf(-sin(a), 0.0, 1.0) * (0.55 - t * 0.3)
+			var mud := clampf(clump * 0.85 + under, 0.0, 1.0)
+			ring.append([pts[i] + off, off.normalized(), Color(col, 1.0 - mud)])
 		rings.append(ring)
 	for i in rings.size() - 1:
 		for k in 6:
@@ -138,7 +153,7 @@ func _build(side: float) -> ArrayMesh:
 				var a := pts[i]
 				var b := a + (right * s + fwd * 0.6).normalized() * lenf
 				var w := Vector3.UP * float(p["r1"]) * pts[i].length() * 1.5
-				var col2 := color.darkened(0.3)
+				var col2 := Color(color.darkened(0.3), 1.0)
 				for v in [a - w, b, a + w]:
 					st.set_color(col2)
 					st.set_normal(Vector3.BACK)

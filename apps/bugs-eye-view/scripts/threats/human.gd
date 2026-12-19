@@ -161,6 +161,32 @@ var _follow := 0.0
 ## Things thrown so far (for tests).
 var throws := 0
 
+# Trash lobbed from across the room (Dec 2026).
+## Seeing you from across the room, people toss a piece of trash at you - up,
+## a float at the top, then down on where you're heading - and sigh. Off = as
+## before Dec 2026 (only throws when you're up out of reach).
+static var trash_lob_enabled := true
+## Closer than this they come at you instead.
+const LOB_MIN := 34.0
+const LOB_COOLDOWN := 6.5
+const LOB_WINDUP := 0.8
+## They watch you this long before tossing (taking aim).
+const LOB_AIM := 0.9
+## Aim ahead of a moving bug: this share of where it'll be when the trash
+## comes down, at most LOB_LEAD_MAX away.
+const LOB_LEAD := 0.6
+const LOB_LEAD_MAX := 10.0
+const SIGH_TIME := 1.9
+var _lob_cd := 2.5
+var _lob_aim := 0.0
+var _lob_at := Vector3.ZERO
+var _tossing := false
+var _sigh := 0.0
+var _sigh_delay := 0.0
+## Trash tossed and sighs so far (for tests).
+var lobs := 0
+var sighs := 0
+
 
 func _setup() -> void:
 	add_to_group(Phys.GROUP_HUMAN)
@@ -278,6 +304,9 @@ func _think(delta: float) -> void:
 	_attack_cd -= delta * speed_mult()
 	_throw_cd -= delta * speed_mult()
 	_throw_tick(delta)
+	_lob_cd -= delta * speed_mult()
+	_lob_tick(delta)
+	_sigh_tick(delta)
 	_spray_cd -= delta
 	_voice_cd -= delta
 	_pester_cd -= delta
@@ -288,6 +317,11 @@ func _think(delta: float) -> void:
 		end_activity()
 	if gesture != &"" and (alert.state > AlertState.UNAWARE or flustered > 0.0):
 		set_gesture(&"")
+	if _tossing and _held != null:
+		# Winding up a toss: stand still and face where it's going.
+		face_towards(_lob_at, delta, config.turn_speed * 2.0)
+		_update_torso(delta)
+		return
 	match alert.state:
 		AlertState.UNAWARE:
 			if activity != &"":
@@ -555,6 +589,8 @@ func _throwable() -> int:
 
 func _start_throw(target: Vector3) -> void:
 	_throw_cd = THROW_COOLDOWN
+	_lob_cd = maxf(_lob_cd, 2.5)
+	_tossing = false
 	_attack_cd = maxf(_attack_cd, THROW_WINDUP + 0.5)
 	_held = ThrownObject.make(_throwable())
 	var parent: Node = Level.current if Level.current else get_parent()
@@ -571,16 +607,126 @@ func _throw_tick(delta: float) -> void:
 			_held = null
 			return
 		_throw_wind -= delta * speed_mult()
-		set_reach(global_transform * Vector3(9.0, 74.0, 9.0), 1.0)
+		# A toss starts low and back (underhand); a throw cocks the arm
+		# back over the shoulder.
+		set_reach(global_transform * (Vector3(8.0, 34.0, 7.0) if _tossing else Vector3(9.0, 74.0, 9.0)), 1.0)
 		if _throw_wind <= 0.0:
 			_held.release(hand_position())
 			_held = null
 			throws += 1
-			_follow = 0.3
-			AudioManager.play_at(&"whoosh", eye_position(), -2.0, 1.1)
+			_follow = 0.45 if _tossing else 0.3
+			AudioManager.play_at(&"whoosh", eye_position(), -5.0 if _tossing else -2.0, 0.8 if _tossing else 1.1)
 	elif _follow > 0.0:
 		_follow -= delta
-		set_reach(global_transform * Vector3(5.0, 40.0, -20.0), clampf(_follow / 0.3, 0.0, 1.0))
+		var through := Vector3(6.0, 66.0, -16.0) if _tossing else Vector3(5.0, 40.0, -20.0)
+		set_reach(global_transform * through, clampf(_follow / (0.45 if _tossing else 0.3), 0.0, 1.0))
+		if _follow <= 0.0:
+			_tossing = false
+
+
+# --- Trash lobbed from across the room ---------------------------------------
+
+## Seen from across the room: after a moment's aim, toss a piece of trash.
+func _lob_tick(delta: float) -> void:
+	var p := PerceptionSystem.player
+	if not trash_lob_enabled or p == null or p.dead or not player_visible or not present \
+			or alert.state < AlertState.SUSPICIOUS or walking_out or stun_time > 0.0:
+		_lob_aim = 0.0
+		return
+	_lob_aim += delta
+	if _lob_cd > 0.0 or _lob_aim < LOB_AIM or _busy_striking() or _follow > 0.0:
+		return
+	# Nobody throws at a ladybug (until the alarm is full), at a fly in the
+	# air or at something on a wall.
+	if (p.is_spared_by_people() and not PerceptionSystem.alarm_active) \
+			or (p is Fly and (p as Fly).flying) or p.up_direction.y < 0.7:
+		return
+	var flat := Vector2(p.global_position.x - _body_pos.x, p.global_position.z - _body_pos.z).length()
+	if flat < LOB_MIN:
+		return
+	_start_lob(p, flat)
+
+
+func _start_lob(p: BugBase, flat: float) -> void:
+	var flight := clampf(1.25 + flat / 60.0, 1.5, 2.4)
+	var target := lob_target(p, flight)
+	# Not under the table (it would never get there).
+	if _overhead_blocked(target):
+		_lob_cd = 1.0
+		return
+	_lob_cd = LOB_COOLDOWN * randf_range(0.85, 1.2)
+	_throw_cd = maxf(_throw_cd, 2.0)
+	_attack_cd = maxf(_attack_cd, LOB_WINDUP + 0.5)
+	_lob_at = target
+	_tossing = true
+	_held = ThrownObject.make(_trash_kind())
+	_held.lob = true
+	_held.lob_time = flight
+	var parent: Node = Level.current if Level.current else get_parent()
+	parent.add_child(_held)
+	_held.landed.connect(_on_trash_landed)
+	_throw_wind = LOB_WINDUP / speed_mult()
+	_held.hold(self, target, _throw_wind)
+	lobs += 1
+
+
+## Where the trash should come down: a little ahead of a moving bug, on
+## whatever is under that spot.
+func lob_target(p: BugBase, flight: float) -> Vector3:
+	var lead := Vector3(p.velocity.x, 0.0, p.velocity.z) * flight * LOB_LEAD
+	if lead.length() > LOB_LEAD_MAX:
+		lead = lead.normalized() * LOB_LEAD_MAX
+	if lead.length() < 0.5:
+		return p.global_position
+	var at := p.global_position + lead
+	var q := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 6.0, at + Vector3.DOWN * 40.0, Phys.WORLD)
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	return hit.position if not hit.is_empty() else p.global_position
+
+
+## Trash that's to hand in each room.
+func _trash_kind() -> int:
+	var lv := Level.current
+	var id := String(lv.config.id) if lv and lv.config else ""
+	var pool: Array = [ThrownObject.Kind.PAPER, ThrownObject.Kind.CHIPS, ThrownObject.Kind.CAN]
+	if id.begins_with("kitchen"):
+		pool = [ThrownObject.Kind.CORE, ThrownObject.Kind.BANANA, ThrownObject.Kind.CAN, ThrownObject.Kind.PAPER]
+	elif id.begins_with("backyard"):
+		pool = [ThrownObject.Kind.CORE, ThrownObject.Kind.BANANA, ThrownObject.Kind.CAN]
+	return int(pool[randi() % pool.size()])
+
+
+func _on_trash_landed(_hit: bool) -> void:
+	if not present or stun_time > 0.0:
+		return
+	_sigh_delay = 0.35
+
+
+func _sigh_tick(delta: float) -> void:
+	if _sigh_delay > 0.0:
+		_sigh_delay -= delta
+		if _sigh_delay <= 0.0:
+			_sigh = SIGH_TIME
+			sighs += 1
+			AudioManager.play_at(&"voice_sigh", eye_position(), 1.0, randf_range(0.92, 1.05), &"Muffled")
+	_sigh = maxf(_sigh - delta, 0.0)
+
+
+## A sigh: a breath in (shoulders up, chin up a touch), then out - the
+## shoulders drop, the head sinks and shakes slowly. x = shoulder lift,
+## y = head pitch, z = head shake.
+func sigh_pose() -> Vector3:
+	if _sigh <= 0.0:
+		return Vector3.ZERO
+	var u := 1.0 - _sigh / SIGH_TIME
+	if u < 0.3:
+		var a := sin(u / 0.3 * PI * 0.5)
+		return Vector3(1.2 * a, 0.12 * a, 0.0)
+	var b := (u - 0.3) / 0.7
+	var settle := 1.0 - smoothstep(0.6, 1.0, b)
+	var drop := smoothstep(0.0, 0.35, b)
+	return Vector3(lerpf(1.2, -0.9, drop) * settle, lerpf(0.12, -0.45, drop) * settle,
+		sin(b * TAU) * 0.18 * (1.0 - b))
 
 
 ## Where the right palm is (what a held thing sits in).
@@ -605,6 +751,7 @@ func _cancel_strikes() -> void:
 	_held = null
 	_throw_wind = 0.0
 	_follow = 0.0
+	_tossing = false
 	_reach_blend = 0.0
 
 
@@ -710,8 +857,9 @@ func pose_body(delta: float) -> void:
 	if not is_stunned:
 		_torso.rotation.z = lerp_angle(_torso.rotation.z, -_sway * 0.035, k)
 	# Breathing lifts the shoulders a touch.
+	var sigh := sigh_pose()
 	for sh in _shoulders:
-		sh.position.y = SHOULDER_Y + sin(_breath * 1.7) * 0.18
+		sh.position.y = SHOULDER_Y + sin(_breath * 1.7) * 0.18 + sigh.x
 	_pose_reach(delta)
 	_pose_legs(fwd)
 
@@ -771,6 +919,10 @@ func _pose_head(delta: float) -> void:
 			_glance = Vector2(side * randf_range(0.3, 0.8), randf_range(-0.35, 0.08))
 		else:
 			_glance = Vector2.ZERO
+	if _sigh > 0.0:
+		var sp := sigh_pose()
+		pitch_t += sp.y
+		yaw_t += sp.z
 	var rate := 14.0 if _snap_look > 0.0 else 4.5
 	_head.rotation.y = lerp_angle(_head.rotation.y, yaw_t, clampf(rate * delta, 0.0, 1.0))
 	_head.rotation.x = lerp_angle(_head.rotation.x, pitch_t, clampf(rate * delta, 0.0, 1.0))

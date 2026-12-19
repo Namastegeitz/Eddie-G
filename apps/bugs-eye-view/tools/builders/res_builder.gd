@@ -94,6 +94,40 @@ const MICRO := {
 }
 
 
+## Mud on every bug (Dec 2026): they've been crawling through wet dirt.
+## material -> [mud map, object units per repeat]. Laid over the shell as a
+## detail map in "mix" mode (the map's alpha is where the mud is), so a light
+## dried crust shows on a dark cockroach too; its normal map adds the lumps.
+## GameManager switches it on from Medium up (`bug_mud_enabled`); Low is
+## unchanged. Glossy shells (wing covers, a ladybug) get the lighter map.
+const MUD := {
+	"roach": ["mud", 1.8], "roach_light": ["mud", 1.8], "roach_dark": ["mud", 1.6], "roach_wing": ["mud", 2.0],
+	"ant": ["mud", 1.4], "cricket": ["mud", 2.0], "cricket_dark": ["mud", 1.8],
+	"stink": ["mud", 1.8], "stink_edge": ["mud", 1.6], "spider": ["mud", 1.6], "spider_band": ["mud", 1.6],
+	"spider_mark": ["mud_light", 1.6], "fly": ["mud", 1.4], "fly_belly": ["mud", 1.4], "fly_stripe": ["mud", 1.4],
+	"ladybug_red": ["mud_light", 1.6], "ladybug_black": ["mud", 1.4], "firefly_body": ["mud", 1.4],
+	"firefly_orange": ["mud_light", 1.4],
+}
+
+
+static func _mud(m: StandardMaterial3D, spec: Array) -> void:
+	m.detail_enabled = false
+	m.detail_albedo = load("res://assets/textures/%s.png" % spec[0])
+	m.detail_normal = load("res://assets/textures/%s_n.png" % spec[0])
+	m.detail_blend_mode = BaseMaterial3D.BLEND_MODE_MIX
+	m.detail_uv_layer = BaseMaterial3D.DETAIL_UV_2
+	m.uv2_triplanar = true
+	m.uv2_triplanar_sharpness = 3.0
+	m.uv2_scale = Vector3.ONE / float(spec[1])
+	m.set_meta(&"mud", true)
+	# Dirt takes the shine off: rougher, with less of a glossy rim, while the
+	# mud is on (the material keeps its clean values for Low).
+	m.set_meta(&"clean_roughness", m.roughness)
+	m.set_meta(&"clean_rim", m.rim)
+	m.set_meta(&"mud_roughness", minf(m.roughness + 0.25, 0.85))
+	m.set_meta(&"mud_rim", m.rim * 0.55)
+
+
 static func _micro(m: StandardMaterial3D, spec: Array, base_units: float) -> void:
 	m.detail_enabled = false
 	m.detail_albedo = load("res://assets/textures/%s.png" % spec[0])
@@ -310,6 +344,8 @@ static func materials(force: bool) -> void:
 				_micro(mat, MICRO[k], float(TEXTURED[k][1]))
 			if k in ANISOTROPIC:
 				mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		if MUD.has(k):
+			_mud(mat, MUD[k])
 		if k in ["web", "beacon", "shadow_tint", "light_tint", "gust", "spray", "fog", "heat", "stink_cloud", "rarity_beam", "rarity_beam_epic", "smoke"]:
 			mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 		if k in ["shadow_tint", "light_tint", "gust", "beacon", "heat", "rarity_beam", "rarity_beam_epic", "smoke"]:

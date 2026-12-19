@@ -65,6 +65,10 @@ func _ready() -> void:
 		await _phase24()
 	if only in [0, 25]:
 		await _phase25()
+	if only in [0, 27]:
+		await _phase27()
+	if only in [0, 28]:
+		await _phase28()
 	finish("phase audit")
 
 
@@ -4151,6 +4155,8 @@ func _phase19() -> void:
 func _phase20() -> void:
 	print("-- Update: up on the furniture, people slap at you or throw things instead of stomping")
 	SaveSystem.data = SaveSystem.default_data()
+	# (The trash lob from across the room has its own phase, 27.)
+	Human.trash_lob_enabled = false
 	var lv := await load_level(&"backyard", &"cockroach")
 	HouseClock.set_hour(10.0)
 	var p := lv.player
@@ -4269,6 +4275,7 @@ func _phase20() -> void:
 	await unload(lv)
 	check(kitchen_kind == ThrownObject.Kind.SPONGE and living_kind == ThrownObject.Kind.SLIPPER,
 		"what they grab fits the room: a sponge in the kitchen, a slipper in the living room")
+	Human.trash_lob_enabled = true
 
 
 func _phase21() -> void:
@@ -4674,6 +4681,247 @@ func _phase23() -> void:
 	menu.queue_free()
 	await frames(2)
 	SaveSystem.data = SaveSystem.default_data()
+
+
+# --- Phase 27: trash lobbed from across the room, then a sigh -------------------
+
+func _phase27() -> void:
+	print("-- Phase 27: people lob trash at a bug they see across the room, then sigh")
+	SaveSystem.data = SaveSystem.default_data()
+	var lv := await load_level(&"backyard", &"cockroach")
+	HouseClock.set_hour(10.0)
+	var p := lv.player
+	var g: Human = null
+	for n in get_tree().get_nodes_in_group(Phys.GROUP_HUMAN):
+		if lv.is_ancestor_of(n) and String((n as Node).name).begins_with("Gardener"):
+			g = n
+	for n in get_tree().get_nodes_in_group(Phys.GROUP_PET):
+		if lv.is_ancestor_of(n):
+			(n as Node3D).global_position = Vector3(90, 0.5, 90)
+			(n as Node).process_mode = Node.PROCESS_MODE_DISABLED
+	g.force_present(true)
+	g.end_activity()
+	var home := Vector3(6, 0, 15)
+	var found := _open_lawn(g, home, 45.0)
+	check(not found.is_empty(), "an open stretch of lawn in view, 45 away")
+	if found.is_empty():
+		await unload(lv)
+		return
+	var spot: Vector3 = found[0]
+	var dir: Vector3 = found[1]
+	var yaw := atan2(-dir.x, -dir.z)
+
+	# Seen standing still across the lawn: after a moment's aim, a piece of
+	# trash goes up, hangs, drops onto the bug - and they sigh.
+	_place_human(g, home, yaw)
+	p.teleport_to(Transform3D(Basis.IDENTITY, spot + Vector3.UP * 0.2))
+	p.health = BugBase.MAX_HEALTH
+	p.invuln = 0.0
+	await frames(5)
+	g._attack_cd = 999.0
+	g._throw_cd = 999.0
+	g._lob_cd = 0.0
+	var lobs0 := g.lobs
+	var sighs0 := g.sighs
+	var lob: ThrownObject = null
+	var ys: Array[float] = []
+	var sigh_lo := 0.0
+	var sigh_hi := 0.0
+	var after_sigh := -1
+	for i in 600:
+		await get_tree().physics_frame
+		g.alert.force(AlertState.SUSPICIOUS, p.global_position)
+		if lob == null:
+			for c in lv.get_children():
+				if c is ThrownObject and (c as ThrownObject).lob:
+					lob = c
+		if lob and is_instance_valid(lob) and lob._phase == ThrownObject.FLY:
+			ys.append(lob.global_position.y)
+		if g.sighs > sighs0:
+			after_sigh += 1
+			var sp := g.sigh_pose()
+			sigh_lo = minf(sigh_lo, sp.x)
+			sigh_hi = maxf(sigh_hi, sp.x)
+			if after_sigh > int(Human.SIGH_TIME * 60.0):
+				break
+	check(g.lobs > lobs0 and lob != null and ThrownObject.is_trash(lob.kind),
+		"seen from across the lawn, they toss a piece of trash (%s)" % (String(lob.name) if lob else "none"))
+	var peak := -INF
+	var top_frames := 0
+	var up_speed := 0.0
+	var down_speed := 0.0
+	for k in ys.size():
+		peak = maxf(peak, ys[k])
+	for k in ys.size():
+		if ys[k] > peak - 1.0:
+			top_frames += 1
+		if k > 0:
+			up_speed = maxf(up_speed, (ys[k] - ys[k - 1]) * 60.0)
+			down_speed = maxf(down_speed, (ys[k - 1] - ys[k]) * 60.0)
+	var start_y := ys[0] if not ys.is_empty() else 0.0
+	check(ys.size() > 60 and peak > start_y + 8.0, "it goes up well above the hand (%.1f over) on a slow toss (%.2f s)" % [peak - start_y, ys.size() / 60.0])
+	check(top_frames >= 18, "it floats at the top for a moment (%.2f s)" % (top_frames / 60.0))
+	check(down_speed > up_speed, "then drops, faster than it went up (%.0f vs %.0f a second)" % [down_speed, up_speed])
+	check(lob != null and lob.hit_bug and p.health < BugBase.MAX_HEALTH,
+		"a bug that stays put gets hit - a snipe from 45 away (health %d)" % roundi(p.health))
+	check(g.sighs > sighs0 and AudioManager.library.sounds.has(&"voice_sigh"), "after it lands they sigh (with a sound)")
+	check(sigh_hi > 0.8 and sigh_lo < -0.5, "the sigh shows: shoulders up on the breath in, down on the way out (%.1f / %.1f)" % [sigh_hi, sigh_lo])
+	var causes: Dictionary = (load("res://scripts/ui/result_screen.gd") as GDScript).get_script_constant_map()["CAUSES"]
+	check(causes.has(&"trash"), "being hit by trash has its own line on the result screen")
+
+	# They aim where a moving bug is going (a little ahead, never far).
+	p.velocity = -dir * 12.0
+	var lead := g.lob_target(p, 2.0) - p.global_position
+	check(Vector2(lead.x, lead.z).distance_to(Vector2(-dir.x, -dir.z) * Human.LOB_LEAD_MAX) < 0.8,
+		"they aim ahead of a running bug, at most %d ahead (%.1f)" % [int(Human.LOB_LEAD_MAX), Vector2(lead.x, lead.z).length()])
+	p.velocity = Vector3.ZERO
+	await frames(int((ThrownObject.REST_TIME + ThrownObject.FADE_TIME) * 60.0) + 30)
+
+	# Close up they don't toss (they'd come for you): the same decision, made
+	# for a bug in view 25 and 45 away.
+	_place_human(g, home, yaw)
+	var tossed := []
+	var why := ""
+	for d: float in [25.0, 45.0]:
+		p.teleport_to(Transform3D(Basis.IDENTITY, home + dir * d + Vector3.UP * 0.5))
+		p.velocity = Vector3.ZERO
+		g.stun_time = 0.0
+		why = "present %s, leaving %s, dead %s, up %.2f, blocked %s" % [g.present, g.walking_out, p.dead,
+			p.up_direction.y, g._overhead_blocked(p.global_position)]
+		lobs0 = g.lobs
+		g.alert.force(AlertState.SUSPICIOUS, p.global_position)
+		g.player_visible = true
+		g._lob_cd = 0.0
+		g._lob_aim = 5.0
+		g._lob_tick(0.0)
+		tossed.append(g.lobs - lobs0)
+		g._cancel_strikes()
+	check(tossed == [0, 1], "a bug 25 away gets no toss, one 45 away does (%s; %s)" % [str(tossed), why])
+	await frames(30)
+	Human.trash_lob_enabled = false
+	p.teleport_to(Transform3D(Basis.IDENTITY, spot + Vector3.UP * 0.2))
+	_place_human(g, home, yaw)
+	await frames(5)
+	lobs0 = g.lobs
+	g._lob_cd = 0.0
+	for i in 200:
+		await get_tree().physics_frame
+		g.alert.force(AlertState.SUSPICIOUS, p.global_position)
+	check(g.lobs == lobs0, "switched off (Human.trash_lob_enabled): no trash, as before")
+	Human.trash_lob_enabled = true
+	await unload(lv)
+
+	# The trash fits the room.
+	lv = await load_level(&"kitchen", &"cockroach")
+	var kh := first_in_group(Phys.GROUP_HUMAN, lv) as Human
+	var kinds := {}
+	for i in 40:
+		kinds[kh._trash_kind()] = true
+	await unload(lv)
+	check(kinds.has(ThrownObject.Kind.CORE) and kinds.has(ThrownObject.Kind.BANANA) and not kinds.has(ThrownObject.Kind.SPONGE),
+		"kitchen trash: apple cores, banana peels, cans, paper (%d kinds)" % kinds.size())
+
+
+## A spot on open ground `dist` from `home` (in direction `only` if given)
+## that someone standing at home can see: [spot, direction] or [].
+func _open_lawn(h: Human, home: Vector3, dist: float, only: Vector3 = Vector3.ZERO) -> Array:
+	var space := h.get_world_3d().direct_space_state
+	for k in 24:
+		var a := TAU * k / 24.0
+		var dir := only if only != Vector3.ZERO else Vector3(sin(a), 0, cos(a))
+		var at := home + dir * dist
+		var down := space.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * 40.0, at + Vector3.DOWN * 20.0, Phys.WORLD))
+		if down.is_empty() or (down.position as Vector3).y > 2.0:
+			continue
+		var ground: Vector3 = down.position
+		_place_human(h, home, atan2(-dir.x, -dir.z))
+		var eye := h.eye_position()
+		if not space.intersect_ray(PhysicsRayQueryParameters3D.create(eye, ground + Vector3.UP * 0.5, Phys.WORLD)).is_empty():
+			continue
+		if h._overhead_blocked(ground):
+			continue
+		return [ground, dir]
+	return []
+
+
+# --- Phase 28: muddy bugs --------------------------------------------------------
+
+func _phase28() -> void:
+	print("-- Phase 28: bugs that have been crawling through wet dirt")
+	SaveSystem.data = SaveSystem.default_data()
+	for id in GameManager.BUG_IDS:
+		SaveSystem.unlock_bug(id)
+	var mud_tex := load("res://assets/textures/mud.png") as Texture2D
+	var img := mud_tex.get_image()
+	if img.is_compressed():
+		img.decompress()
+	var cover := 0
+	var n := 0
+	for y in range(0, img.get_height(), 4):
+		for x in range(0, img.get_width(), 4):
+			n += 1
+			if img.get_pixel(x, y).a > 0.5:
+				cover += 1
+	var share := float(cover) / maxf(n, 1)
+	check(share > 0.3 and share < 0.6, "the mud map covers about a third to a half of a shell (%.0f%%)" % (share * 100.0))
+	# Every bug's own shell carries mud.
+	var muddy_bugs := 0
+	for id in GameManager.BUG_IDS:
+		var stats := load("res://resources/bugs/%s.tres" % id) as BugStats
+		var bug := (load(stats.scene_path) as PackedScene).instantiate()
+		var muddy := false
+		for mi in bug.find_children("*", "MeshInstance3D", true, false):
+			var m := (mi as MeshInstance3D).mesh
+			for sidx in (m.get_surface_count() if m else 0):
+				var mat := (mi as MeshInstance3D).get_active_material(sidx)
+				if mat and mat.has_meta(&"mud"):
+					muddy = true
+		bug.free()
+		if muddy:
+			muddy_bugs += 1
+	check(muddy_bugs == GameManager.BUG_IDS.size(), "every bug has mud on it (%d of %d)" % [muddy_bugs, GameManager.BUG_IDS.size()])
+	var roach := load("res://assets/materials/roach.tres") as StandardMaterial3D
+	var lady := load("res://assets/materials/ladybug_red.tres") as StandardMaterial3D
+	check(roach.detail_blend_mode == BaseMaterial3D.BLEND_MODE_MIX and roach.detail_uv_layer == BaseMaterial3D.DETAIL_UV_2
+		and roach.uv2_triplanar and String(lady.detail_albedo.resource_path).ends_with("mud_light.png"),
+		"laid over the shell (mix, triplanar); glossy shells get the lighter mud")
+	SaveSystem.set_setting("quality", "low")
+	GameManager.apply_quality()
+	var clean_rough := float(roach.get_meta(&"clean_roughness"))
+	check(not roach.detail_enabled and is_equal_approx(roach.roughness, clean_rough), "Low: clean shells exactly as before (no extra cost)")
+	SaveSystem.set_setting("quality", "medium")
+	GameManager.apply_quality()
+	check(roach.detail_enabled and roach.roughness > clean_rough + 0.2 and roach.rim < float(roach.get_meta(&"clean_rim")),
+		"Medium and up: mud on, and the dirt takes the shine off (roughness %.2f -> %.2f)" % [clean_rough, roach.roughness])
+	GameManager.bug_mud_enabled = false
+	GameManager.apply_quality()
+	check(not roach.detail_enabled and is_equal_approx(roach.roughness, clean_rough), "switched off (GameManager.bug_mud_enabled): clean shells")
+	GameManager.bug_mud_enabled = true
+	GameManager.apply_quality()
+	# Through the bug's own eyes: mud flecks on its antennae, Medium and up.
+	SaveSystem.set_setting("first_person", true)
+	var lv := await load_level(&"kitchen", &"stink_bug")
+	lv.player.invuln = 1000.0
+	var fc := lv.camera as FollowCamera
+	await frames(6)
+	var flecks := false
+	var fp_mat: ShaderMaterial = null
+	if fc._fp_ant:
+		for arm in fc._fp_ant.arms:
+			for mi in (arm as Node).find_children("*", "MeshInstance3D", true, false):
+				fp_mat = (mi as MeshInstance3D).material_override as ShaderMaterial
+				for c: Color in (mi as MeshInstance3D).mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]:
+					if c.a < 0.5:
+						flecks = true
+	check(flecks and fp_mat != null and float(fp_mat.get_shader_parameter("mud")) == 1.0,
+		"first person: mud flecks on the antennae (antennae %s, flecks %s, mud %s)" % [fc._fp_ant != null, flecks,
+		fp_mat.get_shader_parameter("mud") if fp_mat else "-"])
+	GameManager.bug_mud_enabled = false
+	await frames(35)
+	check(fp_mat != null and float(fp_mat.get_shader_parameter("mud")) == 0.0, "switched off: clean antennae")
+	GameManager.bug_mud_enabled = true
+	SaveSystem.set_setting("first_person", false)
+	await unload(lv)
 
 
 # --- Phase 25: realism pass - light, surfaces, the bug's own eyes ----------------

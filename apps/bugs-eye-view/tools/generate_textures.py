@@ -316,9 +316,62 @@ def micro_grain(n=256):
     save("micro_grain", detail(base, 0.14, 0.97), base, 1.5)
 
 
+# --- Mud (bugs that have been crawling through wet dirt) --------------------------
+# Unlike the maps above this one carries real colour plus coverage in alpha: it
+# is laid over a bug's shell (StandardMaterial3D detail map, "mix" blend) so a
+# light-brown dried crust shows on a dark cockroach as well as on a red ladybug.
+
+MUD_WET = np.array([0.15, 0.10, 0.06])
+MUD_DRY = np.array([0.50, 0.41, 0.29])
+MUD_GRIT = np.array([0.60, 0.53, 0.42])
+
+
+def smoothstep(a, b, x):
+    t = np.clip((x - a) / (b - a), 0.0, 1.0)
+    return t * t * (3 - 2 * t)
+
+
+def save_rgba(name, rgb, alpha, height, strength):
+    os.makedirs(OUT, exist_ok=True)
+    a = np.concatenate([np.clip(rgb, 0, 1), np.clip(alpha, 0, 1)[..., None]], axis=-1)
+    Image.fromarray((a * 255 + 0.5).astype(np.uint8), "RGBA").save(os.path.join(OUT, name + ".png"), optimize=True)
+    nm = normal_map(height, strength)
+    Image.fromarray((nm * 255 + 0.5).astype(np.uint8), "RGB").save(os.path.join(OUT, name + "_n.png"), optimize=True)
+    print("  %-8s %dpx  coverage %.2f" % (name, a.shape[0], (alpha > 0.5).mean()))
+
+
+def mud(n=256, name="mud", cover=0.5, film=0.22, seed=23):
+    """Cakes of mud smeared one way (the bug crawled through it), wet and dark
+    in the middle, drying lighter at the rims; grit specks; a thin film of
+    grime over everything that takes the shine off."""
+    global rng
+    keep, rng = rng, np.random.default_rng(seed)
+    field = fbm(n, 40, 4, aspect=(1.0, 0.5))
+    lumps = fbm(n, 3.0, 3)
+    field = field + (lumps - 0.5) * 0.08
+    # `cover` is the share of the shell under a cake of mud.
+    lo, hi = np.quantile(field, 1 - cover), np.quantile(field, 1 - cover * 0.2)
+    cake = smoothstep(lo, lo + (hi - lo) * 0.25, field)
+    # Inside a cake: wet in the thick middle, dry at the thin rim.
+    wet = smoothstep(lo + (hi - lo) * 0.55, hi, field) * (0.5 + 0.5 * noise(n, 6))
+    sn, fn = noise(n, 0.9), noise(n, 1.8)
+    specks = smoothstep(np.quantile(sn, 0.9), np.quantile(sn, 0.95), sn)
+    flecks = smoothstep(np.quantile(fn, 0.94), np.quantile(fn, 0.97), fn) * (1 - cake)
+    rng = keep
+    col = MUD_DRY[None, None, :] * (1 - wet[..., None]) + MUD_WET[None, None, :] * wet[..., None]
+    col = col * (0.85 + 0.3 * lumps[..., None])
+    col = col * (1 - specks[..., None]) + MUD_GRIT[None, None, :] * specks[..., None]
+    alpha = np.maximum.reduce([cake * (0.8 + 0.15 * wet), flecks * 0.75, specks * cake, np.full_like(field, film)])
+    height = cake * (0.6 + lumps * 0.8) + flecks * 0.5 + specks * cake * 0.4
+    save_rgba(name, col, alpha, height, 6.0)
+
+
 if __name__ == "__main__":
     print("Generating textures into", OUT)
     for f in (wood, tile, patio, grass, fabric, denim, fur, chitin, carpet, stone, plaster, skin, hair, leaf, metal, soil):
         f()
     for f in (micro_wood, micro_glaze, micro_grit, micro_loops, micro_blades, micro_grain):
         f()
+    mud()
+    # Lighter dirt for glossy shells (a ladybug, a fly): specks and smears.
+    mud(name="mud_light", cover=0.38, film=0.16, seed=29)

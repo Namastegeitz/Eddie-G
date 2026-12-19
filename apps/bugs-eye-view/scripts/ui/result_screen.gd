@@ -6,6 +6,7 @@ const CAUSES := {
 	&"swatted": "Swatted!",
 	&"slapped": "Slapped flat by a giant hand",
 	&"thrown": "Flattened by something thrown",
+	&"trash": "Beaned by a piece of trash",
 	&"pounced": "Pounced on",
 	&"vacuumed": "Sucked into the vacuum",
 	&"sprayed": "Overcome by bug spray",

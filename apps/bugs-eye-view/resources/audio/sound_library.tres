@@ -74,6 +74,7 @@
 [ext_resource type="AudioStream" path="res://assets/sfx/splat.wav" id="49_xfmrt"]
 [ext_resource type="AudioStream" path="res://assets/sfx/treasure.wav" id="51_4p8jt"]
 [ext_resource type="AudioStream" path="res://assets/sfx/treasure_legendary.wav" id="52_2bok5"]
+[ext_resource type="AudioStream" path="res://assets/sfx/voice_sigh.wav" id="69_0r01i"]
 
 [resource]
 script = ExtResource("1_jghwe")
@@ -145,6 +146,7 @@ sounds = {
 &"voice_huh": ExtResource("40_05f6h"),
 &"voice_ow": ExtResource("41_di1ih"),
 &"voice_shout": ExtResource("42_21utm"),
+&"voice_sigh": ExtResource("69_0r01i"),
 &"voice_spray": ExtResource("43_spmsd"),
 &"web_miss": ExtResource("44_ye2fn"),
 &"web_shoot": ExtResource("45_o32l7"),

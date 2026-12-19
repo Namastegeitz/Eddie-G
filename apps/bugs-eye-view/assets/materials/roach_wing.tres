@@ -1,7 +1,21 @@
 [gd_resource type="StandardMaterial3D" format=3]
 
+[ext_resource type="Texture2D" path="res://assets/textures/mud.png" id="1_uogbl"]
+[ext_resource type="Texture2D" path="res://assets/textures/mud_n.png" id="2_8k80s"]
+
 [resource]
 vertex_color_use_as_albedo = true
 albedo_color = Color(0.55, 0.3, 0.12, 1)
 metallic = 0.1
 roughness = 0.15
+detail_uv_layer = 1
+detail_albedo = ExtResource("1_uogbl")
+detail_normal = ExtResource("2_8k80s")
+uv2_scale = Vector3(0.5, 0.5, 0.5)
+uv2_triplanar = true
+uv2_triplanar_sharpness = 3.0
+metadata/mud = true
+metadata/clean_roughness = 0.15
+metadata/clean_rim = 1.0
+metadata/mud_roughness = 0.4
+metadata/mud_rim = 0.55

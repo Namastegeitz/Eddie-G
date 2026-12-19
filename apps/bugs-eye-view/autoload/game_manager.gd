@@ -48,6 +48,9 @@ var auto_quality_enabled := true
 ## Feature flag: draw the whole room once under the loading fade (see
 ## Level.warm_up_shaders). Switch off here if it ever causes trouble.
 var shader_warmup_enabled := true
+## Mud on the bugs (detail maps on their shells, Medium and up). Off = the
+## clean shells from before Dec 2026.
+var bug_mud_enabled := true
 const FPS_FLOOR := 24.0
 const FPS_WINDOW := 6
 var _fps_samples: Array[float] = []
@@ -416,11 +419,17 @@ func apply_quality() -> void:
 	apply_text_size()
 	RenderingServer.directional_shadow_atlas_set_size(4096 if quality_at_least("high") else 2048, true)
 	# Bump detail on every textured surface; off on low for speed. Close-up
-	# micro grain (detail maps) on High and Ultra.
+	# micro grain (detail maps) on High and Ultra; mud on the bugs from Medium.
 	var micro := quality_at_least("high")
+	var mud := bug_mud_enabled and quality_at_least("medium")
 	for m in _textured_materials():
 		m.normal_enabled = q != "low"
-		if m.detail_albedo:
+		if m.has_meta(&"mud"):
+			m.detail_enabled = mud
+			var k := "mud_" if mud else "clean_"
+			m.roughness = float(m.get_meta(k + "roughness", m.roughness))
+			m.rim = float(m.get_meta(k + "rim", m.rim))
+		elif m.detail_albedo:
 			m.detail_enabled = micro
 	if Level.current and is_instance_valid(Level.current):
 		Level.current.refresh_quality()
@@ -477,7 +486,7 @@ func _textured_materials() -> Array[BaseMaterial3D]:
 				if not file.ends_with(".tres"):
 					continue
 				var m := load("res://assets/materials/" + file) as BaseMaterial3D
-				if m and m.normal_texture:
+				if m and (m.normal_texture or m.has_meta(&"mud")):
 					_textured.append(m)
 	return _textured
 

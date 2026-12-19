@@ -565,6 +565,27 @@ def build_prop_sfx():
     write("splat", out, peak=0.75)
 
 
+def build_sigh_sfx():
+    """A person's weary sigh after tossing trash at a bug: a short breath in,
+    then a long breathy 'haaah' out that sinks in pitch."""
+    os.makedirs(SFX, exist_ok=True)
+    n = lambda d: int(RATE * d)
+    rng = np.random.default_rng(47)
+    inhale = highpass(lowpass(rng.uniform(-1, 1, n(0.3)), 3000), 900)
+    inhale *= np.clip(t_axis(0.3) / 0.25, 0, 1) ** 1.5 * 0.22
+    dur = 1.15
+    t = t_axis(dur)
+    breath = highpass(lowpass(rng.uniform(-1, 1, n(dur)), 1700), 250)
+    voiced = lowpass(tone(lambda tt: 140 - 45 * tt / dur, dur, "saw"), 750)
+    voiced *= np.clip((t - 0.08) / 0.15, 0, 1) * np.clip((0.85 - t) / 0.35, 0, 1) * 0.45
+    exhale = (breath * 0.8 + voiced) * env(n(dur), 0.06, 0.8)
+    out = np.zeros(n(0.3 + 0.08 + dur))
+    out[:len(inhale)] += inhale
+    at = n(0.38)
+    out[at:at + len(exhale)] += exhale[:len(out) - at]
+    write("voice_sigh", out, peak=0.7)
+
+
 if __name__ == "__main__":
     import sys
     # --only=prop_sfx,crash_sfx builds just those groups (leaves every other
@@ -585,6 +606,7 @@ if __name__ == "__main__":
     build_revolver_sfx()
     build_crash_sfx()
     build_prop_sfx()
+    build_sigh_sfx()
     build_addon_icons()
     build_view_overlays()
     build_icons()
