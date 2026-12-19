@@ -67,6 +67,9 @@ const TEXTURED := {
 	"firefly_orange": ["chitin", 1.0, 0.5],
 	# Household props
 	"toy_paint": ["wood", 6.0, 0.3], "pinecone": ["wood", 3.0, 0.9], "bookbinding": ["fabric", 4.0, 0.4],
+	"lemon": ["skin", 1.2, 0.5], "cork": ["stone", 2.0, 0.8], "spoon_wood": ["wood", 6.0, 0.4],
+	"paper_paint": ["plaster", 6.0, 0.2], "golf_ball": ["plaster", 0.8, 0.9], "pebble": ["stone", 3.0, 0.6],
+	"bark": ["wood", 2.0, 1.0],
 }
 ## Edge sheen (rim light strength) for fur, cloth, hair and bug shells.
 const SHEEN := {
@@ -292,6 +295,17 @@ static func materials(force: bool) -> void:
 		"ceramic_blue": _mat(Color(0.16, 0.34, 0.7), 0.25),
 		"ceramic_white": _mat(Color(0.96, 0.95, 0.91), 0.3),
 		"ceramic_skin": _mat(Color(0.96, 0.76, 0.62), 0.3),
+		# More household things. White ones carry their colours painted on (one
+		# mesh per prop) or per piece from a stack's multimesh.
+		"lemon": _mat(Color(0.98, 0.83, 0.12), 0.45),
+		"cork": _mat(Color(0.74, 0.56, 0.36), 0.95),
+		"spoon_wood": _mat(Color(0.8, 0.62, 0.4), 0.7),
+		"paper_paint": _mat(Color(1.0, 1.0, 1.0), 0.85),
+		"plastic_paint": _mat(Color(1.0, 1.0, 1.0), 0.35),
+		"golf_ball": _mat(Color(0.96, 0.96, 0.94), 0.3),
+		"pebble": _mat(Color(1.0, 1.0, 1.0), 0.6),
+		"bark": _mat(Color(0.36, 0.26, 0.17), 0.95),
+		"crayon_wax": _mat(Color(1.0, 1.0, 1.0), 0.55),
 	}
 	for k: String in defs.keys():
 		var mat: StandardMaterial3D = defs[k]

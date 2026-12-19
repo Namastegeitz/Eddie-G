@@ -65,6 +65,8 @@ func _ready() -> void:
 		await _phase24()
 	if only in [0, 25]:
 		await _phase25()
+	if only in [0, 26]:
+		await _phase26()
 	finish("phase audit")
 
 
@@ -4851,20 +4853,22 @@ func _hold_threats(lvl: Node) -> void:
 
 ## Walks the player into `prop` from the side opposite `dir` (the way it
 ## should go), steering at it like a player would, for up to `limit` frames
-## or until `until` says stop; true once it has moved `dist`.
+## or until `until` says stop; true once it has moved `dist`. With `aim_off`
+## the player starts that far to one side of the middle (at one end of a
+## long thing) and walks straight on instead of steering at the middle.
 func _walk_into(lvl: Level, prop: PhysicsProp, dir: Vector3, dist: float, limit: int = 240,
-		until: Callable = Callable()) -> bool:
+		until: Callable = Callable(), aim_off: Vector3 = Vector3.ZERO) -> bool:
 	var d := Vector3(dir.x, 0, dir.z).normalized()
 	var start := prop.global_position
 	var p := lvl.player
-	p.teleport_to(Transform3D(Basis.IDENTITY, start - d * (_flat_radius(prop) + 1.2) + Vector3.UP * 0.2))
+	p.teleport_to(Transform3D(Basis.IDENTITY, start + aim_off - d * (_flat_radius(prop) + 1.2) + Vector3.UP * 0.2))
 	face(lvl, atan2(-d.x, -d.z))
 	await frames(6)
 	InputRouter.set_touch_move(Vector2(0, 1))
 	var moved := false
 	for i in limit:
 		var aim := d
-		if is_instance_valid(prop):
+		if is_instance_valid(prop) and aim_off == Vector3.ZERO:
 			var to := prop.global_position - p.global_position
 			to.y = 0.0
 			if to.length() > 0.3:
@@ -5059,4 +5063,267 @@ func _phase24_backyard() -> void:
 	var roach_tipped := await _shove(gnome, Vector3.RIGHT * p.stats.push_force, 0.0, 240,
 		func() -> bool: return not is_instance_id_valid(gnome_id) or (instance_from_id(gnome_id) as PhysicsProp).toppled)
 	check(not ant_tipped and roach_tipped, "the garden gnome is too heavy for the ant but the cockroach tips it over")
+	await unload(lv)
+
+
+# --- Phase 26: more household things to push, tip, roll and knock over -------
+
+## Phase 26's things, by room: [name prefix, how many].
+const PHASE26_PROPS := {
+	&"kitchen": [["Lemon", 1], ["WineCork", 1], ["WoodenSpoon", 1], ["Matchbox", 1], ["TapeRoll", 1]],
+	&"living_room": [["BowlingBall", 1], ["Skittle", 6], ["Coaster", 6], ["Die", 2], ["Crayon", 5], ["RubberDuck", 1]],
+	&"backyard": [["GolfBall", 1], ["Pebble", 5], ["SandBucket", 1], ["Shuttlecock", 1], ["Twig", 1]],
+}
+
+
+func _phase26() -> void:
+	print("-- Phase 26: more household things to push, tip, roll and knock into each other")
+	SaveSystem.data = SaveSystem.default_data()
+	await _phase26_kitchen()
+	await _phase26_living_room()
+	await _phase26_backyard()
+
+
+## Phase 26's things in `room` are all there, start asleep (not frozen: a
+## bug's push wakes them) and clear of the furniture, and each draws as one
+## mesh with a draw distance, or as part of its stack's multimesh. Returns
+## them by name prefix.
+func _phase26_inventory(lvl: Level, room: StringName) -> Dictionary:
+	var found := {}
+	var counts_ok := true
+	var total := 0
+	var resting := 0
+	var drawn := 0
+	var stuck: Array[String] = []
+	var space := lvl.get_world_3d().direct_space_state
+	for entry: Array in PHASE26_PROPS[room]:
+		var list := _props_named(lvl, String(entry[0]))
+		found[entry[0]] = list
+		counts_ok = counts_ok and list.size() == int(entry[1])
+		for np in list:
+			total += 1
+			if np.sleeping and not np.freeze:
+				resting += 1
+			var meshes := np.find_children("*", "GeometryInstance3D", true, false)
+			if np.get_parent() is PropStack:
+				if meshes.is_empty():
+					drawn += 1
+			elif meshes.size() == 1 and (meshes[0] as GeometryInstance3D).visibility_range_end > 0.0:
+				drawn += 1
+			# Lifted a hair off whatever it stands on, it touches no furniture.
+			for c in np.get_children():
+				var cs := c as CollisionShape3D
+				if cs == null or cs.shape == null:
+					continue
+				var q := PhysicsShapeQueryParameters3D.new()
+				q.shape = cs.shape
+				q.transform = (np.global_transform * cs.transform).translated(Vector3.UP * 0.05)
+				q.collision_mask = np.collision_mask
+				q.exclude = [np.get_rid()]
+				for hit in space.intersect_shape(q, 8):
+					if hit["collider"] is StaticBody3D and not stuck.has(String(np.name)):
+						stuck.append(String(np.name))
+	check(counts_ok and total > 0 and resting == total and stuck.is_empty(),
+		"%s: the new things are all there, start asleep and clear of the furniture (%d of %d asleep) %s" % [room, resting, total, str(stuck)])
+	check(drawn == total,
+		"%s: each draws as one mesh with a draw distance, or in its stack's multimesh (%d of %d)" % [room, drawn, total])
+	return found
+
+
+## A stack drawn by one multimesh of `count` pieces with a draw distance.
+func _phase26_stack(lvl: Level, stack_name: String, count: int) -> PropStack:
+	var stack := lvl.find_child(stack_name, true, false) as PropStack
+	var mms: Array = stack.find_children("*", "MultiMeshInstance3D", false, false) if stack else []
+	check(stack != null and mms.size() == 1 and (mms[0] as MultiMeshInstance3D).multimesh.instance_count == count
+		and (mms[0] as MultiMeshInstance3D).visibility_range_end > 0.0,
+		"%s: %d pieces drawn as one multimesh" % [stack_name, count])
+	return stack
+
+
+func _phase26_kitchen() -> void:
+	var lv := await load_level(&"kitchen", &"cockroach")
+	HouseClock.set_hour(13.5)
+	_hold_threats(lv)
+	var p := lv.player
+	p.invuln = 1000.0
+	var found := _phase26_inventory(lv, &"kitchen")
+	await frames(10)
+
+	# Chain reaction: the lemon rolls along the table into the salt shaker
+	# and bowls it off the edge; it clatters onto the floor and everyone looks.
+	var lemon: PhysicsProp = found["Lemon"][0]
+	var salt := _props_named(lv, "SaltShaker")[0]
+	var salt_id := salt.get_instance_id()
+	var salt_down := func() -> bool:
+		return not is_instance_id_valid(salt_id) or (instance_from_id(salt_id) as Node3D).global_position.y < 20.0
+	var l0 := lemon.global_position
+	var c0 := PerceptionSystem.commotions
+	var rolled := await _walk_into(lv, lemon, Vector3.BACK, 4.0, 300, salt_down)
+	for i in 180:
+		if salt_down.call() and PerceptionSystem.commotions > c0:
+			break
+		await get_tree().physics_frame
+	check(rolled and salt_down.call() and PerceptionSystem.commotions > c0,
+		"chain: the cockroach rolls the lemon along the table into the salt shaker, which goes over the edge (lemon rolled %.1f)" % lemon.global_position.distance_to(l0))
+
+	# The wooden spoon: walk into the end of its bowl and it swings round
+	# about its middle instead of sliding along.
+	var spoon: PhysicsProp = found["WoodenSpoon"][0]
+	var s0 := spoon.global_position
+	var sb := spoon.global_basis
+	var at := spoon.global_transform * Vector3(4.6, 0, -1.0)
+	p.teleport_to(Transform3D(Basis.IDENTITY, at - Vector3.BACK * 1.6 + Vector3.UP * 0.2))
+	face(lv, atan2(0.0, -1.0))
+	await frames(6)
+	InputRouter.set_touch_move(Vector2(0, 1))
+	for i in 45:
+		face(lv, atan2(0.0, -1.0))
+		await get_tree().physics_frame
+	InputRouter.set_touch_move(Vector2.ZERO)
+	await frames(60)
+	var turned := sb.get_rotation_quaternion().angle_to(spoon.global_basis.get_rotation_quaternion())
+	check(turned > 0.3,
+		"a wooden spoon pushed at the end of its bowl swings round (%.2f rad, its middle moved %.1f)" % [turned, spoon.global_position.distance_to(s0)])
+
+	# A box of matches by the stove: shoved off the counter (it rattles).
+	var mb: PhysicsProp = found["Matchbox"][0]
+	await _walk_into(lv, mb, Vector3.BACK, 30.0, 300, func() -> bool: return mb.global_position.y < 30.0)
+	check(mb.global_position.y < 30.0 and mb.impact_sound == &"rattle",
+		"the cockroach shoves a box of matches off the counter (it rattles)")
+
+	# A roll of tape stood on its edge rolls away like a wheel.
+	var tape: PhysicsProp = found["TapeRoll"][0]
+	var t0 := tape.global_position
+	var pushed := await _walk_into(lv, tape, Vector3.RIGHT, 3.0)
+	await frames(120)
+	check(pushed and tape.global_position.distance_to(t0) > 8.0,
+		"a roll of tape on its edge rolls away across the floor like a wheel (%.1f)" % tape.global_position.distance_to(t0))
+	await unload(lv)
+
+	# The ant (the weakest pusher) rolls the wine cork along the island.
+	lv = await load_level(&"kitchen", &"ant")
+	_hold_threats(lv)
+	lv.player.invuln = 1000.0
+	await frames(10)
+	var cork := _props_named(lv, "WineCork")[0]
+	var k0 := cork.global_position
+	var ant_rolled := await _walk_into(lv, cork, Vector3.BACK, 4.0)
+	check(ant_rolled, "the ant rolls the wine cork along the island (%.1f)" % cork.global_position.distance_to(k0))
+	await unload(lv)
+
+
+func _phase26_living_room() -> void:
+	var lv := await load_level(&"living_room", &"cockroach")
+	HouseClock.set_hour(10.0)
+	_hold_threats(lv)
+	var p := lv.player
+	p.invuln = 1000.0
+	var found := _phase26_inventory(lv, &"living_room")
+	var pins := _phase26_stack(lv, "Skittles", 6)
+	var coasters := _phase26_stack(lv, "CoasterStack", 6)
+	_phase26_stack(lv, "CrayonPile", 5)
+	await frames(10)
+
+	# Chain reaction: bowl the wooden ball into the skittles.
+	var ball: PhysicsProp = found["BowlingBall"][0]
+	var c0 := PerceptionSystem.commotions
+	var bowled := await _walk_into(lv, ball, Vector3.RIGHT, 3.0, 300, func() -> bool: return pins.done)
+	for i in 240:
+		if pins.done:
+			break
+		await get_tree().physics_frame
+	check(bowled and pins.done and PerceptionSystem.commotions > c0,
+		"chain: the cockroach bowls the toy bowling ball into the skittles and knocks them down (%d down), everyone looks" % pins.fallen)
+
+	# A die tumbles over onto another face instead of sliding.
+	var die: PhysicsProp = found["Die"][0]
+	var db := die.global_basis
+	await _walk_into(lv, die, Vector3.LEFT, 0.8, 120)
+	await frames(60)
+	var flipped := db.get_rotation_quaternion().angle_to(die.global_basis.get_rotation_quaternion())
+	check(flipped > 1.0, "a pushed die tumbles over (%.2f rad)" % flipped)
+
+	# A crayon pushed at one end swings round.
+	var cr: PhysicsProp = found["Crayon"][0]
+	var rb := cr.global_basis
+	await _walk_into(lv, cr, -cr.global_basis.z, 30.0, 60, Callable(), cr.global_basis.x * 1.6)
+	await frames(60)
+	var spun := rb.get_rotation_quaternion().angle_to(cr.global_basis.get_rotation_quaternion())
+	check(spun > 0.3, "a crayon pushed at one end swings round (%.2f rad)" % spun)
+
+	# The cork coasters: shoved over the table's edge they clatter down.
+	var discs: Array = found["Coaster"]
+	c0 = PerceptionSystem.commotions
+	await _walk_into(lv, discs[0], Vector3.FORWARD, 30.0, 300, func() -> bool: return coasters.done)
+	for i in 240:
+		if coasters.done:
+			break
+		await get_tree().physics_frame
+	check(coasters.done and PerceptionSystem.commotions > c0,
+		"the cockroach shoves the stack of coasters off the coffee table and they clatter down (%d), everyone looks" % coasters.fallen)
+
+	# The rubber duck rocks right over and wobbles back upright.
+	var duck: PhysicsProp = found["RubberDuck"][0]
+	var tilt := [1.0]
+	await _walk_into(lv, duck, Vector3.RIGHT, 30.0, 90, func() -> bool:
+		tilt[0] = minf(tilt[0], duck.global_basis.y.y)
+		return false)
+	for i in 600:
+		tilt[0] = minf(tilt[0], duck.global_basis.y.y)
+		if i > 60 and duck.global_basis.y.y > 0.9 and duck.angular_velocity.length() < 0.5:
+			break
+		await get_tree().physics_frame
+	check(tilt[0] < 0.6 and duck.global_basis.y.y > 0.85 and duck.impact_sound == &"squeak",
+		"a pushed rubber duck rocks over (up %.2f) and wobbles back upright (up %.2f); it squeaks" % [tilt[0], duck.global_basis.y.y])
+	await unload(lv)
+
+
+func _phase26_backyard() -> void:
+	var lv := await load_level(&"backyard", &"cockroach")
+	HouseClock.set_hour(9.0)
+	_hold_threats(lv)
+	var p := lv.player
+	p.invuln = 1000.0
+	var found := _phase26_inventory(lv, &"backyard")
+	var cairn := _phase26_stack(lv, "PebbleCairn", 5)
+	await frames(10)
+
+	# Chain reaction: roll the golf ball into the foot of the leaning cairn.
+	var ball: PhysicsProp = found["GolfBall"][0]
+	var c0 := PerceptionSystem.commotions
+	var rolled := await _walk_into(lv, ball, Vector3.RIGHT, 1.0, 300, func() -> bool: return cairn.done)
+	for i in 240:
+		if cairn.done:
+			break
+		await get_tree().physics_frame
+	check(rolled and cairn.done and PerceptionSystem.commotions > c0,
+		"chain: the cockroach rolls the golf ball into the cairn and the top stones clatter down (%d), everyone looks" % cairn.fallen)
+
+	# The bucket of sand is heavy: the ant's push can't tip it, the cockroach can.
+	var bucket: PhysicsProp = found["SandBucket"][0]
+	var k0 := bucket.global_position
+	await _shove(bucket, Vector3.RIGHT * 0.2, 0.0, 120, func() -> bool: return false)  # the ant's push_force
+	await frames(30)
+	var ant_tipped := bucket.toppled or bucket.global_position.distance_to(k0) > 0.5
+	await _walk_into(lv, bucket, Vector3.RIGHT, 30.0, 240, func() -> bool: return bucket.toppled)
+	check(not ant_tipped and bucket.toppled,
+		"the bucket of sand is too heavy for the ant but the cockroach tips it over")
+
+	# A shuttlecock pushed side-on rolls round in a curve (its nose leads).
+	var sh: PhysicsProp = found["Shuttlecock"][0]
+	var sb := sh.global_basis
+	await _walk_into(lv, sh, sh.global_basis.z, 30.0, 60)
+	await frames(120)
+	var yaw0 := atan2(-sb.x.z, sb.x.x)
+	var yaw1 := atan2(-sh.global_basis.x.z, sh.global_basis.x.x)
+	var swing := absf(wrapf(yaw1 - yaw0, -PI, PI))
+	check(swing > 1.0, "a shuttlecock rolls round in a curve (turned %.2f rad)" % swing)
+
+	# A twig pushed at one end swings round.
+	var tw: PhysicsProp = found["Twig"][0]
+	var tb := tw.global_basis
+	await _walk_into(lv, tw, -tw.global_basis.z, 30.0, 90, Callable(), tw.global_basis.x * -4.0)
+	await frames(60)
+	var turned := tb.get_rotation_quaternion().angle_to(tw.global_basis.get_rotation_quaternion())
+	check(turned > 0.3, "a twig pushed at one end swings round (%.2f rad)" % turned)
 	await unload(lv)

@@ -3,7 +3,10 @@ extends RigidBody3D
 ## Pushable / knockable household object (pea, grape, mug, cereal box, ball,
 ## a glass, a teacup, a potted plant, a domino; salt and pepper shakers, a
 ## soda can, an egg, a marble, soup cans, toy blocks, a toy car, a book, an
-## apple, a pinecone, a clay pot, a garden gnome).
+## apple, a pinecone, a clay pot, a garden gnome; a lemon, a wine cork, a
+## wooden spoon, a matchbox, a roll of tape, dice, crayons, coasters, a
+## rubber duck, toy skittles and their ball, a golf ball, flat pebbles, a
+## sand bucket, a shuttlecock, a twig).
 ## Lands with a clatter that threats investigate, stuns any threat it hits
 ## hard, and (trip hazard) trips a human who steps on it. Knocked off a table
 ## or counter it crashes (commotion): everyone in the room stops to look at
@@ -34,6 +37,10 @@ extends RigidBody3D
 @export var topple_sound: StringName = &""
 ## Leaves a puddle where it broke (an egg: white and yolk). See Splat.
 @export var splat: bool = false
+## Long and flat (a wooden spoon, a twig, a crayon): a bug's push lands where
+## it touched, so pushing one end swings it round instead of sliding it
+## straight. Off = every push lands in the middle, as before.
+@export var swings: bool = false
 var broken := false
 ## Has fallen over (only tracked when it has a topple_sound).
 var toppled := false
@@ -132,13 +139,19 @@ func was_touched_by_player() -> bool:
 	return _touched_by_player > 0.0
 
 
-## Pushed by a bug walking into it (BugBase._push_props).
-func push_by_bug(impulse: Vector3) -> void:
+## Pushed by a bug walking into it (BugBase._push_props), touching it `at`
+## (a point in the world; only used by things that swing round).
+func push_by_bug(impulse: Vector3, at: Vector3 = Vector3.INF) -> void:
 	freeze = false
 	sleeping = false
 	_rest_frames = 0
 	if tip_height > 0.0:
 		apply_impulse(impulse, Vector3.UP * tip_height)
+	elif swings and at.is_finite():
+		# Level with the middle: it turns about the upright, it doesn't tip.
+		var arm := at - global_position
+		arm.y = 0.0
+		apply_impulse(impulse, arm)
 	else:
 		apply_central_impulse(impulse)
 	mark_touched()

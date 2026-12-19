@@ -1,0 +1,38 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/stealth/physics_prop.gd" id="1_ee8hm"]
+[ext_resource type="Material" path="res://assets/materials/golf_ball.tres" id="2_bh4w0"]
+
+[sub_resource type="PhysicsMaterial" id="PhysicsMaterial_t838m"]
+friction = 0.4
+bounce = 0.5
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_lok66"]
+radius = 0.85
+
+[sub_resource type="SphereMesh" id="SphereMesh_ag8tx"]
+radius = 0.85
+height = 1.7
+radial_segments = 20
+rings = 10
+
+[node name="GolfBall" type="RigidBody3D" unique_id=1313984046]
+mass = 0.4
+physics_material_override = SubResource("PhysicsMaterial_t838m")
+script = ExtResource("1_ee8hm")
+noise_on_impact = 1.1
+impact_speed = 3.0
+trip_hazard = true
+impact_sound = &"clink"
+
+[node name="Shape" type="CollisionShape3D" parent="." unique_id=719445057]
+shape = SubResource("SphereShape3D_lok66")
+
+[node name="Visual" type="Node3D" parent="." unique_id=237080340]
+
+[node name="Ball" type="MeshInstance3D" parent="Visual" unique_id=1470081525]
+material_override = ExtResource("2_bh4w0")
+visibility_range_end = 45.0
+visibility_range_end_margin = 6.75
+visibility_range_fade_mode = 1
+mesh = SubResource("SphereMesh_ag8tx")

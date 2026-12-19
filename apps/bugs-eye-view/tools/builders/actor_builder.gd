@@ -1462,6 +1462,7 @@ static func props(force: bool) -> void:
 	_prop(force, "ball", sphere(1.6), sphere_shape(1.6), "ball", 0.6, true, 1.0, "thud")
 	_prop(force, "acorn", sphere(0.7, 1.0), sphere_shape(0.6), "dark_wood", 0.2, false, 1.2, "clatter")
 	_household_props(force)
+	_more_household_props(force)
 
 
 static func _phys(friction: float, bounce: float = 0.0) -> PhysicsMaterial:
@@ -1785,3 +1786,431 @@ static func _garden_gnome(force: bool) -> void:
 	merge_meshes(v)
 	_cull_far(p, 80.0)
 	pack(p, "res://scenes/props/garden_gnome.tscn", force)
+
+
+# --- More household things (Dec 2026) ------------------------------------------
+
+## More things to push, roll, spin and knock into each other: a lemon, a wine
+## cork, a wooden spoon, a matchbox and a roll of tape (kitchen); dice,
+## crayons, cork coasters, a rubber duck and a toy bowling set (living room);
+## a golf ball, flat pebbles, a toy bucket of sand, a shuttlecock and a twig
+## (backyard). Each draws as one mesh (colours painted on), or as part of its
+## stack's multimesh. 1 unit ~ 2.5 cm.
+static func _more_household_props(force: bool) -> void:
+	_lemon(force)
+	_wine_cork(force)
+	_wooden_spoon(force)
+	_matchbox(force)
+	_tape_roll(force)
+	_die(force)
+	_rubber_duck(force)
+	_bowling_ball(force)
+	_golf_ball(force)
+	_sand_bucket(force)
+	_shuttlecock(force)
+	_twig(force)
+	_more_stack_pieces(force)
+
+
+## `m` painted `c`, added under `parent` (several painted parts on one white
+## material merge into a single mesh).
+static func _paint(parent: Node, part: String, m: Mesh, material: String, c: Color, pos: Vector3 = Vector3.ZERO,
+		rot: Vector3 = Vector3.ZERO, scl: Vector3 = Vector3.ONE) -> MeshInstance3D:
+	return mesh(parent, part, _painted(m, c), material, pos, rot, scl)
+
+
+## Points of every listed mesh (each placed by its transform) as one convex
+## collision shape.
+static func _hull_of(parts: Array) -> ConvexPolygonShape3D:
+	var pts := PackedVector3Array()
+	var seen := {}
+	for part: Array in parts:
+		var xf: Transform3D = part[1]
+		for v: Vector3 in (part[0] as Mesh).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+			var at := xf * v
+			var key := at.snapped(Vector3.ONE * 0.001)
+			if not seen.has(key):
+				seen[key] = true
+				pts.append(at)
+	var s := ConvexPolygonShape3D.new()
+	s.points = pts
+	return s
+
+
+## A box with rounded edges and corners (a die): `n` steps across each face.
+static func _rounded_box(size: float, radius: float, n: int = 8) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var h := size * 0.5
+	var inner := h - radius
+	for axis in 3:
+		for sgn: float in [-1.0, 1.0]:
+			var nrm := Vector3.ZERO
+			nrm[axis] = sgn
+			var u := Vector3.ZERO
+			u[(axis + 1) % 3] = 1.0
+			var v := nrm.cross(u)
+			var grid: Array = []
+			for i in n + 1:
+				var row: Array = []
+				for j in n + 1:
+					var q := nrm * h + u * lerpf(-h, h, float(i) / n) + v * lerpf(-h, h, float(j) / n)
+					var core := q.clamp(Vector3.ONE * -inner, Vector3.ONE * inner)
+					var out := q - core
+					var nn := out.normalized() if out.length() > 0.0001 else nrm
+					row.append([core + nn * radius, nn])
+				grid.append(row)
+			for i in n:
+				for j in n:
+					var quad: Array = [grid[i][j], grid[i + 1][j], grid[i + 1][j + 1], grid[i][j + 1]]
+					for tri: Array in [[0, 1, 2], [0, 2, 3]]:
+						var a: Array = quad[tri[0]]
+						var b: Array = quad[tri[1]]
+						var c: Array = quad[tri[2]]
+						# Godot's front faces wind clockwise seen from outside.
+						if ((b[0] as Vector3) - (a[0] as Vector3)).cross((c[0] as Vector3) - (a[0] as Vector3)).dot(nrm) > 0.0:
+							var t := b
+							b = c
+							c = t
+						for corner: Array in [a, b, c]:
+							st.set_normal(corner[1])
+							st.add_vertex(corner[0])
+	# Indexed like the built-in meshes, so merge_meshes keeps it when it is
+	# merged with them (mixed in unindexed, it would be dropped).
+	st.index()
+	return st.commit()
+
+
+## A lemon lying on its side (pointed ends along X): rolls along when pushed
+## side-on, wobbling a little on its nubs. Heavier than it looks: the ant
+## only just gets it going. Off a table it lands with a thud.
+static func _lemon(force: bool) -> void:
+	var prof := [[-1.5, 0.0], [-1.42, 0.12], [-1.32, 0.3], [-1.12, 0.6], [-0.8, 0.88], [-0.4, 1.04], [0.0, 1.1],
+		[0.4, 1.04], [0.8, 0.88], [1.12, 0.6], [1.32, 0.3], [1.42, 0.12], [1.5, 0.0]]
+	var rings: Array = []
+	for r: Array in prof:
+		rings.append([r[0], r[1], r[1]])
+	var lemon := SmoothMesh.lathe(rings, 16)
+	var lie := Vector3(0, 0, -PI * 0.5)
+	var p := _body("Lemon", {"mass": 1.0, "noise_on_impact": 1.4, "impact_sound": &"thud", "impact_speed": 4.0,
+		"commotion": 2.0, "crash_sound": &"thud", "crash_speed": 16.0, "physics_material_override": _phys(0.7)})
+	shape(p, _hull(lemon, Transform3D(Basis.from_euler(lie), Vector3.ZERO)))
+	var v := node3d(p, "Visual")
+	mesh(v, "Peel", lemon, "lemon", Vector3.ZERO, lie)
+	merge_meshes(v)
+	_cull_far(p, 55.0)
+	pack(p, "res://scenes/props/lemon.tscn", force)
+
+
+## A wine cork lying on its side (along X), one end stained: so light even
+## the ant sends it rolling off in a straight line.
+static func _wine_cork(force: bool) -> void:
+	var sh := CylinderShape3D.new()
+	sh.radius = 0.48
+	sh.height = 1.76
+	var side := Vector3(0, 0, PI * 0.5)
+	var p := _body("WineCork", {"mass": 0.08, "noise_on_impact": 0.4, "impact_sound": &"clatter", "impact_speed": 5.0,
+		"stuns_threats": false, "physics_material_override": _phys(0.8)})
+	shape(p, sh, Vector3.ZERO, side)
+	var v := node3d(p, "Visual")
+	_paint(v, "Cork", cyl(0.48, 1.7), "cork", Color.WHITE, Vector3.ZERO, side)
+	_paint(v, "Cork", cyl(0.47, 0.06), "cork", Color(0.62, 0.3, 0.42), Vector3(0.85, 0, 0), side)
+	merge_meshes(v)
+	_cull_far(p, 40.0)
+	pack(p, "res://scenes/props/wine_cork.tscn", force)
+
+
+## A wooden spoon lying flat (handle along -X, bowl at +X). Push one end and
+## it swings round (PhysicsProp.swings); push the middle and it slides.
+static func _wooden_spoon(force: bool) -> void:
+	var p := _body("WoodenSpoon", {"mass": 0.35, "noise_on_impact": 0.9, "impact_sound": &"domino", "impact_speed": 3.5,
+		"stuns_threats": false, "commotion": 2.0, "crash_sound": &"clatter", "crash_speed": 16.0, "swings": true,
+		"physics_material_override": _phys(0.4)})
+	var t := 0.35
+	shape(p, box_shape(Vector3(7.6, t, 0.62)), Vector3(-2.2, 0, 0), Vector3.ZERO, "Handle")
+	var bowl_pts := PackedVector3Array()
+	for i in 14:
+		var a := TAU * i / 14.0
+		for y: float in [-t * 0.5, t * 0.5]:
+			bowl_pts.append(Vector3(3.6 + cos(a) * 1.75, y, sin(a) * 1.15))
+	var bowl_shape := ConvexPolygonShape3D.new()
+	bowl_shape.points = bowl_pts
+	shape(p, bowl_shape, Vector3.ZERO, Vector3.ZERO, "Bowl")
+	var v := node3d(p, "Visual")
+	var handle := cyl(0.3, 7.8, 0.24)
+	# Flattened (local X ends up upright once it lies along the world X).
+	mesh(v, "Wood", handle, "spoon_wood", Vector3(-2.1, 0, 0), Vector3(0, 0, -PI * 0.5), Vector3(0.58, 1.0, 1.0))
+	# The bowl: a shallow oval, dished on top.
+	mesh(v, "Wood", sphere(1.0), "spoon_wood", Vector3(3.6, -0.02, 0), Vector3.ZERO, Vector3(1.75, 0.15, 1.15))
+	mesh(v, "Wood", cyl(0.95, 0.05), "spoon_wood", Vector3(3.6, 0.13, 0), Vector3.ZERO, Vector3(1.75, 1.0, 1.15))
+	mesh(v, "Wood", sphere(0.36), "spoon_wood", Vector3(1.7, 0, 0), Vector3.ZERO, Vector3(1.6, 0.42, 0.9))
+	mesh(v, "Wood", sphere(0.3), "spoon_wood", Vector3(-6.0, 0, 0), Vector3.ZERO, Vector3(0.8, 0.58, 1.0))
+	merge_meshes(v)
+	_cull_far(p, 50.0)
+	pack(p, "res://scenes/props/wooden_spoon.tscn", force)
+
+
+## A box of kitchen matches lying flat: slides easily on a counter, rattles
+## when it lands. Light: any bug can shove it along.
+static func _matchbox(force: bool) -> void:
+	var size := Vector3(2.1, 0.6, 1.45)
+	var p := _body("Matchbox", {"mass": 0.12, "noise_on_impact": 1.0, "impact_sound": &"rattle", "impact_speed": 3.5,
+		"stuns_threats": false, "commotion": 1.5, "crash_sound": &"rattle", "crash_speed": 14.0,
+		"physics_material_override": _phys(0.4)})
+	shape(p, box_shape(size))
+	var v := node3d(p, "Visual")
+	_paint(v, "Box", box(size), "paper_paint", Color(0.95, 0.9, 0.78))
+	_paint(v, "Box", box(Vector3(1.7, 0.02, 1.1)), "paper_paint", Color(0.82, 0.16, 0.12), Vector3(0, 0.305, 0))
+	_paint(v, "Box", box(Vector3(0.7, 0.02, 0.5)), "paper_paint", Color(1.0, 0.8, 0.2), Vector3(-0.2, 0.312, 0))
+	for z: float in [-0.73, 0.73]:
+		_paint(v, "Box", box(Vector3(1.9, 0.42, 0.02)), "paper_paint", Color(0.36, 0.22, 0.14), Vector3(0, 0, z))
+	merge_meshes(v)
+	_cull_far(p, 45.0)
+	pack(p, "res://scenes/props/matchbox.tscn", force)
+
+
+## A roll of masking tape standing on its edge (axis along Z): push it along
+## and it rolls away like a wheel until it wobbles over and lies flat.
+static func _tape_roll(force: bool) -> void:
+	var sh := CylinderShape3D.new()
+	sh.radius = 1.5
+	sh.height = 1.0
+	var edge := Vector3(PI * 0.5, 0, 0)
+	var p := _body("TapeRoll", {"mass": 0.25, "noise_on_impact": 0.6, "impact_sound": &"thud", "impact_speed": 3.5,
+		"stuns_threats": false, "physics_material_override": _phys(0.7)})
+	shape(p, sh, Vector3.ZERO, edge)
+	var v := node3d(p, "Visual")
+	_paint(v, "Tape", cyl(1.5, 1.0), "paper_paint", Color(0.93, 0.86, 0.66), Vector3.ZERO, edge)
+	_paint(v, "Tape", cyl(1.0, 1.02), "paper_paint", Color(0.6, 0.45, 0.28), Vector3.ZERO, edge)
+	_paint(v, "Tape", cyl(0.88, 1.04), "paper_paint", Color(0.13, 0.1, 0.08), Vector3.ZERO, edge)
+	merge_meshes(v)
+	_cull_far(p, 50.0)
+	pack(p, "res://scenes/props/tape_roll.tscn", force)
+
+
+## A big toy die: a push lands high, so it tumbles over onto the next face
+## instead of sliding.
+static func _die(force: bool) -> void:
+	var s := 1.0
+	var p := _body("Die", {"mass": 0.1, "noise_on_impact": 0.6, "impact_sound": &"domino", "impact_speed": 3.0,
+		"stuns_threats": false, "tip_height": 0.4, "physics_material_override": _phys(0.7)})
+	shape(p, box_shape(Vector3.ONE * s))
+	var v := node3d(p, "Visual")
+	_paint(v, "Die", _rounded_box(s, 0.14), "plastic_paint", Color(0.97, 0.96, 0.92))
+	# Pips: 1 on top, 6 below; 2 and 5, 3 and 4 opposite.
+	var faces := {Vector3.UP: [Vector2.ZERO], Vector3.DOWN: [Vector2(-1, -1), Vector2(-1, 0), Vector2(-1, 1),
+		Vector2(1, -1), Vector2(1, 0), Vector2(1, 1)], Vector3.RIGHT: [Vector2(-1, -1), Vector2(1, 1)],
+		Vector3.LEFT: [Vector2(-1, -1), Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2.ZERO],
+		Vector3.BACK: [Vector2(-1, -1), Vector2.ZERO, Vector2(1, 1)],
+		Vector3.FORWARD: [Vector2(-1, -1), Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1)]}
+	var pip := sphere(0.09)
+	pip.radial_segments = 8
+	pip.rings = 4
+	for nrm: Vector3 in faces:
+		# (The arc from up to straight down is ambiguous: flip it explicitly.)
+		var basis := Basis(Vector3.RIGHT, PI) if nrm == Vector3.DOWN else Basis(Quaternion(Vector3.UP, nrm))
+		for at: Vector2 in faces[nrm]:
+			var pos := nrm * (s * 0.5 - 0.01) + basis * Vector3(at.x * 0.25 * s, 0, at.y * 0.25 * s)
+			_paint(v, "Die", pip, "plastic_paint", Color(0.08, 0.08, 0.1), pos, basis.get_euler(), Vector3(1.0, 0.35, 1.0))
+	merge_meshes(v)
+	_cull_far(p, 40.0)
+	pack(p, "res://scenes/props/die.tscn", force)
+
+
+## A rubber duck (beak to +X). Light and grippy with its weight down low: a
+## push rocks it over and it wobbles back upright, squeaking.
+static func _rubber_duck(force: bool) -> void:
+	var p := _body("RubberDuck", {"mass": 0.25, "noise_on_impact": 1.2, "impact_sound": &"squeak", "impact_speed": 2.5,
+		"stuns_threats": false, "tip_height": 0.7, "center_of_mass_mode": RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM,
+		"center_of_mass": Vector3(0, -0.45, 0), "physics_material_override": _phys(0.9, 0.3)})
+	var body := sphere(1.0)
+	var head := sphere(0.55)
+	var body_xf := Transform3D(Basis.from_scale(Vector3(1.2, 0.75, 0.9)), Vector3.ZERO)
+	var head_xf := Transform3D(Basis.IDENTITY, Vector3(0.55, 0.85, 0))
+	shape(p, _hull_of([[body, body_xf], [head, head_xf]]))
+	var v := node3d(p, "Visual")
+	var yellow := Color(1.0, 0.82, 0.1)
+	_paint(v, "Duck", body, "plastic_paint", yellow, Vector3.ZERO, Vector3.ZERO, Vector3(1.2, 0.75, 0.9))
+	_paint(v, "Duck", sphere(0.45), "plastic_paint", yellow, Vector3(-1.0, 0.35, 0), Vector3(0, 0, 0.6), Vector3(1.0, 0.55, 0.8))
+	_paint(v, "Duck", head, "plastic_paint", yellow, head_xf.origin)
+	_paint(v, "Duck", sphere(0.3), "plastic_paint", Color(1.0, 0.45, 0.08), Vector3(1.05, 0.78, 0), Vector3.ZERO, Vector3(1.2, 0.38, 0.85))
+	for z: float in [-0.3, 0.3]:
+		_paint(v, "Duck", sphere(0.09), "plastic_paint", Color(0.05, 0.05, 0.06), Vector3(0.92, 1.05, z * 0.93))
+	_paint(v, "Duck", sphere(0.42), "plastic_paint", Color(0.98, 0.72, 0.05), Vector3(-0.05, 0.25, 0), Vector3.ZERO, Vector3(1.4, 0.5, 2.25))
+	merge_meshes(v)
+	_cull_far(p, 55.0)
+	pack(p, "res://scenes/props/rubber_duck.tscn", force)
+
+
+## The wooden ball from a toy bowling set (LevelGeo.skittles): roll it into
+## the pins.
+static func _bowling_ball(force: bool) -> void:
+	var p := _body("BowlingBall", {"mass": 0.45, "noise_on_impact": 0.9, "impact_sound": &"domino", "impact_speed": 3.0,
+		"trip_hazard": true, "physics_material_override": _phys(0.5, 0.1)})
+	shape(p, sphere_shape(0.9))
+	var v := node3d(p, "Visual")
+	_paint(v, "Ball", sphere(0.9), "toy_paint", Color(0.85, 0.15, 0.12))
+	var band := TorusMesh.new()
+	band.inner_radius = 0.84
+	band.outer_radius = 0.93
+	band.rings = 24
+	band.ring_segments = 6
+	_paint(v, "Ball", band, "toy_paint", Color(1.0, 0.8, 0.2), Vector3.ZERO, Vector3(0.4, 0, 0.3))
+	merge_meshes(v)
+	_cull_far(p, 45.0)
+	pack(p, "res://scenes/props/bowling_ball.tscn", force)
+
+
+## A golf ball: rolls a long way across the patio (and bounces); step on it
+## and you go flying.
+static func _golf_ball(force: bool) -> void:
+	var p := _body("GolfBall", {"mass": 0.4, "noise_on_impact": 1.1, "impact_sound": &"clink", "impact_speed": 3.0,
+		"trip_hazard": true, "physics_material_override": _phys(0.4, 0.5)})
+	shape(p, sphere_shape(0.85))
+	var v := node3d(p, "Visual")
+	mesh(v, "Ball", sphere(0.85), "golf_ball")
+	_cull_far(p, 45.0)
+	pack(p, "res://scenes/props/golf_ball.tscn", force)
+
+
+## A child's sand pail filled to the brim: heavy, so only the strongest
+## pusher (the cockroach) can tip it over; then it rolls round on its rim.
+static func _sand_bucket(force: bool) -> void:
+	var p := _body("SandBucket", {"mass": 2.5, "noise_on_impact": 1.8, "impact_sound": &"thud", "impact_speed": 4.0,
+		"tip_height": 1.3, "topple_sound": &"thud", "nudge_strength": 1.0, "physics_material_override": _phys(0.8)})
+	shape(p, _rings_hull([Vector2(1.3, -1.3), Vector2(1.7, 1.3)]))
+	var v := node3d(p, "Visual")
+	var blue := Color(0.15, 0.5, 0.95)
+	_paint(v, "Bucket", cyl(1.3, 2.6, 1.7), "plastic_paint", blue)
+	var rim := TorusMesh.new()
+	rim.inner_radius = 1.6
+	rim.outer_radius = 1.82
+	rim.rings = 28
+	rim.ring_segments = 6
+	_paint(v, "Bucket", rim, "plastic_paint", blue, Vector3(0, 1.28, 0))
+	# Damp sand heaped above the rim.
+	_paint(v, "Bucket", sphere(1.62), "plastic_paint", Color(0.86, 0.72, 0.48), Vector3(0, 1.3, 0), Vector3.ZERO, Vector3(1.0, 0.22, 1.0))
+	# The handle, folded down over one side.
+	var handle := TorusMesh.new()
+	handle.inner_radius = 1.72
+	handle.outer_radius = 1.84
+	handle.rings = 28
+	handle.ring_segments = 6
+	_paint(v, "Bucket", handle, "plastic_paint", Color(1.0, 0.78, 0.1), Vector3(0, 0.55, 0), Vector3(0, 0, 0.35))
+	merge_meshes(v)
+	_cull_far(p, 60.0)
+	pack(p, "res://scenes/props/sand_bucket.tscn", force)
+
+
+## A badminton shuttlecock (cork nose at the origin, skirt along +X). Lying
+## on its side it rests on its nose and the rim of its skirt, so a push sends
+## it rolling round in a circle. Feather light.
+static func _shuttlecock(force: bool) -> void:
+	var nose := sphere(0.5)
+	var skirt := cyl(0.42, 2.6, 1.3)
+	var skirt_xf := Transform3D(Basis.from_euler(Vector3(0, 0, -PI * 0.5)), Vector3(1.5, 0, 0))
+	var p := _body("Shuttlecock", {"mass": 0.05, "noise_on_impact": 0.3, "impact_sound": &"clatter", "impact_speed": 5.0,
+		"stuns_threats": false, "physics_material_override": _phys(0.7)})
+	shape(p, _hull_of([[nose, Transform3D.IDENTITY], [skirt, skirt_xf]]))
+	var v := node3d(p, "Visual")
+	_paint(v, "Shuttle", nose, "plastic_paint", Color(0.82, 0.66, 0.44))
+	_paint(v, "Shuttle", cyl(0.5, 0.18), "plastic_paint", Color(0.2, 0.45, 0.85), Vector3(0.12, 0, 0), Vector3(0, 0, -PI * 0.5))
+	_paint(v, "Shuttle", skirt, "plastic_paint", Color(0.97, 0.97, 0.95), skirt_xf.origin, Vector3(0, 0, -PI * 0.5))
+	merge_meshes(v)
+	_cull_far(p, 45.0)
+	pack(p, "res://scenes/props/shuttlecock.tscn", force)
+
+
+## A forked twig lying in the grass (main stick along X, a side shoot): push
+## one end and it swings round; the fork stops it rolling.
+static func _twig(force: bool) -> void:
+	var p := _body("Twig", {"mass": 0.15, "noise_on_impact": 0.5, "impact_sound": &"snap", "impact_speed": 4.0,
+		"stuns_threats": false, "swings": true, "physics_material_override": _phys(0.8)})
+	var main := CapsuleShape3D.new()
+	main.radius = 0.25
+	main.height = 9.0
+	shape(p, main, Vector3.ZERO, Vector3(0, 0, PI * 0.5), "Stick")
+	# The side shoot is thinner: dropped a little so its tip rests on the
+	# ground too and the twig lies steady on three points.
+	var fork_a := Vector3(1.2, -0.07, 0)
+	var fork_b := Vector3(3.6, -0.07, 1.9)
+	var shoot := CapsuleShape3D.new()
+	shoot.radius = 0.18
+	shoot.height = fork_a.distance_to(fork_b) + 0.36
+	shape(p, shoot, (fork_a + fork_b) * 0.5, Vector3(0, -atan2(fork_b.z - fork_a.z, fork_b.x - fork_a.x), PI * 0.5), "Shoot")
+	var v := node3d(p, "Visual")
+	bone(v, "Bark", Vector3(-4.5, 0, 0), Vector3(0.2, 0, 0), 0.25, 0.22, "bark")
+	bone(v, "Bark", Vector3(0.2, 0, 0), Vector3(4.5, 0, -0.15), 0.22, 0.15, "bark")
+	bone(v, "Bark", fork_a + Vector3(0, 0.04, 0), fork_b - Vector3(0, 0.08, 0), 0.18, 0.1, "bark")
+	merge_meshes(v)
+	_cull_far(p, 50.0)
+	pack(p, "res://scenes/props/twig.tscn", force)
+
+
+## Pieces of the new stacks and sets (LevelGeo.crayon_pile / coaster_stack /
+## skittles / pebble_cairn): just the bodies, the stack draws them.
+static func _more_stack_pieces(force: bool) -> void:
+	var crayon_shape := CylinderShape3D.new()
+	crayon_shape.radius = 0.44
+	crayon_shape.height = 3.6
+	var cr := _body("Crayon", {"mass": 0.06, "noise_on_impact": 0.3, "impact_sound": &"clatter", "impact_speed": 5.0,
+		"stuns_threats": false, "swings": true, "physics_material_override": _phys(0.5)})
+	shape(cr, crayon_shape, Vector3.ZERO, Vector3(0, 0, PI * 0.5))
+	pack(cr, "res://scenes/props/crayon.tscn", force)
+
+	var coaster_shape := CylinderShape3D.new()
+	coaster_shape.radius = 2.0
+	coaster_shape.height = 0.35
+	var co := _body("Coaster", {"mass": 0.08, "noise_on_impact": 0.8, "impact_sound": &"clatter", "impact_speed": 4.0,
+		"stuns_threats": false, "physics_material_override": _phys(0.45)})
+	shape(co, coaster_shape)
+	pack(co, "res://scenes/props/coaster.tscn", force)
+
+	var sk := _body("Skittle", {"mass": 0.1, "noise_on_impact": 0.7, "impact_sound": &"domino", "impact_speed": 2.5,
+		"stuns_threats": false, "tip_height": 1.0, "physics_material_override": _phys(0.5)})
+	shape(sk, _hull(skittle_mesh()))
+	pack(sk, "res://scenes/props/skittle.tscn", force)
+
+	var pb := _body("Pebble", {"mass": 0.15, "noise_on_impact": 1.0, "impact_sound": &"clatter", "impact_speed": 3.0,
+		"stuns_threats": false, "physics_material_override": _phys(0.5)})
+	shape(pb, _hull(pebble_mesh()))
+	pack(pb, "res://scenes/props/pebble.tscn", force)
+
+
+## A jumbo wax crayon lying along X (tip at +X), with a paper wrapper (a touch
+## darker: the stack paints each crayon its own colour).
+static func crayon_mesh() -> ArrayMesh:
+	var wax := SmoothMesh.lathe([[-1.8, 0.0, 0.0], [-1.8, 0.4, 0.4], [-1.74, 0.42, 0.42], [1.05, 0.42, 0.42],
+		[1.12, 0.4, 0.4], [1.68, 0.14, 0.14], [1.75, 0.0, 0.0]], 12)
+	var paper := _painted(cyl(0.44, 2.4), Color(0.72, 0.72, 0.72))
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var lie := Basis.from_euler(Vector3(0, 0, -PI * 0.5))
+	st.append_from(_painted(wax, Color.WHITE), 0, Transform3D(lie, Vector3.ZERO))
+	st.append_from(paper, 0, Transform3D(lie, Vector3(-0.35, 0, 0)))
+	return st.commit()
+
+
+## A cork coaster (the stack paints each one its own shade).
+static func coaster_mesh() -> CylinderMesh:
+	var c := cyl(2.0, 0.35)
+	c.radial_segments = 24
+	return c
+
+
+## A toy wooden skittle standing on its flat base (origin at its middle), a
+## darker band round the neck.
+static func skittle_mesh() -> ArrayMesh:
+	var rings: Array = []
+	for r: Array in [[-1.5, 0.0], [-1.5, 0.36], [-1.36, 0.45], [-1.0, 0.53], [-0.65, 0.55], [-0.3, 0.5], [0.05, 0.38],
+			[0.3, 0.3, 0.7], [0.45, 0.27, 0.7], [0.6, 0.29, 0.7], [0.75, 0.31], [0.95, 0.36], [1.2, 0.33], [1.4, 0.2],
+			[1.5, 0.0]]:
+		rings.append([r[0], r[1], r[1], 0.0, 0.0, r[2] if r.size() > 2 else 1.0])
+	return SmoothMesh.lathe(rings, 14)
+
+
+## A flat river stone (origin at its middle), its top and bottom flat enough
+## to stack.
+static func pebble_mesh() -> ArrayMesh:
+	return SmoothMesh.lathe([[-0.275, 0.0, 0.0], [-0.275, 1.0, 0.86], [-0.2, 1.28, 1.1], [-0.08, 1.4, 1.2], [0.08, 1.4, 1.2],
+		[0.2, 1.28, 1.1], [0.275, 1.0, 0.86], [0.275, 0.0, 0.0]], 16)

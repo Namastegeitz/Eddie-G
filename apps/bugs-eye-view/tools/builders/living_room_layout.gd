@@ -107,6 +107,20 @@ static func build(tree: SceneTree) -> void:
 	g.block_tower("BlockTower", Vector3(40, 0, -8), 7)
 	# A hardback standing on the TV stand: tip it over the front edge.
 	g.resting_prop("book", Vector3(3, 24.4, 40.2))
+	# More: chain reaction - a toy bowling set on the floor between the
+	# couch and the armchair (off the pets' rounds): roll the wooden ball
+	# into the skittles (three down and everyone looks).
+	g.skittles("Skittles", Vector3(36, 0, -36))
+	# Cork coasters stacked by the coffee table's back edge (shove them off
+	# and they clatter down) and two dice beside them (they tumble over);
+	# crayons dropped on the rug (they roll apart); a rubber duck on the
+	# floor between the book tower and the laundry basket (rocks over and
+	# wobbles back upright, squeaking).
+	g.coaster_stack("CoasterStack", Vector3(-19.5, 16.75, -14.2))
+	g.resting_prop("die", Vector3(-11.5, 17.25, -14.6), Vector3(0, 0.4, 0))
+	g.resting_prop("die", Vector3(-9.2, 17.25, -13.6), Vector3(PI * 0.5, -0.3, 0))
+	g.crayon_pile("CrayonPile", Vector3(-9, 0.05, 6), 0.3)
+	g.resting_prop("rubber_duck", Vector3(70, 0.75, -5), Vector3(0, 2.4, 0))
 
 	# --- Warm air for the fly: radiator under the window, the lamps ---
 	g.box("Radiator", Vector3(112, 9, -12), Vector3(4, 16, 22), "metal", &"metal")
