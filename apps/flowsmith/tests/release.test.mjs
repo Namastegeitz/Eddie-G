@@ -135,6 +135,20 @@ const kit1 = Rl.releaseKit(tr, XM, 1, {});
 ok(kit1.includes("[ED: artist name]") && kit1.includes("[not made yet]") && kit1.includes("Language: English"), "unknowns are marked for Ed, never invented");
 ok(/Never sign up, log in, upload, publish, pay/.test(Rl.RELEASE_PLAYBOOK), "the agents' playbook starts with what they never do");
 
+// ---------- a decision Ed made in chat is carried onto the takes ----------
+{
+  const sess = R.looseSong({ albumTitle: "Seed of Potentiality: A Christmas Eve Journey", no: 2, title: "Lanterns on the Treeline", files: [fakeFile("Lanterns a.mp3"), fakeFile("Lanterns b.mp3")] });
+  const dec = new Map([[2, { by: "Ed", on: "2026-12-19", keep: [1, 2], dispose: [] }]]);
+  const c = R.carryDecisions({}, sess, dec);
+  const s2 = sess.songs[0];
+  ok(c.carried.length === 1 && c.carried[0].takes.map((t) => `${t.k}${t.d}`).join() === "1keep,2keep" && R.songOutcome(c.reviews, sess.folder, s2) === "kept", "both takes arrive kept: the song can be filed");
+  ok(R.decisionOf(c.reviews, sess.folder, 2, s2.takes[0].name) === "keep" && c.reviews[sess.folder]["02"][s2.takes[0].name].at.startsWith("2026-12-19"), "dated the day Ed decided");
+  const mine = R.decide({}, sess.folder, 2, s2.takes[1].name, "dispose");
+  const c2 = R.carryDecisions(mine, sess, dec);
+  ok(!c2.carried.length && R.decisionOf(c2.reviews, sess.folder, 2, s2.takes[1].name) === "dispose", "a choice already made in Review & file wins");
+  ok(R.filePlan(sess, c.reviews, {}).songs.length === 1, "the kept song is in the filing plan");
+}
+
 // ---------- RELEASE.md (the itinerary and checklist for Ed and the agents) ----------
 const md = releaseMarkdown(json("data/release-plan.json"), json("data/christmas-albums.json"));
 let onDisk = ""; try { onDisk = readFileSync(join(root, "RELEASE.md"), "utf8"); } catch {}

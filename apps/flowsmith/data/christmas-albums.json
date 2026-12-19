@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "project": {
     "id": "christmas-2026",
     "title": "Five Christmas albums",
@@ -45,20 +45,32 @@
         {
           "no": 2,
           "title": "Lanterns on the Treeline",
-          "status": "generated",
-          "review": "pending",
+          "status": "kept",
+          "review": "kept",
+          "decided": {
+            "by": "Ed",
+            "on": "2026-12-19",
+            "how": "in chat",
+            "keep": [
+              1,
+              2
+            ],
+            "dispose": []
+          },
           "doNotRegenerate": true,
           "takes": [
             {
               "k": 1,
-              "duration": "4:02"
+              "duration": "4:02",
+              "review": "keep"
             },
             {
               "k": 2,
-              "duration": "3:31"
+              "duration": "3:31",
+              "review": "keep"
             }
           ],
-          "note": "Already made in Flow Music; both takes were downloaded for Ed's press-play review. Keep or dispose is Ed's. Regenerate only if Ed says dispose."
+          "note": "Made in Flow Music. Ed kept both takes on 2026-12-19 (in chat). Not on the Desktop yet: Review & file → pick the album folder in Downloads (or Christmas → the song → File the kept takes) → File them on my Desktop. Verified only when FLOWSMITH reads the files back and plays them."
         }
       ]
     },
@@ -344,9 +356,9 @@
     {
       "id": "lanterns",
       "topic": "Album 1, track 2",
-      "decision": "Lanterns on the Treeline is made (4:02 and 3:31) and waits for Ed's keep or dispose; it is left out of every job.",
+      "decision": "Ed kept both takes (4:02 and 3:31) on 2026-12-19, in chat. The song is kept, never made again, and waits to be filed on the Desktop (Review & file).",
       "conflict": "",
-      "askEd": "Keep take 1, take 2, both, or dispose?"
+      "askEd": ""
     },
     {
       "id": "solfeggio",

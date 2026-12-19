@@ -32,7 +32,7 @@
 
 Known songs:
 
-- Album 1, track 2, “Lanterns on the Treeline”: Already made in Flow Music; both takes were downloaded for Ed's press-play review. Keep or dispose is Ed's. Regenerate only if Ed says dispose. Takes: take 1 4:02, take 2 3:31.
+- Album 1, track 2, “Lanterns on the Treeline”: Made in Flow Music. Ed kept both takes on 2026-12-19 (in chat). Not on the Desktop yet: Review & file → pick the album folder in Downloads (or Christmas → the song → File the kept takes) → File them on my Desktop. Verified only when FLOWSMITH reads the files back and plays them. Takes: take 1 4:02, take 2 3:31.
 
 ## Run order
 
@@ -103,7 +103,6 @@ Format `flowsmith.album-manifest/1`. Per album: project, album (number, title, f
 - **Ed's partial Album 5 pack from the original thread.** Paste the original Album 5 tracks so they can be merged. (Now: Not visible here, so not discarded: this draft has 15 slots and any original tracks go in by creature size. If an original track has no creature, it needs one, or a slot of its own.)
 - **Similar stories and subtle flow for Albums 1-4.** Apply the shared motif to Albums 1-4 too, or leave those packs exactly as written? (Now: Not applied: their packs aren't in reach, and Lanterns on the Treeline is already made. Adding a shared motif to the other tracks now would leave track 2 without it.)
 - **The uproaring, Bible-rooted album.** Which Christmas album carries the Bible-rooted songs, and is The Rising one of the 75? (Now: The Prompter's default is the rock lane, which is Album 3, Electric Reindeer Heart; the seeded song The Rising sits there. Album 3's own pack may already fill track 1, and The Rising may not belong to the Christmas albums at all.)
-- **Album 1, track 2.** Keep take 1, take 2, both, or dispose? (Now: Lanterns on the Treeline is made (4:02 and 3:31) and waits for Ed's keep or dispose; it is left out of every job.)
 - **Solfeggio tuning.** Should Album 5 carry solfeggio tuning too? (Now: Album 5's prompts carry no tuning sentence; the earlier holiday album used one.)
 
 ## Album 5, Wild Songs, No Words: how it is built
@@ -141,13 +140,13 @@ Copy one at a time into Flow Music. Albums 1-4 show which tracks still need Ed's
 ```text
 ALBUM 1: Seed of Potentiality: A Christmas Eve Journey (Folk & Americana, 15 tracks)
 Folder: Desktop/Flow Music Albums/Seed of Potentiality A Christmas Eve Journey/<NN - Song>/
-Status: 1 of 15 made, 0 kept. UNVERIFIED: this list makes and saves nothing; each song is made only when Ed presses Generate, and filed only when he keeps it.
+Status: 1 of 15 made, 1 kept. UNVERIFIED: this list makes and saves nothing; each song is made only when Ed presses Generate, and filed only when he keeps it.
 
 01. (not in FLOWSMITH yet)  →  Desktop/Flow Music Albums/Seed of Potentiality A Christmas Eve Journey/01 - …/
    Needs its prompt: paste Album 1's pack.
 
 02. Lanterns on the Treeline  →  Desktop/Flow Music Albums/Seed of Potentiality A Christmas Eve Journey/02 - Lanterns on the Treeline/
-   Made, waiting for Ed's keep or dispose. Do not make it again unless Ed says dispose. Takes: take 1 4:02, take 2 3:31.
+   Kept by Ed on 2026-12-19 (in chat). Do not make it again unless Ed says dispose. Takes: take 1 4:02 (kept), take 2 3:31 (kept). Not filed on the Desktop yet (Review & file).
 
 03. (not in FLOWSMITH yet)  →  Desktop/Flow Music Albums/Seed of Potentiality A Christmas Eve Journey/03 - …/
    Needs its prompt: paste Album 1's pack.

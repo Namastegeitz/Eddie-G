@@ -230,7 +230,7 @@ The five Christmas albums (Ed's direction, 2026-12-17: *make all the songs one b
    checks, **Make this song in Flow Music** (the Conductor shows the prompt and waits for **Generate this one**
    before it uses any credits), **Copy Conductor job**, or **I made it in Flow myself**. Albums 1-4 need their
    packs pasted (**Paste Album N's pack**): they live in Ed's original thread. Album 5 is ready (15 creatures,
-   smallest to largest). Album 1, track 2 is already made and waits for Ed's keep or dispose.
+   smallest to largest). Album 1, track 2 is made and kept (Ed kept both takes on 2026-12-19); **File the kept takes** files it.
 2. **Prompter → Review & file.** Pick the album folder in `Downloads/Flow Music Albums`. Every take plays in the
    page and is measured (✓ plays · 3:31). **Keep** or **Dispose** each take. **File them on my Desktop** writes
    only the kept songs into `Desktop/Flow Music Albums/<Album>/<NN - Song>/` plus `manifest.json` and

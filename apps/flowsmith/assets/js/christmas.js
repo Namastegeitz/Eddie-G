@@ -103,10 +103,16 @@ export async function applyChristmas(tracker, X, P) {
         t.xmas = { album: A.no, no: k.no };
         report.placed.push({ album: A.no, no: k.no, title: k.title });
       }
-      if (k.doNotRegenerate) t.doNotRegenerate = true;
+      // Ed's decision made in chat is applied, but a dispose he made in the app that day or later wins over the data
+      const d = k.decided, later = !!(t.disposedAt && (!d || t.disposedAt.slice(0, 10) >= d.on));
+      if (k.doNotRegenerate && !later) t.doNotRegenerate = true;
       if (k.takes) t.takesKnown = k.takes.map((x) => ({ ...x }));
-      if (k.note) t.note = k.note;
-      if (!MADE.includes(t.status)) t.status = k.status || "generated";
+      if (k.note && !later) t.note = k.note;
+      if (d && !later) {
+        t.decided = { ...d, keep: [...(d.keep || [])], dispose: [...(d.dispose || [])] };
+        if (k.status === "kept") { t.status = "kept"; t.keptAt = t.keptAt || `${d.on}T12:00:00.000Z`; }
+      }
+      if (!MADE.includes(t.status) && !later) t.status = k.status || "generated";
       tracker.queue = (tracker.queue || []).filter((id) => id !== t.id);
     }
   }
@@ -216,7 +222,13 @@ export function handoffText(tracker, X, albumNo) {
     const t = at.get(n);
     const head = `${pad2(n)}. ${t ? t.title : "(not in FLOWSMITH yet)"}  →  ${X.project.desktop}/${A.folder}/${t ? songFolder(n, t.title) : `${pad2(n)} - …`}/`;
     if (!t) { out.push(head, `   Needs its prompt: paste Album ${A.no}'s pack.`, ""); continue; }
-    if (MADE.includes(t.status)) { out.push(head, `   ${t.status === "kept" ? "Kept" : "Made, waiting for Ed's keep or dispose"}${t.doNotRegenerate ? ". Do not make it again unless Ed says dispose." : "."}${t.takesKnown ? ` Takes: ${t.takesKnown.map((k) => `take ${k.k} ${k.duration}`).join(", ")}.` : ""}`, ""); continue; }
+    if (MADE.includes(t.status)) {
+      const kept = t.status === "kept", how = kept && t.decided ? ` by ${t.decided.by} on ${t.decided.on} (${t.decided.how || "in FLOWSMITH"})` : "";
+      const takes = t.takesKnown ? ` Takes: ${t.takesKnown.map((k) => `take ${k.k} ${k.duration}${k.review && k.review !== "pending" ? ` (${k.review === "keep" ? "kept" : "disposed"})` : ""}`).join(", ")}.` : "";
+      const filed = kept ? (t.filed?.verified ? " Filed on the Desktop and verified." : " Not filed on the Desktop yet (Review & file).") : "";
+      out.push(head, `   ${kept ? `Kept${how}` : "Made, waiting for Ed's keep or dispose"}${t.doNotRegenerate ? ". Do not make it again unless Ed says dispose." : "."}${takes}${filed}`, "");
+      continue;
+    }
     if (!t.versions.length) { out.push(head, `   Needs its prompt: paste Album ${A.no}'s pack.`, ""); continue; }
     const v = t.versions[t.versions.length - 1];
     out.push(head, v.prompt, ...(v.lyrics ? ["", v.lyrics] : []), "");
@@ -234,7 +246,7 @@ export function plannedManifest(tracker, X, albumNo, now = new Date()) {
     tracks: Array.from({ length: A.tracks }, (_, i) => {
       const n = i + 1, t = at.get(n);
       return { no: n, title: t?.title || "", folder: t ? songFolder(n, t.title) : "", status: t ? (MADE.includes(t.status) ? t.status : t.versions.length ? "ready" : "needs prompt") : "needs prompt",
-        doNotRegenerate: !!t?.doNotRegenerate, flowLinks: [], takes: (t?.takesKnown || []).map((k) => ({ k: k.k, duration: k.duration, file: "", review: "pending", plays: null })) };
+        doNotRegenerate: !!t?.doNotRegenerate, flowLinks: [], takes: (t?.takesKnown || []).map((k) => ({ k: k.k, duration: k.duration, file: "", review: k.review || "pending", plays: null })), ...(t?.decided ? { decided: t.decided } : {}) };
     }),
   };
 }
@@ -275,4 +287,11 @@ export function applyReview(tracker, X, albumNo, no, outcome, now = new Date()) 
     t.note = `Ed disposed every take on ${now.toISOString().slice(0, 10)}: ready to make again.`;
   } else if (outcome === "deciding" && t.status === "generated") t.status = "listened";
   return before === t.status ? null : { no, title: t.title, from: before, to: t.status };
+}
+
+/** Decisions Ed made outside the Review tab (in chat), per track number, for Review & file to carry over. */
+export function chatDecisions(tracker, albumNo) {
+  const out = new Map();
+  for (const t of xmasTracks(tracker, albumNo)) if (t.decided && (t.decided.keep?.length || t.decided.dispose?.length)) out.set(t.slot, t.decided);
+  return out;
 }

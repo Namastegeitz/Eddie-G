@@ -146,7 +146,8 @@
   before every song (Generate this one / Skip) and keeps one album folder and `manifest.json` across runs. Album 5,
   *Wild Songs, No Words*, written here as draft v1 (15 creatures, smallest to largest, one solo instrument each, the
   seed motif handed on); Albums 1-4 need their packs pasted from Ed's original thread; Album 1 track 2 is made
-  (4:02, 3:31) and waits for Ed's keep or dispose. Prompter → **Review & file**: play each take (measured: plays,
+  (4:02, 3:31); Ed kept both takes later that day (in chat; recorded as his decision, carried onto the takes in Review
+  & file). Prompter → **Review & file**: play each take (measured: plays,
   length), Keep / Dispose, file only kept songs on the Desktop with a manifest; every file read back and re-decoded
   (= verified); never deletes or overwrites; zip fallback labelled unverified. When an album is complete FLOWSMITH
   asks Ed to start release production. Prompter → **Release**: itinerary and checklist (once-only steps, then per
@@ -156,15 +157,15 @@
   TIDAL, CD Baby and TuneCore are closed to fully AI-made music; Christmas 2026 is too late for the stores, so free
   channels as each album completes and store dates in early November 2027 (Ed decides). Docs: `RELEASE.md`,
   `CHRISTMAS.md` (generated from `data/`), Claude Code skills `flow-music-generation` and `album-release`
-  (`.claude/skills/`). Tests: christmas 160, release 59, Conductor 192, all earlier suites pass, evals 26/26 (avg
-  98) and 22/22 (avg 100), crew 102 and atlas 1,905 unchanged, smoke 297 (was 255), Conductor e2e 67 (was 49).
+  (`.claude/skills/`). Tests: christmas 165, release 63, Conductor 192, all earlier suites pass, evals 26/26 (avg
+  98) and 22/22 (avg 100), crew 102 and atlas 1,905 unchanged, smoke 300 (was 255), Conductor e2e 67 (was 49).
   Built on top of v1.11.0 (Crew, Genres, Sparks): the Prompter now has 8 tabs, and on a phone the tab bar scrolls and
   keeps the open tab in view. Nothing generated in Flow, saved to the
   Desktop, published or paid from this session; not published to the public site or the Claude version (Ed's call).
 - Not done / next: Supabase sync migration written but not applied (`supabase/migrations/`); not tested
   inside the real Claude app on a phone yet (audio included); no MCP server; Conductor's first real run.
-- Next: Ed keeps or disposes Lanterns on the Treeline, pastes Albums 1-4's packs, answers the Christmas questions,
-  then makes Album 1 song by song (Prompter → Christmas) and files the keepers (Review & file).
+- Next: Ed files Lanterns on the Treeline on the Desktop (Christmas → File the kept takes), pastes Albums 1-4's
+  packs, answers the Christmas questions, then makes Album 1 song by song and files the keepers (Review & file).
 
 ## Off-Grid Survival Kit (`apps/off-grid-survival-kit`)
 - Built from `prompts/claude/off-grid-survival-kit.md`: hub + map + 8 module folders, PWA (manifest,

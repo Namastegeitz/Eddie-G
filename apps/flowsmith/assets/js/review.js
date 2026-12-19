@@ -112,6 +112,28 @@ export async function measureAudio(file) {
 
 // ---------- filing ----------
 /** What gets written: only kept takes of fully decided songs, plus their prompt and links files. */
+/**
+ * Carry Ed's decisions made outside this tab (in chat, recorded on the track) onto the takes in a folder: take N is
+ * kept when N is in decided.keep, disposed when in decided.dispose. Only songs with no decision here yet; a choice made
+ * in this tab always wins. decisions: Map(track number → { keep: [k], dispose: [k], on }).
+ */
+export function carryDecisions(reviews, session, decisions) {
+  let R = reviews || {};
+  const carried = [];
+  for (const s of session?.songs || []) {
+    const d = decisions?.get(s.no);
+    if (!d || !s.takes.length || s.takes.some((t) => decisionOf(R, session.folder, s.no, t.name))) continue;
+    const at = /^\d{4}-\d{2}-\d{2}$/.test(d.on || "") ? new Date(`${d.on}T12:00:00Z`) : new Date();
+    const done = [];
+    for (const t of s.takes) {
+      const v = (d.keep || []).includes(t.k) ? "keep" : (d.dispose || []).includes(t.k) ? "dispose" : null;
+      if (v) { R = decide(R, session.folder, s.no, t.name, v, at); done.push({ k: t.k, d: v }); }
+    }
+    if (done.length) carried.push({ no: s.no, title: s.title, on: d.on || "", by: d.by || "Ed", takes: done });
+  }
+  return { reviews: R, carried };
+}
+
 export function filePlan(session, reviews, { albumTitle } = {}) {
   const album = safeSegment(albumTitle || session.title, 50);
   const songs = [], waiting = [];

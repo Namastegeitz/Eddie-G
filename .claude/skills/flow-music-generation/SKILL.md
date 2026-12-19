@@ -45,7 +45,10 @@ then Ed listens and decides, then only the kept songs are filed. Rules and data:
 
 - One song at a time, in album order, album 1 to 5. Never batch-generate an album without Ed's per-song OK.
 - A made song is never regenerated unless Ed disposed it (`doNotRegenerate`). Example: Album 1 track 2 "Lanterns on the
-  Treeline" has two takes (4:02, 3:31) waiting for Ed's keep or dispose.
+  Treeline": Ed kept both takes (4:02, 3:31) on 2026-12-19; it waits to be filed on the Desktop, not to be made again.
+- When Ed decides keep or dispose in chat, record it in `christmas-albums.json` (`known[].decided`: by, date, take
+  numbers; see `data/SCHEMA.md`) so FLOWSMITH carries it onto the takes. It is only "filed" once Review & file has
+  written and played the files on his Desktop.
 - Never silently drop or replace a track. Conflicts with Ed's original packs go in the reconcile notes as questions.
 - Prompts: original only; no artist, band or song names; no negative prompts; lyrics in their own block. The validator
   enforces this for every prompt in `christmas-albums.json`.

@@ -1123,10 +1123,23 @@ function E_ok(score) { return score >= 90; }
   ok(await page.locator(".lanes .lane").count() === 5, "five albums, in order");
   ok(tr.albumNames.folk === "Seed of Potentiality: A Christmas Eve Journey" && tr.albumNames.pristine === "Wild Songs, No Words", "the lanes carry the album titles");
   const lan = tr.tracks.find((t) => t.xmas?.album === 1 && t.xmas?.no === 2);
-  ok(lan && lan.title === "Lanterns on the Treeline" && lan.status === "generated" && lan.doNotRegenerate, "Lanterns on the Treeline is recorded as made, never sent again unasked");
+  ok(lan && lan.title === "Lanterns on the Treeline" && lan.status === "kept" && lan.doNotRegenerate && lan.decided?.keep.join() === "1,2", "Lanterns on the Treeline is kept (both takes, Ed's decision), never sent again unasked");
   ok(tr.tracks.filter((t) => t.xmas?.album === 5 && t.versions.length).length === 15, "Album 5's 15 prompts are in place");
   ok(/Track 1 has no prompt in FLOWSMITH yet/.test(await page.textContent(".xalbum")), "Album 1 waits for its pack (songs are made in order)");
-  ok(await page.locator('.xalbum button:has-text("Review the takes")').count() === 1, "the made song offers Review the takes");
+  ok(await page.locator('.xalbum button:has-text("File the kept takes")').count() === 1 && await page.locator('.xalbum button:has-text("Review the takes")').count() === 0, "the kept song offers File the kept takes");
+  // Ed kept both takes of Lanterns in chat: picking its two files carries that decision onto them
+  {
+    const mp3buf = readFileSync(join(root, "tests", "fixtures", "tuner-436.mp3"));
+    const [fc] = await Promise.all([page.waitForEvent("filechooser"), page.click('.xalbum button:has-text("File the kept takes")')]);
+    await fc.setFiles([{ name: "Lanterns on the Treeline.mp3", mimeType: "audio/mpeg", buffer: mp3buf }, { name: "Lanterns on the Treeline (2).mp3", mimeType: "audio/mpeg", buffer: mp3buf }]);
+    await page.waitForSelector("#rv-2 .rvcarried");
+    ok(/You decided in chat on 2026-12-19: take 1 kept, take 2 kept/.test(await page.textContent("#rv-2")) && await page.locator('#rv-2 button:has-text("Kept ✓")').count() === 2, "your chat decision arrives: both takes of Lanterns kept, still changeable");
+    ok(/1 song ready: 02 - Lanterns on the Treeline/.test(await page.textContent("#rvfile")), "Lanterns is ready to file on the Desktop");
+    await page.waitForFunction(() => { const t = window.__flowsmith.prompter.tracker.tracks.find((x) => x.xmas?.album === 1 && x.xmas?.no === 2); return t?.keptTakes?.length === 2 && t.keptTakes.every((k) => k.plays); }, null, { timeout: 15000 }).catch(() => {});
+    const lk = (await trk()).tracks.find((t) => t.xmas?.album === 1 && t.xmas?.no === 2);
+    ok(lk.status === "kept" && lk.keptTakes?.length === 2 && lk.keptTakes.every((k) => k.plays), `both kept takes are measured and recorded on the song (${JSON.stringify(lk.keptTakes)})`);
+    await tab("Christmas");
+  }
   // paste Album 1's pack (a two-song excerpt)
   await page.click('summary:has-text("Paste Album 1")');
   await page.fill("#packpaste", "1. Seed of Potentiality\nWarm acoustic folk, fingerpicked guitar and soft harmonium on Christmas Eve. It begins the Seed of Potentiality thread. Sound-first, hear the sounds themselves: strings and breath. 84 BPM in D major.\nLyrics:\n[Verse 1]\nA seed beneath the snow\n[Chorus]\nGrow, grow\n\n3. Snow on the Porch Light\nGentle folk waltz with mandolin. It continues “Lanterns on the Treeline”: now the porch. Sound-first, hear the sounds themselves: mandolin tremolo. 90 BPM in G major.\nLyrics:\n[Verse 1]\nThe porch light hums\n");

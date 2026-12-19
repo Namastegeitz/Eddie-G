@@ -279,8 +279,9 @@ rarer.
   "seedMotif": "three rising notes: root, fifth, octave",
   "albums": [{ "no": 1, "lane": "folk", "title": "Seed of Potentiality: A Christmas Eve Journey", "genre": "folk",
     "tracks": 15, "lyrical": true, "pack": "original", "packNote": "...",
-    "known": [{ "no": 2, "title": "Lanterns on the Treeline", "status": "generated", "review": "pending",
-      "doNotRegenerate": true, "takes": [{ "k": 1, "duration": "4:02" }], "note": "..." }] },
+    "known": [{ "no": 2, "title": "Lanterns on the Treeline", "status": "kept", "review": "kept",
+      "decided": { "by": "Ed", "on": "2026-12-19", "how": "in chat", "keep": [1, 2], "dispose": [] },
+      "doNotRegenerate": true, "takes": [{ "k": 1, "duration": "4:02", "review": "keep" }], "note": "..." }] },
     { "no": 5, "lane": "pristine", "pack": "here", "design": ["..."],
       "songs": [{ "no": 1, "title": "Springtails on the Snow", "creature": "...", "size": "...", "being": "...",
         "instrument": "kalimba", "bpm": 138, "key": "E major", "seedId": "(optional) prompter-seeds id",
@@ -294,6 +295,10 @@ rarer.
 - `pack: "original"` means Ed's pack lives in the original thread: paste it in the Prompter (Christmas → Paste Album N's
   pack). `pack: "here"` means the prompts are in this file (`songs`).
 - `known` lists songs already made in Flow Music. `doNotRegenerate` keeps them out of every job until Ed says dispose.
+  `decided` records a keep/dispose Ed gave outside the Review tab (in chat): `by` "Ed", the date, and the take numbers.
+  `status: "kept"` needs `decided.keep`; each take's `review` must match it. `applyChristmas` puts the decision on the
+  track (`t.decided`, `keptAt`); Review & file carries it onto the takes when Ed opens the song's files
+  (`carryDecisions`), and anything he decides in the app (a keep, or a dispose that day or later) wins over the data.
 - Album 5 songs: numbered in order, titles unique and folder-safe, tempo never rises as the creatures grow, each
   prompt 60-210 words with the sound-first sentence, an "It continues “<previous title>”" / "It begins" sentence,
   "instrumental", a `[mm:ss]` timeline, no lyrics, no negative wording, no artist names.

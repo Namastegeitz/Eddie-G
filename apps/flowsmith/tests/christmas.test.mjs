@@ -63,7 +63,9 @@ ok(tr.tracks.find((t) => t.id === "wild-cello").slot === 10 && tr.tracks.find((t
 ok(rep.moved.some((m) => m.title === "Seed of Potentiality" && m.from === 1 && m.to === 16), "the rebuilt Seed of Potentiality seed steps out to slot 16 (kept)");
 ok(tr.tracks.length >= 6 + 15 + 1 - 3, "nothing was deleted");
 const lt = tr.tracks.find((t) => t.xmas?.album === 1 && t.xmas.no === 2);
-ok(lt && lt.title === "Lanterns on the Treeline" && lt.status === "generated" && lt.doNotRegenerate && !tr.queue.includes(lt.id), "Lanterns sits at Album 1 #2, made, out of every queue");
+ok(lt && lt.title === "Lanterns on the Treeline" && lt.status === "kept" && lt.doNotRegenerate && !tr.queue.includes(lt.id), "Lanterns sits at Album 1 #2, kept (Ed's decision), out of every queue");
+ok(lt.decided?.by === "Ed" && lt.decided.on === "2026-12-19" && lt.decided.keep.join() === "1,2" && lt.keptAt.startsWith("2026-12-19"), "Ed's chat decision is recorded on the song: both takes kept, 2026-12-19");
+ok(X.chatDecisions(tr, 1).get(2)?.keep.join() === "1,2" && !X.chatDecisions(tr, 5).size, "chatDecisions hands Review & file what Ed decided");
 ok(X.xmasTracks(tr, 5).length === 15 && X.xmasTracks(tr, 5).every((t) => t.versions.length && t.status === "prompted"), "Album 5's 15 songs are in place with prompts");
 const n0 = tr.tracks.reduce((s, t) => s + t.versions.length, 0);
 const rep2 = await X.applyChristmas(tr, XM, P);
@@ -105,7 +107,7 @@ ok(pk.tracks[2].lyrics.startsWith("[Verse 1]"), "lyrics without a Lyrics: line a
 ok(!pk.warnings.length, `no warnings (${pk.warnings.join(" ")})`);
 ok(X.parsePack("just some words").warnings.length === 1, "a paste with no numbered tracks says so");
 const prep = await X.placePack(tr, XM, P, 1, pk.tracks);
-ok(lt.status === "generated" && lt.versions.length === 1, "Lanterns keeps its made status; its prompt is only recorded");
+ok(lt.status === "kept" && lt.versions.length === 1, "Lanterns stays kept; its prompt is only recorded");
 const t1 = X.xmasTracks(tr, 1).find((t) => t.slot === 1);
 ok(t1?.title === "Christmas Eve Road" && t1.versions[0].lyrics.startsWith("Lyrics:") && t1.versions[0].source === "original", "track 1 holds Ed's words as written");
 const t3 = X.xmasTracks(tr, 1).find((t) => t.slot === 3);
@@ -129,13 +131,25 @@ ok(!X.albumJob(tr, XM, 1).album.tracks.some((t) => t.trackId === lt.id), "Lanter
 // ---------- handoff + manifest ----------
 const ho = X.handoffText(tr, XM, 1);
 ok(/UNVERIFIED/.test(ho) && ho.includes("02. Lanterns on the Treeline") && /Do not make it again/.test(ho), "the handoff says what is unverified and protects track 2");
+ok(ho.includes("Kept by Ed on 2026-12-19 (in chat)") && ho.includes("take 1 4:02 (kept), take 2 3:31 (kept)") && ho.includes("Not filed on the Desktop yet"), "the handoff says Lanterns is kept, both takes, not filed yet");
 ok(ho.includes("Desktop/Flow Music Albums/Seed of Potentiality A Christmas Eve Journey/01 - Christmas Eve Road/"), "the handoff names each song's Desktop folder");
 ok(/04\. \(not in FLOWSMITH yet\)/.test(ho), "missing tracks are named, not invented");
 const ho5 = X.handoffText(tr, XM, 5);
 ok(A5.songs.every((s) => ho5.includes(s.prompt)), "Album 5's handoff carries all 15 prompts in order");
 const pm = X.plannedManifest(tr, XM, 1);
 ok(pm.format === L.MANIFEST_FORMAT && pm.verified === false && pm.stage === "planned" && pm.tracks.length === 15, "the planned manifest claims nothing verified");
-ok(pm.tracks[1].status === "generated" && pm.tracks[1].takes.length === 2 && pm.tracks[3].status === "needs prompt", "it shows track 2 made and track 4 waiting for a prompt");
+ok(pm.tracks[1].status === "kept" && pm.tracks[1].takes.map((k) => k.review).join() === "keep,keep" && pm.tracks[1].decided?.on === "2026-12-19" && pm.tracks[3].status === "needs prompt", "it shows track 2 kept (both takes, Ed's decision) and track 4 waiting for a prompt");
+
+// ---------- a decision made in chat never overrides a later one made in the app ----------
+{
+  const tr2 = await Pm.seedTracker(P, json("data/prompter-seeds.json"));
+  await X.applyChristmas(tr2, XM, P);
+  const l2 = X.xmasTracks(tr2, 1).find((t) => t.slot === 2);
+  X.applyReview(tr2, XM, 1, 2, "disposed", new Date("2026-12-20T09:00:00Z"));
+  ok(l2.status !== "kept" && !l2.doNotRegenerate, "Ed can still dispose it in the app later");
+  await X.applyChristmas(tr2, XM, P);
+  ok(l2.status !== "kept" && !l2.doNotRegenerate, "applying the albums again keeps his later dispose");
+}
 
 // ---------- CHRISTMAS.md (the handoff) ----------
 const cmd = await christmasMarkdown(json("data/christmas-albums.json"), json("data/prompter.json"), json("data/prompter-seeds.json"));

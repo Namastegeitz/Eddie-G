@@ -307,6 +307,15 @@ if (targets.includes("christmas-albums.json")) {
       for (const k of a.known || []) {
         if (!Number.isInteger(k.no) || k.no < 1 || k.no > a.tracks || !isStr(k.title)) err(f, `${w}: known track number and title`);
         if (!["generated", "listened", "kept"].includes(k.status)) err(f, `${w}: known track ${k.no} status`);
+        const ks = (k.takes || []).map((t) => t.k);
+        for (const t of k.takes || []) if (t.review && !["keep", "dispose", "pending"].includes(t.review)) err(f, `${w}: known track ${k.no} take ${t.k} review`);
+        if (k.decided) {
+          const d = k.decided, both = [...(d.keep || []), ...(d.dispose || [])];
+          if (d.by !== "Ed" || !/^\d{4}-\d{2}-\d{2}$/.test(d.on || "")) err(f, `${w}: known track ${k.no}: a decision names Ed and its date`);
+          if (!both.every((n) => ks.includes(n)) || new Set(both).size !== both.length) err(f, `${w}: known track ${k.no}: decided takes must be its takes, once each`);
+          for (const t of k.takes || []) if ((d.keep || []).includes(t.k) !== (t.review === "keep")) err(f, `${w}: known track ${k.no} take ${t.k}: review and decision disagree`);
+        }
+        if (k.status === "kept" && !k.decided?.keep?.length) err(f, `${w}: known track ${k.no} is kept only by Ed's decision (decided.keep)`);
       }
       if (a.pack === "here") {
         const songs = a.songs || [];

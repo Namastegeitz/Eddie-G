@@ -680,7 +680,8 @@ export function createPrompter(ctx) {
               t?.takesKnown ? h("span", { class: "small muted", text: ` · takes ${t.takesKnown.map((k) => k.duration).join(", ")}` }) : null,
               t?.filed?.verified ? h("span", { class: "small", text: " · filed ✓" }) : null),
             t ? h("span", { class: `pill st-${t.status}`, text: statusLabel(t.status) }) : null),
-          made && t.status !== "kept" ? h("button", { class: "btn sm soft", onclick: () => pickTakes(A, t), title: "Pick this song's downloaded takes (MP3/WAV) and press play" }, "Review the takes") : null);
+          made && t.status !== "kept" ? h("button", { class: "btn sm soft", onclick: () => pickTakes(A, t), title: "Pick this song's downloaded takes (MP3/WAV) and press play" }, "Review the takes")
+            : t?.status === "kept" && !t.filed?.verified ? h("button", { class: "btn sm soft", onclick: () => pickTakes(A, t), title: "Pick this song's downloaded takes in take order (take 1 first), check they play, and file them on the Desktop" }, "File the kept takes") : null);
       })),
       PastePack(A),
       h("div", { class: "row", style: "margin-top:12px" },
@@ -746,6 +747,25 @@ export function createPrompter(ctx) {
       if (!s.prompt && !s.promptText && v) s.promptText = v.lyrics ? `${v.prompt}\n\n${v.lyrics}` : v.prompt;
       for (const t of s.takes) { t.url = t.file ? URL.createObjectURL(t.file) : ""; t.check = undefined; }
     }
+    // decisions Ed made in chat (recorded on the track) are carried onto the takes; anything decided here wins
+    let carriedXt = [];
+    if (sess.albumNo && Q.X) {
+      const c = R.carryDecisions(T().reviews, sess, X_.chatDecisions(T(), sess.albumNo));
+      if (c.carried.length) {
+        T().reviews = c.reviews; sess.carried = c.carried;
+        for (const x of c.carried) {
+          const s = sess.songs.find((y) => y.no === x.no), xt = X_.xmasTracks(T(), sess.albumNo).find((y) => y.slot === x.no);
+          if (!s || !xt) continue;
+          const out = R.songOutcome(c.reviews, sess.folder, s);
+          if (!(out === "kept" && xt.status === "kept")) X_.applyReview(T(), Q.X, sess.albumNo, x.no, out);
+          carriedXt.push([s, xt]);
+        }
+        await save();
+        toast(`From your chat decision: ${c.carried.map((x) => `${pad2(x.no)} ${x.title}, ${x.takes.map((t) => `take ${t.k} ${t.d === "keep" ? "kept" : "disposed"}`).join(", ")}`).join("; ")}`);
+      }
+    }
+    const keptOf = (s) => s.takes.filter((k) => R.decisionOf(T().reviews, sess.folder, s.no, k.name) === "keep").map((k) => ({ file: k.name, seconds: k.check?.duration || null, plays: k.check?.plays ?? null }));
+    for (const [s, xt] of carriedXt) xt.keptTakes = keptOf(s);
     Q.review = sess; Q.filed = null; Q.tab = "review"; ls.set("flowsmith.prompter.tab", "review");
     if (location.hash !== "#prompter") location.hash = "#prompter"; else rerender();
     for (const s of sess.songs) for (const t of s.takes) {
@@ -753,6 +773,8 @@ export function createPrompter(ctx) {
       t.check = t.file ? await R.measureAudio(t.file) : { plays: null, error: "no file" };
       const el = $(`#rvm-${s.no}-${t.k}`); if (el) put(el, MeasureLine(t));
     }
+    if (carriedXt.length) { for (const [s, xt] of carriedXt) xt.keptTakes = keptOf(s); await save(); }
+    if (carriedXt.some(([, xt]) => xt.status === "kept")) maybeAskProduction(sess.albumNo);
     const fb = $("#rvfile"); if (fb) put(fb, FileBar());
   }
   function DecideButtons(s, t) {
@@ -783,6 +805,7 @@ export function createPrompter(ctx) {
     const out = R.songOutcome(T().reviews, S.folder, s);
     return h("section", { class: "card rvsong", id: `rv-${s.no}` },
       h("div", { class: "row", style: "justify-content:space-between" }, h("b", { text: `${pad2(s.no)} - ${s.title}` }), h("span", { id: `rvo-${s.no}` }, OutcomePill(out))),
+      ((c) => c ? h("p", { class: "small muted rvcarried", text: `You decided in chat on ${c.on}: ${c.takes.map((t) => `take ${t.k} ${t.d === "keep" ? "kept" : "disposed"}`).join(", ")}. Change it here if you want.` }) : null)((S.carried || []).find((c) => c.no === s.no)),
       s.takes.length ? s.takes.map((t) => h("div", { class: "rvtake" },
         h("div", { class: "small" }, h("b", { text: `Take ${t.k}` }), ` · ${t.flowTitle}`),
         h("audio", { controls: true, preload: "metadata", src: t.url || null, "aria-label": `Take ${t.k} of ${s.title}` }),
