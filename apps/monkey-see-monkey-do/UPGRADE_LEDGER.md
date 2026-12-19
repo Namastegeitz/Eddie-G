@@ -174,3 +174,15 @@ new value. Details and numbers: `UPGRADE_REPORT.md`.
   by itself (2.2 s); with High graphics left on by the step before, the slow
   test renderer missed the click. The same failure happened on the code from
   before this change.
+
+## 2026-12-19 · Published (Eddie: "yes, publish")
+
+- Beta link and the claude.ai game page updated with the signature moves.
+- Live check found a first-visit bug (there since the beta landing page got its
+  own service worker): its worker also covers `play/`, so on the first tap of
+  Play the game thought an older copy of itself was running and showed "A new
+  version is ready" at once; on an iPhone-sized screen the bar covered the
+  Right Leg button. `js/main.js` now only counts the game's own `sw.js` as an
+  earlier copy, and `ui.updateReady()` waits for the menus (never over the pad
+  mid-game). A real new version still shows the bar (checked locally).
+- Android bundle not rebuilt for this: the app never runs the service worker.

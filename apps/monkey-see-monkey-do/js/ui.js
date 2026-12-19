@@ -335,6 +335,9 @@ export class UI {
   updateReady() {
     const bar = $('#update-bar');
     if (!bar || !bar.hidden) return;
+    // never over the dance buttons mid-game: wait until the player is back on the menus
+    clearTimeout(this.updateWait);
+    if (this.game && this.game.mode !== 'menu') { this.updateWait = setTimeout(() => this.updateReady(), 2000); return; }
     bar.hidden = false;
     $('#update-reload').onclick = () => { Save.persist(); location.reload(); };
     $('#update-later').onclick = () => { bar.hidden = true; };
