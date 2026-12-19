@@ -7,7 +7,7 @@ crew acts on what this file says. Paths below are relative to `ALIEN-SUDOKU/`.
 | Platform | Store / URL | Track | Version (build) | Since |
 |---|---|---|---|---|
 | Android | Google Play `com.eddieg.aliensudoku` ("Alien Protocol: Sudoku") | internal test | 1.5.0 (versionCode 6) | Dec 13, 2026 |
-| Android | Google Play `com.eddieg.aliensudoku` | closed test (Alpha), all countries, in Google review | 1.5.0 (versionCode 8): new name, symbols inside, Sentry on. 7 was never uploaded | sent Dec 18, 2026 |
+| Android | Google Play `com.eddieg.aliensudoku` | closed test (Alpha), all countries: **published** to testers (with the store listing, which only testers see until production) | 1.5.0 (versionCode 8): new name, symbols inside, Sentry on. 7 was never uploaded | sent Dec 18, 2026 3:24 PM, published the same evening (submission 1) |
 | Web | https://namastegeitz.github.io/Eddie-G/alien-sudoku/play/ | public | 1.5.0, Sentry on | Dec 13, 2026 |
 | iOS | App Store `com.eddieg.aliensudoku` | not yet (Codemagic → TestFlight) | | |
 | Desktop | Windows, macOS, Linux builds in `builds/desktop/` | not published | 1.5.0 | |
@@ -17,7 +17,7 @@ crew acts on what this file says. Paths below are relative to `ALIEN-SUDOKU/`.
 |---|---|---|
 | Sentry (all platforms) | **on** since Dec 13, 2026: project `aethertek/alien-sudoku` (https://aethertek.sentry.io/projects/alien-sudoku/), in the web build and Android versionCode 8 and later | Sentry connector: `search_issues` (organizationSlug `aethertek`, regionUrl `https://us.sentry.io`, projectSlugOrId `alien-sudoku`, period `24h`), then `get_issue_details` / `get_event_stacktrace`. Releases are `alien-sudoku@<version>`, tag `platform` = web, android, ios or desktop |
 | Firebase Crashlytics (Android, iOS) | **off**: needs `google-services.json` / `GoogleService-Info.plist` (guide C2) | Firebase console screenshots or exports from Eddie |
-| Play Console: Android vitals, pre-launch report | on (internal test) | screenshots or CSV from Eddie (Quality → Android vitals → Crashes and ANRs) |
+| Play Console: Android vitals, pre-launch report | on (internal test, closed test Alpha) | screenshots or CSV from Eddie (Quality → Android vitals → Crashes and ANRs) |
 | Play Console: ratings and reviews | after production | screenshots or the reviews CSV from Eddie |
 | Tester bug board: Launch Control → Bugs & feedback | on | the artifact database of https://claude.ai/artifact/LzbsCTPkTUsxyLLCUWCgRM (`feedback/README.md`) |
 | In-game "Send feedback or report a bug" email (holds the last 5 errors) | **off**: needs `supportEmail` in `game/src/data/publisher.js` | Eddie forwards or pastes the emails |

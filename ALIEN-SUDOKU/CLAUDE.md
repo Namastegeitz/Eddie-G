@@ -37,7 +37,7 @@ cd desktop && npm run dist:win && npm run dist:linux   # mac: npx electron-build
 - Android signing: `game/android/keystore.properties` (git-ignored) pointing at the owner's
   `alien-protocol-upload.jks` (new on Dec 13, 2026; `builds/android/README.md`). The owner keeps the key and
   password; ask for them. Never commit either. Version codes used on Play: 6 (internal test, Dec 13, 2026),
-  8 (closed test Alpha, sent for review Dec 18, 2026: Alien Protocol name, symbols inside, Sentry on).
+  8 (closed test Alpha, published to testers Dec 18, 2026: Alien Protocol name, symbols inside, Sentry on).
   7 was built without Sentry and skipped. The build default is 8: raise it for every new build (9 = real AdMob ids).
 - iOS: no Mac. `codemagic.yaml` (repo root) builds, signs through an App Store Connect API key
   and uploads to TestFlight. Codemagic also has an Android workflow.

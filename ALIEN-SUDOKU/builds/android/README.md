@@ -1,7 +1,7 @@
 # Android (Google Play): ✅ 1.5.0 versionCode 8 built Dec 13, 2026 (Alien Protocol name, native symbols inside, Sentry on)
 
 ## What's here
-- **Dec 13, 2026, versionCode 8 (uploaded Dec 18, 2026 to closed test Alpha; in review):** `files/AlienProtocol-1.5.0-v8-play.aab` (+ `-v8.apk`,
+- **Dec 13, 2026, versionCode 8 (uploaded Dec 18, 2026 to closed test Alpha; published to testers the same day):** `files/AlienProtocol-1.5.0-v8-play.aab` (+ `-v8.apk`,
   `-v8-mapping.txt`). Same as version 7 plus Sentry crash reports (project `aethertek/alien-sudoku`; crash
   reports only, off when the player turns them off). Signed with the upload key (SHA-256 69:41:…:80:B6),
   `check_aab.py`: ready for Play, 12 symbol files. Still test ads and no RevenueCat key.
