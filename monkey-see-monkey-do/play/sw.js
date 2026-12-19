@@ -5,7 +5,7 @@
 'use strict';
 
 // PRECACHE-START (generated, do not edit by hand)
-const VERSION = "cf69ffd84e7c";
+const VERSION = "36e78b57edf6";
 const PRECACHE = [
   "./",
   "app.js",
