@@ -1219,6 +1219,17 @@ function E_ok(score) { return score >= 90; }
   await page.click('button:has-text("File them on my Desktop")');
   await page.waitForSelector('#rvfile:has-text("already there")', { timeout: 15000 });
   ok(true, "filing twice finds the files already there (no duplicates)");
+  // the Dashboard: Review & file wrote a "kept" event with the checked Desktop path (the operations log)
+  await page.goto(BASE + "#dashboard");
+  await page.waitForSelector(".dash .big");
+  ok(/40 of 75 songs made/.test(await page.textContent(".dash .big")), `the Dashboard counts the filed song (${await page.textContent(".dash .big")})`);
+  await page.click('.dash button.tile:has-text("Albums")'); await page.click('.dash .row:has-text("Wild Songs, No Words")');
+  const row1 = await page.locator('.dash .row:has-text("Springtails on the Snow")').textContent();
+  ok(/Kept/.test(row1) && /0:12/.test(row1), `Album 5's playlist shows Springtails kept, 0:12 (${row1})`);
+  await page.click('.dash .row:has-text("Springtails on the Snow")');
+  ok(/✓ On your Desktop: Flow Music Albums\/Wild Songs, No Words\/01 - Springtails on the Snow\/take 1 - Springtails.mp3/.test(await page.textContent(".dash")), "the song page shows the checked Desktop path");
+  ok(/Review & file/.test(await page.textContent(".dash")) || /you kept/.test(await page.textContent(".dash")), "its history says it was kept");
+  await page.goto(BASE + "#prompter"); await page.waitForSelector(".ptabs");
   // album complete → FLOWSMITH asks to start release production
   await page.evaluate(() => { const T = window.__flowsmith.prompter.tracker; for (const t of T.tracks) if (t.xmas?.album === 5) { t.status = "kept"; t.filed = { verified: true }; } });
   await tab("Christmas");
@@ -1251,6 +1262,64 @@ function E_ok(score) { return score >= 90; }
     await noSideScroll(page, `phone ${name}`);
     await page.screenshot({ path: join(OUT, `x-phone-${name.toLowerCase()}.png`), fullPage: true });
   }
+  await ctx.close();
+}
+
+// ---------- Run Y: the Dashboard (albums, songs, activity, credits, how it works), the phone link, notes for the filer ----------
+{
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, acceptDownloads: true });
+  await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
+  const page = await ctx.newPage(); watch(page, "Y");
+  await page.goto(BASE + "#dashboard");
+  await page.waitForSelector(".dash .big", { timeout: 15000 });
+  ok((await page.textContent(".dash .big")) === "39 of 75 songs made", "Dashboard home: 39 of 75 (Ed's count on 2026-12-20)");
+  ok(/Album 3, track 9: download failed/.test(await page.textContent(".dash .next")), "Next: Album 3 track 9's failed download");
+  ok(await page.locator(".dash button.tile").count() === 5 && /Albums.*Songs.*Activity.*Credits & Release.*How it works/s.test(await page.textContent(".dash .tiles")), "five sections to tap into");
+  ok(await page.locator('.tabs a[href="#dashboard"][aria-current="page"]').count() === 1, "the Dashboard tab is lit");
+  await page.click('.dash button.tile:has-text("Albums")');
+  ok(await page.locator(".dash .row").count() === 5, "Albums: five albums");
+  await page.click('.dash .row:has-text("Electric Reindeer Heart")');
+  ok(await page.locator(".dash .row").count() === 15 && /Problem/.test(await page.locator(".dash .row").nth(8).textContent()), "Album 3's playlist: 15 tracks, track 9 shows its problem");
+  ok(/Total \(0 of 15 lengths known\)/.test(await page.textContent(".dash .total")), "the total says how many lengths are known");
+  await page.click(".dash .back"); await page.click(".dash .back");
+  await page.click('.dash button.tile:has-text("Songs")');
+  ok(/Needs you \(1\)/.test(await page.textContent(".dash .seg")), "Songs: 1 needs you");
+  await page.click('.dash .seg button:has-text("All")');
+  await page.fill('.dash input[type="search"]', "mouse");
+  await page.waitForTimeout(150);
+  ok(await page.locator(".dash .row").count() === 1, "search finds a song");
+  await page.click('.dash .row:has-text("Mouse Beneath the Snow")');
+  const [dl1] = await Promise.all([page.waitForEvent("download"), page.click('.dash button:has-text("I\'m making this one now")')]);
+  const nm = JSON.parse(readFileSync(await dl1.path(), "utf8"));
+  ok(/^flowsmith-filer-now-making-.*\.json$/.test(dl1.suggestedFilename()) && nm.format === "flowsmith.filer-message/1" && nm.kind === "now-making" && nm.nowMaking.albumNo === 5 && nm.nowMaking.no === 5, "I'm making this one now → a note the filer reads from Downloads");
+  await page.click(".dash .back"); await page.click(".dash .back");
+  await page.click('.dash button.tile:has-text("How it works")');
+  const [dl2] = await Promise.all([page.waitForEvent("download"), page.click('.dash button:has-text("Send the song list to the filer")')]);
+  const rt = JSON.parse(readFileSync(await dl2.path(), "utf8"));
+  ok(rt.kind === "routes" && rt.routes.albums.length === 5 && rt.routes.albums[4].songs.length === 15 && rt.routes.albums[0].songs.some((x) => x.title === "Lanterns on the Treeline"), "Send the song list → every title FLOWSMITH knows");
+  await page.click(".dash .back");
+  for (const t of ["Activity", "Credits & Release"]) { await page.click(`.dash button.tile:has-text("${t}")`); await page.waitForSelector(`.dash h2:has-text("${t}")`); await page.click(".dash .back"); }
+  ok(true, "Activity and Credits & Release open");
+  // the phone link: the filer's status and events from the relay (mocked here), read-only, key out of the address bar
+  const RELAY = "https://abcdefghijklmnop.supabase.co/functions/v1/flowsmith-relay";
+  const now = new Date().toISOString();
+  await ctx.route(RELAY + "/**", (r) => {
+    const auth = r.request().headers().authorization;
+    if (auth !== "Bearer viewer-token-0123456789abcdef") return r.fulfill({ status: 401, body: "{}" });
+    if (r.request().url().endsWith("/v1/view/status")) return r.fulfill({ contentType: "application/json", body: JSON.stringify({ devices: [{ state: "connected", lastSync: now, summary: { on: true, heartbeatAt: now, lastFiled: { title: "Aurora Rise", at: now }, unsorted: 2, maybe: 0, counts: { filed: 3 } } }] }) });
+    return r.fulfill({ contentType: "application/json", body: JSON.stringify({ events: [{ format: "flowsmith.ops-event/1", id: "relay-ev-1", at: now, type: "filed", source: "filer", album: { no: 4, title: "Aurora Over the Pines" }, track: { no: 2, title: "Aurora Rise" }, take: { k: 1, seconds: 200 }, path: "Flow Music Albums/Aurora Over the Pines/02 - Aurora Rise/Review/take 1 - Aurora Rise.mp3", verified: true }] }) });
+  });
+  await page.goto(BASE + `#dashboard&relay=${encodeURIComponent(RELAY)}&view=viewer-token-0123456789abcdef`);
+  await page.waitForFunction(() => /40 of 75/.test(document.querySelector(".dash .big")?.textContent || ""), null, { timeout: 8000 });
+  ok(true, "the phone link adds the computer's filings (40 of 75)");
+  ok(await page.evaluate(() => location.hash) === "#dashboard", "the key doesn't stay in the address bar");
+  ok(/Filer: on/.test(await page.textContent(".dash .pills")) && /Remote link: connected/.test(await page.textContent(".dash .pills")), "filer on, remote link connected");
+  ok(/2 downloads need you/.test(await page.textContent(".dash")), "Unsorted downloads are counted on the phone");
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.waitForTimeout(250);
+  await noSideScroll(page, "phone dashboard");
+  ok(await page.locator('.botnav a[href="#dashboard"]').isVisible(), "the bottom bar has Albums (the Dashboard)");
+  await page.screenshot({ path: join(OUT, "y-phone-dashboard.png"), fullPage: true });
   await ctx.close();
 }
 

@@ -4,10 +4,10 @@ const CACHE = "flowsmith-v1.12.1";
 const SHELL = [
   "./", "index.html", "manifest.webmanifest",
   "assets/css/app.css", "assets/js/app.js", "assets/js/engine.js", "assets/js/ai.js", "assets/js/store.js", "assets/js/drums.js", "assets/js/stems.js", "assets/js/resonara.js", "assets/js/conductor.js",
-  "assets/js/theory.js", "assets/js/harmony.js", "assets/js/tuner.js", "assets/js/prompter.js", "assets/js/prompter-ui.js", "assets/js/crew.js", "assets/js/crew-ui.js", "assets/js/atlas.js", "assets/js/atlas-ui.js", "assets/js/sparks.js", "assets/js/christmas.js", "assets/js/review.js", "assets/js/release.js",
+  "assets/js/theory.js", "assets/js/harmony.js", "assets/js/tuner.js", "assets/js/prompter.js", "assets/js/prompter-ui.js", "assets/js/crew.js", "assets/js/crew-ui.js", "assets/js/atlas.js", "assets/js/atlas-ui.js", "assets/js/sparks.js", "assets/js/christmas.js", "assets/js/review.js", "assets/js/release.js", "assets/js/ops.js", "assets/js/ops-ui.js", "assets/js/filer.js",
   "assets/icons/icon.svg", "assets/icons/icon-180.png", "assets/icons/icon-192.png", "assets/icons/icon-512.png", "assets/icons/icon-maskable-512.png", "assets/share/qr.svg", "assets/share/card.png",
   "data/chips-sound.json", "data/chips-instruments.json", "data/chips-voice-mix.json",
-  "data/beats.json", "data/recipes.json", "data/learn.json", "data/flow-guide.json", "data/transitions.json", "data/prompter.json", "data/prompter-seeds.json", "data/crew.json", "data/genres.json", "data/sparks.json", "data/christmas-albums.json", "data/release-plan.json",
+  "data/beats.json", "data/recipes.json", "data/learn.json", "data/flow-guide.json", "data/transitions.json", "data/prompter.json", "data/prompter-seeds.json", "data/crew.json", "data/genres.json", "data/sparks.json", "data/christmas-albums.json", "data/release-plan.json", "data/ops-seed.json",
 ];
 
 self.addEventListener("install", (e) => {

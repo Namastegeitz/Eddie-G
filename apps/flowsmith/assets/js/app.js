@@ -12,11 +12,14 @@ import { HarmonyPlayer } from "./harmony.js";
 import { createPrompter } from "./prompter-ui.js";
 import { createAtlas } from "./atlas-ui.js";
 import { studioStateOf } from "./prompter.js";
+import { createDashboard } from "./ops-ui.js";
+import * as O from "./ops.js";
+import * as FL from "./filer.js";
 
 const VERSION = "1.12.1";
 export const PUBLIC_URL = "https://namastegeitz.github.io/Eddie-G/flowsmith/";
 const ARTIFACT_URL = "https://claude.ai/artifact/EWvVq4N26pJoT8vtwFJC3D";
-const VIEWS = ["studio", "prompter", "songs", "next", "library", "learn", "setup", "stems", "tuner"];
+const VIEWS = ["studio", "prompter", "dashboard", "songs", "next", "library", "learn", "setup", "stems", "tuner"];
 const IN_ARTIFACT = !!globalThis.claude;
 const DEFAULT_SETTINGS = { aiMode: "auto", tier: "default", apiModel: "claude-opus-5-5", apiEffort: "medium", dailyCap: 80, claudeCritic: false, autoLesson: true };
 
@@ -226,7 +229,7 @@ function reportError(e) {
 }
 
 // ---------- routing ----------
-const current = () => { const v = (location.hash || "#studio").slice(1); return VIEWS.includes(v) ? v : "studio"; };
+const current = () => { const v = (location.hash || "#studio").slice(1).split("&")[0]; return VIEWS.includes(v) ? v : "studio"; };
 function route() {
   for (const a of document.querySelectorAll(".tabs a, .botnav a")) {
     if (a.getAttribute("href") === "#" + current()) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
@@ -243,7 +246,7 @@ function render() {
   if (v !== "studio" && v !== "songs") harmony.stop();
   const root = view();
   if (v !== "tuner") tunerStopPreview();
-  put(root, ({ studio: Studio, prompter: () => prompter.View(), songs: Songs, next: Next, library: Library, learn: Learn, setup: Setup, stems: Stems, tuner: Tuner })[v]());
+  put(root, ({ studio: Studio, prompter: () => prompter.View(), dashboard: Dashboard, songs: Songs, next: Next, library: Library, learn: Learn, setup: Setup, stems: Stems, tuner: Tuner })[v]());
   updateChrome();
 }
 
@@ -2203,7 +2206,84 @@ const prompter = createPrompter({
   usedFolders: () => ls.get("flowsmith.runs", []).map((r) => r.folder),
   conductor: { canRun: () => S.cond.present && !IN_ARTIFACT, run: (job) => runJobInFlow(job), copy: (job) => copyJobText(job) },
   runPanel: () => RunPanel(), saveFile: (name, data) => saveFile(name, data), inArtifact: IN_ARTIFACT,
+  recordOps: (list) => recordOps(list),
 });
+
+// ======================================================================
+// DASHBOARD (#dashboard): the operations log as albums, songs, activity, credits (assets/js/ops-ui.js)
+// Sources: Ed's seed report, FLOWSMITH's own events (list "ops-events"), and, once Ed opens his phone link
+// (#dashboard&relay=...&view=...), the filer's status and events from the relay (read-only).
+// ======================================================================
+const dash = { el: null, ui: null, listeners: new Set() };
+/** Append events to FLOWSMITH's own operations log (hash-chained), then tell the dashboard. */
+async function recordOps(list) {
+  try {
+    const store = await S.storeReady;
+    const items = (await getList(store, "ops-events")).items || [];
+    for (const e of list) items.push(await O.seal(items, O.makeEvent(e.type, { source: "flowsmith", ...e })));
+    await putList(store, "ops-events", items.slice(-5000));
+    for (const fn of dash.listeners) fn();
+  } catch (e) { console.warn("ops log", e); }
+}
+function takeRelayLink() {
+  const parts = (location.hash || "").slice(1).split("&");
+  if (parts[0] !== "dashboard" || parts.length < 2) return;
+  const q = new URLSearchParams(parts.slice(1).join("&"));
+  const relay = q.get("relay") || "", view = q.get("view") || "";
+  if (/^https:\/\/[a-z0-9.-]+\.supabase\.co\/functions\/v1\/[a-z0-9-]+$/i.test(relay) && /^[A-Za-z0-9_-]{20,}$/.test(view)) {
+    ls.set("flowsmith.relayView", { relay, view, at: new Date().toISOString() });
+    toast("Linked to your computer's filer (read-only). This phone now shows it live.");
+  }
+  history.replaceState(null, "", "#dashboard"); // the key doesn't stay in the address bar
+}
+const dashSource = {
+  async load() {
+    const [xm, seed] = await Promise.all([getJson("data/christmas-albums.json"), getJson("data/ops-seed.json").catch(() => ({ events: [] }))]);
+    await prompter.ensure().catch(() => null);
+    const tr = prompter.tracker;
+    const extra = new Map((xm.albums || []).map((a) => [a.no, (tr?.tracks || []).filter((t) => t.xmas?.album === a.no && t.title).map((t) => ({ no: t.slot, title: t.title }))]));
+    const store = await S.storeReady;
+    const mine = (await getList(store, "ops-events")).items || [];
+    let filer = null, remote = null, relayEvents = [];
+    const link = ls.get("flowsmith.relayView", null);
+    if (link) {
+      try {
+        const get = (p) => fetch(`${link.relay}${p}`, { headers: { authorization: `Bearer ${link.view}` }, cache: "no-store" }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status === 401 ? "the phone link was switched off: make a new one on the computer" : `relay answered ${r.status}`))));
+        const [st, ev] = await Promise.all([get("/v1/view/status"), get("/v1/view/events")]);
+        const d = st.devices?.[0];
+        if (d) {
+          const sm = d.summary || {};
+          filer = { ...sm, on: d.state === "connected" && sm.on !== false, heartbeatAt: d.lastSync || sm.heartbeatAt, unsorted: [], maybe: [], unsortedCount: (sm.unsorted || 0) + (sm.maybe || 0) };
+          remote = { state: d.state, lastSync: d.lastSync };
+        }
+        relayEvents = ev.events || [];
+      } catch (e) { remote = { state: "offline", problem: e.message }; }
+    }
+    return { catalog: O.catalogFrom(xm, extra), events: O.mergeEvents(O.seedFrom(seed), mine, relayEvents), filer, remote };
+  },
+  subscribe(fn) {
+    dash.listeners.add(fn);
+    const t = setInterval(() => { if (current() === "dashboard" && !document.hidden) fn(); }, 20000);
+    const vis = () => { if (!document.hidden && current() === "dashboard") fn(); };
+    document.addEventListener("visibilitychange", vis);
+    return () => { dash.listeners.delete(fn); clearInterval(t); document.removeEventListener("visibilitychange", vis); };
+  },
+  // FLOWSMITH can't reach the computer directly: these become small message files the filer reads from Downloads
+  async message(kind, body) {
+    const msg = FL.makeMessage(kind, body);
+    return saveFile(FL.messageName(kind), new Blob([JSON.stringify(msg, null, 2)], { type: "application/json" }));
+  },
+  openRelease: () => { location.hash = "#prompter"; },
+};
+function Dashboard() {
+  takeRelayLink();
+  if (!dash.el) {
+    dash.el = h("div", { class: "dashwrap" });
+    dash.ui = createDashboard({ mount: dash.el, source: dashSource, mode: "flowsmith" });
+    dash.ui.start();
+  } else dash.ui.refresh();
+  return dash.el;
+}
 
 const atlas = createAtlas({
   h, put, $, toast, dialog, copy, saveFile, getJson, ls,

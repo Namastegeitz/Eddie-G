@@ -1,0 +1,151 @@
+{
+  "format": "flowsmith.ops-seed/1",
+  "reportedBy": "Ed",
+  "on": "2026-12-20",
+  "note": "Ed's own count on 2026-12-20: Albums 1-2 complete (15/15), Album 3 9/15 made with track 9's download failed, Albums 4-5 packs ready and none made: 39 of 75. Titles and lengths for Albums 1-4 aren't in FLOWSMITH yet; they arrive as the filer files each song. Lanterns on the Treeline (Album 1, track 2) is kept, takes 4:02 and 3:31.",
+  "events": [
+    {
+      "id": "seed-2026-12-20-album1",
+      "at": "2026-12-20T13:45:00.000Z",
+      "type": "reported",
+      "album": {
+        "no": 1,
+        "title": "Seed of Potentiality: A Christmas Eve Journey"
+      },
+      "made": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "packReady": true,
+      "note": "Ed: Album 1 complete, 15 of 15 made"
+    },
+    {
+      "id": "seed-2026-12-20-album2",
+      "at": "2026-12-20T13:45:00.000Z",
+      "type": "reported",
+      "album": {
+        "no": 2,
+        "title": "Velvet Snowfall"
+      },
+      "made": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "packReady": true,
+      "note": "Ed: Album 2 complete, 15 of 15 made"
+    },
+    {
+      "id": "seed-2026-12-20-album3",
+      "at": "2026-12-20T13:45:00.000Z",
+      "type": "reported",
+      "album": {
+        "no": 3,
+        "title": "Electric Reindeer Heart"
+      },
+      "made": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "failed": [
+        9
+      ],
+      "packReady": true,
+      "note": "Ed: Album 3, 9 of 15 made; track 9's download failed"
+    },
+    {
+      "id": "seed-2026-12-20-album4",
+      "at": "2026-12-20T13:45:00.000Z",
+      "type": "reported",
+      "album": {
+        "no": 4,
+        "title": "Aurora Over the Pines"
+      },
+      "made": [],
+      "packReady": true,
+      "note": "Ed: Album 4's pack is ready, none made yet"
+    },
+    {
+      "id": "seed-2026-12-20-album5",
+      "at": "2026-12-20T13:45:00.000Z",
+      "type": "reported",
+      "album": {
+        "no": 5,
+        "title": "Wild Songs, No Words"
+      },
+      "made": [],
+      "packReady": true,
+      "note": "Ed: Album 5's pack is ready, none made yet"
+    },
+    {
+      "id": "seed-2026-12-19-album1-t02-k1",
+      "at": "2026-12-19T20:00:00.000Z",
+      "type": "kept",
+      "album": {
+        "no": 1,
+        "title": "Seed of Potentiality: A Christmas Eve Journey"
+      },
+      "track": {
+        "no": 2,
+        "title": "Lanterns on the Treeline"
+      },
+      "take": {
+        "k": 1,
+        "seconds": 242
+      },
+      "by": "Ed",
+      "note": "Ed kept both takes in chat on 2026-12-19; the files are on his computer, not filed yet"
+    },
+    {
+      "id": "seed-2026-12-19-album1-t02-k2",
+      "at": "2026-12-19T20:00:00.000Z",
+      "type": "kept",
+      "album": {
+        "no": 1,
+        "title": "Seed of Potentiality: A Christmas Eve Journey"
+      },
+      "track": {
+        "no": 2,
+        "title": "Lanterns on the Treeline"
+      },
+      "take": {
+        "k": 2,
+        "seconds": 211
+      },
+      "by": "Ed",
+      "note": "Ed kept both takes in chat on 2026-12-19; the files are on his computer, not filed yet"
+    }
+  ]
+}

@@ -47,8 +47,8 @@ button{cursor:pointer}
 main{max-width:1240px;margin:0 auto;padding:clamp(16px,3vw,32px) max(4vw,14px) 120px}
 @media(max-width:720px){
   .tabs{display:none}
-  .botnav{display:grid;grid-template-columns:repeat(6,1fr);position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--panel);border-top:1px solid var(--line);padding:4px 4px max(4px,env(safe-area-inset-bottom))}
-  .botnav a{text-decoration:none;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 1px;font:600 11.5px/1.1 var(--font);color:var(--muted);min-height:48px;justify-content:center}
+  .botnav{display:grid;grid-template-columns:repeat(7,1fr);position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--panel);border-top:1px solid var(--line);padding:4px 4px max(4px,env(safe-area-inset-bottom))}
+  .botnav a{text-decoration:none;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 1px;font:600 11px/1.1 var(--font);color:var(--muted);min-height:48px;justify-content:center}
   .botnav a[aria-current=page]{color:var(--ink)}
   .botnav a i{width:22px;height:6px;border-radius:3px;background:var(--line)}
   .botnav a[aria-current=page] i{background:var(--red)}

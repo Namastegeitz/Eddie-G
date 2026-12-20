@@ -848,6 +848,12 @@ export function createPrompter(ctx) {
         if (xt) xt.filed = { at: Q.filed.at, where: `${r.where}/${s.dir}`, verified: ws.length > 0 && ws.every((w) => w.ok && w.verified) };
       }
       tr.filings = [{ album: S.title, where: r.where, at: Q.filed.at, songs: plan.songs.length, verified: Q.filed.verified }, ...(tr.filings || [])].slice(0, 40);
+      // the operations log (Dashboard): one "kept" event per kept take written, with its Desktop path when checked
+      const rootAt = r.where.indexOf(R.ROOT), whereRel = rootAt >= 0 ? r.where.slice(rootAt) : r.where; // "Flow Music Albums/<album>", as the filer writes paths
+      ctx.recordOps?.(plan.songs.flatMap((p) => p.files.filter((f) => f.take).map((f) => {
+        const w = r.written.find((x) => x.path === `${p.dir}/${f.name}`) || {};
+        return { type: "kept", album: { no: S.albumNo ?? null, title: S.title }, track: { no: p.no, title: p.title }, take: { k: f.take.k, flowTitle: f.take.flowTitle || "", seconds: w.seconds || null, file: w.savedAs || f.name }, path: w.ok ? `${whereRel}/${p.dir}/${w.savedAs || f.name}` : "", verified: !!(w.ok && w.verified), how: "Review & file" };
+      })));
       await save();
       toast(Q.filed.verified ? `Filed and re-checked: ${plan.songs.length} song${plan.songs.length > 1 ? "s" : ""} in ${r.where}` : "Filed, but some files need a look (see the list)");
       if (S.albumNo) maybeAskProduction(S.albumNo);
@@ -871,6 +877,7 @@ export function createPrompter(ctx) {
       onchange: (e) => { const files = [...e.target.files]; if (files.length) openSession(R.scanAlbum(files.map((f) => ({ path: f.webkitRelativePath || f.name, file: f, size: f.size })))); } });
     return h("div", { class: "review" },
       h("div", { class: "notice", style: "margin:14px 0 12px" }, "Press play, keep or dispose each take, then file the kept songs into Desktop › Flow Music Albums › the album › one folder per song. Nothing is deleted: disposed takes stay where they are. Audio never leaves this device."),
+      h("p", { class: "small muted", style: "margin:0 0 12px" }, "With the FLOWSMITH Filer installed on your computer, new Flow downloads file themselves into each song's Review folder and you keep or dispose them on the ", h("a", { href: "#dashboard" }, "Dashboard"), ". This screen still works without it."),
       h("div", { class: "row" },
         h("button", { class: "btn sm primary", onclick: pickAlbumFolder }, "Open an album folder"), dirInput,
         h("span", { class: "small muted", text: "Pick Downloads › Flow Music Albums › the album (where the Conductor saves). Songs you downloaded yourself: Christmas → the song → Review the takes." })),
