@@ -9,7 +9,11 @@
     "level_growth": true,
     "review_prompt": true,
     "crash_reports": true,
-    "between_run_ads": true
+    "between_run_ads": true,
+    "new_home": true,
+    "real_earth": true,
+    "free_flight": true,
+    "jump_in": true
   },
   "min_build": 0,
   "latest_build": 0,

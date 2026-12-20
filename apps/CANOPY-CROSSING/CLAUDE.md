@@ -90,6 +90,18 @@ view, where, steps, status) and `activity/*`.
   `Terrain.set_growth()` in both views' `setup`; every cache key that depends
   on it includes it. Remote switch `level_growth`. Tests: phase audit
   `--only=growth`. Keep anything new inside the play columns ankle-high.
+- **New opening (since 2026-12-20)**: the friendly home (`home_screen.gd`
+  `_friendly()`, remote switch `new_home`; `_classic()` is the old one), the
+  real-Earth globe (`assets/world/earth/earth.jpg` + 22 close-ups in `close/`,
+  NASA Blue Marble from NASA GIBS, public domain; `earth.gdshader` /
+  `EarthView`, and `globe.gdshader` `real_earth` for World, switch
+  `real_earth`), free flight (`flight_screen.gd`, `content/flight.json`, switch
+  `free_flight`: Mach 6.6 only by a press at full throttle) and the jump-in
+  dive (`dive_screen.gd`, switch `jump_in` and setting `jump_in`): Journey
+  levels from Home/World/flight start through `Game.play_journey()`, the whole
+  story the first time per jungle (save flag `dive_<map>`), two seconds after,
+  landing in first person (`Game.dive_view()`). Tests: phase audit
+  `--only=opening`. Captures: `--no-nudges` opens home without pop-ups.
 - **2D drawing**: painters draw through `Draw.*` helpers; entity views wrap
   their drawing in `Draw.begin_batch`/`end_batch` (one draw call per figure).
   New painter code must use `Draw.*` (and `Draw.set_transform`,

@@ -14,6 +14,8 @@ const SCREENS := {
 	"settings": "res://scripts/ui/settings_screen.gd",
 	"game": "res://scripts/ui/game_screen.gd",
 	"film": "res://scripts/ui/film_screen.gd",
+	"flight": "res://scripts/ui/flight_screen.gd",
+	"dive": "res://scripts/ui/dive_screen.gd",
 }
 
 var host: Control
@@ -41,7 +43,7 @@ func goto(name: String, args: Dictionary = {}, remember := true) -> void:
 	if host == null:
 		return
 	if current:
-		if remember and current_name != "" and current_name != "game" and current_name != name:
+		if remember and current_name != "" and current_name != "game" and current_name != "dive" and current_name != name:
 			history.append(current_name)
 		current.queue_free()
 	var script: Script = load(SCREENS[name])
@@ -84,8 +86,38 @@ func start_tutorial() -> void:
 		"animal": String(tut.get("animal", equipped_animal()))})
 
 
-func start_journey(map_id: String, stage: int) -> void:
-	start_run({"mode": "journey", "map": map_id, "stage": stage, "seed": absi(hash([map_id, stage, "journey"])) % 1000000})
+func start_journey(map_id: String, stage: int, extra: Dictionary = {}) -> void:
+	var c := {"mode": "journey", "map": map_id, "stage": stage, "seed": absi(hash([map_id, stage, "journey"])) % 1000000}
+	c.merge(extra, true)
+	start_run(c)
+
+
+## Play a Journey level the new way: through the jump-in dive (the whole
+## story the first time in each jungle, a two-second dive after that, a tap
+## skips it), landing in first person. Straight in when the dive is off
+## (remote switch "jump_in" or the "Jump-in dive" setting). from_lat /
+## from_lon in extra: where free flight left the camera.
+func play_journey(map_id: String, stage: int, extra: Dictionary = {}) -> void:
+	if not dive_enabled():
+		start_journey(map_id, stage)
+		return
+	var a := {"map": map_id, "stage": stage, "full": not dive_seen(map_id)}
+	a.merge(extra, true)
+	goto("dive", a)
+
+
+func dive_enabled() -> bool:
+	return RemoteConfig.enabled("jump_in") and bool(Save.setting("jump_in", true))
+
+
+## Seen the whole jump-in story for this jungle (kept in the save's flags).
+func dive_seen(map_id: String) -> bool:
+	return Save.flag("dive_" + map_id)
+
+
+## The view a dive lands in: first person when it is switched on.
+func dive_view() -> String:
+	return "fpv" if RemoteConfig.enabled("first_person") else ""
 
 
 func start_endless(map_id: String) -> void:

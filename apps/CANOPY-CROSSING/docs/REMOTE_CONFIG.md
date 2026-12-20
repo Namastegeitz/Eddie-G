@@ -25,6 +25,10 @@ file on the project's GitHub Pages site (no extra service, free).
 | `review_prompt` | Never asks for a store rating |
 | `crash_reports` | No crash reports are sent, whatever the player's setting |
 | `between_run_ads` | No ads between runs (reward videos the player chooses stay) |
+| `new_home` | The classic home screen (big animal, three play buttons) instead of the friendly one with the Play card and the bottom bar |
+| `real_earth` | The World globe goes back to the LED-dot globe (free flight and the dive still show the real Earth) |
+| `free_flight` | No "Fly to the planet" card on Home and no "Fly there" on World |
+| `jump_in` | No dive from space before a level, and no "Jump-in dive" setting: levels start straight away |
 
 A switch only turns an existing feature off or back on. Never use it to
 reveal something new: App Review guideline 2.5.19 forbids hidden or dormant

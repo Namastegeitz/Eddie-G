@@ -6,6 +6,9 @@ shader_type canvas_item;
 // latitude / longitude grid, a scanning sweep, rim light and an atmosphere
 // halo outside the sphere. The pins are drawn over this by the Globe widget,
 // which uses the same projection.
+// With real_earth on (remote switch "real_earth"), the sphere shows NASA's
+// Blue Marble picture of the Earth instead (assets/world/earth/earth.jpg,
+// public domain), lit the same way, with a blue haze toward the edge.
 
 uniform sampler2D map_tex : filter_linear_mipmap, repeat_enable;
 uniform float lon0 = 0.0;          // longitude at the centre (radians)
@@ -18,6 +21,8 @@ uniform vec4 land_col : source_color = vec4(0.3, 1.0, 0.55, 1.0);
 uniform vec4 glow_col : source_color = vec4(0.35, 0.9, 1.0, 1.0);
 uniform float dot_deg = 1.15;      // dot spacing in degrees of latitude
 uniform float detail = 1.0;        // 0 = plain map, 1 = dots, grid, sweep
+uniform bool real_earth = false;
+uniform sampler2D earth_tex : source_color, filter_linear_mipmap, repeat_enable;
 
 
 vec3 sample_map(vec2 uv_c) {
@@ -52,6 +57,15 @@ void fragment() {
 		float lond = degrees(lo);
 		vec2 uv_c = vec2(lo / (2.0 * PI) + 0.5, 0.5 - la / PI);
 		vec3 m = sample_map(uv_c);
+		if (real_earth) {
+			vec2 uv_e = vec2(fract(uv_c.x), clamp(uv_c.y, 0.001, 0.999));
+			vec3 e = textureGrad(earth_tex, uv_e, dFdx(uv_c), dFdy(uv_c)).rgb;
+			vec3 Le = normalize(vec3(-0.45, 0.55, 0.75));
+			vec3 ce = e * (0.42 + 0.58 * sqrt(z)) * (0.78 + 0.32 * max(dot(v, Le), 0.0));
+			ce = mix(ce, vec3(0.45, 0.7, 1.0), pow(1.0 - z, 3.0) * 0.45);
+			float edge_e = 1.0 - smoothstep(1.0 - px * 1.5, 1.0 + px * 0.5, d);
+			COLOR = mix(outside, vec4(ce, 1.0), edge_e);
+		} else {
 
 		// LED dots: rows of latitude, each row split evenly around the globe
 		float row = floor(latd / dot_deg);
@@ -97,5 +111,6 @@ void fragment() {
 		col += vec3(1.0) * pow(max(dot(reflect(-L, v), vec3(0.0, 0.0, 1.0)), 0.0), 40.0) * 0.12;
 		float edge = 1.0 - smoothstep(1.0 - px * 1.5, 1.0 + px * 0.5, d);
 		COLOR = mix(outside, vec4(col, 1.0), edge);
+		}
 	}
 }

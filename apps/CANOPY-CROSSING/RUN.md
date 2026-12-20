@@ -19,7 +19,7 @@ Anything after `--` goes to the game:
 ```bash
 godot --path . -- --fresh                     # wipe the save first
 godot --path . -- --skip-tutorial --give=500  # skip the tutorial, +500 Berries
-godot --path . -- --screen=store              # open a screen: home animals world store pass settings
+godot --path . -- --screen=store              # open a screen: home animals world store pass settings flight dive
 godot --path . -- --play=journey,borneo,2,orangutan   # straight into a run
 godot --path . -- --play=endless,amazon,0 --autoplay  # the bot plays (demo / capture)
 godot --path . -- --play=journey,yasuni,4 --fpv       # start in first-person view

@@ -285,12 +285,14 @@ class Globe extends Control:
 	## beacons, a flight-path arc to the region you pick, and an orbit ring on
 	## top, and spins to the selected region. Drag sideways to spin it; tap a
 	## beacon to pick it. Beacons: owned (gold), locked (cyan, padlock),
-	## coming soon (dim).
+	## coming soon (dim). With the remote switch "real_earth" on, the sphere
+	## is NASA's Blue Marble picture of the real Earth instead of LED dots.
 	signal pin_pressed(map_id: String)
 
 	const RADIUS := 0.46            # of the widget's shorter side (matches the shader's 0.92)
 	static var _shader: Shader
 	static var _map: Texture2D
+	static var _earth: Texture2D
 
 	var lon := -60.0
 	var lat := 0.0
@@ -307,6 +309,7 @@ class Globe extends Control:
 	var _drag := {}
 	var _spin := 0.0                # degrees / s of fling after a drag
 	var _idle := 9.0                # seconds since the last drag
+	var _real := false
 
 	func _init(min_size := Vector2(560, 560)) -> void:
 		custom_minimum_size = min_size
@@ -324,11 +327,25 @@ class Globe extends Control:
 		_mat.set_shader_parameter("detail", 1.0 if Draw.detail > 0 else 0.0)
 		_sphere.material = _mat
 		add_child(_sphere)
+		if RemoteConfig.enabled("real_earth"):
+			use_real_earth(true)
 		_over = Control.new()
 		_over.set_anchors_preset(Control.PRESET_FULL_RECT)
 		_over.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_over.draw.connect(_draw_over)
 		add_child(_over)
+
+	## The real Earth (NASA Blue Marble) or the LED-dot globe.
+	func use_real_earth(on: bool) -> void:
+		_real = on
+		if on and _earth == null:
+			_earth = load("res://assets/world/earth/earth.jpg")
+		_mat.set_shader_parameter("real_earth", on)
+		_mat.set_shader_parameter("earth_tex", _earth if on else null)
+		_mat.set_shader_parameter("glow_col", Color(0.5, 0.78, 1.0) if on else Color(0.35, 0.9, 1.0))
+
+	func real_earth() -> bool:
+		return _real
 
 	func focus(map_id: String) -> void:
 		if selected != "" and selected != map_id:
