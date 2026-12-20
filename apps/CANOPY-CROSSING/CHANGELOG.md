@@ -11,6 +11,7 @@ count, set by the release workflow).
 - **Free flight:** fly around the planet sightseeing in a supersonic craft, from 0 to 5,000 mph (Mach 6.5). Pick a stop (your jungles, Mount Everest, the Sahara, the Great Barrier Reef, the Grand Canyon, the Nile, Antarctica) and the autopilot takes you there with a fact on arrival, or steer by hand. At full throttle a **MACH 6.6** button lights up in the cockpit; it only turns on when you press it, and easing off the throttle turns it off. Open it from Home, or "Fly there" on World.
 - **Jump in:** playing a jungle level now starts with a dive from space: the Earth swings round to your jungle, down through the clouds, over the river where the ten levels are stepping stones, onto a leaf as big as a bed, and your animal shrinks until the grass is taller than trees. 3, 2, 1, HOP! and you land in first person. The whole story plays the first time in each jungle; after that it's a two-second dive. Tap to skip it, or switch it off in Settings ("Jump-in dive"). With Reduce motion on, it fades from step to step instead of zooming.
 - Your saved game is untouched.
+- **Smaller download:** about 6 MB less to load before you can play in a browser (the 3D models' nearly flat shine and bump pictures are now stored small; the game looks the same).
 
 ## Unreleased: richer levels
 
