@@ -414,9 +414,15 @@
   ],
   "release": {
     "channels": [
-      { "id": "page", "label": "Free download & stream page", "hint": "Where anyone can stream and download the album for free. Where it lives is your choice." },
-      { "id": "youtube", "label": "YouTube", "hint": "Full album or one video per track." },
-      { "id": "tiktok", "label": "TikTok", "hint": "Short clips that point to the free page." }
+      { "id": "page", "label": "Free download page (Internet Archive)", "hint": "One Internet Archive item per album: free to stream and download forever. Paste its link here." },
+      { "id": "youtube", "label": "YouTube (your channel)", "hint": "One video per song or the whole album with chapters. Tick the AI disclosure on every upload." },
+      { "id": "soundcloud", "label": "SoundCloud", "hint": "The album as a playlist with free downloads on. The free account holds about 2 hours." },
+      { "id": "spotify", "label": "Spotify", "hint": "Through your distributor (RouteNote Free or DistroKid). Pitch one song 7 days before release." },
+      { "id": "apple", "label": "Apple Music and iTunes", "hint": "Through your distributor. The iTunes Store sells downloads; it has no free price." },
+      { "id": "amazon", "label": "Amazon Music", "hint": "Through your distributor." },
+      { "id": "ytmusic", "label": "YouTube Music", "hint": "Through your distributor; it can lead to an Official Artist Channel." },
+      { "id": "deezer", "label": "Deezer", "hint": "Through your distributor. Deezer labels fully AI-made albums and keeps them out of its playlists." },
+      { "id": "tiktok", "label": "TikTok and Instagram", "hint": "Sounds come through your distributor; turn on the AI-generated label on your own posts." }
     ],
     "states": [
       { "id": "planned", "label": "Planned" },
@@ -424,7 +430,7 @@
       { "id": "published", "label": "Published (by you)" }
     ],
     "terms": [
-      { "id": "flow-terms", "label": "Read the current Google Flow Music / Google Labs terms for your plan and confirm you may share and give away the songs you make", "where": "Flow Music → menu → Terms, plus Google's Generative AI terms" },
+      { "id": "flow-terms", "label": "Read the current Google Flow Music / Google Labs terms for your plan and confirm you may share, give away and (for the stores) distribute the songs you make; saved a dated copy", "where": "Flow Music → menu → Terms, plus Google's Terms of Service and Generative AI terms (Release → itinerary → first step)" },
       { "id": "ownership", "label": "Checked what those terms say about who owns the songs and how to credit them (for example 'made with Google Flow Music')", "where": "Same terms page" },
       { "id": "youtube-ai", "label": "YouTube: set the altered or synthetic content disclosure on each upload where it applies", "where": "YouTube Studio → upload → Details" },
       { "id": "youtube-claims", "label": "YouTube: understood copyright and Content ID claims; keep each track's prompt versions and Conductor receipts as proof of how it was made", "where": "YouTube Help: copyright" },
@@ -434,7 +440,10 @@
       { "id": "no-names", "label": "No artist names, other people's song titles or samples of other recordings in any track", "where": "Each track's prompt" },
       { "id": "scripture", "label": "Scripture: lyrics paraphrase in original words; any direct quote is from a public-domain translation such as the King James Version", "where": "The Bible-rooted album" },
       { "id": "health", "label": "Descriptions make no health or healing claims about solfeggio tuning", "where": "Every description and post" },
-      { "id": "free", "label": "Free means free: monetisation is off wherever you intend none, and the terms are re-checked before any change", "where": "Each channel's settings" }
+      { "id": "free", "label": "Free means free: monetisation is off wherever you intend none, and the terms are re-checked before any change", "where": "Each channel's settings" },
+      { "id": "distributor-ai", "label": "Stores: the distributor accepts AI-made music (RouteNote or DistroKid; not CD Baby, TuneCore or Bandcamp) and you answered its AI questions honestly", "where": "The distributor's upload form" },
+      { "id": "persona", "label": "The artist profile is your real project, not an invented person, and its name imitates no real artist", "where": "Every profile and store" },
+      { "id": "one-at-a-time", "label": "One album at a time, no duplicate uploads, TIDAL unticked (it rejects fully AI-made music)", "where": "The distributor's store list" }
     ]
   }
 }

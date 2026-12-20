@@ -8,8 +8,12 @@ import * as Pm from "./prompter.js";
 import * as C from "./conductor.js";
 import { putList, getList } from "./store.js";
 import { createCrew } from "./crew-ui.js";
+import * as X_ from "./christmas.js";
+import * as R from "./review.js";
+import * as Rl from "./release.js";
+import { zipStore } from "./stems.js";
 
-const TABS = [["intake", "Intake"], ["albums", "Albums"], ["queue", "Queue"], ["crew", "Crew"], ["release", "Release"], ["skills", "Skills"]];
+const TABS = [["intake", "Intake"], ["christmas", "Christmas"], ["albums", "Albums"], ["queue", "Queue"], ["review", "Review"], ["crew", "Crew"], ["release", "Release"], ["skills", "Skills"]];
 const MODES = [["one", "One song"], ["batch", "Album batch"], ["five", "Five decors"]];
 
 export function createPrompter(ctx) {
@@ -20,6 +24,8 @@ export function createPrompter(ctx) {
     text: "", patch: {}, intent: null, mode: "one", seed: 0, forceAlbum: null, forceSlot: null, batchAlbum: null, count: null,
     results: [], built: false,
     open: { album: "folk", track: null, n: null, cmp: false }, feedback: "",
+    X: null, RP: null, xError: "", xmas: +ls.get("flowsmith.prompter.xmas", 0) || 0, paste: "", parsed: null,
+    review: null, filed: null, filing: false,
   };
   const rerender = () => ctx.rerender();
   const P = () => Q.P;
@@ -34,8 +40,10 @@ export function createPrompter(ctx) {
   function ensure() {
     if (Q.ready) return Q.ready;
     Q.ready = (async () => {
-      const [pj, sj] = await Promise.all([getJson("data/prompter.json"), getJson("data/prompter-seeds.json")]);
+      const [pj, sj, xj, rj] = await Promise.all([getJson("data/prompter.json"), getJson("data/prompter-seeds.json"), getJson("data/christmas-albums.json").catch((e) => { Q.xError = `The Christmas albums didn't load: ${e.message}`; return null; }), getJson("data/release-plan.json").catch(() => null)]);
       Q.P = Pm.loadPrompter(pj);
+      if (xj) Q.X = X_.loadChristmas(xj);
+      if (rj) Q.RP = Rl.loadReleasePlan(rj);
       const store = await ctx.storeReady();
       const doc = await store.getDoc("prompter", null);
       if (doc && doc.kind === "flowsmith.prompter") {
@@ -243,16 +251,24 @@ export function createPrompter(ctx) {
     }
     const pending = T().skills.filter((s) => s.status === "pending").length;
     if (!crew.crew) crew.ensure().then(() => { if (crew.crew) rerender(); });
-    const counts = { albums: T().tracks.length, queue: Pm.queueTracks(T()).length, crew: crew.badge(), skills: pending };
+    const toReview = Q.X && T().christmas?.on ? Q.X.albums.reduce((n, A) => n + X_.laneStatus(T(), Q.X, A.no).review.length, 0) : 0;
+    const counts = { albums: T().tracks.length, queue: Pm.queueTracks(T()).length, crew: crew.badge(), skills: pending, review: toReview };
+    const tabs = h("div", { class: "seg ptabs", role: "tablist", "aria-label": "Prompter sections" }, TABS.map(([id, label]) =>
+      h("button", { type: "button", role: "tab", "aria-selected": String(Q.tab === id), "aria-pressed": String(Q.tab === id), onclick: () => { Q.tab = id; Q.firstRun = false; ls.set("flowsmith.prompter.tab", id); rerender(); } },
+        label, counts[id] ? h("span", { class: "count", text: String(counts[id]) }) : null)));
+    // eight tabs scroll sideways on a phone: keep the open one in view
+    requestAnimationFrame(() => {
+      const b = tabs.querySelector('[aria-selected="true"]');
+      if (!b || !tabs.isConnected || tabs.scrollWidth <= tabs.clientWidth) return;
+      tabs.scrollLeft += b.getBoundingClientRect().left - tabs.getBoundingClientRect().left - (tabs.clientWidth - b.offsetWidth) / 2;
+    });
     return h("div", { class: "prompter" },
       h("div", { class: "studiohead" },
         h("div", {}, h("h1", { text: "Prompter" }), h("p", { class: "small muted", style: "margin:4px 0 0", text: "Say it raw. Get a Flow-Music-ready pack: prompt, lyrics, decor, sound, album slot." }))),
-      h("div", { class: "seg ptabs", role: "tablist", "aria-label": "Prompter sections" }, TABS.map(([id, label]) =>
-        h("button", { type: "button", role: "tab", "aria-selected": String(Q.tab === id), "aria-pressed": String(Q.tab === id), onclick: () => { Q.tab = id; Q.firstRun = false; ls.set("flowsmith.prompter.tab", id); rerender(); } },
-          label, counts[id] ? h("span", { class: "count", text: String(counts[id]) }) : null))),
+      tabs,
       Q.firstRun && Q.tab === "intake" ? h("div", { class: "notice", style: "margin:12px 0" }, `Your tracker is seeded: ${T().tracks.length} songs across the albums (Seed of Potentiality, The Rising, the wild instrumentals). `, h("button", { class: "btn sm soft", onclick: () => { Q.firstRun = false; Q.tab = "albums"; rerender(); } }, "See the albums")) : null,
       busyBar(),
-      (({ intake: Intake, albums: Albums, queue: Queue, crew: () => crew.View(), release: Release, skills: Skills })[Q.tab] || Intake)());
+      (({ intake: Intake, christmas: Christmas, albums: Albums, queue: Queue, review: Review, crew: () => crew.View(), release: Release, skills: Skills })[Q.tab] || Intake)());
   }
 
   // ---------- Intake ----------
@@ -511,7 +527,8 @@ export function createPrompter(ctx) {
   function Release() {
     const id = Q.open.album, tr = T();
     const rel = tr.release?.[id] || {};
-    const g = Pm.releaseGate(tr, id, Q.P);
+    const XB = Q.X && tr.christmas?.on ? Q.X.albums.find((x) => x.lane === id) : null;
+    const g = Pm.releaseGate(tr, id, Q.P, XB ? { tracks: X_.xmasTracks(tr, XB.no).filter((t) => t.slot <= XB.tracks), expected: XB.tracks } : {});
     const setRel = async (patch, again = true) => { tr.release = { ...(tr.release || {}), [id]: { ...(tr.release?.[id] || {}), ...patch } }; await save(); if (again) rerender(); };
     return h("div", {},
       h("div", { class: "notice", style: "margin:14px 0 12px" }, "FLOWSMITH never publishes, uploads, pays or signs up for anything. This is your release checklist: when the gate is green, you publish by hand."),
@@ -521,6 +538,7 @@ export function createPrompter(ctx) {
         g.ready ? h("p", { class: "gate ok", text: "✓ Ready for you to publish. Every track is Kept and every term is checked." })
           : h("div", {}, h("p", { class: "gate", text: "Not ready yet:" }), h("ul", {}, g.missing.map((m) => h("li", { text: m })))),
         g.short ? h("p", { class: "small muted", text: `Heads-up: ${g.short}.` }) : null),
+      ReleaseProduction(id),
       h("section", { class: "card", style: "margin-top:12px" }, h("h3", { text: "Where it goes" }),
         h("div", { class: "channels" }, Q.P.release.channels.map((c) => {
           const cur = rel.channels?.[c.id] || {};
@@ -537,6 +555,406 @@ export function createPrompter(ctx) {
         h("ul", { class: "ticks" }, Q.P.release.terms.map((t) => h("li", {}, h("label", {},
           h("input", { type: "checkbox", checked: !!rel.terms?.[t.id]?.ok, onchange: (e) => setRel({ terms: { ...(rel.terms || {}), [t.id]: { ok: e.target.checked, at: new Date().toISOString() } } }) }),
           h("span", {}, t.label, h("span", { class: "small muted", text: ` · ${t.where}` }))))))));
+  }
+
+  // ---------- Christmas: five albums, one song at a time, in order ----------
+  const pad2 = (n) => String(n).padStart(2, "0");
+  const xmasAlbum = () => Q.X.byNo.get(Q.xmas) || Q.X.byNo.get(X_.nextAlbumNo(T(), Q.X)) || Q.X.albums[0];
+  async function useChristmas() {
+    const rep = await X_.applyChristmas(T(), Q.X, Q.P);
+    T().christmasReport = { at: new Date().toISOString(), moved: rep.moved, kept: rep.kept, placed: rep.placed, versions: rep.versions.length };
+    await save(); rerender();
+    toast(`Christmas albums on: ${rep.versions.length} prompts in place${rep.moved.length ? `, ${rep.moved.length} earlier songs moved to slots 16-20 (kept)` : ""}`);
+  }
+  /** Live Conductor updates: a filed song becomes "made" (never sent again unless Ed disposes it); the run panel redraws in place. */
+  function onConductor(view) {
+    if (!Q.tracker || !Q.X || !T().christmas?.on) return;
+    const n = X_.syncFromRun(T(), Q.X, view);
+    if (n) { save(); toast(`${n} song${n > 1 ? "s" : ""} made in Flow Music: press play in Review`); }
+    const el = $("#xmasrun"); if (el) put(el, ctx.runPanel());
+    if (n && Q.tab === "christmas") rerender();
+  }
+  async function madeByHand(t) {
+    if (!(await confirmBox(`Mark “${t.title}” as made?`, "Use this when you made the song in Flow Music yourself. It won't be sent to Flow again unless you dispose every take in Review.", "Mark as made"))) return;
+    t.status = "generated"; t.doNotRegenerate = true; t.madeAt = new Date().toISOString();
+    T().queue = T().queue.filter((id) => id !== t.id);
+    await save(); rerender();
+  }
+  function pickTakes(A, t) {
+    const inp = h("input", { type: "file", accept: "audio/*,video/*,.mp3,.wav,.m4a,.mp4,.m4v,.mov,.webm", multiple: true, hidden: true, onchange: async (e) => {
+      const files = [...e.target.files]; inp.remove(); if (!files.length) return;
+      const v = t.versions[t.versions.length - 1];
+      const sess = R.looseSong({ albumTitle: A.title, no: t.slot, title: t.title, files });
+      sess.albumNo = A.no; sess.folder = A.folder; sess.project = Q.X.project.title;
+      if (v) sess.songs[0].promptText = v.lyrics ? `${v.prompt}\n\n${v.lyrics}` : v.prompt;
+      openSession(sess);
+    } });
+    document.body.append(inp); inp.click();
+  }
+  function startProduction(B) {
+    const tr = T(), rel = tr.release?.[B.lane] || {};
+    const at = new Date().toISOString();
+    tr.release = { ...(tr.release || {}), [B.lane]: { ...rel, production: { startedAt: at, album: B.no }, steps: { ...(rel.steps || {}), start: { ok: true, at } } } };
+    Q.open = { ...Q.open, album: B.lane, track: null }; Q.tab = "release"; ls.set("flowsmith.prompter.tab", "release");
+    save(); rerender();
+    toast(`Release production for Album ${B.no} started. The itinerary is open.`);
+  }
+  async function maybeAskProduction(no) {
+    const B = Q.X?.byNo.get(no); if (!B) return;
+    const c = Rl.albumComplete(T(), Q.X, no);
+    if (!c.complete || T().release?.[B.lane]?.production?.startedAt) return;
+    const ok = await confirmBox(`Album ${no} is complete`, `All ${c.total} songs of ${B.title} are kept${c.allFiled ? " and filed on your Desktop" : ` (${c.filed} filed on the Desktop so far: file the rest in Review)`}. Start its release production now? The itinerary walks you through Spotify, Apple Music and iTunes, YouTube, SoundCloud and the free download, one step at a time. Song making carries on with the next album.`, "Start release production");
+    if (ok) startProduction(B);
+  }
+  function CompletePrompts() {
+    const tr = T(), today = new Date().toISOString().slice(0, 10);
+    return Q.X.albums.map((B) => {
+      const c = Rl.albumComplete(tr, Q.X, B.no), prod = tr.release?.[B.lane]?.production || {};
+      if (!c.complete || prod.startedAt || (prod.later && prod.later.slice(0, 10) >= today)) return null;
+      return h("div", { class: "notice complete", role: "alert", style: "margin:14px 0 0" },
+        h("b", { text: `Album ${B.no}, ${B.title}, is complete: all ${c.total} songs kept${c.allFiled ? " and filed on your Desktop" : ` (${c.filed} filed so far)`}.` }),
+        " Start its release production now? You get the itinerary for Spotify, Apple Music and iTunes, YouTube, SoundCloud and the free download, step by step.",
+        h("div", { class: "row", style: "margin-top:8px" },
+          h("button", { class: "btn sm primary", onclick: () => startProduction(B) }, "Start release production"),
+          h("button", { class: "btn sm ghost", onclick: async () => { const rel = tr.release?.[B.lane] || {}; tr.release = { ...(tr.release || {}), [B.lane]: { ...rel, production: { ...(rel.production || {}), later: new Date().toISOString() } } }; await save(); rerender(); } }, "Ask me tomorrow")));
+    });
+  }
+  function Christmas() {
+    const X = Q.X, tr = T();
+    if (!X) return h("p", { class: "notice red", style: "margin-top:14px", text: Q.xError || "The Christmas albums didn't load." });
+    if (!tr.christmas?.on) return h("section", { class: "card", style: "margin-top:14px" },
+      h("h2", { text: X.project.title }), h("p", { text: X.project.promise }),
+      h("ol", {}, X.albums.map((A) => h("li", { text: `${A.title} · ${A.genre} · ${A.tracks} songs` }))),
+      h("p", { class: "small muted", text: "Turning this on names the five albums, gives each 15 slots, puts Album 5's 15 creature prompts in order (the wild seeds keep their versions and move to their creature's slot) and records Album 1 track 2, Lanterns on the Treeline, as made. Earlier songs in slots 1-15 move to 16-20; nothing is deleted." }),
+      h("button", { class: "btn primary", onclick: useChristmas }, "Use the Christmas albums"));
+    const nextNo = X_.nextAlbumNo(tr, X), shown = xmasAlbum();
+    return h("div", { class: "xmas" },
+      CompletePrompts(),
+      h("div", { id: "xmasrun" }, ctx.runPanel()),
+      h("ol", { class: "lanes", "aria-label": "The five albums, made in this order" }, X.albums.map((B) => LaneRow(B, nextNo, shown.no))),
+      AlbumLane(shown),
+      XmasQuestions());
+  }
+  function LaneRow(B, nextNo, selNo) {
+    const st = X_.laneStatus(T(), Q.X, B.no);
+    const line = st.done ? (st.kept === st.total ? "complete: every song kept" : `every song made · ${st.review.length} to review`)
+      : st.next ? `next: ${pad2(st.next.slot)} ${st.next.title}` : st.blockedBy ? `track ${st.blockedBy} needs its prompt (paste Album ${B.no}'s pack)` : "";
+    return h("li", { class: `lane${selNo === B.no ? " sel" : ""}` }, h("button", { type: "button", "aria-pressed": String(selNo === B.no), onclick: () => { Q.xmas = B.no; ls.set("flowsmith.prompter.xmas", B.no); Q.parsed = null; rerender(); } },
+      h("span", { class: "sno", text: String(B.no) }),
+      h("span", { class: "stitle" }, h("b", { text: B.title }), h("span", { class: "small muted", text: ` · ${B.genre}` }), h("br"), h("span", { class: "small", text: line })),
+      h("span", { class: "small muted", text: `${st.made}/${st.total} made · ${st.kept} kept` }),
+      B.no === nextNo ? pill("now", "st-prompted") : null));
+  }
+  function AlbumLane(A) {
+    const tr = T(), st = X_.laneStatus(tr, Q.X, A.no);
+    const at = new Map(X_.xmasTracks(tr, A.no).map((t) => [t.slot, t]));
+    const job = (only) => { const j = X_.albumJob(tr, Q.X, A.no, { only }); return C.buildJob(j.album, { confirmEach: true, project: j.project, usedFolders: ctx.usedFolders() }); };
+    const nx = st.next, v = nx?.versions[nx.versions.length - 1];
+    const ch = nx ? X_.packChecksFor(nx, Q.P) : null;
+    return h("section", { class: "card xalbum", style: `margin-top:14px;--album:${Q.P.albumById.get(A.lane)?.color || "var(--accent)"}` },
+      h("h2", { text: `Album ${A.no}: ${A.title}` }),
+      h("p", { class: "small muted", text: `${A.genre} · ${A.tracks} songs · ${A.lyrical ? "with lyrics" : "instrumental"} · kept songs go to ${Q.X.project.desktop}/${A.folder}/<NN - Song>/` }),
+      A.packNote ? h("p", { class: "small", text: A.packNote }) : null,
+      nx ? h("div", { class: "nextsong", id: "nextsong" },
+        h("h3", { text: `Next: ${pad2(nx.slot)} - ${nx.title}` }),
+        h("p", { class: "small muted", text: "This is the exact prompt that goes to Flow Music. With the Conductor nothing is sent until you press Generate this one on the Flow page; Flow makes two takes, both saved to Downloads › Flow Music Albums." }),
+        CopyBlock("Prompt", v.prompt, "Copy prompt"),
+        v.lyrics ? CopyBlock("Lyrics", v.lyrics, "Copy lyrics") : null,
+        ch ? h("p", { class: "small", text: `Checks: ${ch.score}/100${ch.ok ? "" : " · something to fix (Open)"}` }) : null,
+        h("div", { class: "row acts" },
+          ctx.conductor.canRun() ? h("button", { class: "btn sm primary", onclick: () => ctx.conductor.run(job("next")) }, "Make this song in Flow Music") : null,
+          h("button", { class: "btn sm soft", onclick: () => ctx.conductor.copy(job("next")), title: "For the Resonara Conductor's menu (puzzle icon)" }, "Copy Conductor job"),
+          st.ready.length > 1 && ctx.conductor.canRun() ? h("button", { class: "btn sm soft", onclick: () => ctx.conductor.run(job()) }, `Make the rest in order (${st.ready.length}, asks before each)`) : null,
+          h("button", { class: "btn sm soft", onclick: () => madeByHand(nx) }, "I made it in Flow myself"),
+          h("button", { class: "btn sm ghost", onclick: () => openTrack(nx.id) }, "Open"))) :
+        h("div", { class: "notice", style: "margin:10px 0" }, st.blockedBy
+          ? `Track ${st.blockedBy} has no prompt in FLOWSMITH yet. Paste Album ${A.no}'s pack from the original thread below: the songs are made in order, so the album waits here.`
+          : st.kept === st.total ? "Every song is made and kept." : `Every song is made. ${st.review.length} waiting for your keep or dispose (Review the takes).`),
+      h("ol", { class: "slots xslots", "aria-label": `Album ${A.no} track list` }, Array.from({ length: A.tracks }, (_, i) => i + 1).map((n) => {
+        const t = at.get(n), made = t && X_.MADE.includes(t.status);
+        return h("li", { class: `slot ${t ? `st-${t.status}` : "empty-slot"}${nx?.slot === n ? " sel" : ""}` },
+          h("button", { type: "button", disabled: !t, onclick: () => t && openTrack(t.id) },
+            h("span", { class: "sno", text: pad2(n) }),
+            h("span", { class: "stitle" }, h("b", { text: t ? t.title : "needs its prompt" }),
+              made && t.status !== "kept" && t.doNotRegenerate ? h("span", { class: "small muted", text: " · made: never sent again unless you dispose it" }) : null,
+              t?.takesKnown ? h("span", { class: "small muted", text: ` · takes ${t.takesKnown.map((k) => k.duration).join(", ")}` }) : null,
+              t?.filed?.verified ? h("span", { class: "small", text: " · filed ✓" }) : null),
+            t ? h("span", { class: `pill st-${t.status}`, text: statusLabel(t.status) }) : null),
+          made && t.status !== "kept" ? h("button", { class: "btn sm soft", onclick: () => pickTakes(A, t), title: "Pick this song's downloaded takes (MP3, WAV or MP4 video) and press play" }, "Review the takes")
+            : t?.status === "kept" && !t.filed?.verified ? h("button", { class: "btn sm soft", onclick: () => pickTakes(A, t), title: "Pick this song's downloaded takes in take order (take 1 first), check they play, and file them on the Desktop" }, "File the kept takes") : null);
+      })),
+      PastePack(A),
+      h("div", { class: "row", style: "margin-top:12px" },
+        h("button", { class: "btn sm soft", onclick: () => copy(X_.handoffText(tr, Q.X, A.no), `Album ${A.no} handoff copied`) }, `Copy Album ${A.no} handoff`),
+        h("button", { class: "btn sm soft", onclick: () => copy(JSON.stringify(X_.plannedManifest(tr, Q.X, A.no), null, 2), "Planned manifest copied") }, "Copy planned manifest")),
+      A.design ? h("details", { class: "small", style: "margin-top:8px" }, h("summary", { text: "How this album is built" }), h("ul", {}, A.design.map((d) => h("li", { text: d })))) : null);
+  }
+  function PastePack(A) {
+    const P_ = Q.parsed?.no === A.no ? Q.parsed : null;
+    const at = new Map(X_.xmasTracks(T(), A.no).map((t) => [t.slot, t]));
+    return h("details", { class: "card", style: "margin-top:12px", open: !!P_ || undefined },
+      h("summary", {}, h("b", { text: `Paste Album ${A.no}'s pack${A.pack === "original" ? " (from the original thread)" : ""}` })),
+      h("p", { class: "small muted", text: "Paste the whole pack as it is: each song starts with its number and title (“1. Title” or “Track 1 - Title”), then its prompt, then “Lyrics:”. Songs already made keep their status; only their prompt is recorded. Nothing is generated." }),
+      h("textarea", { id: "packpaste", rows: 8, value: Q.paste, "aria-label": `Album ${A.no} pack`, oninput: (e) => { Q.paste = e.target.value; } }),
+      h("div", { class: "row", style: "margin-top:8px" }, h("button", { class: "btn sm primary", onclick: () => { Q.paste = $("#packpaste")?.value ?? Q.paste; Q.parsed = { no: A.no, ...X_.parsePack(Q.paste) }; rerender(); } }, "Read it")),
+      P_ ? h("div", { style: "margin-top:8px" },
+        P_.warnings.length ? h("ul", { class: "small" }, P_.warnings.map((w) => h("li", { text: `⚠ ${w}` }))) : null,
+        h("ol", { class: "small parsed" }, P_.tracks.map((s) => {
+          const t = at.get(s.no);
+          const note = s.no > A.tracks ? " · beyond this album's tracks: skipped" : t && X_.MADE.includes(t.status) ? " · already made: prompt recorded, status kept" : t ? " · a new version of this slot (earlier versions stay)" : "";
+          return h("li", { value: s.no, text: `${s.title} · ${s.prompt.split(/\s+/).filter(Boolean).length} words${s.lyrics ? " + lyrics" : ""}${note}` });
+        })),
+        h("button", { class: "btn sm primary", disabled: !P_.tracks.length, onclick: async () => {
+          const rep = await X_.placePack(T(), Q.X, Q.P, A.no, P_.tracks);
+          Q.parsed = null; Q.paste = ""; await save(); rerender();
+          toast(`${rep.versions.length} prompt${rep.versions.length === 1 ? "" : "s"} in Album ${A.no}${rep.skipped.length ? `, ${rep.skipped.length} skipped` : ""}`);
+        } }, `Put ${P_.tracks.length} songs in Album ${A.no}`)) : null);
+  }
+  function XmasQuestions() {
+    const X = Q.X;
+    return [
+      h("details", { class: "card decisions", style: "margin-top:14px" }, h("summary", {}, h("b", { text: `Questions only you can answer (${X.reconcile.filter((r) => r.askEd).length})` })),
+        h("ol", { class: "qlist" }, X.reconcile.filter((r) => r.askEd).map((r) => h("li", {}, h("b", { text: r.askEd }), h("p", { class: "small muted", text: `${r.decision}${r.conflict ? ` Conflict: ${r.conflict}` : ""}` }))))),
+      h("details", { class: "card", style: "margin-top:12px" }, h("summary", {}, h("b", { text: "Permission gates: only you pass these" })),
+        h("ul", { class: "small" }, X.gates.map((g) => h("li", { text: g.what }))))];
+  }
+
+  // ---------- Review & file: press play, keep or dispose, file the kept songs ----------
+  const OUT_LABEL = { pending: ["not heard yet", "st-generated"], deciding: ["deciding", "st-listened"], kept: ["kept ✓", "st-kept"], disposed: ["disposed: back in line", "st-seed"], "no audio": ["no audio", "st-seed"] };
+  const OutcomePill = (out) => pill(OUT_LABEL[out][0], OUT_LABEL[out][1]);
+  function MeasureLine(t) {
+    const c = t.check;
+    if (c === undefined) return h("span", { class: "muted", text: "checking it plays…" });
+    if (c.plays === true) return h("span", { text: `✓ plays · ${R.mmss(c.duration)}` });
+    if (c.plays === false) return h("span", { class: "red", text: `✗ ${c.error || "silent or too short"}` });
+    return h("span", { class: "muted", text: c.error || "couldn't check here" });
+  }
+  async function pickAlbumFolder() {
+    if (typeof window.showDirectoryPicker === "function") {
+      let dir;
+      try { dir = await window.showDirectoryPicker({ id: "flow-albums", startIn: "downloads" }); } catch (e) { if (e?.name !== "AbortError") toast(`Couldn't open the folder: ${e.message}`); return; }
+      openSession(R.scanAlbum(await R.readDirHandle(dir, { prefix: `${dir.name}/` })));
+    } else $("#rvdir")?.click();
+  }
+  async function openSession(sess) {
+    if (Q.review) for (const s of Q.review.songs) for (const t of s.takes) if (t.url) URL.revokeObjectURL(t.url);
+    if (sess.manifest?.file) { try { const m = JSON.parse(await sess.manifest.file.text()); if (m?.album?.title) sess.title = m.album.title; if (Number.isInteger(m?.album?.no)) sess.albumNo = m.album.no; if (m?.project) sess.project = m.project; } catch { /* a broken manifest is ignored */ } }
+    const A = Q.X && T().christmas?.on ? (sess.albumNo ? Q.X.byNo.get(sess.albumNo) : X_.albumByFolder(Q.X, sess.folder)) : null;
+    if (A && (!sess.project || sess.project === Q.X.project.title) && (sess.albumNo || A.folder === sess.folder.replace(/ \(\d+\)$/, ""))) { sess.albumNo = A.no; sess.title = A.title; sess.folder = A.folder; sess.project = Q.X.project.title; }
+    for (const s of sess.songs) {
+      const xt = sess.albumNo ? X_.xmasTracks(T(), sess.albumNo).find((x) => x.slot === s.no) : null;
+      const v = xt?.versions[xt.versions.length - 1];
+      if (!s.prompt && !s.promptText && v) s.promptText = v.lyrics ? `${v.prompt}\n\n${v.lyrics}` : v.prompt;
+      for (const t of s.takes) { t.url = t.file ? URL.createObjectURL(t.file) : ""; t.check = undefined; }
+    }
+    // decisions Ed made in chat (recorded on the track) are carried onto the takes; anything decided here wins
+    let carriedXt = [];
+    if (sess.albumNo && Q.X) {
+      const c = R.carryDecisions(T().reviews, sess, X_.chatDecisions(T(), sess.albumNo));
+      if (c.carried.length) {
+        T().reviews = c.reviews; sess.carried = c.carried;
+        for (const x of c.carried) {
+          const s = sess.songs.find((y) => y.no === x.no), xt = X_.xmasTracks(T(), sess.albumNo).find((y) => y.slot === x.no);
+          if (!s || !xt) continue;
+          const out = R.songOutcome(c.reviews, sess.folder, s);
+          if (!(out === "kept" && xt.status === "kept")) X_.applyReview(T(), Q.X, sess.albumNo, x.no, out);
+          carriedXt.push([s, xt]);
+        }
+        await save();
+        toast(`From your chat decision: ${c.carried.map((x) => `${pad2(x.no)} ${x.title}, ${x.takes.map((t) => `take ${t.k} ${t.d === "keep" ? "kept" : "disposed"}`).join(", ")}`).join("; ")}`);
+      }
+    }
+    const keptOf = (s) => s.takes.filter((k) => R.decisionOf(T().reviews, sess.folder, s.no, k.name) === "keep").map((k) => ({ file: k.name, seconds: k.check?.duration || null, plays: k.check?.plays ?? null }));
+    for (const [s, xt] of carriedXt) xt.keptTakes = keptOf(s);
+    Q.review = sess; Q.filed = null; Q.tab = "review"; ls.set("flowsmith.prompter.tab", "review");
+    if (location.hash !== "#prompter") location.hash = "#prompter"; else rerender();
+    for (const s of sess.songs) for (const t of s.takes) {
+      if (Q.review !== sess) return;
+      t.check = t.file ? await R.measureAudio(t.file) : { plays: null, error: "no file" };
+      const el = $(`#rvm-${s.no}-${t.k}`); if (el) put(el, MeasureLine(t));
+    }
+    if (carriedXt.length) { for (const [s, xt] of carriedXt) xt.keptTakes = keptOf(s); await save(); }
+    if (carriedXt.some(([, xt]) => xt.status === "kept")) maybeAskProduction(sess.albumNo);
+    const fb = $("#rvfile"); if (fb) put(fb, FileBar());
+  }
+  function DecideButtons(s, t) {
+    const d = R.decisionOf(T().reviews, Q.review.folder, s.no, t.name);
+    return [
+      h("button", { class: `btn sm ${d === "keep" ? "primary" : "soft"}`, "aria-pressed": String(d === "keep"), "aria-label": `Keep take ${t.k} of ${s.title}`, onclick: () => setDecision(s, t, d === "keep" ? null : "keep") }, d === "keep" ? "Kept ✓" : "Keep"),
+      h("button", { class: `btn sm ${d === "dispose" ? "danger" : "soft"}`, "aria-pressed": String(d === "dispose"), "aria-label": `Dispose take ${t.k} of ${s.title}`, onclick: () => setDecision(s, t, d === "dispose" ? null : "dispose") }, d === "dispose" ? "Disposed" : "Dispose")];
+  }
+  async function setDecision(s, t, d) {
+    const S = Q.review, tr = T();
+    const next = R.decide(tr.reviews, S.folder, s.no, t.name, d);
+    const out = R.songOutcome(next, S.folder, s);
+    if (out === "disposed" && !(await confirmBox(`Dispose every take of “${s.title}”?`, "The song goes back in line to be made again (that uses Flow credits when you press Generate). The files stay where they are; nothing is deleted.", "Dispose", true))) return;
+    tr.reviews = next;
+    let change = null;
+    if (S.albumNo && Q.X) {
+      change = X_.applyReview(tr, Q.X, S.albumNo, s.no, out);
+      const xt = X_.xmasTracks(tr, S.albumNo).find((x) => x.slot === s.no);
+      if (xt) xt.keptTakes = s.takes.filter((k) => R.decisionOf(tr.reviews, S.folder, s.no, k.name) === "keep").map((k) => ({ file: k.name, seconds: k.check?.duration || null, plays: k.check?.plays ?? null }));
+    }
+    await save();
+    for (const [sel, node] of [[`#rvd-${s.no}-${t.k}`, DecideButtons(s, t)], [`#rvo-${s.no}`, OutcomePill(out)], ["#rvfile", FileBar()]]) { const el = $(sel); if (el) put(el, node); }
+    if (change) toast(`${pad2(s.no)} ${s.title}: ${statusLabel(change.to)}${change.to === "prompted" ? ", in line to be made again" : ""}`);
+    if (change?.to === "kept") maybeAskProduction(S.albumNo);
+  }
+  function SongReview(s) {
+    const S = Q.review;
+    const out = R.songOutcome(T().reviews, S.folder, s);
+    return h("section", { class: "card rvsong", id: `rv-${s.no}` },
+      h("div", { class: "row", style: "justify-content:space-between" }, h("b", { text: `${pad2(s.no)} - ${s.title}` }), h("span", { id: `rvo-${s.no}` }, OutcomePill(out))),
+      ((c) => c ? h("p", { class: "small muted rvcarried", text: `You decided in chat on ${c.on}: ${c.takes.map((t) => `take ${t.k} ${t.d === "keep" ? "kept" : "disposed"}`).join(", ")}. Change it here if you want.` }) : null)((S.carried || []).find((c) => c.no === s.no)),
+      s.takes.length ? s.takes.map((t) => h("div", { class: "rvtake" },
+        h("div", { class: "small" }, h("b", { text: `Take ${t.k}` }), ` · ${t.flowTitle}`),
+        h("audio", { controls: true, preload: "metadata", src: t.url || null, "aria-label": `Take ${t.k} of ${s.title}` }),
+        h("span", { id: `rvm-${s.no}-${t.k}`, class: "small rvm" }, MeasureLine(t)),
+        h("span", { id: `rvd-${s.no}-${t.k}`, class: "row" }, DecideButtons(s, t)))) : h("p", { class: "small muted", text: "No audio in this folder yet." }));
+  }
+  function FileBar() {
+    const S = Q.review; if (!S) return null;
+    const plan = R.filePlan(S, T().reviews, { albumTitle: S.title });
+    const n = plan.songs.length;
+    const canWrite = typeof window.showDirectoryPicker === "function" && !ctx.inArtifact;
+    return h("section", { class: "card", style: "margin-top:14px" },
+      h("h3", { text: "File the kept songs" }),
+      h("p", { class: "small", text: n ? `${n} song${n > 1 ? "s" : ""} ready: ${plan.songs.map((s) => s.dir).join(", ")}. They go to Desktop › ${R.ROOT} › ${plan.album} › one folder per song (kept takes, prompt.txt, links.txt), with the album's manifest.json and manifest.txt.` : "Keep at least one take of a song, and decide every take, to file it." }),
+      plan.waiting.length ? h("p", { class: "small muted", text: `Waiting for you: ${plan.waiting.map((w) => `${pad2(w.no)} ${w.title} (${OUT_LABEL[w.outcome]?.[0] || w.outcome})`).join(", ")}` }) : null,
+      h("div", { class: "row" },
+        canWrite ? h("button", { class: "btn sm primary", disabled: !n || Q.filing, onclick: fileToFolder }, Q.filing ? "Filing…" : "File them on my Desktop") : null,
+        h("button", { class: `btn sm ${canWrite ? "soft" : "primary"}`, disabled: !n || Q.filing, onclick: fileAsZip }, "Download them as a zip (unverified)")),
+      h("p", { class: "small muted", text: canWrite ? "When asked, pick your Desktop (or the Flow Music Albums folder on it) and allow saving there: that permission is yours to give. FLOWSMITH writes only inside Flow Music Albums, never overwrites a different file, and reads every file back to check it." : "This browser can't save into a folder, so the kept songs come as a zip: unzip it into your Desktop. FLOWSMITH can't check the Desktop from here, so the zip's manifest says unverified." }),
+      Q.filed ? FiledResult(Q.filed) : null);
+  }
+  function FiledResult(f) {
+    if (f.zip) return h("p", { class: "small", text: `Zip made with ${f.files} files. Unzip it into your Desktop. Unverified: FLOWSMITH can't see where it lands.` });
+    return h("div", { class: "small filed" },
+      h("p", { text: f.verified ? `✓ Saved and re-checked on disk in ${f.where}: every kept take is there and plays.` : `Saved in ${f.where}. Some files need a look:` }),
+      h("ul", { class: "filedlist" }, f.written.map((w) => h("li", { text: `${w.ok && w.verified ? "✓" : "✗"} ${w.path}${w.savedAs && w.savedAs !== R.leaf(w.path) ? ` (saved as ${w.savedAs})` : ""}${w.seconds ? ` · ${R.mmss(w.seconds)}` : ""}${w.note ? ` · ${w.note}` : ""}` }))));
+  }
+  async function fileToFolder() {
+    let dir;
+    try { dir = await window.showDirectoryPicker({ id: "flow-desktop", mode: "readwrite", startIn: "desktop" }); } catch (e) { if (e?.name !== "AbortError") toast(`Couldn't open the folder: ${e.message}`); return; }
+    const S = Q.review, tr = T();
+    Q.filing = true; { const el = $("#rvfile"); if (el) put(el, FileBar()); }
+    try {
+      const plan = R.filePlan(S, tr.reviews, { albumTitle: S.title });
+      const r = await R.writeFiled(dir, plan, { manifestFor: (written, where) => R.filedManifest(S, tr.reviews, { plan, written, project: S.project || "", albumNo: S.albumNo ?? null, where }) });
+      Q.filed = { at: new Date().toISOString(), where: r.where, written: r.written, verified: !!r.manifest?.verified, zip: false };
+      if (S.albumNo) for (const s of plan.songs) {
+        const xt = X_.xmasTracks(tr, S.albumNo).find((x) => x.slot === s.no);
+        const ws = r.written.filter((w) => w.path.startsWith(`${s.dir}/`));
+        if (xt) xt.filed = { at: Q.filed.at, where: `${r.where}/${s.dir}`, verified: ws.length > 0 && ws.every((w) => w.ok && w.verified) };
+      }
+      tr.filings = [{ album: S.title, where: r.where, at: Q.filed.at, songs: plan.songs.length, verified: Q.filed.verified }, ...(tr.filings || [])].slice(0, 40);
+      await save();
+      toast(Q.filed.verified ? `Filed and re-checked: ${plan.songs.length} song${plan.songs.length > 1 ? "s" : ""} in ${r.where}` : "Filed, but some files need a look (see the list)");
+      if (S.albumNo) maybeAskProduction(S.albumNo);
+    } catch (e) { reportError(e); }
+    finally { Q.filing = false; const el = $("#rvfile"); if (el) put(el, FileBar()); }
+  }
+  async function fileAsZip() {
+    const S = Q.review, tr = T();
+    const plan = R.filePlan(S, tr.reviews, { albumTitle: S.title });
+    Q.filing = true; { const el = $("#rvfile"); if (el) put(el, FileBar()); }
+    try {
+      const manifest = R.filedManifest(S, tr.reviews, { plan, written: [], project: S.project || "", albumNo: S.albumNo ?? null });
+      const entries = await R.zipEntries(plan, manifest);
+      if (await ctx.saveFile(`${plan.album}.zip`, zipStore(entries))) Q.filed = { at: new Date().toISOString(), zip: true, files: entries.length };
+    } catch (e) { reportError(e); }
+    finally { Q.filing = false; const el = $("#rvfile"); if (el) put(el, FileBar()); }
+  }
+  function Review() {
+    const S = Q.review;
+    const dirInput = h("input", { type: "file", id: "rvdir", webkitdirectory: true, multiple: true, hidden: true,
+      onchange: (e) => { const files = [...e.target.files]; if (files.length) openSession(R.scanAlbum(files.map((f) => ({ path: f.webkitRelativePath || f.name, file: f, size: f.size })))); } });
+    return h("div", { class: "review" },
+      h("div", { class: "notice", style: "margin:14px 0 12px" }, "Press play, keep or dispose each take, then file the kept songs into Desktop › Flow Music Albums › the album › one folder per song. Nothing is deleted: disposed takes stay where they are. Audio never leaves this device."),
+      h("div", { class: "row" },
+        h("button", { class: "btn sm primary", onclick: pickAlbumFolder }, "Open an album folder"), dirInput,
+        h("span", { class: "small muted", text: "Pick Downloads › Flow Music Albums › the album (where the Conductor saves). Songs you downloaded yourself: Christmas → the song → Review the takes." })),
+      !S ? h("div", { class: "empty", style: "margin-top:14px" }, "No album open yet.") : [
+        h("h2", { style: "margin-top:16px", text: S.title }),
+        S.warnings.length ? h("ul", { class: "small" }, S.warnings.map((w) => h("li", { text: w }))) : null,
+        S.loose.length ? h("p", { class: "small muted", text: `${S.loose.length} audio file${S.loose.length > 1 ? "s" : ""} sit loose in the album folder; review them from Christmas → Review the takes.` }) : null,
+        S.songs.map(SongReview),
+        h("div", { id: "rvfile" }, FileBar())]);
+  }
+
+  // ---------- Release production: the itinerary (data/release-plan.json) ----------
+  const WHO = { ed: "you", agent: "the agents", both: "you + the agents" };
+  function itineraryText(it, title) {
+    const out = [`RELEASE ITINERARY · ${title}`, `Checked ${Q.RP.checkedOn}. ${Q.RP.summary}`, "", `Timing: ${Q.RP.timing.note}`, Q.RP.timing.plan, ""];
+    if (it.dates) out.push(`Store release ${it.dates.release} · upload by ${it.dates.uploadBy} · Apple pitch by ${it.dates.applePitchBy} · Spotify pitch by ${it.dates.spotifyPitchBy}`, "");
+    for (const p of it.phases) {
+      out.push(`== ${p.title} (${p.done}/${p.total}) ==`);
+      for (const s of p.steps.filter((x) => !x.hidden)) {
+        out.push(`[${s.done ? "x" : " "}] ${s.title} · ${WHO[s.who]}${s.gate ? " · your permission" : ""}${s.due ? ` · by ${s.due}` : ""}`, `    ${s.simple}`);
+        for (const x of s.how || []) out.push(`    - ${x}`);
+        for (const l of s.links || []) out.push(`    ${l.label}: ${l.url}`);
+      }
+      out.push("");
+    }
+    return out.join("\n").trim();
+  }
+  function StepItem(s, tick) {
+    return h("li", { class: `step${s.done ? " done" : ""}${s.late ? " late" : ""}` },
+      h("div", { class: "row", style: "gap:6px" },
+        h("label", {}, h("input", { type: "checkbox", checked: s.done, onchange: (e) => tick(s, e.target.checked) }), " ", h("b", { text: s.title })),
+        pill(WHO[s.who], `who-${s.who}`), s.gate ? pill("your permission", "gate") : null,
+        s.due ? h("span", { class: `small ${s.late ? "red" : "muted"}`, text: `by ${s.due}${s.late ? " (late)" : ""}` }) : null),
+      h("p", { class: "small", style: "margin:4px 0", text: s.simple }),
+      s.how?.length ? h("ol", { class: "small how" }, s.how.map((x) => h("li", { text: x }))) : null,
+      s.links?.length ? h("p", { class: "small links" }, s.links.map((l, i) => [i ? " · " : "", h("a", { href: l.url, target: "_blank", rel: "noopener" }, l.label)])) : null);
+  }
+  function PlatformsCard() {
+    const RP = Q.RP;
+    const how = { direct: "you upload", distributor: "through the distributor", closed: "closed to these albums" };
+    return h("details", { class: "card", style: "margin-top:12px" },
+      h("summary", {}, h("b", { text: `Where the music can go (checked ${RP.checkedOn})` })),
+      h("ul", { class: "platforms" }, RP.platforms.map((p) => h("li", { class: `plat ${p.how}` },
+        h("b", { text: p.name }), h("span", { class: "small muted", text: ` · ${how[p.how]}${p.listeners ? ` · listeners: ${p.listeners}` : ""}` }),
+        h("p", { class: "small", style: "margin:2px 0", text: `AI rule: ${p.ai}${p.cost ? ` Cost: ${p.cost}` : ""}` }),
+        h("p", { class: "small links", style: "margin:0" }, [p.artists, ...(p.links || [])].filter(Boolean).map((l, i) => [i ? " · " : "", h("a", { href: l.url, target: "_blank", rel: "noopener" }, l.label)]))))),
+      h("h3", { text: "Distributors (they deliver to the stores)" }),
+      h("ul", { class: "platforms" }, RP.distributors.map((d) => h("li", { class: `plat ${d.fit === "no" ? "closed" : ""}` },
+        h("b", { text: d.name }), h("span", { class: "small muted", text: ` · fits: ${d.fit}${d.cost ? ` · ${d.cost}` : ""}` }),
+        h("p", { class: "small", style: "margin:2px 0", text: d.ai }),
+        h("p", { class: "small links", style: "margin:0" }, [{ label: d.name, url: d.url }, ...(d.links || [])].map((l, i) => [i ? " · " : "", h("a", { href: l.url, target: "_blank", rel: "noopener" }, l.label)]))))),
+      h("p", { class: "small muted", text: "Not legal advice. AI rules change often: each link is the page to re-check before you upload." }));
+  }
+  function ReleaseProduction(id) {
+    const RP = Q.RP; if (!RP) return null;
+    const tr = T(), rel = tr.release?.[id] || {}, once = tr.releaseOnce || {};
+    const A = Q.P.albumById.get(id);
+    const B = Q.X && tr.christmas?.on ? Q.X.albums.find((x) => x.lane === id) : null;
+    const it = Rl.itinerary(RP, { rel, once, lyrical: A.lyrical });
+    const setRel = async (patch) => { tr.release = { ...(tr.release || {}), [id]: { ...(tr.release?.[id] || {}), ...patch } }; await save(); rerender(); };
+    const setOnce = async (patch) => { tr.releaseOnce = { ...(tr.releaseOnce || {}), ...patch }; await save(); rerender(); };
+    const tick = (s, ok) => { const at = new Date().toISOString(); return s.phase === "once" ? setOnce({ steps: { ...(once.steps || {}), [s.id]: { ok, at } } }) : setRel({ steps: { ...(rel.steps || {}), [s.id]: { ok, at } } }); };
+    const c = B ? Rl.albumComplete(tr, Q.X, B.no) : null;
+    const title = B ? `Album ${B.no}: ${B.title}` : albumName(id);
+    return [
+      h("section", { class: "card itinerary", style: "margin-top:12px" },
+        h("h3", { text: "Release production: the itinerary" }),
+        c ? h("p", { class: "small", text: rel.production?.startedAt ? `Started ${rel.production.startedAt.slice(0, 10)}. ${c.kept}/${c.total} songs kept, ${c.filed} filed on the Desktop.` : c.complete ? "The album is complete. Press Start release production in Christmas, or tick the first step below." : `Starts when the album is complete: ${c.kept}/${c.total} songs kept. FLOWSMITH asks you the moment the last one is kept.` }) : null,
+        h("p", { class: "small", text: `${it.done} of ${it.total} steps done${it.next ? ` · next: ${it.next.title} (${WHO[it.next.who]})` : " · all done"}.` }),
+        h("p", { class: "small muted", text: RP.timing.note }), h("p", { class: "small", text: RP.timing.plan }),
+        h("div", { class: "row", style: "align-items:flex-end" },
+          h("label", { class: "field" }, h("span", { text: "Artist name (yours to choose)" }), h("input", { type: "text", value: once.artist || "", placeholder: "Not chosen yet", onchange: (e) => setOnce({ artist: e.target.value.trim().slice(0, 80) }) })),
+          h("label", { class: "field" }, h("span", { text: "Route" }), h("select", { onchange: (e) => setOnce({ route: e.target.value || null }) },
+            h("option", { value: "", selected: !once.route }, "Not chosen yet"), Rl.ROUTES.map((r) => h("option", { value: r.id, selected: once.route === r.id }, r.label)))),
+          h("label", { class: "field" }, h("span", { text: "Store release date" }), h("input", { type: "date", value: rel.date || "", onchange: (e) => setRel({ date: e.target.value }) })),
+          h("label", { class: "field" }, h("span", { text: "Licence" }), h("input", { type: "text", value: once.licence || "", placeholder: "e.g. CC0", onchange: (e) => setOnce({ licence: e.target.value.trim().slice(0, 80) }) }))),
+        it.dates ? h("p", { class: "small", text: `Upload by ${it.dates.uploadBy} · Apple pitch by ${it.dates.applePitchBy} · Spotify pitch by ${it.dates.spotifyPitchBy}${it.dates.friday ? "" : " · tip: stores usually release on a Friday"}` }) : null,
+        it.phases.map((p) => h("details", { class: "phase", open: (it.next && it.next.phase === p.id) || undefined },
+          h("summary", {}, h("b", { text: p.title }), h("span", { class: "small muted", text: ` ${p.done}/${p.total}${p.when === "once" ? " · once, for all five albums" : ""}` })),
+          h("ol", { class: "itin" }, p.steps.filter((s) => !s.hidden).map((s) => StepItem(s, tick))))),
+        h("div", { class: "row", style: "margin-top:10px" },
+          B ? h("button", { class: "btn sm primary", onclick: () => copy(Rl.releaseKit(tr, Q.X, B.no, { rel, once }), "Release kit copied") }, "Copy release kit") : null,
+          h("button", { class: "btn sm soft", onclick: () => copy(itineraryText(it, title), "Itinerary copied") }, "Copy the itinerary"))),
+      PlatformsCard()];
   }
 
   // ---------- Skills ----------
@@ -578,5 +996,5 @@ export function createPrompter(ctx) {
     P: () => Q.P, tracker: () => Q.tracker, saveTracker: () => save(), settings, opts, openTrack, startIntake, intakeText: () => Q.text,
   });
 
-  return { View, ensure, reset, crew, get P() { return Q.P; }, get tracker() { return Q.tracker; } };
+  return { View, ensure, reset, crew, onConductor, get P() { return Q.P; }, get tracker() { return Q.tracker; }, get X() { return Q.X; }, get review() { return Q.review; } };
 }

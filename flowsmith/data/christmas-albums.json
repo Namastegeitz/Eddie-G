@@ -1,0 +1,418 @@
+{
+  "version": 2,
+  "project": {
+    "id": "christmas-2026",
+    "title": "Five Christmas albums",
+    "promise": "Free music for the entire internet. Original only: original melodies, original words, nothing copyrighted.",
+    "root": "Flow Music Albums",
+    "desktop": "Desktop/Flow Music Albums",
+    "order": "Album 1 first, through Album 5. Inside an album, track 1 to the last, one track at a time. An album waiting for its pack doesn't hold up the others: on 2026-12-20 Ed started Album 5 while Album 1 waits for its pack (track 1's prompt is in the original thread).",
+    "loop": [
+      "show Ed the prompt",
+      "Ed presses Generate this one (uses his Flow credits)",
+      "Flow makes two takes",
+      "both download as MP3",
+      "Ed presses play",
+      "Ed keeps or disposes each take",
+      "only kept takes are filed on the Desktop",
+      "the album manifest is updated and checked"
+    ],
+    "direction": [
+      {
+        "date": "2026-12-17",
+        "from": "Ed",
+        "text": "Keep going, make all the songs one by one, in order per album. So each album is made then handed off and saved into the folder on my desktop."
+      },
+      {
+        "date": "2026-12-17",
+        "from": "Ed",
+        "text": "Similar stories, with a subtle poetic flow noticed when heard. The nature album goes creature by creature, ordered by size and nature of being, each animal its own story, melody, trance and differentiation: an esoteric experience through nature."
+      },
+      {
+        "date": "2026-12-20",
+        "from": "Ed",
+        "text": "Start Album 5 now"
+      }
+    ]
+  },
+  "seedMotif": "three rising notes: root, fifth, octave",
+  "albums": [
+    {
+      "no": 1,
+      "lane": "folk",
+      "title": "Seed of Potentiality: A Christmas Eve Journey",
+      "genre": "Folk & Americana",
+      "tracks": 15,
+      "lyrical": true,
+      "pack": "original",
+      "packNote": "The 15-track pack is in Ed's original thread, which this repo and this cloud session can't see. Paste it in FLOWSMITH (Prompter → Albums → Christmas albums → Paste a pack).",
+      "known": [
+        {
+          "no": 2,
+          "title": "Lanterns on the Treeline",
+          "status": "kept",
+          "review": "kept",
+          "decided": {
+            "by": "Ed",
+            "on": "2026-12-19",
+            "how": "in chat",
+            "keep": [
+              1,
+              2
+            ],
+            "dispose": []
+          },
+          "doNotRegenerate": true,
+          "takes": [
+            {
+              "k": 1,
+              "duration": "4:02",
+              "review": "keep"
+            },
+            {
+              "k": 2,
+              "duration": "3:31",
+              "review": "keep"
+            }
+          ],
+          "note": "Made in Flow Music. Ed kept both takes on 2026-12-19 (in chat). Not on the Desktop yet: Review & file → pick the album folder in Downloads (or Christmas → the song → File the kept takes) → File them on my Desktop. Verified only when FLOWSMITH reads the files back and plays them."
+        }
+      ]
+    },
+    {
+      "no": 2,
+      "lane": "jazz",
+      "title": "Velvet Snowfall",
+      "genre": "Jazz, big band and lounge",
+      "tracks": 15,
+      "lyrical": true,
+      "pack": "original",
+      "packNote": "The pack is in Ed's original thread; paste it in FLOWSMITH.",
+      "known": []
+    },
+    {
+      "no": 3,
+      "lane": "rock",
+      "title": "Electric Reindeer Heart",
+      "genre": "Rock & indie pop",
+      "tracks": 15,
+      "lyrical": true,
+      "pack": "original",
+      "packNote": "The pack is in Ed's original thread; paste it in FLOWSMITH.",
+      "known": []
+    },
+    {
+      "no": 4,
+      "lane": "electronic",
+      "title": "Aurora Over the Pines",
+      "genre": "Electronic, ambient and chill",
+      "tracks": 15,
+      "lyrical": true,
+      "pack": "original",
+      "packNote": "The pack is in Ed's original thread; paste it in FLOWSMITH.",
+      "known": []
+    },
+    {
+      "no": 5,
+      "lane": "pristine",
+      "title": "Wild Songs, No Words",
+      "genre": "Instrumental: pristine solo instruments",
+      "tracks": 15,
+      "lyrical": false,
+      "pack": "here",
+      "packNote": "Completed here as draft v1 (2026-12-18): creature by creature, smallest to largest. Ed's partial Album 5 tracks in the original thread must be merged into it, not replaced by it.",
+      "design": [
+        "Ordered by size: a 2 mm springtail first, the 50-tonne whale last.",
+        "Each creature has its own story, its own solo instrument, a melody shaped like how it moves, a trance figure it repeats, and one signature technique.",
+        "The instrument grows with the creature (kalimba up to pipe organ), and the tempo slows as the creatures grow (138 BPM down to 54), so the album deepens as you listen.",
+        "Similar stories: every track has the same shape (stillness, the creature's call, its trance, its gift to the night, stillness), set on one Christmas Eve.",
+        "The subtle poetic flow: every track carries the seed motif, three rising notes, and hands it to the next creature in its last bar; the whale gathers them all."
+      ],
+      "songs": [
+        {
+          "no": 1,
+          "title": "Springtails on the Snow",
+          "creature": "springtails (snow fleas)",
+          "size": "about 2 mm",
+          "being": "leapers of the snow crust",
+          "instrument": "kalimba",
+          "bpm": 138,
+          "key": "E major",
+          "story": "A thousand creatures smaller than snowflakes leap across the moonlit crust, too small to be cold.",
+          "prompt": "Bright, glittering kalimba solo, a pristine classical instrumental recorded close on a moonlit snowfield on Christmas Eve. The mood is wonder, tiny and fearless. Imagery: a thousand springtails, each smaller than a snowflake, leap across the frozen crust as if the snow itself were dancing. It begins the creatures' night: the smallest beings wake first and carry the seed motif, three rising notes (root, fifth, octave). Featuring the kalimba alone, quick interlocking tine patterns with a few notes plucked so softly they barely sound. Sound-first, hear the sounds themselves: the metal tines' bright ping, thumbnails brushing steel, the wooden box humming underneath, close-miked and pristine, every note left to ring into the room. 138 BPM in E major, a light, leaping pulse. Instrumental: one ostinato hops and repeats until it becomes a trance, then scatters like specks across the snow. About 2 minutes 30 seconds long.\nTimeline:\n[00:00] single high pings, far apart, like the first leaps\n[00:20] the leaping ostinato settles into a trance\n[01:00] the seed motif rises out of the pattern, three bright notes\n[01:40] hundreds of tiny leaps, the pattern doubling and scattering\n[02:10] one last leap, the seed motif left ringing for the next creature"
+        },
+        {
+          "no": 2,
+          "title": "The Winter Moth",
+          "creature": "winter moth",
+          "size": "about 3 cm wingspan",
+          "being": "flier toward the light",
+          "instrument": "tin whistle",
+          "bpm": 132,
+          "key": "B minor",
+          "story": "The one moth that flies in December finds the only lit window and circles the candle.",
+          "prompt": "Airy, flickering tin whistle solo, a pristine classical instrumental recorded close at a frosted cottage window on Christmas Eve. The mood is tender, wistful longing. Imagery: the winter moth, the one moth that flies in December, finds the only lit window and circles the candle flame. It continues “Springtails on the Snow”: the seed motif lifts off the snow into the air. Featuring the tin whistle alone, cuts, taps and fluttering rolls around one held note. Sound-first, hear the sounds themselves: the breath before each tone, fingers lifting off the holes, the tiny chirp of each cut, close-miked and pristine, every note left to ring into the room. 132 BPM in B minor, a fluttering, circling pulse. Instrumental: the melody circles one note like a wing around a flame, closer each time, a slow spiral trance. About 2 minutes 40 seconds long.\nTimeline:\n[00:00] one soft breath tone, alone in the cold\n[00:15] the circling figure begins, wide loops around the flame note\n[00:55] the loops tighten into a fluttering trance\n[01:50] the moth touches the light: the seed motif, high and clear\n[02:20] the wings slow, three rising notes drifting toward the hive"
+        },
+        {
+          "no": 3,
+          "title": "The Hive Keeps Warm",
+          "creature": "honeybee winter cluster",
+          "size": "about 1.5 cm each, thousands as one",
+          "being": "keepers of warmth",
+          "instrument": "harmonica",
+          "bpm": 120,
+          "key": "C major",
+          "story": "The bees cluster around their mother bee and shiver their wings to keep her warm through the longest night.",
+          "prompt": "Warm, humming harmonica solo, a pristine classical instrumental recorded close beside a wooden beehive wrapped in snow on Christmas Eve. The mood is devotion and quiet warmth. Imagery: thousands of bees cluster around their mother bee and shiver their wings to keep her warm through the longest night, the whole hive humming one golden chord. It continues “The Winter Moth”: the flame's warmth passes into the hive. Featuring the harmonica alone, breathing chords drawn in and blown out, with a fast hand tremolo like trembling wings. Sound-first, hear the sounds themselves: the reeds buzzing in their slots, the player's breath, cupped hands opening and closing, close-miked and pristine, every note left to ring into the room. 120 BPM in C major, an inner trembling pulse under slow swells. Instrumental: one chord breathes in and out until it becomes a trance, warming note by note. About 2 minutes 50 seconds long.\nTimeline:\n[00:00] one long breathed chord, the cluster at rest\n[00:25] the hand tremolo begins, wings shivering for warmth\n[01:05] in-and-out breathing chords, steady as a heartbeat\n[01:55] the seed motif glows inside the chord, three rising notes\n[02:30] the hum softens around the mother bee, a last warm breath out"
+        },
+        {
+          "no": 4,
+          "title": "Wren at First Light",
+          "creature": "wren",
+          "size": "about 10 cm, 10 g",
+          "being": "singer far bigger than its body",
+          "instrument": "flute",
+          "bpm": 116,
+          "key": "G major",
+          "seedId": "wild-flute",
+          "story": "The tiny bird old winter tales crown king of all birds sings louder than birds ten times its size to call up the first light.",
+          "prompt": "Wild, bright flute solo, a pristine classical instrumental recorded close in a snowy hedgerow on Christmas Eve. The mood is wild joy, small and fearless. Imagery: the wren, the tiny bird old winter tales crown king of all birds, sings louder than birds ten times its size to call up the first light. It continues “The Hive Keeps Warm”: the hive's warmth becomes a song in the air. Featuring the flute alone, flutter-tongued runs, overblown harmonics and bird-like trills. Sound-first, hear the sounds themselves: breath across the lip plate, the air before each tone, key clicks in the quiet, close-miked and pristine, every note left to ring into the room. 116 BPM in G major, a darting pulse that pushes and pulls. Instrumental: one fierce trill returns again and again, each time higher, until the run becomes a trance. About 2 minutes 45 seconds long.\nTimeline:\n[00:00] one loud trill out of the silence\n[00:20] the wren's song, darting and wild\n[00:55] overblown harmonics, the song climbing the hedgerow\n[01:45] a sudden hush, the seed motif alone and barely touched\n[02:15] the wildest trill, then three rising notes dropped down to the snow"
+        },
+        {
+          "no": 5,
+          "title": "Mouse Beneath the Snow",
+          "creature": "field mouse",
+          "size": "about 10 cm, 20 g",
+          "being": "burrower in the hidden dark",
+          "instrument": "mandolin",
+          "bpm": 112,
+          "key": "D minor",
+          "story": "Beneath the snow a field mouse runs its hidden tunnels through the blue half-light.",
+          "prompt": "Nimble, hushed mandolin solo, a pristine classical instrumental recorded close in a quiet farmhouse cellar on Christmas Eve. The mood is secret, curious wonder. Imagery: beneath the snow a field mouse runs its hidden tunnels through the blue half-light between the frozen ground and the drifts above. It continues “Wren at First Light”: the wren's three notes fall through the snow and the mouse carries them below. Featuring the mandolin alone, soft tremolo picking and quick scurrying runs. Sound-first, hear the sounds themselves: the pick ticking on paired steel strings, the small round body resonating, fingertips sliding on the frets, close-miked and pristine, every note left to ring into the room. 112 BPM in D minor, a quick, scurrying pulse. Instrumental: the runs turn corners like tunnels, then circle back into one tremolo note held like a heartbeat. About 2 minutes 35 seconds long.\nTimeline:\n[00:00] a single tremolo note, the mouse listening\n[00:20] scurrying runs, turning corner after corner\n[01:00] the tunnel opens into a warm nest: slow tremolo chords\n[01:45] the seed motif, small and quick, under the snow\n[02:15] the runs fade down the tunnel, three notes left at the root of an oak"
+        },
+        {
+          "no": 6,
+          "title": "The Squirrel Plants a Forest",
+          "creature": "red squirrel",
+          "size": "about 300 g",
+          "being": "planter of forests",
+          "instrument": "nylon-string guitar",
+          "bpm": 104,
+          "key": "A major",
+          "story": "Every seed the red squirrel forgets becomes a tree: she is planting a forest by forgetting.",
+          "prompt": "Playful, warm nylon-string guitar solo, a pristine classical instrumental recorded close in an old oak's hollow on Christmas Eve. The mood is playful, generous hope. Imagery: the red squirrel digs up the seeds she buried in autumn, and every seed she forgets will become a tree; she is planting a forest by forgetting. It continues “Mouse Beneath the Snow”: the three notes reach the roots, and the seed falls into the dark ground. Featuring the nylon-string guitar alone, quick hammer-ons, playful runs and soft harmonics. Sound-first, hear the sounds themselves: fingertips on nylon, the thumb on the warm low strings, the wooden body breathing, close-miked and pristine, every note left to ring into the room. 104 BPM in A major, a bouncing, playful pulse. Instrumental: a hopping figure buries one note at a time, and the forgotten notes keep ringing underneath. About 2 minutes 40 seconds long.\nTimeline:\n[00:00] quick chattering harmonics high on the neck\n[00:20] the hopping figure, a seed buried with each bar\n[01:00] the forgotten notes ring on underneath, a forest beginning\n[01:45] the seed motif in soft harmonics, planted\n[02:15] one last seed tucked away, three notes left ringing"
+        },
+        {
+          "no": 7,
+          "title": "The Owl's Long Hour",
+          "creature": "tawny owl",
+          "size": "about 500 g",
+          "being": "watcher in the dark",
+          "instrument": "clarinet",
+          "bpm": 92,
+          "key": "F minor",
+          "story": "The owl turns toward every sound in the snow, then crosses the clearing on wings as silent as falling snow.",
+          "prompt": "Dark, velvet clarinet solo, a pristine classical instrumental recorded close in a tall pine forest at midnight on Christmas Eve. The mood is mysterious, watchful stillness. Imagery: the owl turns her head toward every sound in the snow, then crosses the clearing on wings as silent as falling snow. It continues “The Squirrel Plants a Forest”: the seed sleeps in the ground and the owl keeps watch over it. Featuring the clarinet alone, low hooting tones in the chalumeau register and long silent-wing glides up to the high notes. Sound-first, hear the sounds themselves: the reed's breathy edge, the wooden bore's hollow warmth, pads closing softly on the tone holes, close-miked and pristine, every note left to ring into the room. 92 BPM in F minor, a slow, hovering pulse. Instrumental: a two-note hoot repeats like a clock, and the long glides float above it into a trance. About 3 minutes long.\nTimeline:\n[00:00] two low hoots, far apart in the dark\n[00:25] the hooting figure settles into a slow trance\n[01:10] the silent flight: one long glide from the lowest note to the highest\n[02:05] the seed motif, low and hushed, watched over\n[02:35] the owl lands, three rising notes, then stillness"
+        },
+        {
+          "no": 8,
+          "title": "Hare Under the Moon",
+          "creature": "mountain hare",
+          "size": "about 4 kg",
+          "being": "dancer turned white with the snow",
+          "instrument": "oboe",
+          "bpm": 88,
+          "key": "E minor",
+          "story": "Her coat turned white as the snow, the hare dances under the full moon; old tales say a hare dances back from the moon.",
+          "prompt": "Lyrical, moonlit oboe solo, a pristine classical instrumental recorded close on a high white meadow on Christmas Eve. The mood is luminous, mysterious joy. Imagery: the mountain hare, her coat turned white as the snow, dances under the full moon, and the old tales say a hare lives on the moon and dances back. It continues “The Owl's Long Hour”: the owl's watch ends as the moon rises over the meadow. Featuring the oboe alone, long singing lines broken by sudden leaping grace notes. Sound-first, hear the sounds themselves: the double reed's bright buzz, the breath held between phrases, keys tapping, close-miked and pristine, every note left to ring into the room. 88 BPM in E minor, a still pulse with sudden leaps. Instrumental: a moon melody and a leaping answer trade places until they move as one, a slow dance trance. About 2 minutes 50 seconds long.\nTimeline:\n[00:00] one long moonlit tone\n[00:20] the moon melody, slow and singing\n[01:00] sudden leaps: the hare answers, dancing\n[01:50] the seed motif, three notes leaping in moonlight\n[02:25] the dance slows, the melody and the leap become one"
+        },
+        {
+          "no": 9,
+          "title": "Wild Bow",
+          "creature": "red fox",
+          "size": "about 6 kg",
+          "being": "hunter, a flame on the snow",
+          "instrument": "violin",
+          "bpm": 84,
+          "key": "D minor",
+          "seedId": "wild-violin",
+          "story": "The red fox listens for the mouse beneath the drifts, leaps high and dives headfirst into the snow.",
+          "prompt": "Wild, untamed violin solo, a pristine classical instrumental recorded close in a frozen forest clearing on Christmas Eve. The mood is wild, free and intense. Imagery: the red fox, a flame moving across the snow, stops, listens for the mouse beneath the drifts, leaps high and dives headfirst into the white. It continues “Hare Under the Moon”: the moon dance turns into a hunter's wild leap. Featuring the violin alone, double stops, ricochet bowing, slides and fierce accents. Sound-first, hear the sounds themselves: rosin biting the strings, horsehair on gut, the bow bouncing, the open strings ringing on, close-miked and pristine, every note left to ring into the room. 84 BPM in D minor, a wild, driving pulse that pushes and pulls. Instrumental: one fierce figure stalks, freezes, then leaps, again and again, until the chase becomes a trance. About 2 minutes 45 seconds long.\nTimeline:\n[00:00] one fierce attack, then free, untamed rubato\n[00:20] the stalking theme, driving and wild\n[00:55] the leap: ricochet bowing and slides\n[01:45] a frozen hush, the fox listening, the seed motif barely touched\n[02:15] the wildest dive into the snow, ending on a long ringing note"
+        },
+        {
+          "no": 10,
+          "title": "River Under Ice",
+          "creature": "river otter",
+          "size": "about 10 kg",
+          "being": "swimmer beneath the ice",
+          "instrument": "cello",
+          "bpm": 80,
+          "key": "G minor",
+          "seedId": "wild-cello",
+          "story": "The otter slides down the snowbank, slips through a hole in the ice and swims the black river running beneath.",
+          "prompt": "Playful, wild cello solo, a pristine classical instrumental recorded close on a frozen riverbank on Christmas Eve. The mood is wild, free and euphoric. Imagery: the otter slides down the snowbank on her belly, slips through a hole in the ice and swims the black river running beneath, surfacing again in the starlight. It continues “Wild Bow”: the fox's leap becomes the otter's dive into the river. Featuring the cello alone, long sliding glissandi, quick string crossings and deep pizzicato splashes. Sound-first, hear the sounds themselves: the bow's long breath on the low C string, fingers sliding down the fingerboard, the wooden body ringing like water under ice, close-miked and pristine, every note left to ring into the room. 80 BPM in G minor, a rolling, swimming pulse. Instrumental: a sliding river figure flows unbroken underneath, and the playful dives break the surface above it. About 3 minutes long.\nTimeline:\n[00:00] one long slide down the C string\n[00:20] the river figure, rolling and unbroken\n[01:00] playful dives: pizzicato splashes and quick crossings\n[01:55] under the ice, the seed motif deep and slow\n[02:30] surfacing in starlight, three rising notes carried downstream"
+        },
+        {
+          "no": 11,
+          "title": "The Wolves Sing to One Star",
+          "creature": "grey wolf pack",
+          "size": "about 40 kg each",
+          "being": "singers in a pack",
+          "instrument": "double bass",
+          "bpm": 72,
+          "key": "C minor",
+          "story": "The pack howls together toward one bright star, each wolf choosing a different note so the few sound like many.",
+          "prompt": "Haunting, wild bowed double bass solo, a pristine classical instrumental recorded close on a high ridge under the winter sky on Christmas Eve. The mood is longing, kinship and awe. Imagery: the pack howls together toward one bright star, each wolf choosing a different note so the few sound like many. It continues “River Under Ice”: the river's song climbs the mountain and becomes a howl. Featuring the double bass alone, bowed glissando howls, high harmonics and a deep open-string drone. Sound-first, hear the sounds themselves: the bow's weight on thick strings, the wood booming in its belly, harmonics whistling high above, close-miked and pristine, every note left to ring into the room. 72 BPM in C minor, a slow, swaying pulse. Instrumental: one howl rises and falls over the open-string drone, then answers itself on different notes, a whole pack from one instrument. About 3 minutes 10 seconds long.\nTimeline:\n[00:00] the low open-string drone, the ridge at night\n[00:25] the first howl, a long glissando up to a harmonic\n[01:10] answering howls on different notes, the pack gathering\n[02:05] the seed motif in harmonics, sung to the star\n[02:45] the pack falls quiet, one last howl and three rising notes"
+        },
+        {
+          "no": 12,
+          "title": "Reindeer Cross the Frozen Lake",
+          "creature": "reindeer herd",
+          "size": "about 120 kg each",
+          "being": "wanderers who move as one",
+          "instrument": "harp",
+          "bpm": 66,
+          "key": "D major",
+          "story": "The herd crosses the ice as one, their knees clicking softly with every step so the herd stays together in the snow.",
+          "prompt": "Shimmering, steady harp solo, a pristine classical instrumental recorded close beside a frozen lake under the northern lights on Christmas Eve. The mood is uplifting awe and belonging. Imagery: the reindeer herd crosses the ice as one, knees clicking softly with every step to keep together, while green light ripples across the sky. It continues “The Wolves Sing to One Star”: the star the wolves sang to lights the herd's way. Featuring the harp alone, muted knocking notes like hooves and knees, and wide shimmering glissandi. Sound-first, hear the sounds themselves: fingertips on gut strings, palms damping a note to a soft click, the soundboard's deep bloom, close-miked and pristine, every note left to ring into the room. 66 BPM in D major, a walking, unbroken pulse. Instrumental: a clicking walking pattern walks on and on, and the glissandi ripple above it like light, a long migration trance. About 3 minutes 15 seconds long.\nTimeline:\n[00:00] soft muted clicks, hooves on the ice\n[00:20] the walking pattern, the herd moving as one\n[01:10] glissandi ripple above, the northern lights opening\n[02:05] the seed motif in deep low strings, the herd carrying it\n[02:50] the herd reaches the far shore, three rising notes under the light"
+        },
+        {
+          "no": 13,
+          "title": "The Bear Dreams of Spring",
+          "creature": "brown bear",
+          "size": "about 300 kg",
+          "being": "sleeper who dreams the spring",
+          "instrument": "felt piano",
+          "bpm": 60,
+          "key": "B-flat major",
+          "story": "Under the roots of an old spruce the bear sleeps, her heart slowed to a few beats a minute, dreaming of spring.",
+          "prompt": "Soft, dreaming felt piano solo, a pristine classical instrumental recorded close in a quiet wooden room on Christmas Eve. The mood is peaceful, dreamy and hopeful. Imagery: under the roots of an old spruce the bear sleeps through the winter, her heart slowed to a few beats a minute, dreaming of spring and the cubs to come. It continues “Reindeer Cross the Frozen Lake”: the herd passes over the hill where the bear lies sleeping. Featuring the felt piano alone, a slow low heartbeat in the left hand and a dreaming melody drifting above. Sound-first, hear the sounds themselves: felt-covered hammers touching the strings, the soft thud of the keys, the damper pedal's breath, close-miked and pristine, every note left to ring into the room. 60 BPM in B-flat major, a slow, sleeping heartbeat pulse. Instrumental: the heartbeat slows and the dream melody widens, a sleep trance that stays just below waking. About 3 minutes 20 seconds long.\nTimeline:\n[00:00] two low heartbeat notes, slow and far apart\n[00:30] the dream melody drifts in above the heartbeat\n[01:20] the dream of spring: the melody opens and warms\n[02:15] the seed motif dreamed, soft and slow\n[02:55] the heartbeat slows almost to stillness, three notes held like a breath"
+        },
+        {
+          "no": 14,
+          "title": "The Moose Lays Down His Crown",
+          "creature": "bull moose",
+          "size": "about 500 kg",
+          "being": "giver who lets go",
+          "instrument": "grand piano",
+          "bpm": 56,
+          "key": "E-flat major",
+          "story": "In deep winter the great moose lets his antlers fall, a crown left as a gift for the small creatures of the forest.",
+          "prompt": "Majestic, deep grand piano solo, a pristine classical instrumental recorded close in a tall wooden hall on Christmas Eve. The mood is somber reverence turning to hopeful release. Imagery: the great bull moose lets his antlers fall into the snow, the crown he carried all year left as a gift for the small creatures of the forest. It continues “The Bear Dreams of Spring”: the bear sleeps on while the moose lays down his crown. Featuring the grand piano alone, heavy low chords like slow footsteps and one high theme set free. Sound-first, hear the sounds themselves: hammers on the longest bass strings, the soundboard's deep roar, the sustain pedal letting every string ring together, close-miked and pristine, every note left to ring into the room. 56 BPM in E-flat major, a heavy, walking pulse. Instrumental: weighty chords walk beneath the theme, then fall away, and the theme rises alone, lighter each time. About 3 minutes 20 seconds long.\nTimeline:\n[00:00] low walking chords in deep snow\n[00:30] the crown theme, broad and heavy\n[01:25] the antlers fall: one deep chord, then silence\n[02:00] the theme rises alone, light and free, the seed motif inside it\n[02:50] the moose walks on, three rising notes high and weightless"
+        },
+        {
+          "no": 15,
+          "title": "The Whale Under the Northern Lights",
+          "creature": "bowhead whale",
+          "size": "about 50 tonnes",
+          "being": "the great singer of the sea",
+          "instrument": "pipe organ",
+          "bpm": 54,
+          "key": "C major",
+          "story": "Beneath the northern lights the largest being on earth sings a song that travels a hundred miles through the sea.",
+          "prompt": "Vast, luminous pipe organ solo, a pristine classical instrumental recorded close in a stone church by the cold sea at midnight on Christmas Eve. The mood is transcendent awe and peace. Imagery: beneath the northern lights the great whale, the largest being on earth, sings a song that travels a hundred miles through the dark sea. It continues “The Moose Lays Down His Crown”: every creature's three notes gather into one song of light. Featuring the pipe organ alone, deep pedal tones, slow swells and soft high flutes like light on water. Sound-first, hear the sounds themselves: air rushing through the pipes, the low pedals shaking the stone, close-miked and pristine, every note left to ring into the room. 54 BPM in C major, a slow, oceanic pulse. Instrumental: one long call rises from the pedals and is answered from far away, a breathing trance as wide as the sea. About 3 minutes 40 seconds long.\nTimeline:\n[00:00] the deepest pedal tone, the sea in darkness\n[00:30] the whale's call, a slow rising swell\n[01:20] answers from far away, flutes like light on water\n[02:20] the seed motif in the pedals, every creature's three notes at once\n[03:10] the northern lights fade into stillness, one long chord left ringing"
+        }
+      ]
+    }
+  ],
+  "reconcile": [
+    {
+      "id": "nature-album",
+      "topic": "Which album is the nature album",
+      "decision": "Read as Album 5, Wild Songs, No Words: instrumental and wild, so one creature per track, one solo instrument per creature, smallest to largest.",
+      "conflict": "If Ed meant a sixth album, Album 5 can stay instrument-led and this creature pack becomes Album 6.",
+      "askEd": "Is the creature-by-creature album Album 5, or a sixth album?"
+    },
+    {
+      "id": "wild-seeds",
+      "topic": "The three wild seeds already in the Prompter",
+      "decision": "Kept, none dropped: the wild flute (birds at first light) is track 4, the wren; Wild Bow, the wild violin, is track 9, the fox; the wild cello (river) is track 10, the otter.",
+      "conflict": "Their slot numbers move (violin 1 → 9, cello 2 → 10, flute 3 → 4), because size now sets the order.",
+      "askEd": "Keep the size order, or keep Wild Bow first?"
+    },
+    {
+      "id": "original-album5",
+      "topic": "Ed's partial Album 5 pack from the original thread",
+      "decision": "Not visible here, so not discarded: this draft has 15 slots and any original tracks go in by creature size.",
+      "conflict": "If an original track has no creature, it needs one, or a slot of its own.",
+      "askEd": "Paste the original Album 5 tracks so they can be merged."
+    },
+    {
+      "id": "story-flow-1-4",
+      "topic": "Similar stories and subtle flow for Albums 1-4",
+      "decision": "Not applied: their packs aren't in reach, and Lanterns on the Treeline is already made.",
+      "conflict": "Adding a shared motif to the other tracks now would leave track 2 without it.",
+      "askEd": "Apply the shared motif to Albums 1-4 too, or leave those packs exactly as written?"
+    },
+    {
+      "id": "bible-album",
+      "topic": "The uproaring, Bible-rooted album",
+      "decision": "The Prompter's default is the rock lane, which is Album 3, Electric Reindeer Heart; the seeded song The Rising sits there.",
+      "conflict": "Album 3's own pack may already fill track 1, and The Rising may not belong to the Christmas albums at all.",
+      "askEd": "Which Christmas album carries the Bible-rooted songs, and is The Rising one of the 75?"
+    },
+    {
+      "id": "prompter-seeds",
+      "topic": "Prompter seeds vs the Christmas packs",
+      "decision": "Seed of Potentiality (folk #1) and Whispering Trees (electronic #1) were rebuilt from Ed's words, not his packs: they are never sent to Flow while the Christmas lane is on.",
+      "conflict": "Album 1's and Album 4's track 1 come from Ed's packs.",
+      "askEd": ""
+    },
+    {
+      "id": "lanterns",
+      "topic": "Album 1, track 2",
+      "decision": "Ed kept both takes (4:02 and 3:31) on 2026-12-19, in chat. The song is kept, never made again, and waits to be filed on the Desktop (Review & file).",
+      "conflict": "",
+      "askEd": ""
+    },
+    {
+      "id": "solfeggio",
+      "topic": "Solfeggio tuning",
+      "decision": "Album 5's prompts carry no tuning sentence; the earlier holiday album used one.",
+      "conflict": "",
+      "askEd": "Should Album 5 carry solfeggio tuning too?"
+    }
+  ],
+  "gates": [
+    {
+      "id": "login",
+      "who": "Ed",
+      "what": "Log in to Flow Music (Google sign-in) in his own browser. Claude never handles the login."
+    },
+    {
+      "id": "credits",
+      "who": "Ed",
+      "what": "Start each album run (the confirm names the credits), then press Generate this one before every song. Each song uses his Flow credits."
+    },
+    {
+      "id": "downloads",
+      "who": "Ed",
+      "what": "Allow flowmusic.app to download multiple files, once, when the browser asks."
+    },
+    {
+      "id": "extension",
+      "who": "Ed",
+      "what": "Install the Resonara Conductor extension (Setup → Agent orchestration). Installing software is his click."
+    },
+    {
+      "id": "desktop",
+      "who": "Ed",
+      "what": "Pick Desktop › Flow Music Albums and allow FLOWSMITH to save files there when the browser asks."
+    },
+    {
+      "id": "review",
+      "who": "Ed",
+      "what": "Press play and keep or dispose each take. Only kept takes are filed."
+    },
+    {
+      "id": "publish",
+      "who": "Ed",
+      "what": "Publishing, uploading and terms are outside this pipeline: the Release checklist is his, and nothing is posted for him."
+    },
+    {
+      "id": "cloud",
+      "who": "Ed",
+      "what": "Optional: allow cloud sessions to use a folder on his own computer (Claude desktop app → Settings → Claude Code → Remote Control) so a cloud session can check the Desktop folder."
+    }
+  ]
+}

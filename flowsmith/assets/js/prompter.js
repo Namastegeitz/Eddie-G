@@ -734,13 +734,14 @@ export function queueAlbum(tracker, P, title = "") {
 }
 
 /** Free-release gate: every terms item ticked and every track on the album Kept. Publishing is always Ed's own act. */
-export function releaseGate(tracker, albumId, P) {
+export function releaseGate(tracker, albumId, P, { tracks = null, expected = 0 } = {}) {
   const rel = tracker.release?.[albumId] || {};
   const terms = P.release.terms.filter((t) => !rel.terms?.[t.id]?.ok);
-  const ts = albumTracks(tracker, albumId);
+  const ts = tracks || albumTracks(tracker, albumId);
   const notKept = ts.filter((t) => t.status !== "kept");
   const missing = [];
   if (!ts.length) missing.push("No tracks yet");
+  else if (expected && ts.length < expected) missing.push(`${expected - ts.length} of the ${expected} songs not in FLOWSMITH yet`);
   if (notKept.length) missing.push(`${notKept.length} track${notKept.length > 1 ? "s" : ""} not Kept yet`);
   if (terms.length) missing.push(`${terms.length} terms item${terms.length > 1 ? "s" : ""} to verify`);
   const slots = slotsOf(tracker, albumId);
