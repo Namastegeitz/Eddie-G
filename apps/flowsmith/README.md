@@ -257,6 +257,7 @@ npm test             # data validator + engine, theory and tuner tests + bridge 
 npm run sparks       # today's three sparks, as the daily report shows them (-- 2026-12-25 for another day, --json)
 npm run prompter -- "words"   # the Prompter in the terminal (--batch N, --five, --refine "notes", --album id, --json)
 npm run docs         # rewrite RELEASE.md and CHRISTMAS.md from data/ (npm test fails when they are stale)
+npm run release-folders -- --zip albums.zip   # one folder per album, only its own songs, release kit + track list (--audio "Flow Music Albums" --wav adds the kept takes as WAV)
 npm run smoke        # Chromium: standalone + mocked Claude artifact, Deep dive, a real Tuner retune, the Prompter loop, a Crew round, Genres + remix + Sparks, Christmas → Review & file → release, phone widths
 npm run e2e          # the Conductor extension driving a stand-in Flow Music site (tests/mock-flow)
 PHOENIX_BASE_URL=http://localhost:6006 npm run phoenix  # log the eval set to Arize Phoenix (free; quality history)

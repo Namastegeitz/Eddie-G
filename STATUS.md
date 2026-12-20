@@ -135,6 +135,14 @@
   subgenre prompt passes the critic; barbershop is a cappella on purpose), smoke 255 (was 227), e2e 49, evals 26/26 and
   22/22. Published 2026-12-18 at Ed's go-ahead: the public site (gh-pages `e7e6cd5`, from `d3cc149`) and the
   Claude version (19 files updated, 41 in all) both run v1.11.0; every new file checked live.
+- 2026-12-19: FLOWSMITH album folders for the music platforms. Ed's ask: all the songs in folders by album, each
+  album holding only its own songs, ready for the platforms. `npm run release-folders` (`scripts/release-folders.mjs`)
+  writes `FLOWSMITH Albums for release/`: one folder per Christmas album (the same folder names as Review & file),
+  each song in `NN - Title/` (song.txt, prompt.txt, lyrics), the album's release kit, tracklist.csv, and WAITING.txt
+  while songs are missing. `--audio` brings in a "Flow Music Albums" folder (kept takes only; disposed takes and other
+  folders never), `--wav` adds 16-bit 44.1 kHz WAVs. On 2026-12-19: Album 1 has Lanterns on the Treeline (made, both
+  takes kept, audio still on Ed's computer); Albums 2-4 wait for Ed's packs; Album 5 has all 15 prompts, none made yet.
+  Tests: release folders 47 checks, in `npm test`.
 - 2026-12-18: FLOWSMITH from Ed's phone. Ed's ask: run the whole project remotely from his phone, to manage and prompt
   from outside. `apps/flowsmith/PHONE.md`: make songs in the Claude version (folders follow his Claude account) or the
   public app (Add to Home Screen), move songs with a backup, what still needs a computer (the Conductor extension),
