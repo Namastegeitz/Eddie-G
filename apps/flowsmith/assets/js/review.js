@@ -7,7 +7,10 @@ import { safeSegment, songFolder } from "./conductor.js";
 
 export const MANIFEST_FORMAT = "flowsmith.album-manifest/1";
 export const ROOT = "Flow Music Albums";
-export const AUDIO = /\.(mp3|wav|m4a|aac|ogg|oga|opus|flac)$/i;
+// A take is any file with the song's sound: audio, or a video Flow Music downloads (.mp4). Videos are filed as they
+// are, and their sound is decoded and checked the same way.
+export const VIDEO = /\.(mp4|m4v|mov|webm)$/i;
+export const AUDIO = /\.(mp3|wav|m4a|aac|ogg|oga|opus|flac|mp4|m4v|mov|webm)$/i;
 const SONG_DIR = /^(\d{1,2})\s*-\s*(.+)$/;
 const TAKE = /^take\s*(\d+)\s*-\s*(.+)\.[a-z0-9]+$/i;
 const pad2 = (n) => String(n).padStart(2, "0");
@@ -51,7 +54,7 @@ export function scanAlbum(entries, { title = "" } = {}) {
   for (const s of list) {
     s.takes.sort((a, b) => (a.k || 99) - (b.k || 99) || a.name.localeCompare(b.name));
     s.takes.forEach((t, i) => { if (!t.k) t.k = i + 1; });
-    if (!s.takes.length) warnings.push(`${s.folder} has no audio yet.`);
+    if (!s.takes.length) warnings.push(`${s.folder} has no audio or video yet.`);
   }
   if (!list.length && !loose.length) warnings.push("No song folders or audio found. Pick the album folder inside Downloads › Flow Music Albums.");
   const name = title || albumDir || "Album";
@@ -61,7 +64,7 @@ export function scanAlbum(entries, { title = "" } = {}) {
 /** One song's loose takes (files Ed downloaded by hand), as a one-song album. */
 export function looseSong({ albumTitle, no, title, files }) {
   const takes = [...(files || [])].filter((f) => AUDIO.test(f.name || "")).map((f, i) => ({ k: i + 1, name: `take ${i + 1} - ${safeSegment(String(f.name).replace(AUDIO, ""), 60)}${(String(f.name).match(AUDIO) || [".mp3"])[0].toLowerCase()}`, flowTitle: String(f.name).replace(AUDIO, ""), file: f, size: f.size || 0, path: f.name }));
-  return { title: albumTitle, folder: safeSegment(albumTitle, 50), songs: [{ no, title, folder: songFolder(no, title), takes, prompt: null, links: null, brief: null }], loose: [], manifest: null, warnings: takes.length ? [] : ["Pick the song's audio files (MP3)."] };
+  return { title: albumTitle, folder: safeSegment(albumTitle, 50), songs: [{ no, title, folder: songFolder(no, title), takes, prompt: null, links: null, brief: null }], loose: [], manifest: null, warnings: takes.length ? [] : ["Pick the song's audio or video files (MP3, WAV or MP4)."] };
 }
 
 // ---------- decisions ----------

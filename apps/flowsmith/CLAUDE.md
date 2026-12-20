@@ -100,7 +100,8 @@ Stack: vanilla HTML/CSS/JS ES modules, no build step. Runs two ways from the sam
 - `assets/js/christmas.js` the Christmas lane (pure): `loadChristmas`, `applyChristmas` (puts the five albums on the
   Prompter tracker, never deletes a track), `parsePack` (Ed's pasted packs), `laneStatus`, `nextAlbumNo`, `albumJob`
   (one song at a time, `confirmEach`), `handoffText`, `plannedManifest`, `syncFromRun`, `applyReview`.
-- `assets/js/review.js` Review & file: `scanAlbum` (an album folder from Downloads), `decide`/`songOutcome`,
+- `assets/js/review.js` Review & file: `scanAlbum` (an album folder from Downloads; a take is audio or a video download,
+  `.mp4/.m4v/.mov/.webm` (`VIDEO`), filed as it is and checked by decoding its sound), `decide`/`songOutcome`,
   `measureAudio`/`audioStats` (a take "plays" when it decodes, lasts over 5 s and isn't silent), `filePlan` (kept songs
   only), `writeFiled` (Desktop › Flow Music Albums, read back and re-decoded, never overwrites: a different file gets
   " (2)"), `filedManifest`/`mergeManifest` (`flowsmith.album-manifest/1`), `zipEntries` (artifact fallback, unverified).
@@ -112,7 +113,8 @@ Stack: vanilla HTML/CSS/JS ES modules, no build step. Runs two ways from the sam
   folders for the music platforms: `FLOWSMITH Albums for release/<album folder>/` holds only that album's songs
   (`NN - Title/`: song.txt, prompt.txt, lyrics.txt, audio), `release-kit.txt` (`releaseKit`), `tracklist.csv`, and
   `WAITING.txt` while songs are missing. `--audio` reads a "Flow Music Albums" folder: kept takes only when Review & file
-  filed it (disposed never), unknown album folders never; `--wav` adds 16-bit 44.1 kHz WAVs (ffmpeg). Tested by
+  filed it (disposed never), unknown album folders never; video takes (.mp4) are copied as they are; `--wav` adds 16-bit
+  44.1 kHz WAVs (ffmpeg, the sound only), and without it tracklist.csv says a video needs a WAV before upload. Tested by
   `tests/release-folders.test.mjs`. Reads data only; never uploads or deletes.
 - Claude Code skills (repo root `.claude/skills/`): `flow-music-generation` (one song at a time, keep or dispose, file,
   verify, report per lane) and `album-release` (the itinerary, the release kit, never publish).

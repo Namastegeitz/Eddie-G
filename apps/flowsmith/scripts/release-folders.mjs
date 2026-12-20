@@ -20,7 +20,8 @@ import { zipStore } from "../assets/js/stems.js";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const json = (p) => JSON.parse(readFileSync(join(root, p), "utf8"));
 export const ROOT_NAME = "FLOWSMITH Albums for release";
-export const AUDIO = /\.(mp3|wav|m4a|aac|flac|aiff?|ogg)$/i;
+export const VIDEO = /\.(mp4|m4v|mov|webm)$/i;
+export const AUDIO = /\.(mp3|wav|m4a|aac|flac|aiff?|ogg|opus|mp4|m4v|mov|webm)$/i; // Flow's video downloads count: they carry the song
 const pad2 = (n) => String(n).padStart(2, "0");
 const csv = (v) => (/[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v));
 const latest = (t) => (t?.versions?.length ? t.versions[t.versions.length - 1] : null);
@@ -115,7 +116,8 @@ export function albumFiles({ tracker, XM, A, audio = new Map(), wavOf = () => nu
     const keptFiles = (au?.files || []).filter((f) => f.kept);
     if (keptFiles.length || t?.status === "kept") kept++;
     const pick = keptFiles.length ? keptFiles : (au?.files || []);
-    const uploads = pick.map((f) => wavOf(f) || f.name);
+    // Stores take audio, not video: a video take with no WAV beside it is flagged (run with --wav to make one).
+    const uploads = pick.map((f) => wavOf(f) || (VIDEO.test(f.name) ? `${f.name} [video: make a WAV first, run with --wav]` : f.name));
     const upload = uploads.length === 1 ? `${dir}/${uploads[0]}` : uploads.length > 1 ? `choose one: ${uploads.map((u) => `${dir}/${u}`).join(" or ")}` : "[audio not in this folder yet]";
     const length = R.songLength(t || {}) || "";
     const lyricsFile = A.lyrical && v?.lyrics ? `${dir}/lyrics.txt` : "";
@@ -202,7 +204,7 @@ export function wavNamer(enabled) {
 }
 
 function toWav(src, dst) {
-  const r = spawnSync("ffmpeg", ["-y", "-v", "error", "-i", src, "-ar", "44100", "-ac", "2", "-c:a", "pcm_s16le", dst], { encoding: "utf8" });
+  const r = spawnSync("ffmpeg", ["-y", "-v", "error", "-i", src, "-vn", "-ar", "44100", "-ac", "2", "-c:a", "pcm_s16le", dst], { encoding: "utf8" });
   if (r.status !== 0) throw new Error(`ffmpeg couldn't convert ${basename(src)}: ${(r.stderr || "").trim().slice(0, 200)}`);
 }
 

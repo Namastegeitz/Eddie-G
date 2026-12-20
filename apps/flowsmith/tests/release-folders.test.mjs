@@ -60,6 +60,12 @@ put(`${a2.folder}/01 - Snow on Brass/take 1 - Snow on Brass.mp3`);
 put(`${a2.folder}/16 - Too Far/take 1.mp3`);
 put(`Some Other Album/01 - Stray/take 1 - Stray.mp3`);
 put(`${a5.folder} (2)/04 - Wren at First Light/take 1 - Wren.mp3`);
+// Flow Music can download a song as a video (.mp4): it is a take like any other, and its WAV is the sound alone.
+const hasFfmpeg = spawnSync("ffmpeg", ["-version"], { stdio: "ignore" }).status === 0;
+const mouseRel = `${a5.folder}/05 - Mouse Beneath the Snow/take 1 - Mouse.mp4`;
+mkdirSync(dirname(join(src, mouseRel)), { recursive: true });
+if (hasFfmpeg) spawnSync("ffmpeg", ["-y", "-v", "error", "-f", "lavfi", "-i", "color=c=black:s=160x120:d=8", "-i", mp3, "-shortest", "-c:v", "mpeg4", "-c:a", "aac", join(src, mouseRel)]);
+else copyFileSync(mp3, join(src, mouseRel));
 const audio = RF.readAudioFolder(src, XM);
 ok(audio.get(1)?.get(2)?.files.map((f) => f.name).join() === "take 1 - Lanterns on the Treeline.mp3", "filed album: only the kept take is taken, the disposed one never");
 ok(audio.get(1).get(2).files[0].kept, "the kept take is marked kept");
@@ -67,8 +73,8 @@ ok(audio.get(2)?.get(1)?.title === "Snow on Brass" && !audio.get(2).get(1).files
 ok(!audio.get(2).has(16), "a song numbered past the album's 15 tracks is ignored");
 ok(![...audio.values()].some((m) => [...m.values()].some((s) => s.title === "Stray")), "a folder that isn't one of the five albums is never mixed in");
 ok(audio.get(5)?.get(4)?.files.length === 1, "an album folder renamed with \" (2)\" still matches its album");
+ok(audio.get(5)?.get(5)?.files.map((f) => f.name).join() === "take 1 - Mouse.mp4", "a video download (.mp4) is picked up as a take, not skipped");
 
-const hasFfmpeg = spawnSync("ffmpeg", ["-version"], { stdio: "ignore" }).status === 0;
 const wavOf = RF.wavNamer(hasFfmpeg);
 const t2 = RF.releaseTree({ tracker, XM, audio, wavOf });
 const n2 = t2.files.map((f) => f.name);
@@ -88,7 +94,20 @@ if (hasFfmpeg) {
   while (p + 8 <= wav.length) { const id = wav.toString("ascii", p, p + 4), size = wav.readUInt32LE(p + 4); if (id === "fmt ") { fmt = { format: wav.readUInt16LE(p + 8), ch: wav.readUInt16LE(p + 10), rate: wav.readUInt32LE(p + 12), bits: wav.readUInt16LE(p + 22) }; break; } p += 8 + size + (size % 2); }
   ok(wav.toString("ascii", 0, 4) === "RIFF" && fmt && fmt.format === 1 && fmt.ch === 2 && fmt.rate === 44100 && fmt.bits === 16, `the WAV for the stores is PCM 16-bit, 44.1 kHz, stereo (${JSON.stringify(fmt)})`);
   ok(csv1.includes(`02 - Lanterns on the Treeline/take 1 - Lanterns on the Treeline (WAV 44.1k).wav`), "the track list points the upload at the WAV");
-} else console.log("  (ffmpeg not installed: WAV checks skipped)");
+  const mouseDir = `${R}/${a5.folder}/05 - Mouse Beneath the Snow`;
+  ok(existsSync(join(out, mouseDir, "take 1 - Mouse.mp4")), "the video take is copied into its song's folder as it is");
+  const mw = readFileSync(join(out, mouseDir, "take 1 - Mouse (WAV 44.1k).wav"));
+  const dataAt = mw.indexOf("data"), dataBytes = dataAt > 0 ? mw.readUInt32LE(dataAt + 4) : 0;
+  ok(mw.toString("ascii", 0, 4) === "RIFF" && dataBytes > 44100 * 4 * 5, `the video's sound becomes a WAV for the stores (${(dataBytes / 44100 / 4).toFixed(1)} s)`);
+  const csv5 = t2.files.find((f) => f.name === `${R}/${a5.folder}/tracklist.csv`).text;
+  ok(csv5.includes("05 - Mouse Beneath the Snow/take 1 - Mouse (WAV 44.1k).wav"), "the track list points the upload at the WAV, not the video");
+} else {
+  console.log("  (ffmpeg not installed: WAV checks skipped)");
+  const csv5 = t2.files.find((f) => f.name === `${R}/${a5.folder}/tracklist.csv`).text;
+  ok(/take 1 - Mouse\.mp4 \[video: make a WAV first/.test(csv5), "without a WAV, the track list warns that a video can't be uploaded as it is");
+}
+const csvNoWav = RF.releaseTree({ tracker, XM, audio }).files.find((f) => f.name === `${R}/${a5.folder}/tracklist.csv`).text;
+ok(/take 1 - Mouse\.mp4 \[video: make a WAV first, run with --wav\]/.test(csvNoWav), "without --wav, the track list says a video take needs a WAV before upload");
 const zb = readFileSync(zip);
 ok(zb.readUInt32LE(0) === 0x04034b50 && zb.readUInt16LE(zb.length - 22 + 10) === t2.files.length, "the .zip holds every file");
 rmSync(tmp, { recursive: true, force: true });

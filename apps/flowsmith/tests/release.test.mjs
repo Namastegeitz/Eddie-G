@@ -42,6 +42,13 @@ ok(S.loose.length === 1, "a loose audio file is reported, not guessed into a son
 ok(R.scanAlbum([]).warnings.length === 1, "an empty pick says what to pick");
 const loose = R.looseSong({ albumTitle: "Seed of Potentiality: A Christmas Eve Journey", no: 2, title: "Lanterns on the Treeline", files: [fakeFile("Lanterns on the Treeline.mp3"), fakeFile("Lanterns (1).mp3"), fakeFile("cover.jpg")] });
 ok(loose.songs[0].takes.length === 2 && loose.songs[0].takes[0].name === "take 1 - Lanterns on the Treeline.mp3" && loose.songs[0].folder === "02 - Lanterns on the Treeline", "loose takes become take 1 / take 2 of one song folder (pictures ignored)");
+// Flow Music can download a song as a video: .mp4 takes count, in a picked folder and as loose files.
+const SV = R.scanAlbum([{ path: `${A5.folder}/06 - Owl in the Spruce/take 1 - Owl.mp4`, file: fakeFile("o.mp4", 9000), size: 9000 },
+  { path: `${A5.folder}/06 - Owl in the Spruce/take 2 - Owl II.MOV`, file: fakeFile("o2.mov", 9100), size: 9100 }]);
+ok(SV.songs.length === 1 && SV.songs[0].takes.map((t) => t.name).join() === "take 1 - Owl.mp4,take 2 - Owl II.MOV" && !SV.warnings.length, "video takes (.mp4, .mov) in an album folder are found, not skipped");
+const looseV = R.looseSong({ albumTitle: A5.title, no: 6, title: "Owl in the Spruce", files: [fakeFile("Owl in the Spruce.mp4"), fakeFile("notes.txt")] });
+ok(looseV.songs[0].takes.length === 1 && looseV.songs[0].takes[0].name === "take 1 - Owl in the Spruce.mp4", "a loose video file becomes take 1 and keeps its .mp4");
+ok(R.VIDEO.test("a.mp4") && !R.VIDEO.test("a.mp3"), "VIDEO tells a video take from an audio one");
 
 // ---------- keep or dispose ----------
 const [s4, s5] = S.songs;

@@ -581,7 +581,7 @@ export function createPrompter(ctx) {
     await save(); rerender();
   }
   function pickTakes(A, t) {
-    const inp = h("input", { type: "file", accept: "audio/*,.mp3,.wav,.m4a", multiple: true, hidden: true, onchange: async (e) => {
+    const inp = h("input", { type: "file", accept: "audio/*,video/*,.mp3,.wav,.m4a,.mp4,.m4v,.mov,.webm", multiple: true, hidden: true, onchange: async (e) => {
       const files = [...e.target.files]; inp.remove(); if (!files.length) return;
       const v = t.versions[t.versions.length - 1];
       const sess = R.looseSong({ albumTitle: A.title, no: t.slot, title: t.title, files });
@@ -680,7 +680,7 @@ export function createPrompter(ctx) {
               t?.takesKnown ? h("span", { class: "small muted", text: ` · takes ${t.takesKnown.map((k) => k.duration).join(", ")}` }) : null,
               t?.filed?.verified ? h("span", { class: "small", text: " · filed ✓" }) : null),
             t ? h("span", { class: `pill st-${t.status}`, text: statusLabel(t.status) }) : null),
-          made && t.status !== "kept" ? h("button", { class: "btn sm soft", onclick: () => pickTakes(A, t), title: "Pick this song's downloaded takes (MP3/WAV) and press play" }, "Review the takes")
+          made && t.status !== "kept" ? h("button", { class: "btn sm soft", onclick: () => pickTakes(A, t), title: "Pick this song's downloaded takes (MP3, WAV or MP4 video) and press play" }, "Review the takes")
             : t?.status === "kept" && !t.filed?.verified ? h("button", { class: "btn sm soft", onclick: () => pickTakes(A, t), title: "Pick this song's downloaded takes in take order (take 1 first), check they play, and file them on the Desktop" }, "File the kept takes") : null);
       })),
       PastePack(A),
