@@ -186,8 +186,13 @@
   holds up the others: FLOWSMITH opens and marks "now" the first album with a song ready (`nextAlbumNo`), today Album 5
   at 01 Springtails on the Snow (prompt checks 100/100); Album 1 is next again once its pack is pasted. Tests:
   christmas 166, smoke 302, e2e 67, all suites pass. Track 1 shown to Ed; not generated from this session.
+- 2026-12-20: Ed said "Publish 1.12". This session published 0543f5e as 1.12.0 (gh-pages cc1bb86, only `flowsmith/`
+  changed) and updated the Claude version (6 files changed, 5 new, 46 in all; every live file checked against the 1.11
+  source first, all 11 read back with the same sha256). Minutes later the other session published 1.12.1 on top (the
+  version number only; entry above). Not checked from this session: the site as GitHub Pages serves it (this session's
+  network doesn't allow namastegeitz.github.io); the daily report checks it.
 - Next: Ed makes Album 5 track 1 in Flow (his credits) and says keep or dispose per take; files Lanterns on the Desktop
-  (Christmas → File the kept takes, needs 1.12 published); pastes Albums 1-4's packs; answers the Christmas questions.
+  (Christmas → File the kept takes, now live in 1.12); pastes Albums 1-4's packs; answers the Christmas questions.
 
 ## Off-Grid Survival Kit (`apps/off-grid-survival-kit`)
 - Built from `prompts/claude/off-grid-survival-kit.md`: hub + map + 8 module folders, PWA (manifest,
