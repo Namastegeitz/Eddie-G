@@ -194,10 +194,11 @@ export function laneStatus(tracker, X, albumNo) {
   if (next) for (let n = next.slot; n <= A.tracks; n++) { const t = at.get(n); if (!t) break; if (MADE.includes(t.status)) continue; if (!t.versions.length) break; ready.push(t); }
   return { album: A, total: A.tracks, made: made.length, kept: kept.length, review, missing, next, blockedBy, ready, done: made.length === A.tracks && !blockedBy && !next };
 }
-/** Album 1 first: the first album that still has songs to make. */
+/** Album 1 first: the first album with a song ready to make. An album waiting for its pack doesn't hold up the others
+ * (Ed, 2026-12-20: "Start Album 5 now" while Album 1 waits for its pack); when none is ready, the first unfinished one. */
 export function nextAlbumNo(tracker, X) {
-  for (const A of X.albums) if (!laneStatus(tracker, X, A.no).done) return A.no;
-  return null;
+  const st = X.albums.map((A) => [A.no, laneStatus(tracker, X, A.no)]);
+  return (st.find(([, s]) => s.next) || st.find(([, s]) => !s.done) || [null])[0];
 }
 
 /** The job for the Conductor: songs keep their own numbers and folders, the album keeps one folder, Ed approves each song. */

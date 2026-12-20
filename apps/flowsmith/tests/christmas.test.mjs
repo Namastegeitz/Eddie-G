@@ -75,7 +75,7 @@ ok(!rep2.versions.length && !rep2.placed.length && tr.tracks.reduce((s, t) => s 
 const s1 = X.laneStatus(tr, XM, 1), s5 = X.laneStatus(tr, XM, 5);
 ok(s1.blockedBy === 1 && !s1.next && s1.made === 1, "Album 1 waits for track 1's prompt (its pack isn't in FLOWSMITH yet)");
 ok(s5.next?.slot === 1 && s5.ready.length === 15, "Album 5 is ready from track 1");
-ok(X.nextAlbumNo(tr, XM) === 1, "Album 1 comes first");
+ok(X.nextAlbumNo(tr, XM) === 5, "Album 5 is next while Album 1 waits for its pack (Ed, 2026-12-20: start Album 5 now)");
 
 // ---------- a pasted pack ----------
 const paste = `Album 1 pack
@@ -116,6 +116,7 @@ ok(prep.placed.length === 2 && prep.versions.length === 3, "two songs placed, th
 const s1b = X.laneStatus(tr, XM, 1);
 ok(s1b.next?.slot === 1 && s1b.ready.map((t) => t.slot).join() === "1,3" && s1b.blockedBy === null, "in order: 1, then 3 (2 is made); it stops before the missing track 4");
 ok(s1b.missing.join() === Array.from({ length: 12 }, (_, i) => i + 4).join(), "tracks 4-15 still need their prompts");
+ok(X.nextAlbumNo(tr, XM) === 1, "once Album 1's pack is in, Album 1 comes first again");
 
 // ---------- the job ----------
 const jb = X.albumJob(tr, XM, 1);

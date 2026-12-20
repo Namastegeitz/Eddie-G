@@ -10,6 +10,7 @@
 
 - 2026-12-17, Ed: “Keep going, make all the songs one by one, in order per album. So each album is made then handed off and saved into the folder on my desktop.”
 - 2026-12-17, Ed: “Similar stories, with a subtle poetic flow noticed when heard. The nature album goes creature by creature, ordered by size and nature of being, each animal its own story, melody, trance and differentiation: an esoteric experience through nature.”
+- 2026-12-20, Ed: “Start Album 5 now”
 
 ## What a cloud session can and cannot reach
 
@@ -36,7 +37,7 @@ Known songs:
 
 ## Run order
 
-Album 1 first, through Album 5. Inside an album, track 1 to the last, one track at a time.
+Album 1 first, through Album 5. Inside an album, track 1 to the last, one track at a time. An album waiting for its pack doesn't hold up the others: on 2026-12-20 Ed started Album 5 while Album 1 waits for its pack (track 1's prompt is in the original thread).
 
 For every song:
 
