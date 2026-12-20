@@ -4,16 +4,22 @@
 // in the local stand-in (filer/relay-server.mjs, used by the tests) and in the Supabase Edge Function.
 //
 // Who can do what:
-//   device  (the filer on one computer; token made at pairing, stored on that computer): pull its own queue, download
-//           its own deliveries, acknowledge them, report status and events, mint a read-only phone link, revoke itself.
+//   device  (the filer on one computer; token made at pairing, stored on that computer): pull its own queue (songs and
+//           instructions), download its own deliveries, acknowledge them, report status, events and records (album
+//           manifests, the song list, packs, Unsorted, settings: the backend database), mint a read-only phone link,
+//           revoke itself.
 //   owner   (a cloud session acting for Ed; short-lived token whose hash Ed's own Supabase connector inserts): approve a
-//           pairing code, send songs, list devices and deliveries, revoke a device, read the audit log.
-//   viewer  (Ed's phone/dashboard link, minted by the filer): read status and events. Nothing else.
+//           pairing code, send songs and instructions (song list, now making, assign, keep/dispose), list devices,
+//           deliveries, instructions and records, revoke a device, read the audit log.
+//   viewer  (Ed's phone/dashboard link, minted by the filer): read status, events and records. Nothing else.
 // Files are encrypted end to end (filer/seal.mjs): the relay stores ciphertext it cannot read, and the metadata that
 // says where a song goes is bound into the encryption, so the relay can't redirect a file either.
 
 export const API = "flowsmith.relay/1";
 const PAIR_MINUTES = 10, MAX_PENDING = 5, MAX_BAD_CODES = 10, MAX_BYTES = 50 * 1024 * 1024, CONNECTED_SECONDS = 90;
+export const MESSAGE_KINDS = ["routes", "now-making", "rule", "assign", "adopt"];
+export const RECORD_KINDS = ["manifest", "routes", "pack", "intake", "settings"];
+const MAX_MESSAGE = 64 * 1024, MAX_RECORD = 512 * 1024;
 const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // no 0/O, 1/I/L
 
 const enc = new TextEncoder();
@@ -150,7 +156,57 @@ export function createRelay({ store, now = () => new Date(), origins = [] } = {}
       if (w.device.status !== "active") return err(403, `This computer is ${w.device.status}.`);
       w.device.lastSeen = at(); await store.put("device", w.device.id, w.device);
       const q = (await store.list("delivery")).filter((x) => x.deviceId === w.device.id && x.state === "queued").slice(0, 10);
-      return json(200, { now: at(), deliveries: await Promise.all(q.map(async (x) => ({ id: x.id, meta: x.meta, enc: x.enc, size: x.size, download: await store.signDownload(x.id) }))) });
+      const msgs = (await store.list("message")).filter((x) => x.deviceId === w.device.id && x.state === "queued").sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt))).slice(0, 20);
+      return json(200, { now: at(), deliveries: await Promise.all(q.map(async (x) => ({ id: x.id, meta: x.meta, enc: x.enc, size: x.size, download: await store.signDownload(x.id) }))), messages: msgs.map((x) => ({ id: x.id, kind: x.kind, body: x.body })) });
+    },
+    // ----- instructions: a cloud session tells the filer something (song list, now making, assign, keep/dispose) -----
+    "POST /v1/owner/messages": async (req, w) => {
+      const no = need(w, "owner"); if (no) return no;
+      const { deviceId, kind, body } = req.json || {};
+      const d = await store.get("device", deviceId);
+      if (!d || d.status !== "active") return err(409, d ? `That computer is ${d.status}.` : "No such computer.");
+      if (!MESSAGE_KINDS.includes(kind)) return err(400, `kind must be one of ${MESSAGE_KINDS.join(", ")}.`);
+      const text = JSON.stringify(body ?? {});
+      if (text.length > MAX_MESSAGE) return err(413, "Instruction too large.");
+      const id = newId("msg");
+      await store.put("message", id, { id, deviceId, kind, body: JSON.parse(text), state: "queued", createdAt: at(), from: clean(w.name || "owner", 80) });
+      await audit(clean(w.name || "owner", 80), "instruction queued for the computer", { messageId: id, deviceId, kind });
+      return json(201, { id, state: "queued" });
+    },
+    "GET /v1/owner/messages": async (req, w) => {
+      const no = need(w, "owner"); if (no) return no;
+      return json(200, { messages: await store.list("message") });
+    },
+    "POST /v1/agent/msg-ack": async (req, w) => {
+      const no = need(w, "device"); if (no) return no;
+      const { id, ok, note } = req.json || {};
+      const x = await store.get("message", id);
+      if (!x || x.deviceId !== w.device.id) return err(404, "Not one of this computer's instructions.");
+      if (x.state !== "queued") return json(200, { id, state: x.state });
+      Object.assign(x, { state: ok === true ? "done" : "failed", doneAt: at(), note: clean(note, 300) });
+      await store.put("message", id, x);
+      await audit("the computer", ok === true ? "instruction carried out" : "instruction refused by the computer", { messageId: id, deviceId: w.device.id, kind: x.kind, note: x.note });
+      return json(200, { id, state: x.state });
+    },
+    // ----- records: the backend database of what is on the computer (manifests, song list, packs, Unsorted, settings) -----
+    "POST /v1/agent/records": async (req, w) => {
+      const no = need(w, "device"); if (no) return no;
+      const list = (req.json?.records || []).slice(0, 20);
+      let n = 0;
+      for (const r of list) {
+        if (!RECORD_KINDS.includes(r?.kind) || !/^[^\u0000-\u001f|/\\]{1,120}$/.test(String(r.id || ""))) continue;
+        const text = JSON.stringify(r.data ?? null);
+        if (text.length > MAX_RECORD) continue;
+        await store.put("record", `${w.device.id}|${r.kind}|${r.id}`, { deviceId: w.device.id, kind: r.kind, id: String(r.id), data: JSON.parse(text), updatedAt: at() }); n++;
+      }
+      w.device.lastSeen = at(); await store.put("device", w.device.id, w.device);
+      return json(200, { stored: n });
+    },
+    "GET /v1/view/records": async (req, w) => {
+      const no = need(w, "viewer", "owner", "device"); if (no) return no;
+      const kind = String(req.query?.kind || "");
+      const all = (await store.list("record")).filter((r) => (w.role === "owner" || r.deviceId === w.deviceId) && (!kind || r.kind === kind));
+      return json(200, { now: at(), records: all.map(({ _id, ...r }) => r) });
     },
     "POST /v1/agent/ack": async (req, w) => {
       const no = need(w, "device"); if (no) return no;

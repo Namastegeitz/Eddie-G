@@ -210,6 +210,95 @@ export function classify({ rel, origin = originOf([]), routes, now = new Date() 
   return { act: "unsorted", name, ext, flowTitle, why: "a Flow Music song FLOWSMITH can't name yet: assign it to an album and track" };
 }
 
+// ---------- album packs (.md) and album zips that land in Downloads ----------
+export const PACK_FILE = /album.*\.md$/i;
+export const ZIP_FILE = /\.zip$/i;
+const ROLE_NOTE = /\s*\((?=[^()]*\b(?:title track|opener|closer|finale|emotional cent(?:er|re)|centerpiece|centrepiece|lead single|single|interlude|bonus|reprise|hidden track|outro|intro)\b)[^()]*\)\s*$/i;
+/** A song title as Ed wrote it in a pack heading, minus a role note like "(title track, album opener)". */
+export const packTitle = (s) => String(s || "").replace(/\*\*/g, "").replace(ROLE_NOTE, "").replace(/\s+/g, " ").trim();
+/**
+ * Ed's album pack (the markdown his Christmas threads write): "# Album 3 — Electric Reindeer Heart (15 tracks...)" and
+ * "## Track 9 — Letters to the North". → { album: { no, title }, tracks: [{ no, title }] } or null when it isn't a pack.
+ * Only headings (or bold lines) that say "Track N" count, so a numbered list of steps is never read as songs.
+ */
+export function parsePack(text, fileName = "") {
+  const lines = String(text || "").split(/\r?\n/);
+  let no = null, title = "";
+  for (const l of lines.slice(0, 12)) {
+    const m = l.match(/^#\s*Album\s*(\d{1,2})\s*[—–:\-]\s*(.+?)\s*$/i);
+    if (m) { no = Number(m[1]); title = m[2].replace(/\s*\([^()]*\btracks?\b[^()]*\)\s*$/i, "").replace(/\s*\(v\d[^()]*\)\s*$/i, "").trim(); break; }
+  }
+  if (!no) { const m = String(fileName).match(/album\s*-?\s*(\d{1,2})/i); if (m) no = Number(m[1]); }
+  const read = (re) => {
+    const out = [];
+    for (const l of lines) {
+      const m = l.match(re);
+      if (!m) continue;
+      const n = Number(m[1]), t = packTitle(m[2]).replace(/^["“]|["”]$/g, "").trim();
+      if (n >= 1 && n <= 20 && t && !out.some((x) => x.no === n)) out.push({ no: n, title: t });
+    }
+    return out;
+  };
+  // "## Track 9 — Letters to the North" (or **Track 9: ...**); else numbered headings "### 9. Letters to the North"
+  let tracks = read(/^\s*(?:#{2,4}\s*|\*\*)\s*Track\s*(\d{1,2})\s*[—–:.)\-]\s*(.+?)\s*(?:\*\*)?\s*$/i);
+  if (tracks.length < 3) tracks = read(/^\s*(?:#{2,4}\s*(?:\*\*)?|\*\*)\s*(\d{1,2})\s*[—–:.)\-]\s*(.+?)\s*(?:\*\*)?\s*$/);
+  if (!no || tracks.length < 3) return null;
+  tracks.sort((a, b) => a.no - b.no);
+  return { album: { no, title }, tracks };
+}
+/** The song list a pack teaches the filer (its album keeps the folder name it already has). */
+export function routesFromPack(pack, routes = null, opts = {}) {
+  const old = (routes?.albums || []).find((a) => a.no === pack.album.no);
+  const title = old?.title || pack.album.title;
+  return makeRoutes([{ no: pack.album.no, title, folder: old?.folder || safeSegment(title, 50), size: Math.max(old?.tracks || 15, pack.tracks.length), tracks: pack.tracks }], { from: "album pack", ...opts });
+}
+/** Which album a zip holds, from its name: "Album 1 - Seed of Potentiality.zip", or an album's title. null = not ours. */
+export function albumForZip(zipName, routes) {
+  const s = stem(String(zipName).replace(/\s*\(\d{1,2}\)(?=\.zip$)/i, ""));
+  const albums = routes?.albums || [];
+  const m = s.match(/^\s*album\s*-?\s*(\d{1,2})\b/i);
+  if (m) return albums.find((a) => a.no === Number(m[1])) || null;
+  const n = normTitle(s);
+  const hit = albums.filter((a) => n && (n === normTitle(a.title) || n.includes(normTitle(a.title))));
+  return hit.length === 1 ? hit[0] : null;
+}
+/** Is this zip the whole "Flow Music Albums" folder (every album inside, in their own folders)? */
+export const isAllAlbumsZip = (zipName) => normTitle(stem(zipName)).includes(normTitle(ROOT));
+/**
+ * Where one file inside an album zip goes. entry: its path in the zip ("Album 1/02 - Lanterns on the Treeline/take 1 -
+ * Lanterns.mp3", "02 Lanterns on the Treeline.mp3", "Flow Music Albums/Velvet Snowfall/03 - .../x.mp4").
+ * The album comes from a folder in the path that names an album, else from the zip. The track from an "NN - Title"
+ * folder or file name, else an exact title. Never a guess: anything else in an album zip is "unsorted" with the reason.
+ */
+export function routeZipEntry({ zipName, entry, routes }) {
+  const parts = String(entry || "").replace(/\\/g, "/").split("/").filter(Boolean);
+  const name = parts[parts.length - 1] || "";
+  if (!name || name.startsWith(".") || parts.includes("__MACOSX")) return { act: "skip", why: "system file" };
+  if (!MEDIA.test(name)) return { act: "skip", why: "not audio or video" };
+  const ext = extOf(name);
+  const albums = routes?.albums || [];
+  const byName = (p) => albums.find((a) => a.folder === p || normTitle(a.title) === normTitle(p) || a.folder === safeSegment(p, 50));
+  let A = null;
+  for (const p of parts.slice(0, -1)) { const a = byName(p.replace(/ \(\d+\)$/, "")) || (p.match(/^album\s*-?\s*(\d{1,2})\b/i) ? albums.find((x) => x.no === Number(p.match(/^album\s*-?\s*(\d{1,2})\b/i)[1])) : null); if (a) A = a; }
+  A ||= albumForZip(zipName, routes);
+  const flowTitle = stem(name).replace(/^take\s*\d+\s*-\s*/i, "").replace(/\s*\((?:take\s*)?\d{1,2}\)$/i, "").trim();
+  if (!A) return { act: "unsorted", name, ext, flowTitle, why: `${zipName}: FLOWSMITH can't tell which album this is` };
+  const album = { no: A.no, title: A.title, folder: A.folder };
+  const k = (name.match(/^take\s*(\d+)\s*-/i) || name.match(/\(\s*take\s*(\d+)\s*\)\.[a-z0-9]+$/i) || name.match(/\btake\s*(\d+)\b/i) || [])[1];
+  // the track: an "NN - Title" (or "NN Title") folder, then the file name itself
+  let no = null, named = "";
+  for (const p of [...parts.slice(0, -1)].reverse()) { const m = p.match(/^(\d{1,2})\s*[-–.]?\s+(.+)$/); if (m) { no = Number(m[1]); named = m[2].trim(); break; } }
+  if (!no) { const m = stem(name).replace(/^take\s*\d+\s*-\s*/i, "").match(/^(\d{1,2})\s*[-–.]?\s+(.+?)(?:\s*\((?:take\s*)?\d{1,2}\))?$/i); if (m) { no = Number(m[1]); named = m[2].trim(); } }
+  if (!no) {
+    const t = normTitle(flowTitle);
+    const hits = (A.songs || []).filter((s) => s.title && (normTitle(s.title) === t || (s.aliases || []).some((x) => normTitle(x) === t)));
+    if (hits.length === 1) { no = hits[0].no; named = hits[0].title; }
+  }
+  if (!no || no < 1 || no > (A.tracks || 15) + 5) return { act: "unsorted", name, ext, flowTitle, album, why: `${zipName}: no track number or known title for ${name}` };
+  const known = (A.songs || []).find((s) => s.no === no);
+  return { act: "file", album, song: { no, title: known?.title || named }, k: k ? Number(k) : null, flowTitle: flowTitle.replace(/^(\d{1,2})\s*[-–.]?\s+/, ""), ext, how: `from ${zipName}` };
+}
+
 /** The next free take number in a song, given the take numbers already there. */
 export const nextTake = (ks) => { let k = 1; const used = new Set((ks || []).filter(Number.isInteger)); while (used.has(k)) k++; return k; };
 /** A name not already in the folder: "x.mp3", then "x (2).mp3", "x (3).mp3"... Nothing is ever overwritten. */

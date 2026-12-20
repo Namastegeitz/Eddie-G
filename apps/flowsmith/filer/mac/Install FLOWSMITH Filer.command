@@ -32,6 +32,12 @@ launchctl load "$PL"
 URL="$("$NODE" "$APP/filer/agent.mjs" setup --home "$HOMEDIR" | "$NODE" -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).dashboard))')"
 echo "macOS will ask once whether node may use your Downloads and Desktop folders: click Allow (the filer needs both)."
 sleep 2; open "$URL"
-read -p "YOUR DECISION: pair this Mac so Claude sessions can send songs from anywhere? (y/N) " P
-if [[ "$P" =~ ^[Yy] ]]; then "$NODE" "$APP/filer/agent.mjs" pair --home "$HOMEDIR"; launchctl unload "$PL"; launchctl load "$PL"; fi
+if "$NODE" -e 'process.exit(require(process.argv[1]).relay?.deviceId ? 0 : 1)' "$HOMEDIR/config.json" 2>/dev/null; then
+  echo "Already paired: kept."
+else
+  read -p "YOUR DECISION: pair this Mac so Claude sessions can send songs from anywhere? (y/N) " P
+  if [[ "$P" =~ ^[Yy] ]]; then "$NODE" "$APP/filer/agent.mjs" pair --home "$HOMEDIR"; launchctl unload "$PL"; launchctl load "$PL"; fi
+fi
+echo "Dashboard: $URL (bookmark it; nothing is added to your Desktop)."
 echo "Done. New Flow Music downloads land in Desktop > Flow Music Albums > album > song > Review."
+echo "Album zips and album packs (.md) in Downloads are read and filed by themselves. You can delete this installer now."

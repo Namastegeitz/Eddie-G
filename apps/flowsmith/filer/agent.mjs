@@ -3,15 +3,21 @@
 //
 // It watches the browser's Downloads folder (and the Conductor's Downloads › Flow Music Albums) and files every
 // finished Flow Music song into Desktop › Flow Music Albums › <Album> › <NN - Song> › Review, by evidence only (see
-// assets/js/filer.js). It copies (the download stays where it was), checks the copy byte for byte, never overwrites,
-// writes the album's manifest.json, and keeps two hash-chained logs in Flow Music Albums › _filer: ledger.jsonl
-// (every file it wrote or moved) and events.jsonl (the operations log the dashboard reads). Ed's keep/dispose moves a
-// take out of Review into the song folder (or Review › Disposed). Unknown Flow songs wait in Flow Music Albums ›
-// Unsorted until Ed assigns them.
+// assets/js/filer.js). It copies (the download stays where it was), checks the copy byte for byte and never overwrites.
+// An album zip that lands in Downloads ("Album 1 - Seed of Potentiality.zip", or the whole Flow Music Albums folder
+// zipped) is opened and every song in it filed the same way; an album pack (.md) teaches it the album's titles.
+//
+// The Desktop holds only Flow Music Albums › album folders › song folders › songs. Everything else lives behind the
+// scenes in the filer's own folder (%LOCALAPPDATA%\FLOWSMITH Filer\data on Windows) and, once paired, in Ed's backend
+// database through the relay: the album manifests, the song list (routes), Unsorted songs waiting for a name,
+// disposed takes (never deleted), two hash-chained logs (ledger.jsonl: every file written or moved; events.jsonl: the
+// operations log the dashboard reads), settings and status. Ed's keep moves a take out of Review into the song folder;
+// a dispose moves it off the Desktop into the filer's folder.
 //
 // Optional, once paired: the remote connector. The filer calls out to the relay (it never listens to the network),
-// picks up songs cloud sessions sent, files them the same way and reports status. And the desktop dashboard: a page
-// served only to this computer (127.0.0.1) that shows the operations log live.
+// picks up songs and instructions cloud sessions sent (song lists, "now making", assign, keep/dispose), files them the
+// same way and reports status, manifests and packs. And the desktop dashboard: a page served only to this computer
+// (127.0.0.1) that shows the operations log live.
 //
 //   node filer/agent.mjs              watch and file (and serve the dashboard), until stopped
 //   node filer/agent.mjs once         one pass, then exit (files everything already finished)
@@ -27,13 +33,14 @@ import os from "node:os";
 import http from "node:http";
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { execFileSync } from "node:child_process";
+import zlib from "node:zlib";
 import { fileURLToPath } from "node:url";
 import * as F from "../assets/js/filer.js";
 import * as O from "../assets/js/ops.js";
 import * as Seal from "./seal.mjs";
 
 const fsp = fs.promises;
-export const VERSION = "0.1.0";
+export const VERSION = "0.2.0";
 export const DEFAULT_RELAY = "https://hrwjifsbywxhadwmnxpp.supabase.co/functions/v1/flowsmith-relay";
 export const DEFAULT_PORT = 47321;
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -90,6 +97,59 @@ export function readOrigin(abs, hosts = {}) {
   return F.originOf(urls, hosts);
 }
 
+// ---------- album zips (read in place, one song at a time; nothing is unpacked onto the disk) ----------
+/** The entries of a zip file: { name, method, csize, usize, off, dir, encrypted }. Zip64 (big albums) included. */
+export function zipEntries(abs) {
+  const fd = fs.openSync(abs, "r");
+  try {
+    const size = fs.fstatSync(fd).size;
+    const n = Math.min(size, 65535 + 22 + 20);
+    const tail = Buffer.alloc(n); fs.readSync(fd, tail, 0, n, size - n);
+    let e = -1; for (let i = n - 22; i >= 0; i--) if (tail.readUInt32LE(i) === 0x06054b50) { e = i; break; }
+    if (e < 0) throw new Error("it isn't a zip file (or it's damaged)");
+    let count = tail.readUInt16LE(e + 10), cdSize = tail.readUInt32LE(e + 12), cdOff = tail.readUInt32LE(e + 16);
+    if (count === 0xffff || cdSize === 0xffffffff || cdOff === 0xffffffff) {
+      const loc = e - 20;
+      if (loc >= 0 && tail.readUInt32LE(loc) === 0x07064b50) {
+        const z = Buffer.alloc(56); fs.readSync(fd, z, 0, 56, Number(tail.readBigUInt64LE(loc + 8)));
+        if (z.readUInt32LE(0) === 0x06064b50) { count = Number(z.readBigUInt64LE(32)); cdSize = Number(z.readBigUInt64LE(40)); cdOff = Number(z.readBigUInt64LE(48)); }
+      }
+    }
+    if (cdSize > 64 * 1024 * 1024) throw new Error("its list of files is too large");
+    const cd = Buffer.alloc(cdSize); fs.readSync(fd, cd, 0, cdSize, cdOff);
+    const out = [];
+    for (let p = 0, i = 0; i < count && p + 46 <= cd.length && cd.readUInt32LE(p) === 0x02014b50; i++) {
+      const flags = cd.readUInt16LE(p + 8), method = cd.readUInt16LE(p + 10);
+      let csize = cd.readUInt32LE(p + 20), usize = cd.readUInt32LE(p + 24), off = cd.readUInt32LE(p + 42);
+      const nl = cd.readUInt16LE(p + 28), xl = cd.readUInt16LE(p + 30), cl = cd.readUInt16LE(p + 32);
+      const name = cd.subarray(p + 46, p + 46 + nl).toString("utf8").replace(/\\/g, "/");
+      for (let x = p + 46 + nl; x + 4 <= p + 46 + nl + xl;) {
+        const id = cd.readUInt16LE(x), sz = cd.readUInt16LE(x + 2);
+        if (id === 1) { let q = x + 4; if (usize === 0xffffffff) { usize = Number(cd.readBigUInt64LE(q)); q += 8; } if (csize === 0xffffffff) { csize = Number(cd.readBigUInt64LE(q)); q += 8; } if (off === 0xffffffff) off = Number(cd.readBigUInt64LE(q)); }
+        x += 4 + sz;
+      }
+      out.push({ name, method, csize, usize, off, dir: name.endsWith("/"), encrypted: !!(flags & 1) });
+      p += 46 + nl + xl + cl;
+    }
+    return out;
+  } finally { fs.closeSync(fd); }
+}
+/** One entry's bytes (stored or deflated). */
+export function zipRead(abs, e) {
+  if (e.encrypted) throw new Error(`${e.name} is password-protected`);
+  if (e.usize > 1024 * 1024 * 1024) throw new Error(`${e.name} is over 1 GB`);
+  const fd = fs.openSync(abs, "r");
+  try {
+    const h = Buffer.alloc(30); fs.readSync(fd, h, 0, 30, e.off);
+    if (h.readUInt32LE(0) !== 0x04034b50) throw new Error(`${e.name}: damaged entry`);
+    const c = Buffer.alloc(e.csize); fs.readSync(fd, c, 0, e.csize, e.off + 30 + h.readUInt16LE(26) + h.readUInt16LE(28));
+    const out = e.method === 0 ? c : e.method === 8 ? zlib.inflateRawSync(c) : null;
+    if (!out) throw new Error(`${e.name}: packed in a way FLOWSMITH can't open (method ${e.method})`);
+    if (out.length !== e.usize) throw new Error(`${e.name}: came out ${out.length} bytes, the zip says ${e.usize}`);
+    return out;
+  } finally { fs.closeSync(fd); }
+}
+
 // ---------- this computer's secrets (device token, private key) ----------
 export const secrets = {
   file: (home) => path.join(home, "device.secret.json"),
@@ -127,8 +187,9 @@ export class Filer {
     this.log = o.log || ((...a) => console.log(new Date().toLocaleTimeString(), ...a));
     this.appDir = o.appDir || APP;
     this.fetch = o.fetch || globalThis.fetch;
-    this.root = path.join(this.cfg.desktop, F.ROOT);
-    this.notes = path.join(this.root, F.HOME);
+    this.root = path.join(this.cfg.desktop, F.ROOT); // the Desktop: album folders, song folders, songs. Nothing else.
+    this.notes = path.join(this.home, "data");         // everything behind the scenes
+    this.legacyNotes = path.join(this.root, F.HOME);   // where 0.1 kept its notes (moved out on start)
     this.pending = new Map();
     this.listeners = new Set();
     this.stopped = false;
@@ -137,7 +198,8 @@ export class Filer {
 
   async start() {
     await fsp.mkdir(this.notes, { recursive: true });
-    for (const d of ["messages", "inbox"]) await fsp.mkdir(this.p(d), { recursive: true });
+    await this.tidyDesktop();
+    for (const d of ["messages", "inbox", "manifests", "unsorted", "disposed", "notes", "assigned", "packs"]) await fsp.mkdir(this.p(d), { recursive: true });
     this.state = readJson(this.p("state.json"), null) || { done: {}, hashes: {}, unsorted: {}, rulings: [], cursor: 0, retries: {} };
     this.state.maybe ||= {};
     this.state.installedAt ||= this.now().toISOString(); // downloads older than this with no origin are Ed's old files: left alone
@@ -149,20 +211,85 @@ export class Filer {
     this.status.remote = { state: this.cfg.relay?.deviceId ? "starting" : "off" };
     // the takes already filed count as already here (no copy twice)
     for (const m of this.manifests()) for (const t of m.tracks) for (const k of t.takes) if (k.sha256) this.state.hashes[k.sha256] ||= `${m.album.folder}/${t.folder}/${k.file}`;
+    for (const [name, u] of Object.entries(this.state.unsorted)) if (u.sha256) this.state.hashes[u.sha256] ||= `${F.UNSORTED}/${name}`;
+    this.dirty = new Set(["routes", "settings", "intake", ...this.manifests().map((m) => `manifest:${m._dir}`)]);
     await this.saveState();
     return this;
   }
 
+  /** The album manifests (behind the scenes: data/manifests/<album folder>.json). */
   manifests() {
-    const out = [];
-    let dirs = []; try { dirs = fs.readdirSync(this.root, { withFileTypes: true }).filter((d) => d.isDirectory() && d.name !== F.HOME && d.name !== F.UNSORTED); } catch { return out; }
-    for (const d of dirs) { const m = readJson(path.join(this.root, d.name, "manifest.json")); if (m?.format === F.MANIFEST_FORMAT) out.push({ ...m, _dir: d.name }); }
-    return out;
+    let names = []; try { names = fs.readdirSync(this.p("manifests")).filter((n) => n.endsWith(".json")); } catch { return []; }
+    return names.map((n) => readJson(this.p("manifests", n))).filter((m) => m?.format === F.MANIFEST_FORMAT).map((m) => ({ ...m, _dir: m.album.folder }));
   }
+  manifestOf(albumFolder) { return readJson(this.p("manifests", `${albumFolder}.json`)); }
+  /** Only the Desktop's Flow Music Albums folder or the filer's own folder; anything else is refused. */
   inside(p) {
-    const r = path.resolve(p), root = path.resolve(this.root);
-    if (r !== root && !r.startsWith(root + path.sep)) throw new Error(`refused to write outside ${F.ROOT}: ${p}`);
-    return r;
+    const r = path.resolve(p);
+    for (const base of [this.root, this.notes].map((x) => path.resolve(x))) if (r === base || r.startsWith(base + path.sep)) return r;
+    throw new Error(`refused to write outside ${F.ROOT}: ${p}`);
+  }
+  /** Where a take's file is: in its song folder on the Desktop, or (disposed) in the filer's folder. */
+  takePath(albumFolder, songFolder, file) {
+    return String(file).startsWith("@data/") ? this.inside(path.join(this.notes, ...String(file).slice(6).split("/"))) : this.inside(path.join(this.root, albumFolder, songFolder, ...String(file).split("/")));
+  }
+
+  /** 0.1 kept its notes, manifests, Unsorted songs and disposed takes on the Desktop: move them behind the scenes. */
+  async tidyDesktop() {
+    const moved = [];
+    const mv = async (from, to) => {
+      if (!exists(from)) return;
+      await fsp.mkdir(path.dirname(to), { recursive: true });
+      let dest = to;
+      if (exists(dest)) { const taken = new Set((await fsp.readdir(path.dirname(dest))).map((n) => n.toLowerCase())); dest = path.join(path.dirname(to), F.freeName(path.basename(to), taken)); }
+      await fsp.rename(from, dest).catch(async () => { await fsp.copyFile(from, dest); await fsp.unlink(from); });
+      moved.push([from, dest]);
+    };
+    const rmEmpty = async (d) => { try { if (!(await fsp.readdir(d)).length) await fsp.rmdir(d); } catch { /* not empty or gone */ } };
+    const walkFiles = (d) => { let out = []; try { for (const e of fs.readdirSync(d, { withFileTypes: true })) out = out.concat(e.isDirectory() ? walkFiles(path.join(d, e.name)) : [path.join(d, e.name)]); } catch { /* gone */ } return out; };
+    // 1. the old _filer folder: its files become the filer's own (the newer copy of a log wins only if ours is empty)
+    if (exists(this.legacyNotes)) {
+      for (const f of walkFiles(this.legacyNotes)) {
+        const rel = path.relative(this.legacyNotes, f), to = path.join(this.notes, rel);
+        if (/^(state|routes|status)\.json$|^(ledger|events)\.jsonl$/.test(rel) && exists(to) && fs.statSync(to).size > 2) {
+          if (/\.jsonl$/.test(rel)) { await fsp.appendFile(to, await fsp.readFile(f)); await fsp.unlink(f); moved.push([f, to]); continue; }
+          await mv(f, path.join(this.notes, "from-0.1", rel)); continue;
+        }
+        await mv(f, to);
+      }
+      for (const d of ["messages", "inbox", "assigned"]) await rmEmpty(path.join(this.legacyNotes, d));
+      await rmEmpty(this.legacyNotes);
+    }
+    // 2. album manifests, Unsorted, Review › Disposed and the Conductor's text notes
+    let albums = []; try { albums = fs.readdirSync(this.root, { withFileTypes: true }).filter((d) => d.isDirectory()); } catch { /* no folder yet */ }
+    for (const a of albums) {
+      const aDir = path.join(this.root, a.name);
+      if (a.name === F.UNSORTED) { for (const f of walkFiles(aDir)) await mv(f, path.join(this.notes, "unsorted", path.basename(f))); await rmEmpty(aDir); continue; }
+      if (a.name === F.HOME) continue;
+      const m = readJson(path.join(aDir, "manifest.json"));
+      if (m?.format === F.MANIFEST_FORMAT) {
+        m.album.folder = a.name;
+        for (const t of m.tracks) for (const k of t.takes) if (/^Review\/Disposed\//.test(k.file)) { k.file = `@data/disposed/${a.name}/${t.folder}/${k.file.split("/").pop()}`; k.path = `(FLOWSMITH Filer) disposed/${a.name}/${t.folder}/${k.file.split("/").pop()}`; }
+        await fsp.mkdir(this.p("manifests"), { recursive: true });
+        await writeJsonAtomic(this.p("manifests", `${a.name}.json`), m);
+        await fsp.unlink(path.join(aDir, "manifest.json")); moved.push([path.join(aDir, "manifest.json"), this.p("manifests", `${a.name}.json`)]);
+      }
+      if (exists(path.join(aDir, "manifest.txt"))) await mv(path.join(aDir, "manifest.txt"), this.p("manifests", `${a.name}.txt`));
+      let songs = []; try { songs = fs.readdirSync(aDir, { withFileTypes: true }).filter((d) => d.isDirectory()); } catch { /* none */ }
+      for (const s of songs) {
+        const sDir = path.join(aDir, s.name), disp = path.join(sDir, F.REVIEW, F.DISPOSED);
+        for (const f of walkFiles(disp)) await mv(f, this.p("disposed", a.name, s.name, path.basename(f)));
+        await rmEmpty(disp);
+        for (const n of fs.readdirSync(sDir)) if (F.TEXT_KEEP.test(n)) await mv(path.join(sDir, n), this.p("notes", a.name, s.name, n));
+        await rmEmpty(path.join(sDir, F.REVIEW));
+      }
+    }
+    if (moved.length) {
+      this.log(`tidied the Desktop: moved ${moved.length} file(s) behind the scenes`);
+      await fsp.mkdir(this.notes, { recursive: true });
+      await fsp.appendFile(path.join(this.notes, "tidy.log"), moved.map(([a, b]) => `${new Date().toISOString()} ${a} -> ${b}`).join("\n") + "\n");
+    }
+    return moved.length;
   }
   async saveState() { await writeJsonAtomic(this.p("state.json"), this.state); }
   async saveRoutes() { await writeJsonAtomic(this.p("routes.json"), this.routes); }
@@ -200,6 +327,18 @@ export class Filer {
           }
         };
         walk(path.join(dl, d.name), d.name, 0);
+      } else if (d.isDirectory() && !d.name.startsWith(".") && d.name !== F.ROOT) {
+        // a song Ed dragged into a folder inside Downloads: only Flow songs (by the browser's record) are picked up here
+        let budget = 2000;
+        const walk = (dir, rel, depth) => {
+          let es = []; try { es = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
+          for (const e of es) {
+            if (--budget < 0) return;
+            if (e.isFile() && F.MEDIA.test(e.name)) out.push({ abs: path.join(dir, e.name), rel: e.name, sub: true });
+            else if (e.isDirectory() && depth < 1 && !e.name.startsWith(".")) walk(path.join(dir, e.name), `${rel}/${e.name}`, depth + 1);
+          }
+        };
+        walk(path.join(dl, d.name), d.name, 0);
       }
     }
     return out;
@@ -221,8 +360,10 @@ export class Filer {
   async tick() {
     this.status.heartbeatAt = this.now().toISOString();
     let waitingDownload = 0;
+    // album packs first (they name the songs), album zips last (their songs then file under those names)
+    const rank = (c) => (c.rel.includes("/") ? 1 : F.PACK_FILE.test(c.abs) ? 0 : F.ZIP_FILE.test(c.abs) ? 2 : 1);
     for (const dl of this.cfg.downloads) {
-      for (const c of this.candidates(dl)) {
+      for (const c of this.candidates(dl).sort((a, b) => rank(a) - rank(b))) {
         if (F.PARTIAL.test(path.basename(c.abs))) { waitingDownload++; continue; }
         if (/:Zone\.Identifier$/i.test(c.abs)) continue;
         const prev = this.state.done[c.abs];
@@ -248,8 +389,11 @@ export class Filer {
     await this.writeStatus();
   }
 
-  async handle({ abs, rel }, st = null) {
+  async handle({ abs, rel, sub = false }, st = null) {
     const origin = readOrigin(abs, { flowHosts: this.cfg.flowHosts, flowsmithHosts: this.cfg.flowsmithHosts });
+    if (sub && !origin.flow) return "left alone (not from Flow)";
+    if (!sub && !rel.includes("/") && F.ZIP_FILE.test(abs)) return this.intakeZip(abs);
+    if (!sub && !rel.includes("/") && F.PACK_FILE.test(abs)) { const pk = await this.learnPack(await fsp.readFile(abs, "utf8"), path.basename(abs)); return pk ? `pack: Album ${pk.album.no}, ${pk.tracks.length} titles` : "left alone (not an album pack)"; }
     const d = F.classify({ rel, origin, routes: this.routes, now: this.now() });
     if (d.wait) return "retry";
     if (d.act === "skip" && !origin.known && F.MEDIA.test(abs) && st && st.mtimeMs >= new Date(this.state.installedAt).getTime() - 60e3) {
@@ -267,16 +411,110 @@ export class Filer {
     return r.outcome;
   }
 
+  /** Titles the filer learned (a pack, a zip's song folders): only where the song list has none yet, unless force. */
+  async learnTitles(A, tracks, { force = false, from = "album zip" } = {}) {
+    const a = this.routes.albums.find((x) => (A.no && x.no === A.no) || x.folder === A.folder);
+    const fresh = tracks.filter((t) => t.title && (force || !a?.songs.find((s) => s.no === t.no)?.title));
+    if (!fresh.length) return 0;
+    const r = F.makeRoutes([{ no: A.no, title: a?.title || A.title, folder: a?.folder || A.folder, size: a?.tracks, tracks: fresh }], { from });
+    delete r.nowMaking; // never clears "now making"
+    this.routes = F.mergeRoutes(this.routes, r);
+    await this.saveRoutes();
+    this.dirty?.add("routes");
+    return fresh.length;
+  }
+  /** Ed's album pack (.md): its titles become the song list (they win over names in zips), its text goes to the backend. */
+  async learnPack(text, fileName) {
+    const pack = F.parsePack(text, fileName);
+    if (!pack) return null;
+    const A = this.routes.albums.find((x) => x.no === pack.album.no) || { no: pack.album.no, title: pack.album.title, folder: F.safeSegment(pack.album.title, 50) };
+    await this.learnTitles(A, pack.tracks, { force: true, from: `album pack ${fileName}` });
+    await writeJsonAtomic(this.p("packs", `album-${pack.album.no}.md`), String(text));
+    this.dirty?.add(`pack:${pack.album.no}`);
+    // song folders still called "NN - Track N" take their titles now
+    const m = this.manifestOf(A.folder);
+    if (m) {
+      const aDir = path.join(this.root, A.folder);
+      for (const t of m.tracks) { const title = pack.tracks.find((x) => x.no === t.no)?.title; if (title) await this.songDir(aDir, { no: t.no, title }, m); }
+      await this.saveManifest(aDir, m);
+    }
+    await this.emit("note", { note: `Learned Album ${pack.album.no}'s ${pack.tracks.length} song titles from ${fileName}`, album: { no: A.no, title: A.title, folder: A.folder } });
+    this.log(`album pack: Album ${pack.album.no}, ${pack.tracks.length} titles (${fileName})`);
+    await this.refileUnsorted();
+    return pack;
+  }
+  /** Unsorted songs whose exact title is now in the song list (a pack arrived) are filed. Same evidence rule as always:
+   * one exact title or alias, inside the album the zip named when there was one; never a guess. */
+  async refileUnsorted() {
+    let n = 0;
+    for (const [file, u] of Object.entries(this.state.unsorted)) {
+      const t = F.normTitle(u.flowTitle || "");
+      if (!t) continue;
+      const albums = u.album ? this.routes.albums.filter((a) => (u.album.no && a.no === u.album.no) || a.folder === u.album.folder) : this.routes.albums;
+      const hits = albums.flatMap((a) => a.songs.filter((s) => s.title && (F.normTitle(s.title) === t || (s.aliases || []).some((x) => F.normTitle(x) === t))).map((s) => ({ a, s })));
+      if (hits.length !== 1) continue;
+      const r = await this.assign({ file, album: hits[0].a.folder, no: hits[0].s.no });
+      if (r?.outcome === "filed") n++;
+    }
+    if (n) this.log(`filed ${n} Unsorted song(s) now that their titles are known`);
+    return n;
+  }
+  /** An album zip (or the whole Flow Music Albums folder zipped): every song inside is filed; nothing is unpacked elsewhere. */
+  async intakeZip(abs) {
+    const name = path.basename(abs);
+    const A = F.albumForZip(name, this.routes);
+    if (!A && !F.isAllAlbumsZip(name)) return "left alone (not an album zip)";
+    let entries; try { entries = zipEntries(abs); } catch (e) { this.error(`${name}: ${e.message}`); return `failed: ${e.message}`; }
+    for (const e of entries.filter((x) => !x.dir && F.PACK_FILE.test(x.name) && x.usize < 2e6)) { try { await this.learnPack(zipRead(abs, e).toString("utf8"), path.basename(e.name)); } catch { /* not a pack */ } }
+    // song folders inside the zip ("03 - Velvet Snowfall/...") name their songs, even when they hold only text
+    const named = new Map();
+    for (const e of entries) {
+      const parts = e.name.split("/").filter(Boolean);
+      const where = F.routeZipEntry({ zipName: name, entry: [...parts.slice(0, -1), "x.mp3"].join("/"), routes: this.routes });
+      if (where.act === "file" && where.song.title && parts.length > 1) named.set(`${where.album.no ?? where.album.folder}|${where.song.no}`, where);
+    }
+    for (const w of named.values()) await this.learnTitles(w.album, [{ no: w.song.no, title: w.song.title }]);
+    const media = entries.filter((x) => !x.dir && F.MEDIA.test(x.name) && !/(^|\/)(__MACOSX\/|\.)/.test(x.name)).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+    const n = { filed: 0, duplicate: 0, unsorted: 0, skipped: 0, failed: 0 };
+    this.log(`opening ${name}: ${media.length} song file(s)`);
+    for (const e of media) {
+      const d = F.routeZipEntry({ zipName: name, entry: e.name, routes: this.routes });
+      if (d.act === "skip") { n.skipped++; continue; }
+      let bytes; try { bytes = zipRead(abs, e); } catch (err) { n.failed++; this.error(`${name}: ${err.message}`); continue; }
+      if (d.act === "file" && d.song.title) await this.learnTitles(d.album, [{ no: d.song.no, title: d.song.title }]);
+      const r = await this.fileBytes(bytes, d, { source: "zip", original: path.basename(e.name) });
+      n[r.outcome] = (n[r.outcome] || 0) + 1;
+    }
+    const line = `${name}: ${n.filed} filed, ${n.duplicate} already on the Desktop, ${n.unsorted} waiting for a name${n.failed ? `, ${n.failed} couldn't be read` : ""}`;
+    (this.state.zips ||= {})[name] = { at: this.now().toISOString(), album: A ? { no: A.no, title: A.title, folder: A.folder } : null, files: entries.filter((x) => !x.dir).length, songFiles: media.length, ...n };
+    this.dirty?.add("intake");
+    await this.emit("note", { note: line, ...(A ? { album: { no: A.no, title: A.title, folder: A.folder } } : {}) });
+    this.log(line);
+    return `zip: ${line}`;
+  }
+
   albumDir(album) { return this.inside(path.join(this.root, F.safeSegment(album.folder || album.title, 50))); }
-  songDir(albumDir, song) {
+  /** The song's folder: the one already there for its number, else "NN - Title". A placeholder "NN - Track N" folder
+   * takes the real title once it is known (renamed, never merged over another folder). */
+  async songDir(albumDir, song, manifest = null, fallback = "") {
     let names = []; try { names = fs.readdirSync(albumDir, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name); } catch { /* new album */ }
     const same = names.find((n) => n.match(/^(\d{1,2})\s*-/) && Number(n.match(/^(\d{1,2})/)[1]) === song.no);
-    return this.inside(path.join(albumDir, same || F.songFolder(song.no, song.title || `Track ${song.no}`)));
+    const want = F.songFolder(song.no, song.title || fallback || `Track ${song.no}`);
+    if (same && song.title && same !== want && same === F.songFolder(song.no, `Track ${song.no}`) && !names.includes(want)) {
+      await fsp.rename(path.join(albumDir, same), this.inside(path.join(albumDir, want)));
+      const t = manifest?.tracks?.find((x) => x.no === song.no);
+      if (t) { t.folder = want; t.title = song.title; for (const k of t.takes) if (k.path) k.path = k.path.replace(`/${same}/`, `/${want}/`); }
+      for (const [h, p] of Object.entries(this.state.hashes)) if (p.includes(`/${same}/`)) this.state.hashes[h] = p.replace(`/${same}/`, `/${want}/`);
+      await this.ledger({ action: "rename", from: this.rel(path.join(albumDir, same)), to: this.rel(path.join(albumDir, want)), reason: "the song's title arrived" });
+      return this.inside(path.join(albumDir, want));
+    }
+    return this.inside(path.join(albumDir, same || want));
   }
   takesIn(songDir, track) {
     const ks = new Set((track?.takes || []).map((k) => k.k));
-    for (const sub of ["", F.REVIEW, path.join(F.REVIEW, F.DISPOSED)]) {
-      let fsn = []; try { fsn = fs.readdirSync(path.join(songDir, sub)); } catch { continue; }
+    const hidden = this.p("disposed", path.basename(path.dirname(songDir)), path.basename(songDir));
+    for (const dir of [songDir, path.join(songDir, F.REVIEW), hidden]) {
+      let fsn = []; try { fsn = fs.readdirSync(dir); } catch { continue; }
       for (const n of fsn) { const m = n.match(/^take\s*(\d+)\s*-/i) || n.match(/\(take (\d+)\)\.[a-z0-9]+$/i); if (m) ks.add(Number(m[1])); }
     }
     return [...ks];
@@ -310,17 +548,21 @@ export class Filer {
     if (this.state.hashes[hash]) { this.status.counts.duplicates++; this.log(`already filed: ${original} (same as ${this.state.hashes[hash]})`); return { outcome: "duplicate", rel: `${F.ROOT}/${this.state.hashes[hash]}`, sha256: hash, duplicate: true }; }
     const seconds = F.mediaSeconds(bytes, original || `x${d.ext}`);
     if (d.act === "unsorted") {
-      const w = await this.writeChecked(path.join(this.root, F.UNSORTED), F.safeSegment(original || `${d.flowTitle}${d.ext}`, 120), bytes);
+      const w = await this.writeChecked(this.p("unsorted"), F.safeSegment(original || `${d.flowTitle}${d.ext}`, 120), bytes);
       this.state.hashes[hash] = `${F.UNSORTED}/${w.name}`;
-      this.state.unsorted[w.name] = { flowTitle: d.flowTitle, why: d.why, at: this.now().toISOString(), sha256: hash, seconds, source, original };
-      await this.ledger({ action: "write", to: this.rel(w.abs), sha256: hash, bytes: bytes.length, source, original });
+      this.state.unsorted[w.name] = { flowTitle: d.flowTitle, why: d.why, at: this.now().toISOString(), sha256: hash, seconds, source, original, album: d.album || null };
+      this.dirty?.add("intake");
+      await this.ledger({ action: "write", to: `(FLOWSMITH Filer) unsorted/${w.name}`, sha256: hash, bytes: bytes.length, source, original });
       await this.emit("note", { note: `Unsorted: ${w.name} (${d.why})`, file: w.name, take: { seconds } });
       this.log(`Unsorted: ${w.name} (${d.why})`);
-      return { outcome: "unsorted", rel: this.rel(w.abs), sha256: hash, verified: w.verified };
+      return { outcome: "unsorted", rel: `(FLOWSMITH Filer) unsorted/${w.name}`, sha256: hash, verified: w.verified };
     }
-    const aDir = this.albumDir(d.album), sDir = this.songDir(aDir, d.song);
-    const mPath = path.join(aDir, "manifest.json");
-    let m = readJson(mPath);
+    const aDir = this.albumDir(d.album);
+    let m = this.manifestOf(path.basename(aDir));
+    // a placeholder "NN - Track N" folder is renamed only for a title from the song list (a pack, FLOWSMITH, a zip's
+    // song folder), never for the name Flow gave the file
+    const listed = this.routes.albums.find((a) => a.folder === path.basename(aDir) || (d.album.no && a.no === d.album.no))?.songs.find((x) => x.no === d.song.no)?.title || "";
+    const sDir = await this.songDir(aDir, listed && listed === d.song.title ? d.song : { no: d.song.no, title: "" }, m, d.song.title);
     const track = m?.tracks?.find((t) => t.no === d.song.no);
     const used = this.takesIn(sDir, track);
     const k = d.k && !used.includes(d.k) ? d.k : F.nextTake(used);
@@ -346,17 +588,20 @@ export class Filer {
     return s === String(a.no ?? "") || s === a.folder || s === a.title || F.safeSegment(s, 50) === a.folder;
   }
   async saveManifest(aDir, m) {
-    await writeJsonAtomic(path.join(aDir, "manifest.json"), m);
-    await writeJsonAtomic(path.join(aDir, "manifest.txt"), F.manifestText(m));
+    const folder = path.basename(aDir);
+    m.album.folder = folder;
+    await writeJsonAtomic(this.p("manifests", `${folder}.json`), m);
+    await writeJsonAtomic(this.p("manifests", `${folder}.txt`), F.manifestText(m));
+    this.dirty?.add(`manifest:${folder}`);
   }
   async copyText(abs, d) {
-    const aDir = this.albumDir(d.album), sDir = this.songDir(aDir, d.song);
+    const dir = this.p("notes", F.safeSegment(d.album.folder || d.album.title, 50), F.songFolder(d.song.no, d.song.title || `Track ${d.song.no}`));
     const bytes = await fsp.readFile(abs);
-    const there = path.join(sDir, d.name);
+    const there = path.join(dir, d.name);
     if (exists(there) && sha(fs.readFileSync(there)) === sha(bytes)) return "text already there";
-    const w = await this.writeChecked(sDir, d.name, bytes);
-    await this.ledger({ action: "write", to: this.rel(w.abs), sha256: sha(bytes), bytes: bytes.length, source: "the Conductor", original: d.name });
-    return "text copied";
+    const w = await this.writeChecked(dir, d.name, bytes);
+    await this.ledger({ action: "write", to: `(FLOWSMITH Filer) notes/${path.relative(this.p("notes"), w.abs).split(path.sep).join("/")}`, sha256: sha(bytes), bytes: bytes.length, source: "the Conductor", original: d.name });
+    return "text kept behind the scenes";
   }
 
   findAlbum(ref) {
@@ -373,30 +618,36 @@ export class Filer {
     this.state.rulings = this.state.rulings.filter((x) => !(x.no === r.no && x.k === r.k && this.sameAlbum(x.album, { no: m.album.no, title: m.album.title, folder: m._dir })));
     if (take.review === r.ruling) return { already: true };
     const aDir = path.join(this.root, m._dir), sDir = path.join(aDir, t.folder);
-    const from = this.inside(path.join(sDir, take.file));
+    const from = this.takePath(m._dir, t.folder, take.file);
     if (!exists(from)) { this.error(`${t.title} take ${r.k}: the file isn't where the manifest says (${take.file}); nothing moved.`); return { missing: true }; }
     const ext = F.extOf(from);
-    const toDir = r.ruling === "keep" ? sDir : path.join(sDir, F.REVIEW, F.DISPOSED);
+    const toDir = r.ruling === "keep" ? sDir : this.p("disposed", m._dir, t.folder); // disposed: off the Desktop, never deleted
     await fsp.mkdir(toDir, { recursive: true });
     const taken = new Set((await fsp.readdir(toDir)).map((n) => n.toLowerCase()));
     const name = F.freeName(r.ruling === "keep" ? F.keptName(t.no, t.title, r.k, ext) : path.basename(from), taken);
     const to = this.inside(path.join(toDir, name));
     await this.place(from, to);
     const ok = take.sha256 ? sha(await fsp.readFile(to)) === take.sha256 : exists(to);
-    const file = path.relative(sDir, to).split(path.sep).join("/");
+    const file = r.ruling === "keep" ? path.relative(sDir, to).split(path.sep).join("/") : `@data/disposed/${m._dir}/${t.folder}/${name}`;
     const { _dir, ...man } = m;
-    F.ruleTake(man, t.no, r.k, r.ruling, { file, path: this.rel(to), by: r.by || "Ed", now: this.now() });
+    F.ruleTake(man, t.no, r.k, r.ruling, { file, path: r.ruling === "keep" ? this.rel(to) : `(FLOWSMITH Filer) disposed/${m._dir}/${t.folder}/${name}`, by: r.by || "Ed", now: this.now() });
     man.tracks.find((x) => x.no === t.no).takes.find((x) => x.k === r.k).verified = ok;
     await this.saveManifest(aDir, man);
-    for (const [h, p] of Object.entries(this.state.hashes)) if (p.endsWith(take.file) && p.startsWith(`${_dir}/${t.folder}/`)) this.state.hashes[h] = `${_dir}/${t.folder}/${file}`;
-    await this.ledger({ action: "move", from: this.rel(from), to: this.rel(to), sha256: take.sha256 || "", reason: r.ruling === "keep" ? "Ed kept it" : "Ed disposed it" });
-    await this.emit(r.ruling === "keep" ? "kept" : "disposed", { album: { no: man.album.no, title: man.album.title, folder: _dir }, track: { no: t.no, title: t.title }, take: { k: r.k, seconds: take.seconds, file: name }, path: this.rel(to), verified: ok, by: r.by || "Ed" });
-    this.log(`${r.ruling === "keep" ? "kept" : "disposed"}: ${this.rel(to)}`);
-    return { moved: true, to: this.rel(to), verified: ok };
+    const shown = (abs) => (abs.startsWith(path.resolve(this.notes)) ? `(FLOWSMITH Filer) ${path.relative(this.notes, abs).split(path.sep).join("/")}` : this.rel(abs));
+    for (const [h, p] of Object.entries(this.state.hashes)) if (p.startsWith(`${_dir}/${t.folder}/`) && p.endsWith(path.basename(from))) this.state.hashes[h] = r.ruling === "keep" ? `${_dir}/${t.folder}/${file}` : `(disposed) ${_dir}/${t.folder}/${name}`;
+    await this.ledger({ action: "move", from: shown(from), to: shown(to), sha256: take.sha256 || "", reason: r.ruling === "keep" ? "Ed kept it" : "Ed disposed it" });
+    await this.emit(r.ruling === "keep" ? "kept" : "disposed", { album: { no: man.album.no, title: man.album.title, folder: _dir }, track: { no: t.no, title: t.title }, take: { k: r.k, seconds: take.seconds, file: name }, path: r.ruling === "keep" ? this.rel(to) : "", verified: ok, by: r.by || "Ed" });
+    this.log(`${r.ruling === "keep" ? "kept" : "disposed"}: ${shown(to)}`);
+    await this.tidySong(sDir);
+    return { moved: true, to: shown(to), verified: ok };
+  }
+  /** An empty Review folder goes once every take in it has been ruled on (only album folders and songs on the Desktop). */
+  async tidySong(sDir) {
+    try { const d = path.join(sDir, F.REVIEW); if (!(await fsp.readdir(d)).length) await fsp.rmdir(d); } catch { /* not empty, or gone */ }
   }
   /** Ed names an Unsorted file: it moves into the song's Review folder, and its Flow title is remembered. */
   async assign(a) {
-    const from = this.inside(path.join(this.root, F.UNSORTED, path.basename(String(a.file))));
+    const from = this.inside(this.p("unsorted", path.basename(String(a.file))));
     if (!exists(from)) { this.error(`Unsorted file ${a.file} isn't there any more.`); return { missing: true }; }
     const info = this.state.unsorted[path.basename(from)] || {};
     const A = F.albumByFolder(this.routes, a.album) || this.routes.albums.find((x) => String(x.no) === String(a.album) || x.title === a.album) || { no: null, title: String(a.album), folder: F.safeSegment(a.album, 50), songs: [] };
@@ -407,6 +658,7 @@ export class Filer {
     delete this.state.hashes[hash];
     const r = await this.fileBytes(bytes, { act: "file", album: { no: A.no, title: A.title, folder: A.folder }, song: { no: a.no, title }, k: null, flowTitle, ext: F.extOf(from), how: "you assigned it" }, { source: "unsorted", original: path.basename(from) });
     if (r.outcome !== "filed") this.state.hashes[hash] ||= `${F.UNSORTED}/${path.basename(from)}`;
+    this.dirty?.add("intake"); this.dirty?.add("routes");
     if (r.outcome === "filed" && r.verified) {
       // the copy in the song folder is checked: the Unsorted one moves to _filer/assigned (kept, out of the way)
       await fsp.mkdir(this.p("assigned"), { recursive: true });
@@ -432,6 +684,7 @@ export class Filer {
   }
   async message(msg, abs = null) {
     const bad = F.checkMessage(msg);
+    if (!bad && msg.kind === "routes") this.dirty?.add("routes");
     if (bad) { this.error(`A FLOWSMITH message was ignored: ${bad}.`); }
     else if (msg.kind === "routes") { this.routes = F.mergeRoutes(this.routes, msg.routes); await this.saveRoutes(); this.log(`song list updated (${this.routes.albums.length} albums)`); }
     else if (msg.kind === "now-making") { this.routes.nowMaking = msg.nowMaking ? { ...msg.nowMaking, until: msg.nowMaking.until || new Date(this.now().getTime() + F.NOW_MAKING_HOURS * 3600e3).toISOString() } : null; await this.saveRoutes(); }
@@ -477,6 +730,13 @@ export class Filer {
     try {
       const pull = await this.api("GET", "/v1/agent/pull");
       for (const d of pull.deliveries || []) await this.receive(d);
+      for (const m of pull.messages || []) {
+        let ok = false, note = "";
+        try { ok = await this.message(F.makeMessage(m.kind, m.body || {}, this.now())); if (!ok) note = this.status.errors[0]?.text || "not understood"; } catch (e) { note = e.message; }
+        await this.api("POST", "/v1/agent/msg-ack", { id: m.id, ok, note: String(note).slice(0, 200) }).catch(() => {});
+      }
+      await this.writeStatus();
+      await this.pushRecords();
       const batch = this.events.slice(this.state.cursor || 0, (this.state.cursor || 0) + 200);
       if (batch.length) { await this.api("POST", "/v1/agent/events", { events: batch }); this.state.cursor = (this.state.cursor || 0) + batch.length; }
       const s = this.summary();
@@ -490,6 +750,23 @@ export class Filer {
       this.status.remote = { ...this.status.remote, state: st, problem: st === "revoked" ? "This computer was disconnected from the relay. Pair again to reconnect." : `Can't reach the relay (${e.message}); songs wait there and arrive when it answers.` };
     }
     await this.saveState();
+  }
+  /** What the backend database holds for this computer: manifests, the song list, packs, Unsorted, settings. */
+  records() {
+    const out = [];
+    for (const key of this.dirty || []) {
+      if (key === "routes") out.push({ kind: "routes", id: "routes", data: this.routes });
+      else if (key === "settings") out.push({ kind: "settings", id: "settings", data: { version: VERSION, platform: process.platform, root: F.ROOT, desktop: path.basename(this.cfg.desktop), downloads: this.cfg.downloads.map((d) => path.basename(d) || d), installedAt: this.state.installedAt } });
+      else if (key === "intake") { const s = this.summary(); out.push({ kind: "intake", id: "intake", data: { unsorted: s.unsorted, maybe: s.maybe, zips: this.state.zips || {} } }); }
+      else if (key.startsWith("manifest:")) { const m = this.manifestOf(key.slice(9)); if (m) out.push({ kind: "manifest", id: key.slice(9), data: m }); }
+      else if (key.startsWith("pack:")) { const no = Number(key.slice(5)); let text = ""; try { text = fs.readFileSync(this.p("packs", `album-${no}.md`), "utf8"); } catch { continue; } const pk = F.parsePack(text, `album${no}.md`); out.push({ kind: "pack", id: `album-${no}`, data: { album: pk?.album, tracks: pk?.tracks || [], text: text.slice(0, 200000) } }); }
+    }
+    return out;
+  }
+  async pushRecords() {
+    const recs = this.records();
+    for (let i = 0; i < recs.length; i += 8) await this.api("POST", "/v1/agent/records", { records: recs.slice(i, i + 8) });
+    if (recs.length) this.dirty.clear();
   }
   async receive(d) {
     const sec = this.secret || secrets.load(this.home);
@@ -572,7 +849,8 @@ export class Filer {
       if (u.pathname === "/api/media") {
         try {
           const maybe = this.state.maybe[String(u.searchParams.get("maybe") || "")];
-          const p = maybe ? maybe.abs : this.inside(path.join(this.root, ...String(u.searchParams.get("path") || "").split("/")));
+          const q = String(u.searchParams.get("path") || "");
+          const p = maybe ? maybe.abs : q.startsWith(`${F.UNSORTED}/`) ? this.inside(this.p("unsorted", path.basename(q))) : this.inside(path.join(this.root, ...q.split("/")));
           if (!F.MEDIA.test(p)) throw new Error("not a song");
           const st = await fsp.stat(p);
           res.writeHead(200, { "content-type": F.VIDEO.test(p) ? "video/mp4" : "audio/mpeg", "content-length": st.size });
@@ -630,7 +908,7 @@ async function main(argv) {
     const cfgPath = path.join(home, "config.json");
     const cfg = { ...readJson(cfgPath, {}), desktop: config.desktop || defaultDesktop(), downloads: config.downloads || defaultDownloads(), port: config.port || DEFAULT_PORT };
     fs.writeFileSync(cfgPath, JSON.stringify(cfg, null, 2));
-    fs.mkdirSync(path.join(cfg.desktop, F.ROOT, F.HOME), { recursive: true });
+    fs.mkdirSync(path.join(cfg.desktop, F.ROOT), { recursive: true });
     const f = new Filer({ home }); const key = f.dashKey();
     console.log(JSON.stringify({ home, desktop: cfg.desktop, downloads: cfg.downloads, folder: path.join(cfg.desktop, F.ROOT), dashboard: `http://127.0.0.1:${cfg.port}/?key=${key}` }, null, 2));
     return;

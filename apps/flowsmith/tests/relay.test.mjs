@@ -141,6 +141,37 @@ ok(again && f.status.counts.duplicates === 1, "a song sent twice is acknowledged
 ok((await post("/v1/agent/ack", p1.deviceToken, { id: dlv[0].id, ok: false })).status === 200 && (await O.deliveries()).find((x) => x.id === dlv[0].id).state === "delivered", "a late second ack changes nothing");
 ok((await fetch(dlv[0].id ? `${R.url}/blob/${dlv[0].id}?exp=${Date.now() + 1000}&sig=forged` : R.url)).status === 403, "blob links can't be forged");
 
+// ---------- instructions from the cloud, and the backend records of what is on the computer ----------
+{
+  const devId = (await O.devices())[0].deviceId;
+  const q1 = await O.message("now-making", { nowMaking: { album: "Wild Songs, No Words", no: 7 } });
+  ok(q1.id?.startsWith("msg_") && q1.state === "queued", "an instruction is queued for the computer");
+  const q2 = await O.message("rule", { rulings: [{ album: "nope", no: "x" }] });
+  ok((await post("/v1/owner/messages", owner, { deviceId: devId, kind: "delete-everything", body: {} })).status === 400, "only the five known instruction kinds are accepted");
+  ok((await post("/v1/owner/messages", owner, { deviceId: devId, kind: "routes", body: { pad: "x".repeat(70000) } })).status === 413, "an oversized instruction is refused");
+  ok((await post("/v1/owner/messages", p1.deviceToken, { deviceId: devId, kind: "now-making", body: {} })).status === 401 && (await post("/v1/owner/messages", "not-a-token", { deviceId: devId, kind: "now-making", body: {} })).status === 401, "the computer itself, or a stranger, can't queue instructions");
+  ok((await (await get("/v1/agent/pull", p1.deviceToken)).json()).messages.map((m) => m.id).join() === [q1.id, q2.id].join(), "the computer picks up its instructions, oldest first");
+  await f.relaySync();
+  const ms = await O.messages();
+  ok(ms.find((m) => m.id === q1.id)?.state === "done" && f.routes.nowMaking?.no === 7 && f.routes.nowMaking.until, "SIMULATED 'now making' from the cloud is carried out (the computer sets its own end time)");
+  ok(ms.find((m) => m.id === q2.id)?.state === "failed" && /ruling/.test(ms.find((m) => m.id === q2.id).note), "a malformed instruction is refused by the computer, saying why");
+  ok(!(await (await get("/v1/agent/pull", p1.deviceToken)).json()).messages.length, "nothing is carried out twice");
+  ok((await post("/v1/agent/msg-ack", p1.deviceToken, { id: q1.id, ok: false })).status === 200 && (await O.messages()).find((m) => m.id === q1.id).state === "done", "a late second answer changes nothing");
+  // records: the filer sends its manifests, song list and settings; the cloud and the phone read them
+  const recs = await O.records();
+  const man = recs.find((r) => r.kind === "manifest" && r.id === "Wild Songs, No Words");
+  ok(man && man.data.tracks.find((t) => t.no === 5)?.takes.some((k) => k.sha256 === sha(song(1)) && k.verified), "SIMULATED the album manifest reaches the backend, each take with its fingerprint");
+  ok(recs.some((r) => r.kind === "routes" && r.data.albums.length >= 5) && recs.some((r) => r.kind === "settings" && r.data.version && !JSON.stringify(r.data).includes(path.sep + "home")), "SIMULATED the song list and settings reach the backend (folder names only, no full paths)");
+  ok((await O.records("manifest")).every((r) => r.kind === "manifest"), "records can be read by kind");
+  const vr = (await (await get("/v1/view/records?kind=manifest", (await (await post("/v1/agent/viewer", p1.deviceToken)).json()).viewerToken)).json()).records;
+  ok(vr.length >= 1 && vr.every((r) => r.deviceId === devId), "the phone link reads its own computer's records");
+  ok((await post("/v1/agent/records", owner, { records: [] })).status === 401, "only the computer writes its records");
+  const bad = await (await post("/v1/agent/records", p1.deviceToken, { records: [{ kind: "manifest", id: "../../etc", data: {} }, { kind: "secrets", id: "x", data: {} }, { kind: "pack", id: "big", data: "x".repeat(600000) }, { kind: "pack", id: "album-9", data: { tracks: [] } }] })).json();
+  ok(bad.stored === 1, "records with a path-like id, an unknown kind or over 512 KB are dropped");
+  const audit2 = (await R.store.list("audit")).map((a) => a.action);
+  ok(audit2.includes("instruction queued for the computer") && audit2.includes("instruction carried out") && audit2.includes("instruction refused by the computer"), "every instruction and its outcome is in the audit log");
+}
+
 // ---------- the phone/dashboard view: read-only ----------
 const viewer = (await (await post("/v1/agent/viewer", p1.deviceToken)).json()).viewerToken;
 const vs = await (await get("/v1/view/status", viewer)).json();

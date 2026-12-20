@@ -322,6 +322,37 @@ extension: titles rebuilt into safe folders, only prompt/lyrics/brief files, cap
 song's phase; lights come from state (`crewLights`), never set by hand. Click-to-teach: when a button can't be
 found, the user clicks it once; its descriptor is stored in the extension (`taught`), "Forget" clears it.
 
+## FLOWSMITH Filer, relay and backend database (filer 0.2)
+Ed's ask: songs land in Desktop › Flow Music Albums › album › song without him filing them, albums he already has (zips,
+packs) are filed too, and the Desktop holds only album folders, song folders and songs; routes, manifests, logistics and
+settings live behind the scenes and in a backend database. Skill: `.claude/skills/flowsmith-filer` (the cloud-side steps).
+- `filer/agent.mjs` (Node 18+, on Ed's PC in `%LOCALAPPDATA%\FLOWSMITH Filer`): watches Downloads; routing logic in
+  `assets/js/filer.js` (pure). Data in `<home>/data` (state, routes, manifests/<album>.json, packs, unsorted, disposed,
+  notes, ledger.jsonl, events.jsonl, tidy.log). 0.2 moves 0.1's `_filer`, manifests, Unsorted, Review › Disposed and text
+  notes off the Desktop on start (`tidyDesktop`). Album packs (`*album*.md`) are read first, album zips last (read in
+  place: `zipEntries`/`zipRead`, stored + deflate + zip64); a pack's titles rename "NN - Track N" folders and file
+  Unsorted songs with exactly those titles (`refileUnsorted`).
+- `filer/relay-core.js` (identical copy in `supabase/functions/flowsmith-relay/`, deployed v2): pairing, sealed song
+  deliveries, **instructions** (`/v1/owner/messages`: routes, now-making, rule, assign, adopt; the filer acks each) and
+  **records** (`/v1/agent/records`: manifest, routes, pack, intake, settings), audit chain. Views: migration 0003
+  (`flowsmith_albums`, `_takes`, `_song_list`, `_packs`, `_intake`, `_messages`, `_deliveries`, `_events`, `_audit`,
+  `_devices`; security_invoker, RLS on, no public access).
+- `filer/owner.mjs`: the cloud session's CLI (mint, devices, routes, now-making, assign, rule, send, messages, records,
+  report, audit, revoke). Tests: `tests/filer.test.mjs`, `tests/relay.test.mjs` (SIMULATED Desktop and relay).
+- Installer (`npm run filer-zip` → `tests/out/FLOWSMITH-Filer.zip`): Windows `install.ps1` keeps pairing and settings on
+  update, puts the Dashboard in the Start menu (removes 0.1's Desktop shortcut), and asks before removing itself.
+
+**Filer** (on Ed's PC). Files every Flow Music download, album zip and album pack into Desktop › Flow Music Albums.
+- Tools: the file system (Downloads read, Desktop › Flow Music Albums write, its own data folder), the relay (calls out
+  only). Reads: routes, origin records (Zone.Identifier), pack headings, zip song folders. Writes: copies (never
+  overwrites, never deletes), manifests, hash-chained ledger and events, records to the backend.
+- Stop: one pass per tick; 3 tries per file; zips ≤1 GB per entry. Approval: Ed's install and pairing; keep/dispose are
+  Ed's (from the dashboard or a cloud session relaying his words).
+
+**Relay** (Supabase Edge Function). Meeting point; holds sealed files it can't read; logs every write in the audit chain.
+- Roles: device (pairing token), owner (short-lived, hash inserted by Ed's connector), viewer (read-only phone link).
+- Stop: 50 MB per song, 64 KB per instruction, 512 KB per record, 10 wrong pairing codes lock 15 minutes.
+
 ## Rules for prompt content
 - Google's order: genre & style, mood, instruments, tempo & rhythm (BPM, key), vocals & language, lyrics.
 - No negative prompts (Lyria has none). No artist/band/producer/song names; gear names are fine.

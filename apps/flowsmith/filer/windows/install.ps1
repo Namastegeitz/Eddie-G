@@ -1,7 +1,9 @@
 # FLOWSMITH Filer: installs for this Windows user only (no administrator rights, no open ports).
 #  1. checks Node.js 18+ (asks before installing it)       4. starts it at sign-in (hidden) and now
-#  2. copies the filer to %LOCALAPPDATA%\FLOWSMITH Filer    5. puts "FLOWSMITH Dashboard" on the Desktop
-#  3. finds your Desktop and Downloads                     6. optional: pairs this computer with the relay
+#  2. copies the filer to %LOCALAPPDATA%\FLOWSMITH Filer    5. puts "FLOWSMITH Dashboard" in the Start menu (not the Desktop)
+#  3. finds your Desktop and Downloads                     6. pairs this computer with the relay (kept if already paired)
+# Running it again updates the filer and keeps its pairing, settings and records. The Desktop only ever gets
+# Flow Music Albums > album > song > songs; everything else lives in %LOCALAPPDATA%\FLOWSMITH Filer.
 $ErrorActionPreference = "Stop"
 $Here = Split-Path -Parent $MyInvocation.MyCommand.Path          # ...\app\filer\windows
 $Src = (Resolve-Path (Join-Path $Here "..\..")).Path               # ...\app
@@ -58,8 +60,8 @@ $lnk.Save()
 & (Join-Path $App "filer\windows\start.ps1")
 Start-Sleep -Seconds 3
 
-# 5. the dashboard app on the Desktop
-Head "5. FLOWSMITH Dashboard on your Desktop"
+# 5. the dashboard app in the Start menu (the Desktop stays for songs only)
+Head "5. FLOWSMITH Dashboard in the Start menu"
 $browser = @(
   "$env:ProgramFiles\Google\Chrome\Application\chrome.exe",
   "${env:ProgramFiles(x86)}\Google\Chrome\Application\chrome.exe",
@@ -67,28 +69,57 @@ $browser = @(
   "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe",
   "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe"
 ) | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
-$desk = $cfg.desktop
-$d = $ws.CreateShortcut((Join-Path $desk "FLOWSMITH Dashboard.lnk"))
+$programs = [Environment]::GetFolderPath("Programs")
+$d = $ws.CreateShortcut((Join-Path $programs "FLOWSMITH Dashboard.lnk"))
 if ($browser) { $d.TargetPath = $browser; $d.Arguments = "--app=$($cfg.dashboard) --window-size=1100,900" }
 else { $d.TargetPath = $cfg.dashboard }
 $d.IconLocation = "$App\filer\windows\flowsmith.ico"
 $d.Description = "FLOWSMITH Dashboard: your albums, live"
 $d.Save()
-Say "Made 'FLOWSMITH Dashboard' on your Desktop. Opening it now..."
+# the 0.1 installer put the dashboard on the Desktop: that shortcut (ours only) moves out
+$old = Join-Path $cfg.desktop "FLOWSMITH Dashboard.lnk"
+if (Test-Path $old) {
+  $o = $ws.CreateShortcut($old)
+  if ($o.Description -like "FLOWSMITH Dashboard*" -or $o.Arguments -like "*127.0.0.1:47321*" -or $o.TargetPath -like "*127.0.0.1:47321*") { Remove-Item $old -Force; Say "Took the old FLOWSMITH Dashboard shortcut off your Desktop." }
+}
+Say "Start menu > FLOWSMITH Dashboard. Opening it now..."
 if ($browser) { Start-Process $browser "--app=$($cfg.dashboard) --window-size=1100,900" } else { Start-Process $cfg.dashboard }
 
-# 6. optional: the remote connector
-Head "6. Songs from Claude sessions anywhere (optional)"
-Say "Pairing lets Claude sessions send songs to this computer from anywhere. The filer only calls out (no door is opened"
-Say "on this computer), files are sealed so only this computer can open them, and you can switch it off at any time."
-$p = Read-Host "YOUR DECISION: pair now? Type Y to pair, or N to skip (you can run 'Pair FLOWSMITH Filer' later)"
-if ($p -match "^[Yy]") {
-  & $node (Join-Path $App "filer\agent.mjs") pair --home $Home_
-  & (Join-Path $App "filer\windows\stop.ps1") -Quiet
-  & (Join-Path $App "filer\windows\start.ps1")
+# 6. the remote connector (kept when this computer is already paired)
+Head "6. Songs and instructions from Claude sessions anywhere"
+$conf = Get-Content (Join-Path $Home_ "config.json") -Raw | ConvertFrom-Json
+if ($conf.relay -and $conf.relay.deviceId) {
+  Say "Already paired ($($conf.relay.deviceId)): kept. Nothing to do here."
+} else {
+  Say "Pairing lets Claude sessions send songs to this computer from anywhere. The filer only calls out (no door is opened"
+  Say "on this computer), files are sealed so only this computer can open them, and you can switch it off at any time."
+  $p = Read-Host "YOUR DECISION: pair now? Type Y to pair, or N to skip"
+  if ($p -match "^[Yy]") {
+    & $node (Join-Path $App "filer\agent.mjs") pair --home $Home_
+    & (Join-Path $App "filer\windows\stop.ps1") -Quiet
+    & (Join-Path $App "filer\windows\start.ps1")
+  }
+}
+
+# 7. tidy up: the installer itself isn't needed any more (asks first)
+$kit = Split-Path -Parent $Src                       # the "FLOWSMITH Filer" folder that came out of the zip
+$outer = Split-Path -Parent $kit                     # Windows' "Extract All" folder ("FLOWSMITH-Filer")
+if ((Test-Path (Join-Path $kit "Install FLOWSMITH Filer.cmd")) -and ((Split-Path -Leaf $kit) -eq "FLOWSMITH Filer")) {
+  Head "7. Tidy up"
+  $t = Read-Host "Remove the installer folder and its zip from your computer now? Type Y (recommended) or N"
+  if ($t -match "^[Yy]") {
+    $targets = @("`"$kit`"")
+    if ((Split-Path -Leaf $outer) -like "FLOWSMITH-Filer*" -and @(Get-ChildItem -LiteralPath $outer -Force).Count -eq 1) { $targets = @("`"$outer`"") }
+    $zips = @(Get-ChildItem -LiteralPath (Split-Path -Parent $outer) -Filter "FLOWSMITH-Filer*.zip" -File -ErrorAction SilentlyContinue) + @(Get-ChildItem -LiteralPath $outer -Filter "FLOWSMITH-Filer*.zip" -File -ErrorAction SilentlyContinue)
+    $del = ($zips | ForEach-Object { "del /q `"$($_.FullName)`"" }) -join " & "
+    $cmdline = "/c timeout /t 5 /nobreak >nul & rmdir /s /q $($targets[0])" + $(if ($del) { " & $del" } else { "" })
+    Start-Process -WindowStyle Hidden -FilePath "cmd.exe" -ArgumentList $cmdline -WorkingDirectory $env:USERPROFILE
+    Say "The installer folder and zip will be gone a few seconds after you close this window."
+  }
 }
 
 Head "Done"
 Say "The filer is running. New Flow Music downloads land in Desktop > Flow Music Albums > album > song > Review."
-Say "Keep or dispose them on the FLOWSMITH Dashboard (the shortcut on your Desktop)."
+Say "Album zips (Album 1 - ....zip) and album packs (.md) in Downloads are read and filed by themselves."
+Say "Keep or dispose songs on the FLOWSMITH Dashboard (Start menu > FLOWSMITH Dashboard)."
 Say "To stop it: Start menu > Run > powershell -File `"$App\filer\windows\stop.ps1`""
