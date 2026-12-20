@@ -25,7 +25,9 @@ func _ready() -> void:
 	box.add_child(_toggle("Haptics", "haptics", "Light vibration on hops and hits."))
 	box.add_child(_toggle("Left-handed controls", "left_handed", "Ability button on the left."))
 	box.add_child(_toggle("Colour-blind hazard markers", "colorblind", "Warning triangles on deadly things, outlines on safe rides."))
-	box.add_child(_toggle("Reduce motion", "reduce_motion", "No screen shake."))
+	box.add_child(_toggle("Reduce motion", "reduce_motion", "No screen shake. The jump-in dive fades from step to step instead of zooming."))
+	if RemoteConfig.enabled("jump_in"):
+		box.add_child(_toggle("Jump-in dive", "jump_in", "The dive from space before a level: the whole story the first time in each jungle, then two seconds. Tap to skip it."))
 	box.add_child(_toggle("Pause when you switch away", "auto_pause", "A call, a notification or another app pauses the run."))
 	box.add_child(_toggle("Per-move timer on harder maps", "move_timer", "Some regions (like Bwindi) time each forward move."))
 	if Ads.enabled:
@@ -53,7 +55,7 @@ func _ready() -> void:
 	box.add_child(UI.button("Privacy policy", func(): Game.modal(legal_card("privacy-policy")), UI.PANEL_3, 26, 80))
 	box.add_child(UI.button("Terms of use", func(): Game.modal(legal_card("terms-of-use")), UI.PANEL_3, 26, 80))
 	box.add_child(UI.label("About", 30, UI.ACCENT, true))
-	box.add_child(UI.wrap_label("Canopy Crossing %s. Animals and places are real; facts are simplified for play. Conservation statuses follow the IUCN Red List where available.\nFont: Fredoka (SIL Open Font License). Globe outline: Natural Earth (public domain)." % String(ProjectSettings.get_setting("application/config/version")), 22, UI.MUTED))
+	box.add_child(UI.wrap_label("Canopy Crossing %s. Animals and places are real; facts are simplified for play. Conservation statuses follow the IUCN Red List where available.\nFont: Fredoka (SIL Open Font License). Globe outline: Natural Earth (public domain). Earth pictures: NASA Blue Marble (public domain, via NASA GIBS)." % String(ProjectSettings.get_setting("application/config/version")), 22, UI.MUTED))
 	var dbg := UI.label("Analytics events this session: %d · billing: %s · ads: %s" % [Analytics.buffer.size(), Store.backend.name_label, Ads.backend], 20, UI.MUTED)
 	dbg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(dbg)
@@ -329,6 +331,7 @@ func _credits_card() -> Control:
 		"Made with Godot Engine (godotengine.org), MIT licence.",
 		"Font: Fredoka, SIL Open Font License 1.1.",
 		"Globe outline: Natural Earth (public domain).",
+		"Earth pictures: NASA Blue Marble (public domain, via NASA GIBS).",
 		"3D models: made with Meshy (meshy.ai).",
 		"Conservation statuses: IUCN Red List.",
 	]

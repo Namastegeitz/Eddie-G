@@ -4,6 +4,14 @@ What changed for players, newest first. Version numbers follow
 `MAJOR.MINOR.PATCH`; every store build also gets a build number (the commit
 count, set by the release workflow).
 
+## Unreleased: a new way in
+
+- **A friendlier home screen:** one big Play button that already knows your next jungle and level (with ten stones showing how far you've got), a "Fly to the planet" card, Endless and Daily side by side, a strip of what's on this week, and a bar along the bottom for Home, World, Animals, Store and Pass, like most phone games. Settings is on the gear. Every button is thumb-sized.
+- **The real Earth:** the World globe now shows NASA's pictures of the real planet, with your jungles pinned on it.
+- **Free flight:** fly around the planet sightseeing in a supersonic craft, from 0 to 5,000 mph (Mach 6.5). Pick a stop (your jungles, Mount Everest, the Sahara, the Great Barrier Reef, the Grand Canyon, the Nile, Antarctica) and the autopilot takes you there with a fact on arrival, or steer by hand. At full throttle a **MACH 6.6** button lights up in the cockpit; it only turns on when you press it, and easing off the throttle turns it off. Open it from Home, or "Fly there" on World.
+- **Jump in:** playing a jungle level now starts with a dive from space: the Earth swings round to your jungle, down through the clouds, over the river where the ten levels are stepping stones, onto a leaf as big as a bed, and your animal shrinks until the grass is taller than trees. 3, 2, 1, HOP! and you land in first person. The whole story plays the first time in each jungle; after that it's a two-second dive. Tap to skip it, or switch it off in Settings ("Jump-in dive"). With Reduce motion on, it fades from step to step instead of zooming.
+- Your saved game is untouched.
+
 ## Unreleased: richer levels
 
 - **Every level looks better, and each one richer than the last:** the grass is thicker and fuller, with drifts of wildflowers, clover, leafy plants, pebbles and fallen leaves, and its green changes in broad sunlit and shady sweeps instead of one flat colour. Level by level more grows: ferns along the banks from the start, then flowering shrubs, mossy rocks, tall heliconias and fallen logs with mushrooms, more plants and creatures by the paths, and under the canopy more trees, ferns, vines and sunbeams. The light moves on through the day too, from morning white on level 1 to a warm afternoon glow on level 10. Endless runs grow richer the further you go.

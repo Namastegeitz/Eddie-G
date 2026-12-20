@@ -13,6 +13,7 @@ confirmation before release.
 | Icons, ground, water, plants, animals drawn in code | `scripts/view/`, `assets/icons/` | Our own drawing code | Owned | Yes |
 | 3D models: 40 animals, creatures and scenery | `assets/models/` | Meshy (text to 3D), prompts in `tools/meshy/assets.json` | Paid plans: private licence, owned, no credit needed. Free plan: CC BY 4.0, credit "Meshy" required | **CHECK**: the models were made through Meshy's API, which needs a paid plan (Pro or above) [UNVERIFIED]; if any model was made on the free plan, add "3D models made with Meshy (meshy.ai), CC BY 4.0" to the in-game credits |
 | Globe outline | `assets/world/` | Natural Earth | Public domain | Yes |
+| Earth pictures (World globe, free flight, the jump-in dive) | `assets/world/earth/` | NASA Blue Marble (layer BlueMarble_ShadedRelief_Bathymetry, fetched from NASA GIBS) | Public domain (NASA imagery); credit given in Settings > About and on the flight screen | Yes |
 | Animal and place facts | `content/` | Written for the game; conservation status from the IUCN Red List | Facts are not copyrightable; text is ours | Yes |
 | Sentry SDK for Godot 2.5.1 (store builds, when set up) | installed at build time | Sentry (Functional Software, Inc.) | MIT | Yes |
 | Firebase Crashlytics 21.1.0 (Android store build, when set up) | added at build time | Google | Android SDK licence terms / Apache 2.0 parts | Yes |
@@ -29,7 +30,7 @@ confirmation before release.
 
 ## In-game credits
 
-Settings > About lists the font licence and Natural Earth today. Before
+Settings > About lists the font licence, Natural Earth and NASA Blue Marble today. Before
 release (launch checklist step "Add a credits and licences screen"), add:
 Godot's MIT notice and third-party licences, Sentry/Firebase/In-app Review
 (if built in), and Meshy if any model is CC BY.

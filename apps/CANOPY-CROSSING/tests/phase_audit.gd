@@ -70,6 +70,8 @@ func _ready() -> void:
 				await _stability()
 			"play":
 				await _play_store()
+			"opening":
+				await _opening()
 		print("phase audit (%s): %d passed, %d failed" % [only, passed, failed])
 		Save.wipe()
 		Save.path = real_save
@@ -91,6 +93,7 @@ func _ready() -> void:
 	await _silly_faces()
 	await _hd_terrain()
 	_level_growth()
+	await _opening()
 	await _stability()
 	await _play_store()
 	_phase8()
@@ -2199,6 +2202,181 @@ class FakeCrashlytics extends RefCounted:
 	func setCollectionEnabled(on: bool) -> void:
 		enabled = on
 
+
+## The new opening (2026-12-20): the friendly home with its bottom bar, the
+## real-Earth globe, free flight (0 to 5,000 mph, and Mach 6.6 only by a
+## press of its button) and the jump-in dive (the whole story the first time
+## in each jungle, two seconds after that, landing in first person).
+func _opening() -> void:
+	begin("New opening: friendly home, free flight, jump-in dive")
+	Save.wipe()
+	Save.data.tutorial_done = true
+	Save.data.seen_intro = Content.playable_maps()
+	var main: Control = load("res://scenes/main.tscn").instantiate()
+	add_child(main)
+	await get_tree().process_frame
+	# Earth maths
+	check("numbers read with commas", EarthView.commas(5000) == "5,000" and EarthView.commas(1234567) == "1,234,567" and EarthView.commas(60) == "60")
+	check("a quarter of the way round the Earth is about 6,200 miles", absf(EarthView.miles(0, 0, 0, 90) - 6218.0) < 5.0)
+	var half := EarthView.between(0, 0, 0, 90, 0.5)
+	check("halfway along a great circle", absf(half.x) < 0.01 and absf(half.y - 45.0) < 0.01, str(half))
+	# home
+	Game.goto("home")
+	await get_tree().process_frame
+	var h: Control = Game.current
+	var nav := h.find_child("NavBar", true, false)
+	check("the friendly home: Play card, Fly card, gear and bottom bar", h.find_child("PlayCard", true, false) != null and h.find_child("FlyCard", true, false) != null
+		and h.find_child("Gear", true, false) != null and nav != null)
+	var words := []
+	if nav:
+		for l in nav.find_children("*", "Label", true, false):
+			words.append((l as Label).text)
+	check("bottom bar: Home, World, Animals, Store, Pass", words.has("Home") and words.has("World") and words.has("Animals") and words.has("Store") and words.has("Pass"), str(words))
+	await get_tree().process_frame
+	var small := []
+	for key in ["PlayCard", "FlyCard", "Gear"]:
+		var c: Control = h.find_child(key, true, false)
+		if c and (c.size.x < 88.0 or c.size.y < 88.0):
+			small.append(key)
+	if nav:
+		for b in nav.find_children("*", "Button", true, false):
+			if (b as Button).size.y < 88.0:
+				small.append(b.tooltip_text)
+	check("big tap targets (88 px and up) on the cards, the gear and the bar", small.is_empty(), str(small))
+	var film := false
+	for b in h.find_children("*", "Button", true, false):
+		if "Bee and the Giraffe" in (b as Button).text:
+			film = true
+	check("the film is one tap away on the friendly home too", film)
+	var home_script: GDScript = load("res://scripts/ui/home_screen.gd")
+	check("the Play card starts your next level", home_script.next_level() == {"map": "amazon", "stage": 0}, str(home_script.next_level()))
+	RemoteConfig.config.flags["new_home"] = false
+	Game.goto("home")
+	await get_tree().process_frame
+	check("remote switch new_home off: the classic home", Game.current.find_child("NavBar", true, false) == null and Game.current.find_child("PlayCard", true, false) == null)
+	RemoteConfig.config.flags["new_home"] = true
+	RemoteConfig.config.flags["free_flight"] = false
+	Game.goto("home")
+	await get_tree().process_frame
+	check("remote switch free_flight off: no Fly card", Game.current.find_child("FlyCard", true, false) == null and Game.current.find_child("NavBar", true, false) != null)
+	RemoteConfig.config.flags["free_flight"] = true
+	# the bottom bar takes you there
+	Game.goto("home")
+	await get_tree().process_frame
+	for b in Game.current.find_child("NavBar", true, false).find_children("*", "Button", true, false):
+		if (b as Button).tooltip_text == "World":
+			(b as Button).pressed.emit()
+	await get_tree().process_frame
+	check("the bottom bar's World opens the world map", Game.current_name == "world")
+	# world: the real Earth and "Fly there"
+	var w: Control = Game.current
+	check("the World globe is the real Earth", w.globe != null and w.globe.real_earth())
+	var fly: Button = w.find_child("FlyThere", true, false)
+	check("World has Fly there", fly != null)
+	var sel := String(w.selected)
+	if fly:
+		fly.pressed.emit()
+		await get_tree().process_frame
+	check("Fly there opens free flight heading for that jungle", Game.current_name == "flight" and String(Game.current.target) == sel)
+	RemoteConfig.config.flags["real_earth"] = false
+	Game.goto("world")
+	await get_tree().process_frame
+	check("remote switch real_earth off: the LED-dot globe", not Game.current.globe.real_earth())
+	RemoteConfig.config.flags["real_earth"] = true
+	# free flight
+	Game.goto("flight", {"map": "amazon"})
+	await get_tree().process_frame
+	var f = Game.current
+	check("free flight builds, aimed at the Amazon, starting a way off", f.target == "amazon" and not f.arrived and f.places.size() >= Content.playable_maps().size() + 6)
+	f._on_throttle(4950)
+	f._on_mach()
+	check("Mach 6.6 stays locked below 5,000 mph, even when pressed", f.mach_state() == "locked" and not f.boost)
+	f._on_throttle(5000)
+	for i in 30:
+		f.step(1.0 / 30.0)
+	check("at 5,000 mph it reads Mach 6.5 and is only ready, not on", f.mach_state() == "ready" and not f.boost and "%.1f" % f.mach() == "6.5")
+	f._on_mach()
+	check("a press turns Mach 6.6 on", f.mach_state() == "on" and f.speed() == 5060 and "%.1f" % f.mach() == "6.6")
+	f._on_mach()
+	check("a second press turns it off", f.mach_state() == "ready" and f.speed() == 5000)
+	f._on_mach()
+	f._on_throttle(4950)
+	check("easing the throttle turns it off and locks it", f.mach_state() == "locked" and not f.boost and f.speed() == 4950)
+	f._on_throttle(5000)
+	check("back at full throttle it waits for a press again", f.mach_state() == "ready" and not f.boost)
+	f._on_throttle(0)
+	var lat0: float = f.lat
+	f.step(1.0)
+	check("at 0 mph the craft holds still", is_equal_approx(f.lat, lat0))
+	f.pick("everest")
+	f.lat = 27.99
+	f.lon = 86.92
+	f._update_dist()
+	check("arriving at a sight: no jumping in there", f.arrived and not f.can_jump())
+	f.pick("amazon")
+	var am := Content.map("amazon")
+	f.lat = float(am.lat)
+	f.lon = float(am.lon)
+	f._update_dist()
+	check("arriving at a jungle you own: Jump in", f.arrived and f.can_jump())
+	f._steer("east")
+	f._on_throttle(5000)
+	var lon1: float = f.lon
+	f.step(1.0)
+	check("steering flies east by hand", wrapf(f.lon - lon1, -180.0, 180.0) > 5.0 and f.target == "")
+	Save.set_setting("reduce_motion", true)
+	f.pick("sahara")
+	f._update_dist()
+	check("with Reduce motion, picking a stop jumps straight there", f.arrived)
+	Save.set_setting("reduce_motion", false)
+	# the dive
+	Save.data.flags.erase("dive_amazon")
+	f.pick("amazon")
+	f.lat = float(am.lat)
+	f.lon = float(am.lon)
+	f._update_dist()
+	f._on_jump()
+	await get_tree().process_frame
+	var d = Game.current
+	check("Jump in opens the dive, the whole story the first time", Game.current_name == "dive" and d.full and d.total > 10.0 and Game.dive_seen("amazon"))
+	check("the dive starts over where the flight was", is_equal_approx(d.from.x, float(am.lat)))
+	d.finish(true)
+	await get_tree().process_frame
+	check("a tap skips it; the level starts in first person", Game.current_name == "game" and String(Game.current.cfg.get("view", "")) == "fpv"
+		and String(Game.current.cfg.map) == "amazon" and int(Game.current.cfg.stage) == 0)
+	Game.play_journey("amazon", 0)
+	await get_tree().process_frame
+	check("the second time in a jungle it is a two-second dive", Game.current_name == "dive" and not Game.current.full and Game.current.total <= 2.5)
+	Save.set_setting("reduce_motion", true)
+	Game.play_journey("amazon", 0)
+	await get_tree().process_frame
+	var dv = Game.current
+	var steps_ok: bool = Game.current_name == "dive"
+	for x in [0.1, 0.5, 0.9]:
+		dv.t = dv.steps.river.x + (dv.steps.river.y - dv.steps.river.x) * x
+		steps_ok = steps_ok and is_equal_approx(dv.prog("river"), 1.0)
+	dv.t = dv.steps.river.x - 0.01
+	steps_ok = steps_ok and is_zero_approx(dv.prog("river"))
+	check("with Reduce motion the dive steps (fades) instead of zooming", steps_ok)
+	Save.set_setting("reduce_motion", false)
+	Save.set_setting("jump_in", false)
+	Game.play_journey("amazon", 1)
+	await get_tree().process_frame
+	check("the Jump-in dive setting off: straight into the level", Game.current_name == "game" and int(Game.current.cfg.stage) == 1)
+	Save.set_setting("jump_in", true)
+	RemoteConfig.config.flags["jump_in"] = false
+	Game.play_journey("amazon", 0)
+	await get_tree().process_frame
+	check("remote switch jump_in off: straight into the level", Game.current_name == "game")
+	RemoteConfig.config.flags["jump_in"] = true
+	RemoteConfig.config.flags["first_person"] = false
+	check("with first person switched off, the dive lands in the usual view", Game.dive_view() == "")
+	RemoteConfig.config.flags["first_person"] = true
+	Save.data.settings.erase("jump_in")
+	check("the dive setting is on by default, also in saves from before it", bool(Content.settings_defaults.get("jump_in", false)) and Game.dive_enabled())
+	main.queue_free()
+	await get_tree().process_frame
+	Save.wipe()
 
 ## Each level of a jungle looks richer than the one before (Terrain.lush).
 func _level_growth() -> void:

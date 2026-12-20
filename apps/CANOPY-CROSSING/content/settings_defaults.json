@@ -17,5 +17,6 @@
   "crash_reports": true,
   "auto_pause": true,
   "fps_cap": "max",
-  "res_3d": "auto"
+  "res_3d": "auto",
+  "jump_in": true
 }

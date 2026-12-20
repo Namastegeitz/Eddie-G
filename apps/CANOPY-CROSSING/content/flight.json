@@ -1,0 +1,27 @@
+{
+  "_about": "Free flight around the real Earth (scripts/ui/flight_screen.gd) and the jump-in dive before a Journey level (scripts/ui/dive_screen.gd). Speeds are miles per hour; Mach is mph / mach_mph (the speed of sound at sea level). Earth pictures: NASA Blue Marble (public domain), assets/world/earth/.",
+  "max_mph": 5000,
+  "boost_mph": 5060,
+  "mach_mph": 767,
+  "start_mph": 1200,
+  "altitude": "62 mi",
+  "deg_per_s_at_max": 12.0,
+  "boost_factor": 1.35,
+  "arrive_miles": 40,
+  "sights": [
+    {"id": "everest", "name": "Mount Everest", "lat": 27.99, "lon": 86.93, "fact": "The highest mountain on Earth: 29,032 feet."},
+    {"id": "sahara", "name": "Sahara", "lat": 23.0, "lon": 13.0, "fact": "The largest hot desert on Earth, nearly as big as the USA."},
+    {"id": "reef", "name": "Great Barrier Reef", "lat": -18.3, "lon": 147.7, "fact": "The largest coral reef system, over 1,400 miles long."},
+    {"id": "canyon", "name": "Grand Canyon", "lat": 36.1, "lon": -112.1, "fact": "277 miles long and over a mile deep."},
+    {"id": "nile", "name": "Nile Delta", "lat": 30.8, "lon": 31.0, "fact": "Where the Nile reaches the sea after flowing north for about 4,100 miles."},
+    {"id": "antarctica", "name": "Antarctica", "lat": -75.0, "lon": 0.0, "fact": "The coldest place on Earth, covered by ice over a mile thick."}
+  ],
+  "dive": {
+    "orbit": "{name}, {location}. Hold on tight.",
+    "clouds": "Down through the clouds. The {short} is a green sea below.",
+    "river": "Ten stepping stones cross the river. Each one is a level.",
+    "leaf": "You land on a leaf as big as a bed, at the top of the tallest tree.",
+    "shrink": "Smaller and smaller, until the grass is taller than trees.",
+    "skip": "Tap to skip"
+  }
+}

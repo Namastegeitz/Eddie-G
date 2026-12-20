@@ -40,7 +40,7 @@ func _ready() -> void:
 	# Developer / capture hooks: --fresh, --skip-tutorial, --skip-intros,
 	# --screen=<name>, --play=<mode>,<map>,<stage>,<animal>, --autoplay,
 	# --give=<berries>, --graphics=<auto|ultra|high|medium|low> (this launch
-	# only, above)
+	# only, above), --no-nudges (home opens without its pop-up cards)
 	if args.has("--fresh"):
 		Save.wipe()
 	if args.has("--skip-tutorial"):

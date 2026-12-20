@@ -151,9 +151,12 @@ func _detail() -> void:
 	var head := UI.hbox(12)
 	head.add_child(Widgets.Flag.new(selected, Vector2(60, 44)))
 	var tv := UI.vbox(0)
+	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tv.add_child(UI.label(String(mp.name), 38, UI.ACCENT, true))
 	tv.add_child(UI.label(String(mp.get("location", "")), 24, UI.MUTED))
 	head.add_child(tv)
+	if RemoteConfig.enabled("free_flight") and mp.has("lat"):
+		head.add_child(_fly_button())
 	detail.add_child(head)
 	var tr := Content.tier(Content.tier_of(mp))
 	if not tr.is_empty():
@@ -193,6 +196,25 @@ func _detail() -> void:
 		detail.add_child(UI.label("Best: %d rows · %d pts" % [Progress.best_rows(selected), int(Save.map_progress(selected).get("best_score", 0))], 28, UI.TEXT, true))
 		detail.add_child(UI.wrap_label("Endless lanes, rising difficulty. The jungle creeps up behind you — keep moving.", 24, UI.MUTED))
 		detail.add_child(UI.button("Play Endless", func(): Game.start_endless(selected), UI.ACCENT, 32, 100))
+
+
+## "Fly there": free flight, already heading for this region.
+func _fly_button() -> Button:
+	var b := UI.button("Fly there", func(): Game.goto("flight", {"map": selected, "from": "world"}), Color("12304f"), 24, 72)
+	b.name = "FlyThere"
+	var base := Color("12304f")
+	for st in [["normal", base], ["hover", base.lightened(0.1)], ["pressed", base.darkened(0.2)]]:
+		var sb := UI.box(st[1], 22, 3, Color("3a8fd8"), 0)
+		sb.content_margin_left = 62
+		sb.content_margin_right = 20
+		b.add_theme_stylebox_override(String(st[0]), sb)
+	b.add_theme_color_override("font_color", Color("cfe9ff"))
+	b.custom_minimum_size = Vector2(0, 72)
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var ic := Icon.new("rocket", Color("9fd8ff"), Vector2(34, 34))
+	ic.position = Vector2(18, 19)
+	b.add_child(ic)
+	return b
 
 
 func _animal_row() -> Control:
@@ -296,4 +318,4 @@ func _levels(mp: Dictionary) -> void:
 	if best > 0:
 		info += " · best %d pts" % best
 	detail.add_child(UI.wrap_label(info, 23, UI.MUTED))
-	detail.add_child(UI.button("Play level %d" % (level_sel + 1), func(): Game.start_journey(selected, level_sel), UI.ACCENT, 32, 100))
+	detail.add_child(UI.button("Play level %d" % (level_sel + 1), func(): Game.play_journey(selected, level_sel), UI.ACCENT, 32, 100))
