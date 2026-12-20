@@ -143,6 +143,14 @@
   folders never), `--wav` adds 16-bit 44.1 kHz WAVs. On 2026-12-19: Album 1 has Lanterns on the Treeline (made, both
   takes kept, audio still on Ed's computer); Albums 2-4 wait for Ed's packs; Album 5 has all 15 prompts, none made yet.
   Tests: release folders 47 checks, in `npm test`.
+- 2026-12-20: FLOWSMITH takes video downloads. Ed: "I still don't see the videos that were asked to be downloaded placed
+  into the folder" (Flow Music Albums). Two causes: Review & file, its loose-file picker and `release-folders` only
+  accepted audio (MP3/WAV/M4A...), so a song downloaded as a video (.mp4) was silently left out; and no cloud session can
+  reach Ed's computer (his Remote Control folders aren't offered to cloud sessions), so nothing has been copied there yet.
+  Fixed the first: .mp4/.m4v/.mov/.webm takes are found, reviewed, filed as they are and checked by decoding their sound;
+  `release-folders --wav` makes the WAV from the video's sound, and without a WAV the track list says a video needs one
+  before upload. The Conductor still downloads MP3 (unchanged). Tests: release 66, release folders 52, smoke 300.
+  Not published yet (the public app and the Claude version still run the earlier files).
 - 2026-12-18: FLOWSMITH from Ed's phone. Ed's ask: run the whole project remotely from his phone, to manage and prompt
   from outside. `apps/flowsmith/PHONE.md`: make songs in the Claude version (folders follow his Claude account) or the
   public app (Add to Home Screen), move songs with a backup, what still needs a computer (the Conductor extension),
