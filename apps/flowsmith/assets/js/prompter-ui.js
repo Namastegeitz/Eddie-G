@@ -24,7 +24,7 @@ export function createPrompter(ctx) {
     text: "", patch: {}, intent: null, mode: "one", seed: 0, forceAlbum: null, forceSlot: null, batchAlbum: null, count: null,
     results: [], built: false,
     open: { album: "folk", track: null, n: null, cmp: false }, feedback: "",
-    X: null, RP: null, xError: "", xmas: +ls.get("flowsmith.prompter.xmas", 1) || 1, paste: "", parsed: null,
+    X: null, RP: null, xError: "", xmas: +ls.get("flowsmith.prompter.xmas", 0) || 0, paste: "", parsed: null,
     review: null, filed: null, filing: false,
   };
   const rerender = () => ctx.rerender();
@@ -559,7 +559,7 @@ export function createPrompter(ctx) {
 
   // ---------- Christmas: five albums, one song at a time, in order ----------
   const pad2 = (n) => String(n).padStart(2, "0");
-  const xmasAlbum = () => Q.X.byNo.get(Q.xmas) || Q.X.albums[0];
+  const xmasAlbum = () => Q.X.byNo.get(Q.xmas) || Q.X.byNo.get(X_.nextAlbumNo(T(), Q.X)) || Q.X.albums[0];
   async function useChristmas() {
     const rep = await X_.applyChristmas(T(), Q.X, Q.P);
     T().christmasReport = { at: new Date().toISOString(), moved: rep.moved, kept: rep.kept, placed: rep.placed, versions: rep.versions.length };
@@ -627,19 +627,19 @@ export function createPrompter(ctx) {
       h("ol", {}, X.albums.map((A) => h("li", { text: `${A.title} · ${A.genre} · ${A.tracks} songs` }))),
       h("p", { class: "small muted", text: "Turning this on names the five albums, gives each 15 slots, puts Album 5's 15 creature prompts in order (the wild seeds keep their versions and move to their creature's slot) and records Album 1 track 2, Lanterns on the Treeline, as made. Earlier songs in slots 1-15 move to 16-20; nothing is deleted." }),
       h("button", { class: "btn primary", onclick: useChristmas }, "Use the Christmas albums"));
-    const nextNo = X_.nextAlbumNo(tr, X);
+    const nextNo = X_.nextAlbumNo(tr, X), shown = xmasAlbum();
     return h("div", { class: "xmas" },
       CompletePrompts(),
       h("div", { id: "xmasrun" }, ctx.runPanel()),
-      h("ol", { class: "lanes", "aria-label": "The five albums, made in this order" }, X.albums.map((B) => LaneRow(B, nextNo))),
-      AlbumLane(xmasAlbum()),
+      h("ol", { class: "lanes", "aria-label": "The five albums, made in this order" }, X.albums.map((B) => LaneRow(B, nextNo, shown.no))),
+      AlbumLane(shown),
       XmasQuestions());
   }
-  function LaneRow(B, nextNo) {
+  function LaneRow(B, nextNo, selNo) {
     const st = X_.laneStatus(T(), Q.X, B.no);
     const line = st.done ? (st.kept === st.total ? "complete: every song kept" : `every song made · ${st.review.length} to review`)
       : st.next ? `next: ${pad2(st.next.slot)} ${st.next.title}` : st.blockedBy ? `track ${st.blockedBy} needs its prompt (paste Album ${B.no}'s pack)` : "";
-    return h("li", { class: `lane${Q.xmas === B.no ? " sel" : ""}` }, h("button", { type: "button", "aria-pressed": String(Q.xmas === B.no), onclick: () => { Q.xmas = B.no; ls.set("flowsmith.prompter.xmas", B.no); Q.parsed = null; rerender(); } },
+    return h("li", { class: `lane${selNo === B.no ? " sel" : ""}` }, h("button", { type: "button", "aria-pressed": String(selNo === B.no), onclick: () => { Q.xmas = B.no; ls.set("flowsmith.prompter.xmas", B.no); Q.parsed = null; rerender(); } },
       h("span", { class: "sno", text: String(B.no) }),
       h("span", { class: "stitle" }, h("b", { text: B.title }), h("span", { class: "small muted", text: ` · ${B.genre}` }), h("br"), h("span", { class: "small", text: line })),
       h("span", { class: "small muted", text: `${st.made}/${st.total} made · ${st.kept} kept` }),

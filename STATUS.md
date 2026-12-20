@@ -180,8 +180,12 @@
   Desktop, published or paid from this session; not published to the public site or the Claude version (Ed's call).
 - Not done / next: Supabase sync migration written but not applied (`supabase/migrations/`); not tested
   inside the real Claude app on a phone yet (audio included); no MCP server; Conductor's first real run.
-- Next: Ed files Lanterns on the Treeline on the Desktop (Christmas → File the kept takes), pastes Albums 1-4's
-  packs, answers the Christmas questions, then makes Album 1 song by song and files the keepers (Review & file).
+- 2026-12-20: Ed: "Start Album 5 now" (while Album 1 waits for its pack). An album waiting for its pack no longer
+  holds up the others: FLOWSMITH opens and marks "now" the first album with a song ready (`nextAlbumNo`), today Album 5
+  at 01 Springtails on the Snow (prompt checks 100/100); Album 1 is next again once its pack is pasted. Tests:
+  christmas 166, smoke 302, e2e 67, all suites pass. Track 1 shown to Ed; not generated from this session.
+- Next: Ed makes Album 5 track 1 in Flow (his credits) and says keep or dispose per take; files Lanterns on the Desktop
+  (Christmas → File the kept takes, needs 1.12 published); pastes Albums 1-4's packs; answers the Christmas questions.
 
 ## Off-Grid Survival Kit (`apps/off-grid-survival-kit`)
 - Built from `prompts/claude/off-grid-survival-kit.md`: hub + map + 8 module folders, PWA (manifest,

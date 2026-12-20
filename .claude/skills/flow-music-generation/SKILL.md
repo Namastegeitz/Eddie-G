@@ -43,7 +43,9 @@ then Ed listens and decides, then only the kept songs are filed. Rules and data:
 
 ## Rules
 
-- One song at a time, in album order, album 1 to 5. Never batch-generate an album without Ed's per-song OK.
+- One song at a time, in album order, album 1 to 5. An album waiting for its pack doesn't hold up the others: on
+  2026-12-20 Ed started Album 5 ("Start Album 5 now") while Album 1 waits for its pack. FLOWSMITH's "now" marker goes
+  to the first album with a song ready to make (`nextAlbumNo`). Never batch-generate an album without Ed's per-song OK.
 - A made song is never regenerated unless Ed disposed it (`doNotRegenerate`). Example: Album 1 track 2 "Lanterns on the
   Treeline": Ed kept both takes (4:02, 3:31) on 2026-12-19; it waits to be filed on the Desktop, not to be made again.
 - When Ed decides keep or dispose in chat, record it in `christmas-albums.json` (`known[].decided`: by, date, take

@@ -1125,6 +1125,9 @@ function E_ok(score) { return score >= 90; }
   const lan = tr.tracks.find((t) => t.xmas?.album === 1 && t.xmas?.no === 2);
   ok(lan && lan.title === "Lanterns on the Treeline" && lan.status === "kept" && lan.doNotRegenerate && lan.decided?.keep.join() === "1,2", "Lanterns on the Treeline is kept (both takes, Ed's decision), never sent again unasked");
   ok(tr.tracks.filter((t) => t.xmas?.album === 5 && t.versions.length).length === 15, "Album 5's 15 prompts are in place");
+  ok(/Album 5: Wild Songs, No Words/.test(await page.textContent(".xalbum h2")) && /Next: 01 - Springtails on the Snow/.test(await page.textContent("#nextsong")) && await page.locator('.lane:has-text("Wild Songs, No Words") .pill:text-is("now")').count() === 1, "Album 5 opens first, at Springtails on the Snow, while Album 1 waits for its pack (Ed: start Album 5 now)");
+  await page.click('.lane button:has-text("Seed of Potentiality")');
+  await page.waitForSelector('.xalbum h2:has-text("Album 1:")');
   ok(/Track 1 has no prompt in FLOWSMITH yet/.test(await page.textContent(".xalbum")), "Album 1 waits for its pack (songs are made in order)");
   ok(await page.locator('.xalbum button:has-text("File the kept takes")').count() === 1 && await page.locator('.xalbum button:has-text("Review the takes")').count() === 0, "the kept song offers File the kept takes");
   // Ed kept both takes of Lanterns in chat: picking its two files carries that decision onto them
@@ -1149,6 +1152,7 @@ function E_ok(score) { return score >= 90; }
   await page.click('button:has-text("Put 2 songs in Album 1")');
   await page.waitForSelector("#nextsong");
   ok(/Next: 01 - Seed of Potentiality/.test(await page.textContent("#nextsong")), "Album 1's next song is track 1");
+  ok(await page.locator('.lane:has-text("Seed of Potentiality") .pill:text-is("now")').count() === 1, "once its pack is in, Album 1 is next again");
   await page.click('#nextsong button:has-text("Copy Conductor job")');
   let job = JSON.parse(await clip());
   ok(job.confirmEach === true && job.songs.length === 1 && job.songs[0].no === 1 && job.album.no === 1 && job.album.folder === "Seed of Potentiality A Christmas Eve Journey", "one song at a time: the job holds track 1 only, asks before sending, files into the album's own folder");
