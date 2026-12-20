@@ -26,9 +26,18 @@ for imp in sorted((ROOT / "assets" / "models").glob("*.webp.import")):
     new = setting(new, "compress/rdo_quality_loss", "2.0")    # much smaller, barely visible
     # only the starter animals' colour maps (shown big on the home screen)
     # keep 1024 px; creatures and scenery (seen in the jungle, at a distance)
-    # and every roughness / normal map (_1, _2 in Meshy's order) use 512 px
+    # use 512 px colour maps
     small = not (imp.name.startswith("animal_") and imp.name.split(".")[0].endswith("_0"))
-    new = setting(new, "process/size_limit", "512" if small else "0")
+    limit = "512" if small else "0"
+    # Meshy's roughness / metal maps (_1) and normal maps (_2) are nearly one
+    # flat colour (2026-12-20 size cut): tiny
+    # copies look the same and save about 6 MB of the web download
+    stem = imp.name.split(".")[0]
+    if stem.endswith("_1"):
+        limit = "128"
+    elif stem.endswith("_2"):
+        limit = "64"
+    new = setting(new, "process/size_limit", limit)
     if new != text:
         imp.write_text(new)
         changed += 1
