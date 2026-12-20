@@ -1,6 +1,6 @@
 // FLOWSMITH offline cache (standalone app only; Claude artifacts don't run service workers).
 // App files and data are precached; same-origin GETs are served cache-first and refreshed in the background.
-const CACHE = "flowsmith-v1.12.0";
+const CACHE = "flowsmith-v1.12.1";
 const SHELL = [
   "./", "index.html", "manifest.webmanifest",
   "assets/css/app.css", "assets/js/app.js", "assets/js/engine.js", "assets/js/ai.js", "assets/js/store.js", "assets/js/drums.js", "assets/js/stems.js", "assets/js/resonara.js", "assets/js/conductor.js",

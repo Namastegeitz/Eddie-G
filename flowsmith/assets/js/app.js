@@ -13,7 +13,7 @@ import { createPrompter } from "./prompter-ui.js";
 import { createAtlas } from "./atlas-ui.js";
 import { studioStateOf } from "./prompter.js";
 
-const VERSION = "1.12.0";
+const VERSION = "1.12.1";
 export const PUBLIC_URL = "https://namastegeitz.github.io/Eddie-G/flowsmith/";
 const ARTIFACT_URL = "https://claude.ai/artifact/EWvVq4N26pJoT8vtwFJC3D";
 const VIEWS = ["studio", "prompter", "songs", "next", "library", "learn", "setup", "stems", "tuner"];
