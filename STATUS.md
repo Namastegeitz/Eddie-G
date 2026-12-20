@@ -150,7 +150,9 @@
   Fixed the first: .mp4/.m4v/.mov/.webm takes are found, reviewed, filed as they are and checked by decoding their sound;
   `release-folders --wav` makes the WAV from the video's sound, and without a WAV the track list says a video needs one
   before upload. The Conductor still downloads MP3 (unchanged). Tests: release 66, release folders 52, smoke 300.
-  Not published yet (the public app and the Claude version still run the earlier files).
+  Published 2026-12-20 as v1.12.1 (the first public v1.12: Christmas lane, Review & file, release production and this
+  fix): public app gh-pages e9a3559 from 868389f, Claude version updated too. All checks passed on that commit
+  (npm test, smoke 302, Conductor e2e 67).
 - 2026-12-18: FLOWSMITH from Ed's phone. Ed's ask: run the whole project remotely from his phone, to manage and prompt
   from outside. `apps/flowsmith/PHONE.md`: make songs in the Claude version (folders follow his Claude account) or the
   public app (Add to Home Screen), move songs with a backup, what still needs a computer (the Conductor extension),

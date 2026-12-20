@@ -16,12 +16,12 @@ Stack: vanilla HTML/CSS/JS ES modules, no build step. Runs two ways from the sam
 ## Where it's live
 - Public: https://namastegeitz.github.io/Eddie-G/flowsmith/ (GitHub Pages, `gh-pages` branch, `flowsmith/`
   folder; publish with `npm run publish` after committing; never force-push gh-pages, other apps live there).
-  `PUBLISH_TRAILER` adds lines (the attribution trailers) to the publish commit. Live at v1.11.0 since 2026-12-18.
+  `PUBLISH_TRAILER` adds lines (the attribution trailers) to the publish commit. Live at v1.12.1 since 2026-12-20 (gh-pages e9a3559 from 868389f).
 - Claude artifact: https://claude.ai/artifact/EWvVq4N26pJoT8vtwFJC3D (slug 6d745733-da9c-448b-8ecd-3074b4b89a94),
   republish changed files with the claude-artifacts tools: `get_artifact` → `list_files` (first check every sha256
   matches the source you last published, so nobody else's change is overwritten) → `publish_files` (patch) with each
   changed or new file from `index.html`, `manifest.webmanifest`, `assets/` and `data/*.json`. It never needs `sw.js`,
-  `vendor/` or `assets/icons/icon-maskable.svg`. At v1.11.0 since 2026-12-18. Sharing it is the owner's choice in Claude.
+  `vendor/` or `assets/icons/icon-maskable.svg`. At v1.12.1 since 2026-12-20. Sharing it is the owner's choice in Claude.
 
 ## Daily report
 - A Claude scheduled task, "FLOWSMITH daily report" (7:39 AM New York time, a fresh read-only session, push to
