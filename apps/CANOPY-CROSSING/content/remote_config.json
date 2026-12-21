@@ -4,6 +4,7 @@
   "flags": {
     "first_person": true,
     "chase_view": true,
+    "lively_chase": true,
     "silly_faces": true,
     "hd_terrain": true,
     "level_growth": true,

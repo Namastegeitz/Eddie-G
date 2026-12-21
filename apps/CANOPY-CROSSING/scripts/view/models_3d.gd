@@ -359,6 +359,7 @@ static func soldier_ant(root: Node3D, L: float, cl: Dictionary) -> void:
 ## travel (+X), centred and stood on the ground. Hazards without a model
 ## (or on the Low graphics setting) keep their built shapes.
 static var _scenes := {}
+static var _sharp := {}
 static var _tints := {}
 
 
@@ -390,6 +391,7 @@ static func creature(d: Dictionary, size: float) -> Node3D:
 		ps = load(model_path(id))
 		_scenes[id] = ps
 	var inst: Node3D = ps.instantiate()
+	sharpen(inst, id)
 	inst.rotation_degrees.y = float(d.get("yaw", Content.models.get("yaw", 90.0)))
 	if String(d.get("align", "")) == "long":
 		# logs, pads, stones, vehicles: their longest side runs along +X
@@ -418,6 +420,23 @@ static func creature(d: Dictionary, size: float) -> Node3D:
 	holder.add_child(pivot)
 	holder.set_meta("height", box.size.y * pivot.scale.y)
 	return holder
+
+
+## Textures seen at a slant (logs, pads, backs) stay sharp: anisotropic
+## filtering on the model's own materials. They're shared by every copy of
+## the model, so once per model is enough.
+static func sharpen(n: Node, id: String) -> void:
+	if _sharp.has(id):
+		return
+	_sharp[id] = true
+	for mi in n.find_children("*", "MeshInstance3D", true, false):
+		var mesh := (mi as MeshInstance3D).mesh
+		if mesh == null:
+			continue
+		for i in mesh.get_surface_count():
+			var m := mesh.surface_get_material(i)
+			if m is BaseMaterial3D:
+				(m as BaseMaterial3D).texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 
 
 static func _bounds(n: Node, xf: Transform3D) -> AABB:

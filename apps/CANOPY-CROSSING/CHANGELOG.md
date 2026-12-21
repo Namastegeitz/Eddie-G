@@ -4,6 +4,13 @@ What changed for players, newest first. Version numbers follow
 `MAJOR.MINOR.PATCH`; every store build also gets a build number (the commit
 count, set by the release workflow).
 
+## Unreleased: a livelier view from behind
+
+- **Your animal stands out:** in the view from behind it now has a thin dark outline (like the drawings in the bird's-eye view) and a soft rim of light, so it reads clearly against the jungle, with a proper shadow under its feet that shrinks and fades as it hops up. Small animals like the poison dart frog are a little bigger there.
+- **Smoother, sharper 3D on phones and in the browser:** edges in the 3D views are smoothed (2x anti-aliasing at Medium graphics, skipped where a browser has to draw without a graphics chip), and the textures on logs, pads and creatures stay sharp when you see them at a slant.
+- **More life in every hop:** a crouch and a long stretch on take-off, a little waddle from side to side, a squash on landing that bounces back past round before it settles, a nod, a flop of the ears and tail, a flutter of wings and a puff of dust where it lands. Turns are snappier. Between hops your animal shifts its weight, glances about now and then, and sways to keep its balance on a log or a turtle; swimmers paddle from side to side.
+- **The camera moves with you:** it rises a little with each hop and leans gently into moves to the side. Reduce motion keeps it steady.
+
 ## Unreleased: a new way in
 
 - **A friendlier home screen:** one big Play button that already knows your next jungle and level (with ten stones showing how far you've got), a "Fly to the planet" card, Endless and Daily side by side, a strip of what's on this week, and a bar along the bottom for Home, World, Animals, Store and Pass, like most phone games. Settings is on the gear. Every button is thumb-sized.
