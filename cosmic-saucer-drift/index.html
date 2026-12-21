@@ -111,7 +111,7 @@ body {
     <div id="meter-label">Starting download</div>
     <div id="notice" role="alert"></div>
     <button id="reload" type="button" hidden>Reload</button>
-    <div id="build">Build 2026-12-21 - 2d6d8a1</div>
+    <div id="build">Build 2026-12-21 - 9692e48</div>
   </div>
   <div id="crash" role="alert" hidden>
     <div id="crash-text"></div>
@@ -130,7 +130,7 @@ body {
     "index.wasm": ["index.part0.wasm", "index.part1.wasm", "index.part2.wasm"],
     "index.pck": ["index-gamedata.wasm"],
   };
-  const SIZES = {"index.pck":9287200,"index.wasm":39514754};
+  const SIZES = {"index.pck":9295120,"index.wasm":39514754};
   const TOTAL = SIZES["index.pck"] + SIZES["index.wasm"];
   const realFetch = window.fetch.bind(window);
   let got = 0;
@@ -209,7 +209,7 @@ body {
 <script src="index.js"></script>
 <script>
 (function () {
-  const GODOT_CONFIG = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":9287200,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+  const GODOT_CONFIG = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":9295120,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
   const status = document.getElementById("status");
   const label = document.getElementById("meter-label");
   const notice = document.getElementById("notice");
