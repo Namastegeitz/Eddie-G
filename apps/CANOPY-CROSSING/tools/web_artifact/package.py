@@ -20,6 +20,7 @@ With --site it also builds a public beta site for phone testers (GitHub Pages):
     build/site/canopy-crossing/play.html       the game, installable (manifest, icons, iPhone tags)
     build/site/canopy-crossing/config.json     the game's remote switches (content/remote_config.json)
 """
+import hashlib
 import json, os, re, shutil, subprocess, sys, time
 
 args = [x for x in sys.argv[1:] if not x.startswith("--")]
@@ -56,6 +57,10 @@ page = re.sub(r'"index\.pck": \[[^\]]*\]', '"index.pck": ' + json.dumps(pck_name
 sizes = {"index.pck": os.path.getsize(os.path.join(src, "index.pck")), "index.wasm": len(wasm)}
 page = re.sub(r'"fileSizes":\{[^}]*\}', '"fileSizes":' + json.dumps(sizes, separators=(",", ":")), page)
 page = re.sub(r'const SIZES = \{[^}]*\};', 'const SIZES = ' + json.dumps(sizes, separators=(",", ":")) + ';', page)
+ver = {}
+for nm in pck_names + ["index.part%d.wasm" % i for i in range(3)]:
+    ver[nm] = hashlib.sha256(open(os.path.join(dst, nm), "rb").read()).hexdigest()[:12]
+page = page.replace('const VER = {};', 'const VER = ' + json.dumps(ver, separators=(",", ":")) + ';')
 try:
     commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=here, capture_output=True, text=True).stdout.strip()
 except OSError:
