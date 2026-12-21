@@ -51,6 +51,9 @@ static func build(td: TrackData, root: Node3D) -> void:
 			"comet":
 				if hi_detail:
 					_comet(td, holder, rng)
+	# Neon raceway (21 Dec 2026): asteroid caves, spectator stations and signs.
+	if td.neon_road:
+		NeonRaceway.scenery(td, holder, theme)
 	var gy := low - 50.0
 	# Space road: a world normally raced on its surface is seen far below
 	# instead, with floating debris in its colours; nothing stands on ground.
@@ -377,7 +380,7 @@ static func _gates(td: TrackData, parent: Node3D, rng: RandomNumberGenerator, ne
 	var step := int(170.0 / path.step)
 	var i := rng.randi_range(10, step)
 	while i < path.n - 10:
-		if td.gap[i] == 0 and absf(path.curv[i]) < 0.02:
+		if td.gap[i] == 0 and absf(path.curv[i]) < 0.02 and not NeonRaceway.in_cave(td, i, 12):
 			var p := path.pts[i] + path.upv[i] * (td.width * 0.42)
 			var b := Basis(path.rgt[i], path.tan[i], path.upv[i])
 			tfs.append(Transform3D(TrackBuilder.sb(b, Vector3(td.width * 0.62, 1.0, td.width * 0.62)), p))
@@ -440,6 +443,9 @@ static func _signs(td: TrackData, parent: Node3D, rng: RandomNumberGenerator, ne
 			b.x = -b.x   # keep it right-handed (a mirrored basis drew the boxes inside out)
 		b = b.rotated(path.upv[i], rng.randf_range(-0.3, 0.3))
 		var w := rng.randf_range(14.0, 22.0)
+		if NeonRaceway.in_cave(td, i, 20):   # it would stand in the cave's rock
+			i += step
+			continue
 		panels.append(Transform3D(TrackBuilder.sb(b, Vector3(w, w * 0.45, 0.3)), p))
 		# The bigger frame sits behind the panel (away from the road), so the
 		# panel shows inside a glowing border instead of being hidden.

@@ -2695,10 +2695,19 @@ func _space_road_tests() -> void:
 	check("classic setting: Mars is a race track again", not TrackData.make("mars", 0).space_road)
 	Save.data.settings.track_style = "space"
 	check("space setting: Io becomes a space road", TrackData.make("io", 0).space_road)
+	Save.data.settings.track_style = "neon"
+	check("neon setting: Io becomes a neon raceway", TrackData.make("io", 0).neon_road and TrackData.make("io", 0).space_road)
+	Save.data.settings.track_style = "space"
+	check("space setting: open road, no neon raceway", not TrackData.make("mars", 0).neon_road)
+	Save.data.settings.track_style = "classic"
+	check("classic setting: no neon raceway", not TrackData.make("mars", 0).neon_road)
 	Save.data.settings.track_style = "auto"
+	check("auto: every space road is a neon raceway (21 Dec 2026)", TrackData.make("mars", 0).neon_road and not TrackData.make("io", 0).neon_road)
 	check("settings screen offers Track style", _button_texts_has_setting("track_style"))
-	# Build Mars both ways and compare what is there.
-	for style in ["auto", "classic"]:
+	var menu_src := FileAccess.get_file_as_string("res://scripts/ui/main_menu.gd")
+	check("Track style lists neon and space", menu_src.contains('"neon"') and menu_src.contains("Open space road everywhere"))
+	# Build Mars each way and compare what is there.
+	for style in ["auto", "space", "classic"]:
 		Save.data.settings.track_style = style
 		var td := TrackData.make("mars", 0)
 		var root := Node3D.new()
@@ -2707,14 +2716,20 @@ func _space_road_tests() -> void:
 		TrackDecor.build(td, root)
 		var decor: Node = root.get_node_or_null("Decor")
 		var walls := _find_named(root, "Walls")
-		if style == "auto":
-			check("space road: no barrier or neon wall tops are drawn", _find_named(root, "Barrier") == null and _find_named(root, "Neon") == null)
-			var rail := _find_named(root, "LightRail") as MeshInstance3D
-			check("space road: light rail drawn along the edges", rail != null and rail.has_meta("space_rail") and rail.mesh != null and rail.mesh.get_surface_count() > 0)
-			check("space road: rail glow is additive and casts no shadow", rail != null and rail.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
-			check("space road: glowing strips on the deck sides", _find_named(root, "EdgeLights") != null)
+		if style != "classic":
+			check("%s: no barrier or neon wall tops are drawn" % style, _find_named(root, "Barrier") == null and _find_named(root, "Neon") == null)
 			var road := _find_named(root, "Road") as MeshInstance3D
 			var rm := road.mesh.surface_get_material(0) as ShaderMaterial if road and road.mesh else null
+			if style == "space":
+				var rail := _find_named(root, "LightRail") as MeshInstance3D
+				check("space road: light rail drawn along the edges", rail != null and rail.has_meta("space_rail") and rail.mesh != null and rail.mesh.get_surface_count() > 0)
+				check("space road: rail glow is additive and casts no shadow", rail != null and rail.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+				check("space road: no glass rails or caves", _find_named(root, "NeonRail") == null and decor.get_node_or_null("NeonRaceway") == null)
+				var nd: Variant = rm.get_shader_parameter("neon_deck") if rm else null
+				check("space road: deck is not the glass deck", rm != null and (nd == null or float(nd) < 0.5))
+			else:
+				_neon_raceway_checks(td, root, rm)
+			check("space road: glowing strips on the deck sides", _find_named(root, "EdgeLights") != null)
 			check("space road: deck shader in space mode", rm != null and float(rm.get_shader_parameter("space")) > 0.5)
 			check("space road: no pillars under the road", _find_named(root, "Pillars") == null)
 			check("space road: the world is far below, no ground plane", decor != null and decor.get_node_or_null("WorldBelow") != null and decor.get_node_or_null("Ground") == null)
@@ -2771,6 +2786,96 @@ func _space_road_tests() -> void:
 	race.queue_free()
 	await get_tree().process_frame
 	Save.data = Save.defaults()
+
+
+## The neon raceway (Eddie's concept pictures, 21 Dec 2026) on a built track.
+func _neon_raceway_checks(td: TrackData, root: Node3D, rm: ShaderMaterial) -> void:
+	check("neon: glossy glass deck", rm != null and float(rm.get_shader_parameter("neon_deck")) > 0.5)
+	check("neon: no faint light wall", _find_named(root, "LightRail") == null)
+	var glass := _find_named(root, "NeonRail")
+	var tube := _find_named(root, "NeonTube")
+	var meshes_ok := func(n: Node) -> bool:
+		if n == null or n.get_child_count() == 0:
+			return false
+		for c in n.get_children():
+			var mi := c as MeshInstance3D
+			if mi == null or mi.mesh == null or mi.mesh.get_surface_count() == 0 or mi.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+				return false
+		return true
+	check("neon: glass guard rails drawn (no shadows)", glass != null and glass.has_meta("neon_rail") and meshes_ok.call(glass))
+	check("neon: neon tubes on the rails", meshes_ok.call(tube))
+	# A lap of rail in one mesh made every frame transform all of it: chunks
+	# let the ones off screen be culled.
+	var laps := int(td.main.length / (float(NeonRaceway.CHUNK) * td.main.step))
+	check("neon: rails built in chunks", glass != null and tube != null and glass.get_child_count() >= laps and tube.get_child_count() >= laps, "%d glass, %d tube" % [glass.get_child_count() if glass else 0, tube.get_child_count() if tube else 0])
+	# Posts and caps live in the tube chunks: about 5 boxes' worth of quads per 10 m and side.
+	var quads := 0
+	if tube:
+		for c in tube.get_children():
+			quads += ((c as MeshInstance3D).mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 6
+	var tube_quads := 2 * 2 * td.main.n
+	check("neon: rail posts with lit caps", quads > tube_quads / 2 + int(td.main.length / NeonRaceway.POST_M) * 10, "%d quads" % quads)
+	var nr: Node = root.get_node("Decor").get_node_or_null("NeonRaceway")
+	check("neon: raceway scenery built", nr != null)
+	if nr == null:
+		return
+	var caves := NeonRaceway.cave_ranges(td)
+	var cave_nodes := nr.find_children("Cave*", "", false, false)
+	check("neon: an asteroid cave on Mars", not caves.is_empty() and cave_nodes.size() == caves.size(), "%d/%d" % [cave_nodes.size(), caves.size()])
+	var path := td.main
+	for c in caves:
+		var clear := true
+		for k in range(-6, c.y + 6):
+			var i := path.wi(c.x + k)
+			if td.gap[i] == 1 or path.upv[i].y < 0.93:
+				clear = false
+		for r in td.ramps:
+			var s0 := float(c.x) * path.step
+			if float(r.s1) > s0 - 60.0 and float(r.s0) < s0 + float(c.y) * path.step + 60.0:
+				clear = false
+		check("neon: cave clear of gaps, banking and jumps", clear, str(c))
+	if not cave_nodes.is_empty():
+		var cave: Node = cave_nodes[0]
+		var rock := cave.get_node_or_null("CaveRock") as MeshInstance3D
+		check("neon: cave rock mesh", rock != null and rock.mesh != null and rock.mesh.get_surface_count() == 1)
+		if rock:
+			# Nothing of the rock comes within reach of the road (rails at hw + 0.25).
+			var verts: PackedVector3Array = rock.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+			var c0: Vector2i = caves[0]
+			var worst := INF
+			for v in verts:
+				var i := path.nearest(v, c0.x + c0.y / 2, c0.y)
+				var d := v - path.pts[i]
+				var lat := absf(d.dot(path.rgt[i]))
+				var up := d.dot(path.upv[i])
+				if lat < path.wid[i] * 0.5 + 3.0:
+					worst = minf(worst, up if up > 0.0 else 99.0)
+				else:
+					worst = minf(worst, 99.0)
+			check("neon: cave roof above the gantry beams (8.6 m)", worst > 9.0, "%.1f" % worst)
+		var crystals := 0
+		for k in 3:
+			var cm := cave.get_node_or_null("CaveCrystals%d" % k) as MultiMeshInstance3D
+			if cm:
+				crystals += cm.multimesh.instance_count
+		check("neon: glowing crystals in the cave", crystals > 30, str(crystals))
+		check("neon: gantries with floodlights", cave.get_node_or_null("Gantries") != null and cave.get_node_or_null("Floodlights") != null and (cave.get_node_or_null("LightShafts") != null) == (int(Gfx.q().detail) > 1))
+		var sign := cave.get_node_or_null("CaveSign")
+		var label: Label3D = sign.find_children("*", "Label3D", true, false)[0] if sign else null
+		check("neon: neon sign shows the world's own name", label != null and label.text == NeonRaceway.sign_text(td) and label.text != "", label.text if label else "none")
+	var stations := nr.find_children("Station*", "", false, false)
+	check("neon: spectator stations near the start", stations.size() == 2, str(stations.size()))
+	if not stations.is_empty():
+		var crowd := (stations[0] as Node).get_node_or_null("Crowd") as MultiMeshInstance3D
+		check("neon: a crowd in the stands", crowd != null and crowd.multimesh.instance_count > 40, str(crowd.multimesh.instance_count if crowd else 0))
+		var far := INF
+		for st: Node3D in stations:
+			var i := path.nearest(st.global_position, 0, -1)
+			far = minf(far, (st.global_position - path.pts[i]).length())
+		check("neon: stations stand clear of the road", far > td.width * 0.5 + 15.0, "%.0f" % far)
+	check("neon: chevrons on sharp corners", nr.get_node_or_null("CornerBoards") != null)
+	if not td.ramps.is_empty():
+		check("neon: a sign before each jump", nr.find_children("JumpSign*", "", false, false).size() > 0)
 
 
 func _find_named(n: Node, suffix: String) -> Node:

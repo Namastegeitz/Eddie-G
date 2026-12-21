@@ -46,6 +46,26 @@ behaviour, and old saves load unchanged.
 - Store art: all Steam capsules and library art (`stores/steam/art/`) and the itch.io cover and
   page text (`stores/itch-io/`), made from a 4K render of the title scene.
 
+### Changed (21 Dec 2026): the neon raceway (Eddie's concept pictures)
+- **The space road now looks like Eddie's two concept pictures:** a glossy blue glass deck that
+  mirrors the nebula, with streaks of light and chequered kerbs along both edges.
+- **Glass guard rails:** see-through glass panels with glowing neon tubes along the top (orange,
+  cyan and violet in turn), dark posts with lit caps every 10 m. They stand where the invisible
+  rail was and hold you on the road the same way.
+- **Asteroid caves:** on most worlds the road runs through a hollow asteroid on a gentle
+  stretch (two on the longest tracks). Each has a neon sign over the way in with the world's own
+  name, chevron arrows and chequered flags, and inside: floodlit rock, glowing violet, cyan
+  and gold crystals that tint the walls, rock spikes hanging from the roof, and steel gantries
+  with floodlights, walkways and hazard stripes.
+- **Spectator stations:** two saucer-shaped stands near the start, packed with a cheering crowd,
+  with a control tower and glowing rims.
+- **Signs:** chevron boards on the outside of sharp corners, and a "JUMP AHEAD" board before
+  every jump.
+- **Settings > Track style:** "Neon raceway (a few classic tracks)" (default), "Neon raceway
+  everywhere", "Open space road everywhere" (the 12 Dec look), or "Classic race tracks".
+  Io, TRAPPIST-1e and Proxima Station keep their classic tracks under the default.
+- Racing is unchanged: same lines, widths, jumps, shortcuts, pickups and walls.
+
 ### Changed (12 Dec 2026): the space road
 - **Most worlds now race on an open road through space** instead of a walled race track: a dark
   deck with a fine light grid, bright light lines along both edges with pulses running along

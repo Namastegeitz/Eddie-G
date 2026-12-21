@@ -88,6 +88,26 @@ unchanged. Briefing and guide text: `game/content/guide.json`.
   `Themes.for_track(td)` (deeper sky). No ground, lamps, pillars or volcanic biome on it.
 - Smoke group `space`; tests that need the old ground set `track_style = "classic"`.
 
+## Neon raceway (21 Dec 2026)
+- Eddie's concept pictures ("make the game play look like this ... just add in the graphics and
+  design"): `TrackData.neon_road` (setting `track_style` auto|neon → on; space|classic → off).
+  It is a space road with more on it, so `space_road` is true as well.
+- Deck: `road.gdshader` uniform `neon_deck` (glass reflection, kerbs). Rails, tubes, posts:
+  `NeonRaceway.rails()` (called from `TrackBuilder._space_edges`; no LightRail), glass shader
+  `glass_rail.gdshader`. Collision walls unchanged.
+- Scenery: `NeonRaceway.scenery()` from `TrackDecor.build`: caves (`cave_ranges()`, cached on
+  the TrackData; chosen on gentle stretches clear of gaps, banking, jumps, tubes, big hazards and
+  shortcuts), stations, corner chevrons, jump signs. Cave light is baked into vertex colours
+  (`rock.gdshader` `use_vcol`). Gates and floating signs skip the caves (`NeonRaceway.in_cave`).
+- Look at a cave: `tests/hazard_shot.tscn -- --track=mars --cave=0 --back=60 --out=<dir>`
+  (the software renderer is slow, so the saucer covers a lot of road between frames: use a
+  bigger `--back`). Smoke group `space` has the neon checks.
+- Rails and tubes are built in 80 m chunks (`NeonRaceway.CHUNK`, `TrackBuilder.sweep` from/to)
+  with posts and caps inside the tube mesh: one mesh per lap cost Low ~5 ms a frame.
+- Steady render timing (no racing, repeats well, for old/new scenery comparisons):
+  `tests/view_bench.tscn -- --track=mars --quality=low [--shots=<dir>]`. The race bench varies
+  up to 20 % run to run here; use this one to find what costs, the race bench for the record.
+
 ## Art made with Meshy and Blender
 - Blender 4.0 is not preinstalled in cloud sessions: `apt-get install -y blender python3-numpy`.
 - Glide wing: `tools/meshy/generate_part.py preview|refine` (paid steps, plan first without

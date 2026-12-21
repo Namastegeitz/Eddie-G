@@ -47,6 +47,10 @@ var shards: Array[Dictionary] = [] # {pos, slot}
 ## Space road (12 Dec 2026): an open road through space with Tron-lit edges
 ## and an invisible guard rail, no ground or walls to see. See space_road_for().
 var space_road := false
+## Neon raceway (21 Dec 2026): the space road dressed as a neon race circuit:
+## a glossy glass deck, checkered kerbs, glass guard rails with neon tubes,
+## hollow-asteroid caves, spectator stations and arrow signs. See neon_road_for().
+var neon_road := false
 
 var _m := 0  # control point count
 ## Tooling hook: per-track definition keys that replace the shipped ones
@@ -67,7 +71,19 @@ static func space_road_for(d: Dictionary) -> bool:
 	match String(Save.setting("track_style")):
 		"classic":
 			return false
-		"space":
+		"space", "neon":
+			return true
+	return String(d.get("style", "space")) != "classic"
+
+
+## Neon raceway for a level: "auto" (the default) and "neon" dress every
+## space road as a neon circuit; "space" keeps the open road of 12 Dec 2026
+## (invisible rail); "classic" builds neither.
+static func neon_road_for(d: Dictionary) -> bool:
+	match String(Save.setting("track_style")):
+		"classic", "space":
+			return false
+		"neon":
 			return true
 	return String(d.get("style", "space")) != "classic"
 
@@ -83,6 +99,7 @@ func _build(track_id: String, var_id: int) -> void:
 	name = def.name
 	theme = def.theme
 	space_road = space_road_for(def)
+	neon_road = neon_road_for(def)
 	laps = def.get("laps", 3)
 	width = float(def.get("width", 18.0)) * WIDTH_SCALE
 	var src: Array = def.points

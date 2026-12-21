@@ -6,6 +6,8 @@ extends Node
 ##   --nth=1 picks the second hazard of that style; --lat=-3 moves sideways;
 ##   --wings opens the glide wings; --craft=<id> flies that craft; --quality=low|medium|high|ultra;
 ##   --shots=3 takes that many shots 12 frames apart.
+##   --at=<metres> stands at that distance along the lap (with --back=0);
+##   --cave=0 stands before the first asteroid cave of the neon raceway.
 
 func _ready() -> void:
 	Save.disabled = true
@@ -41,6 +43,16 @@ func _ready() -> void:
 					print("hazard ", style, " at s=", s0, " node=", h.get("node").global_position if h.get("node") else "none")
 					break
 				nth -= 1
+	if args.has("at"):
+		s0 = float(args.at)
+	if args.has("cave"):
+		var caves := NeonRaceway.cave_ranges(race.td)
+		var ci := int(args.cave)
+		if ci < caves.size():
+			s0 = float(caves[ci].x) * path.step
+			print("cave ", ci, " at s=", s0, " length ", float(caves[ci].y) * path.step)
+		else:
+			print("no cave ", ci, " (", caves.size(), " caves)")
 	var s := s0 - float(args.get("back", "30"))
 	var i := path.index_at(s)
 	me.global_position = path.pts[i] + path.rgt[i] * float(args.get("lat", "0")) + path.upv[i] * (float(args.get("up", "0.9")))
@@ -90,7 +102,8 @@ func _ready() -> void:
 				me.model.set_glide(true, 1.0 / 60.0)
 			await get_tree().process_frame
 		await RenderingServer.frame_post_draw
-		var name := "%s_%s%s_%d.png" % [args.get("track", "mars"), style if style != "" else "s300", "_wings" if wings else "", k]
+		var tag := style if style != "" else ("cave%s" % args.cave if args.has("cave") else "s%d" % int(s0))
+		var name := "%s_%s%s_%d.png" % [args.get("track", "mars"), tag, "_wings" if wings else "", k]
 		get_viewport().get_texture().get_image().save_png(out.path_join(name))
 		print("saved ", out.path_join(name))
 	get_tree().quit()

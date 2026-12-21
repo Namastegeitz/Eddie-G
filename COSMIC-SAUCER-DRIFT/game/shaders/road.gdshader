@@ -13,6 +13,13 @@ uniform float metal_k = 1.0;   // lower without sky reflections
 // Space road (12 Dec 2026): no kerbs; a dark surface with a faint light grid
 // and bright double edge lines with pulses running along them (Tron style).
 uniform float space = 0.0;
+// Neon raceway (21 Dec 2026): a glossy glass deck over the surface, mirroring
+// the nebula (worked out from the view direction, so every tier sees it),
+// long sheen streaks along the road and checkered kerbs at both edges.
+uniform float neon_deck = 0.0;
+uniform vec3 deck_tint : source_color = vec3(0.03, 0.16, 0.3);
+uniform vec3 refl_a : source_color = vec3(0.6, 0.25, 0.85);
+uniform vec3 refl_b : source_color = vec3(0.15, 0.45, 1.0);
 
 varying float sid;
 varying vec3 wpos;
@@ -79,6 +86,9 @@ void fragment() {
 	float dash = (1.0 - smoothstep(0.003, 0.008, dl)) * step(0.5, fract(v * 0.5));
 	vec3 col = base;
 	vec3 em = neon * (edge * 1.2 + dash * 0.5) * glow;
+	// Under the neon raceway's glass the surface's fine detail barely shows:
+	// skip it there (the glass reflection below carries the texture instead).
+	float sdet = (neon_deck > 0.5) ? 0.0 : detail;
 	float rough = 0.5;
 	float metal = 0.5;
 	float spec = 0.5;
@@ -86,7 +96,7 @@ void fragment() {
 		vec2 g = abs(fract(vec2(u * 6.0, v * 0.5)) - 0.5);
 		float panel = smoothstep(0.46, 0.5, max(g.x, g.y));
 		col = base * (1.05 - 0.3 * panel);
-		if (detail > 0.25) {
+		if (sdet > 0.25) {
 			float tile = hash(floor(vec2(rp.x / 2.0, rp.y / 4.0)));
 			col *= 0.9 + 0.2 * tile;
 			col *= 0.92 + 0.08 * vnoise(vec2(rp.x * 30.0, rp.y * 2.0));
@@ -97,7 +107,7 @@ void fragment() {
 	} else if (s == 1) {
 		float n = vnoise(wp * 0.35) * 0.6 + vnoise(wp * 2.1) * 0.4;
 		col = base * (0.7 + 0.45 * n);
-		if (detail > 0.25) {
+		if (sdet > 0.25) {
 			float rip = sin(dot(wp, vec2(0.8, 0.6)) * 2.2 + fbm(wp * 0.35) * 5.0) * 0.5 + 0.5;
 			col *= 0.88 + 0.22 * rip;
 			col = mix(col, col * 0.7, smoothstep(0.6, 0.9, fbm(wp * 0.08)) * 0.5);
@@ -109,7 +119,7 @@ void fragment() {
 		col = mix(base, vec3(0.95, 0.98, 1.0), streak * 0.35);
 		rough = 0.06; metal = 0.15; spec = 0.9;
 		em += vec3(0.05, 0.12, 0.2) * streak;
-		if (detail > 0.25) {
+		if (sdet > 0.25) {
 			float cr = 1.0 - smoothstep(0.0, 0.06, cells(wp * 0.45));
 			col = mix(col, vec3(0.55, 0.8, 1.0), cr * 0.5);
 			em += vec3(0.2, 0.55, 1.0) * cr * 0.35;
@@ -123,7 +133,7 @@ void fragment() {
 	} else if (s == 4) {
 		float spot = smoothstep(0.72, 0.8, vnoise(wp * 0.9));
 		col = base * (0.75 + 0.4 * vnoise(wp * 3.0));
-		if (detail > 0.25) {
+		if (sdet > 0.25) {
 			col *= 0.85 + 0.3 * fbm(wp * 1.4);
 			float bloom = smoothstep(0.8, 0.86, vnoise(wp * 2.6 + 3.0));
 			col = mix(col, vec3(1.0, 0.5, 0.9), bloom * 0.6);
@@ -136,7 +146,7 @@ void fragment() {
 		float crack = 1.0 - smoothstep(0.0, 0.05, abs(n - 0.5));
 		col = base * (0.8 + 0.3 * vnoise(wp * 2.5));
 		float pulse = 0.9 + 0.3 * sin(TIME * 2.0 + wpos.x * 0.1);
-		if (detail > 0.25) {
+		if (sdet > 0.25) {
 			float c2 = 1.0 - smoothstep(0.0, 0.07, cells(wp * 0.3));
 			crack = max(crack, c2);
 			col *= 0.8 + 0.35 * fbm(wp * 2.5);
@@ -153,7 +163,55 @@ void fragment() {
 		em += neon * kerb * stripe * 0.25;
 		rough = mix(rough, 0.4, kerb);
 	}
-	if (space > 0.5) {
+	if (neon_deck > 0.5) {
+		float eu = min(u, 1.0 - u);
+		float ew = max(fwidth(u), 1e-4);
+		// Glass over the surface: metal turns to deep blue glass, other
+		// surfaces keep more of their own colour so they still read.
+		col = mix(col, deck_tint, (s == 0) ? 0.82 : ((s == 3) ? 0.3 : 0.55));
+		em *= (s == 3 || s == 5) ? 0.8 : 0.35;
+		// The sky in the glass: reflected view direction, projected onto a sky plane.
+		vec3 rv = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, NORMAL), 0.0)).xyz;
+		float upr = clamp(rv.y, 0.0, 1.0);
+		vec2 sp = rv.xz / (0.3 + upr);
+		// Low: crossed waves for the clouds and one wave across the road for the sheen.
+		float neb = 0.47 + 0.24 * sin(sp.x * 1.7 + sp.y * 0.9)
+			+ 0.2 * sin(sp.y * 2.3 - sp.x * 1.1 + 1.7) * sin(sp.x * 3.1 - sp.y * 0.7);
+		float streak = smoothstep(0.93, 1.0, sin(u * 61.0 + sin(along * 0.045) * 2.0)) * 0.55;
+		if (detail > 0.75) {
+			neb = fbm(sp * 1.25 + vec2(3.1, 7.7));
+			streak = smoothstep(0.7, 1.0, vnoise(vec2(u * 46.0, along * 0.018))) * 0.8
+				+ smoothstep(0.86, 1.0, vnoise(vec2(u * 150.0, along * 0.05))) * 0.5;
+		} else if (detail > 0.25) {
+			// Medium: two octaves and one set of streaks.
+			neb = vnoise(sp * 1.25 + vec2(3.1, 7.7)) * 0.62 + vnoise(sp * 2.6 + vec2(1.3, 4.1)) * 0.38;
+			streak = smoothstep(0.7, 1.0, vnoise(vec2(u * 46.0, along * 0.018))) * 0.9;
+		}
+		// Dark gaps, coloured clouds and near-white cores: contrast like real glass.
+		vec3 sky = mix(refl_b * 0.22, refl_b, smoothstep(0.22, 0.48, neb));
+		sky = mix(sky, refl_a * 1.25, smoothstep(0.46, 0.72, neb));
+		sky = mix(sky, vec3(1.0, 0.9, 1.0), smoothstep(0.72, 0.9, neb) * 0.75);
+		float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
+		float gloss = (s == 0 || s == 2) ? 1.0 : 0.6;
+		// Checkered kerbs (two rows, half-metre squares) inside a bright edge line.
+		float kw = 0.058;
+		float kerb = (1.0 - smoothstep(kw, kw + ew * 1.5, eu)) * smoothstep(0.012, 0.012 + ew * 1.5, eu);
+		float row = step((0.012 + kw) * 0.5 + 0.006, eu);
+		float cells_k = mod(floor(along / 0.5) + row, 2.0);
+		float far_k = smoothstep(0.12, 0.35, fwidth(along));
+		float chk = mix(cells_k, 0.5, far_k);
+		col = mix(col, mix(vec3(0.035, 0.035, 0.05), vec3(0.93, 0.94, 0.97), chk), kerb);
+		em += (sky * (0.14 + 0.8 * fres) * gloss + vec3(0.75, 0.95, 1.0) * streak * (0.14 + 0.5 * fres)) * (1.0 - kerb * 0.7);
+		float outer = 1.0 - smoothstep(0.012, 0.012 + ew * 1.5, eu);
+		float inner = (1.0 - smoothstep(0.0, ew * 1.5, abs(eu - kw - 0.004))) * 0.9;
+		float pp = fract(along / 40.0 - TIME * 0.9);
+		float pulse = smoothstep(0.8, 0.97, pp) * (1.0 - smoothstep(0.97, 1.0, pp));
+		em += neon * glow * (outer * (1.4 + pulse * 2.0) + inner * (0.8 + pulse * 1.0));
+		col = mix(col, neon * 0.4, outer * 0.6);
+		rough = mix(0.08, 0.5, kerb);
+		metal = 0.25;
+		spec = 0.85;
+	} else if (space > 0.5) {
 		// Darker deck so the light lines carry the shape of the road.
 		// (Ice and lava keep more of their own look; dust and moss go dark.)
 		col *= (s == 0 || s == 3) ? 0.5 : ((s == 2 || s == 5) ? 0.8 : 0.5);
@@ -174,7 +232,7 @@ void fragment() {
 		col = mix(col, neon * 0.4, outer * 0.6);
 	}
 	// Bump detail with a derivative-based tangent frame (no mesh tangents needed).
-	if (detail > 0.75) {
+	if (detail > 0.75 && neon_deck < 0.5) {
 		float e = 0.05;
 		float h0 = height(s, rp, wp);
 		float hx = height(s, rp + vec2(e, 0.0), wp + vec2(e, 0.0));

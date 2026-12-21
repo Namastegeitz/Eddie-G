@@ -207,3 +207,45 @@ More triangles on screen (floating rocks all round the road instead of the canyo
 few batches. Io (still classic) old vs new, `--quality=medium`, no fixed fps: 92.9 vs 90.3 ms,
 the same. `tools/perf_check.py` on Io fails the frame-time budget for old and new alike today
 (92 ms vs a 70.5 ms baseline): this machine is slower than when the baseline was taken.
+
+## Neon raceway (21 Dec 2026)
+Request from Eddie, with two concept pictures (a hollow-asteroid tunnel with a neon sign, and a
+crystal cave): "Lets make the game play look like this, ignore the asteroid game just add in the
+graphics and design". Only the look was copied: no other game's name or logo; each cave's sign
+shows the world's own name.
+- Setting `track_style` gains `neon`; `auto` (default) now gives the neon raceway wherever it gave
+  the space road (Io, TRAPPIST-1e and Proxima Station stay classic). `space` keeps the 12 Dec open
+  road everywhere, `classic` the old tracks. No save-format change.
+- Deck (`road.gdshader` `neon_deck`): blue glass over the surface, the nebula reflected from the
+  view direction (fbm on High, two octaves on Medium, crossed waves on Low), sheen streaks,
+  chequered kerbs, bright edge lines with pulses. The surface's own fine detail is skipped under
+  the glass.
+- Rails (`NeonRaceway.rails`): glass panes (`glass_rail.gdshader`), neon tubes on top in orange,
+  the world's neon and violet by 30 m stretch, posts with lit caps every 10 m. Built in 80 m
+  chunks so off-screen ones are culled. The collision walls are unchanged.
+- Scenery (`NeonRaceway.scenery`): asteroid caves on the straightest free stretch (13 of 14
+  worlds; two on tracks over 2.2 km; none on TRAPPIST-1b, too twisty), with a neon sign, arrows
+  and flags at the way in, baked floodlight and crystal light inside, crystals, rock spikes,
+  gantries with floodlights; two spectator stations near the start; chevrons on sharp corners;
+  "JUMP AHEAD" boards before jumps. Gates and floating signs leave the caves clear.
+
+### Speed, old (`5d0aa38`) vs new, Mars
+Race bench `tests/bench.tscn -- --quality=X --track=mars --frames=600`, `--fixed-fps 60`,
+software renderer, old and new alternated, 3 runs each, medians.
+
+| Tier | Old | New | Change |
+|---|---|---|---|
+| Low | 40.3 ms | 43.4 ms | 7.6 % slower |
+| Medium | 76.3 ms | 77.6 ms | 1.7 % slower |
+| High | 169.9 ms | 167.4 ms | 1.4 % faster |
+
+Low is over the 5 % budget. The first version was 13-23 % slower on Low and 20 % on Medium; the
+steady bench (`tests/view_bench.tscn`) found the cost in the rail meshes (one mesh per lap: ~5 ms
+on Low), the deck's hidden surface detail, and the cave interior. Fixed by chunking, posts inside
+the tube mesh, skipping hidden detail, Medium/Low reflection maths, light shafts and cave strata
+on High only, and draw distances for stations and glass. What is left on Low is spread over the
+glass panes, tubes and deck (each about 1 ms on this software renderer, which is far harder on
+thin triangles than a phone GPU). Built after the bench: Low also halves the crowd, like other
+Low scenery. Memory: +10 MB static, +11 MB video. Phones and browsers also drop the render
+resolution on their own when frames run long, and Settings > Track style > "Open space road
+everywhere" is the lighter look.

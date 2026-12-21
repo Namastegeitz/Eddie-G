@@ -37,10 +37,12 @@ static func materials() -> Array[Material]:
 	out.append(PilotModel._visor_mat(neon))
 	# Star Shards (single meshes; crates and pods are warmed as multimeshes in run()).
 	out.append(PickupArt.materials({}).gold)
-	for path in ["ground", "planet", "atmo", "ring", "boost_pad", "spin", "beam", "reticle", "vortex", "dash_screen", "canopy_glass", "light_rail"]:
+	for path in ["ground", "planet", "atmo", "ring", "boost_pad", "spin", "beam", "reticle", "vortex", "dash_screen", "canopy_glass", "light_rail", "glass_rail"]:
 		var m := ShaderMaterial.new()
 		m.shader = load("res://shaders/%s.gdshader" % path)
 		out.append(m)
+	out.append(NeonRaceway.tube_material(3.2))
+	out.append(NeonRaceway.arrow_material(neon))
 	var ice := StandardMaterial3D.new()
 	ice.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	ice.vertex_color_use_as_albedo = true

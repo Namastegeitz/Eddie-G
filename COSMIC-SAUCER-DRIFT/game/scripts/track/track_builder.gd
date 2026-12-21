@@ -68,9 +68,10 @@ static func _n(path: TrackPath, i: int, a: Vector2, b: Vector2) -> Vector3:
 ## flat: one colour per segment (the road stores its surface id in vertex
 ## alpha; blending it between two surfaces drew bands of every surface id
 ## in between, e.g. dust, ice and rail chevrons between metal and lava).
-static func sweep(buf: MeshBuf, path: TrackPath, edges: Array, include: Callable, color_of: Callable, v_scale: float, half_w: Callable, flat := false) -> void:
+## from/to (optional) limit it to segments [from, to), for meshes built in chunks.
+static func sweep(buf: MeshBuf, path: TrackPath, edges: Array, include: Callable, color_of: Callable, v_scale: float, half_w: Callable, flat := false, from := 0, to := -1) -> void:
 	var segs := path.n if path.closed else path.n - 1
-	for i in segs:
+	for i in range(from, segs if to < 0 else mini(to, segs)):
 		var j := path.wi(i + 1)
 		var v0 := float(i) * path.step * v_scale
 		var v1 := float(i + 1) * path.step * v_scale
@@ -244,6 +245,13 @@ static func build(td: TrackData, root: Node3D) -> void:
 		# Open road through space: a dark floating deck, light-lined edges.
 		road_mat.set_shader_parameter("space", 1.0)
 		under_mat = flat(Color(0.05, 0.055, 0.08), 0.0, 0.7, 0.35)
+	if td.neon_road:
+		# Neon raceway: glossy glass deck mirroring the nebula, checkered kerbs.
+		road_mat.set_shader_parameter("neon_deck", 1.0)
+		road_mat.set_shader_parameter("deck_tint", Color(0.03, 0.15, 0.3).lerp(neon, 0.12))
+		# Mostly the concept's violet and blue, with a hint of the world's own nebula.
+		road_mat.set_shader_parameter("refl_a", Color(theme.neb_a).lerp(Color(0.62, 0.25, 0.9), 0.7))
+		road_mat.set_shader_parameter("refl_b", Color(theme.neb_b).lerp(Color(0.15, 0.45, 1.0), 0.7))
 	_build_path(td, td.main, root, "Main", road_mat, barrier_mat, under_mat, neon_mat, true)
 	if td.short:
 		_build_path(td, td.short, root, "Shortcut", road_mat, barrier_mat, under_mat, neon_mat, false)
@@ -370,6 +378,10 @@ static func _space_edges(td: TrackData, path: TrackPath, root: Node3D, prefix: S
 	sweep(lines, path, line_edges, line_inc, white, 0.1, hw)
 	if not lines.empty():
 		mesh_node(root, lines.commit(glow(neon, 2.4)), prefix + "EdgeLights")
+	if td.neon_road:
+		# Glass guard rails with neon tubes stand where the light walls would.
+		NeonRaceway.rails(td, path, root, prefix, seg_gap, open_side, short_ends, hw)
+		return
 	var rail := MeshBuf.new()
 	var rail_edges := [
 		[Vector2(1, 0.0), Vector2(1, RAIL_H), 0.0, 1.0, Vector2(0.25, 0.25)],

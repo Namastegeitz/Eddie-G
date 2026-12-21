@@ -8,6 +8,10 @@ uniform vec3 top : source_color = vec3(0.8, 0.55, 0.4);
 uniform float strata = 1.0;
 uniform float detail = 1.0;
 uniform float rough_v = 0.92;
+// Neon raceway caves (21 Dec 2026): out of the sun, the inside of a cave is
+// lit by its vertex colour (floodlight pools and crystal glow, stored at half
+// strength; alpha 1 inside, 0 on the outer rock). 0 keeps every other rock as it was.
+uniform float use_vcol = 0.0;
 varying vec3 wpos;
 varying vec3 wn;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -33,7 +37,9 @@ void fragment() {
 		float up = smoothstep(0.5, 0.85, normalize(wn).y);
 		col = mix(col, top, up * 0.75);
 	}
-	ALBEDO = col;
+	float inside = COLOR.a * use_vcol;
+	ALBEDO = col * (1.0 - 0.3 * inside);
+	EMISSION = col * COLOR.rgb * 2.0 * inside;
 	ROUGHNESS = rough_v;
 	METALLIC = 0.0;
 	SPECULAR = 0.3;
