@@ -303,3 +303,46 @@ Nothing was uploaded to any store.
    control (Android screen reader arrives with Godot 4.8), a text-size
    setting, and following the phone's own Reduce Motion setting. That turns
    three Apple accessibility labels from No to Yes.
+
+## Baseline for the next run: Dash, Dodge, Explorers and the Thought Bubble (2026-12-21)
+
+Brief: `prompts/claude/canopy-crossing-next.md` (7 phases, one branch each).
+Measured at commit ef70b2b (after the livelier view from behind), on this
+project's test machine (software OpenGL, 4 cores).
+
+| Check | Result |
+|---|---|
+| `FAST=1 tools/run_tests.sh` | ALL CHECKS PASSED (about 45 min here) |
+| Compile | 0 bad scripts |
+| First-person render | 44 scenes, 0 bad |
+| Phase audit, project / exported pack | 541 / 537 passed, 0 failed |
+| Secret scan | clean |
+| Calm songs | 23, 0 bad |
+| Level sweep | 220 levels, 0 failed (51 s) |
+| Web game data | 35.1 MB (budget 39.2 MB + 5%) |
+
+Performance gate (Medium, 720x1280, Amazon level 5; the gate allows +5%):
+
+| View | Draw calls (avg / max) | Objects | Primitives |
+|---|---|---|---|
+| Bird's-eye | 317.1 / 357 | 2,600 | 50,360 |
+| First person | 335.1 / 348 | 724 | 656,038 |
+| From behind | 320.6 / 339 | 615 | 652,585 |
+
+Frame times on this machine are for information only (software renderer):
+bird's-eye 77 ms, first person 441 ms, from behind 617 ms.
+
+What the code says about the brief:
+
+- `RunSim.leap(rows, dur, kind, air)` only goes forward; Space and Shift both
+  fire the ability (`game_screen.gd`), so Quick Dash needs its own keys.
+- `Save` already writes to a temp file, renames it and keeps one backup; it is
+  one uncompressed file with `VERSION = 1`. Analytics (`user://analytics.jsonl`)
+  has no size cap.
+- The brief's game-app-studio skill and studio-director agent are not
+  installed in this session or the repo, so the phases run without them.
+- Content to fix before wild allies ship (from the power-up research): the
+  "ornate hawk-eagle" hazard appears in Sinharaja and the Western Ghats but
+  lives only in the Americas; giraffes walk through Bwindi, Congo and Taï
+  rainforests; "giant red soldier ants" would need to be an army-ant raid for
+  the antbird ally to be true.
