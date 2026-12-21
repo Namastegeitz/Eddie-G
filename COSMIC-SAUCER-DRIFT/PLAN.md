@@ -303,3 +303,7 @@ better power up weapons and uses when in 5th, 6th, 7th or 8th place".
 - Speed, race bench Mars, `--fixed-fps 60`, software renderer, old/new alternated, medians of 3:
   Low 38.4 ms old vs 38.2 ms new; Medium 80.8 ms old vs 72.4 ms new (run noise; no added cost).
 
+- Go-live (21 Dec 2026, build 9692e48): public copy updated (gh-pages 8dd7874). The two private
+  game pages were NOT updated: at 16:33 UTC something other than this session put a different
+  build on both ("Build 2026-12-21 - bf2a4d0", game data 9,404,384 bytes, sha256 e054d95a...);
+  bf2a4d0 is not in the GitHub repo. Held until Eddie says whether to replace it.
