@@ -1365,7 +1365,7 @@ func _first_person() -> void:
 	gs.sim.row = stand
 	for i in 150:
 		gs._update_views(1.0 / 60.0)
-	check("from behind: under a canopy the camera drops below the leaves, and rises again after", low_y < 2.1 and gs.wv3.cam.global_position.y > 4.0, "%.2f then %.2f" % [low_y, gs.wv3.cam.global_position.y])
+	check("from behind: under a canopy the camera drops below the leaves, and rises again after", low_y < 2.1 and gs.wv3.cam.global_position.y > maxf(float(gs.wv3.chase_frame().up) - 0.3, low_y + 0.8), "%.2f then %.2f" % [low_y, gs.wv3.cam.global_position.y])
 	var built_ok := 0
 	var bases := {}
 	for aid in Content.animals:
@@ -1405,6 +1405,7 @@ func _first_person() -> void:
 	RemoteConfig.config.flags["lively_chase"] = false
 	var plain3 := Player3D.new()
 	plain3.setup(Content.animal("poison_dart_frog"))
+	check("lively: the camera sits closer, so your animal is bigger in the picture (rows ahead still in view)", gs.wv3.chase_frame() == WorldView3D.CHASE_CLOSE and float(WorldView3D.CHASE_CLOSE.back) < float(WorldView3D.CHASE.back) and float(WorldView3D.CHASE_CLOSE.up) < float(WorldView3D.CHASE.up) and on_screen.y < 0.85)
 	check("switch lively_chase off: the plainer animal (no outline, no dust)", not plain3.lively and plain3.outline == null and plain3.dust == null)
 	plain3.free()
 	RemoteConfig.config.flags["lively_chase"] = true
@@ -1540,7 +1541,7 @@ func _first_person() -> void:
 	var cw: Vector2 = w3a.view_angles(2.0)
 	w3a._apply_fov(w3a.view_profile())
 	print("  view from behind: tall phone %.0f x %.0f deg, wide screen %.0f x %.0f deg" % [ct.x, ct.y, cw.x, cw.y])
-	check("from behind: the same top-to-bottom framing on tall phones, wider (not stretched) on wide screens", absf(ct.y - float(WorldView3D.CHASE.v)) < 0.5 and cw.x <= float(WorldView3D.CHASE.hmax) + 0.5 and cw.x > ct.x, "%s %s" % [ct, cw])
+	check("from behind: the same top-to-bottom framing on tall phones, wider (not stretched) on wide screens", absf(ct.y - float(w3a.chase_frame().v)) < 0.5 and cw.x <= float(WorldView3D.CHASE.hmax) + 0.5 and cw.x > ct.x, "%s %s" % [ct, cw])
 	check("first person draws at the interpolated time (within one step ahead)", gs.sim.vt >= gs.sim.wt and gs.sim.vt - gs.sim.wt <= 1.0 / 60.0 + 0.0001, "%.4f" % (gs.sim.vt - gs.sim.wt))
 	# moving things that come into view are taken from a pool filled ahead
 	# of time (and returned to it when they leave), so a hop builds nothing

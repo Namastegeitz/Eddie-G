@@ -894,7 +894,7 @@ func _make_dust() -> void:
 	if _dust_mat == null:
 		var g := Gradient.new()
 		g.offsets = PackedFloat32Array([0.0, 0.5, 1.0])
-		g.colors = PackedColorArray([Color(1, 1, 1, 0.55), Color(1, 1, 1, 0.28), Color(1, 1, 1, 0.0)])
+		g.colors = PackedColorArray([Color(1, 1, 1, 0.4), Color(1, 1, 1, 0.18), Color(1, 1, 1, 0.0)])
 		var tex := GradientTexture2D.new()
 		tex.gradient = g
 		tex.fill = GradientTexture2D.FILL_RADIAL
@@ -906,7 +906,7 @@ func _make_dust() -> void:
 		_dust_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		_dust_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		_dust_mat.albedo_texture = tex
-		_dust_mat.albedo_color = Color(0.93, 0.87, 0.72)
+		_dust_mat.albedo_color = Color(0.78, 0.71, 0.56)   # earthy, not a glow
 		_dust_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 		_dust_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	var st := SurfaceTool.new()
