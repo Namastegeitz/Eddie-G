@@ -19,6 +19,7 @@ file on the project's GitHub Pages site (no extra service, free).
 |---|---|
 | `first_person` | No eye button (no 3D views at all); the canopy roof is lifted so those rows play from above |
 | `chase_view` | The eye button skips the view from behind (bird's-eye and first person only) |
+| `lively_chase` | Your animal in the view from behind goes back to the plainer look and moves: no outline or rim of light, a smaller shadow, no landing bounce, waddle, glances or dust, and a steady camera |
 | `silly_faces` | Animals never pull faces |
 | `hd_terrain` | The earlier, plainer ground, water and foliage (lighter on old phones) |
 | `level_growth` | Every level looks like level 1: no extra flowers, plants, creatures or warmer light as the levels rise (lighter on old phones) |

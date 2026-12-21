@@ -83,6 +83,16 @@ view, where, steps, status) and `activity/*`.
   straight into one with `--play=... --chase` or `--fpv`. Remote switches:
   `first_person` (all 3D) and `chase_view`. The benchmark, perf gate and
   visual check cover all three.
+- **Lively view from behind (since 2026-12-21)**: `Player3D.lively` (remote
+  switch `lively_chase`): an inverted-hull outline as each material's
+  `next_pass` (screen-space width, `_outline()`), rim light on model
+  materials (`_define`), a wider contact shadow, landing dust (top-level, left
+  where it lands), and springs in `_lively_moves` (squash bounce, nod, waddle
+  roll, glances, balance sway; turn overshoot). The chase camera adds a hop
+  bob and a side lean (off with Reduce motion). Medium now has 2x MSAA in 3D
+  (`Gfx.msaa_3d`; none on a software renderer, `Gfx.software()`, so tests and GPU-less browsers stay fast); `Models3D.sharpen` sets anisotropic filtering on model
+  materials once per model. Tests: phase audit "lively" checks in the chase
+  section.
 - **Level growth (since 2026-12-15)**: `Terrain.lush(row)` (0 on a jungle's
   level 1 .. 1 on level 10; endless +0.2 every 60 rows; daily 0.5) makes each
   level richer: more ground cover and edge plants in both views, fuller canopy

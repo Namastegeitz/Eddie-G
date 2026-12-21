@@ -92,6 +92,8 @@ var look_override: Dictionary = {}    # the equipped skin's look, for your own a
 var player: Player3D              # your animal, seen in the view from behind (built when first needed)
 var _chase_at := Vector3.INF      # the following camera's smoothed position
 var _chase_low := 0.0             # 0 above the canopy .. 1 dropped below it
+var _chase_bob := 0.0             # lively: the camera's rise with a hop
+var _chase_roll := 0.0            # lively: its lean into a move to the side (degrees)
 var _stand := 0.0                 # height of what your animal stands on
 
 
@@ -596,6 +598,14 @@ func _chase_cam(dt: float, dp: Vector2) -> void:
 		_chase_at = Vector3(lerpf(_chase_at.x, want.x, kx), lerpf(_chase_at.y, want.y, kz), lerpf(_chase_at.z, want.z, kz))
 	cam.position = _chase_at
 	cam.rotation_degrees = Vector3(lerpf(float(CHASE.pitch), float(CHASE.low_pitch), e), 0.0, 0.0)
+	if player != null and player.lively and not bool(Save.setting("reduce_motion", false)):
+		# lively: the camera rises a little with each hop (it glides, a
+		# moment behind) and leans gently into a move to the side
+		_chase_bob = lerpf(_chase_bob, sim.hop_height() * 0.35, 1.0 - exp(-dt * 10.0))
+		cam.position.y += _chase_bob
+		var bank := clampf((want.x - _chase_at.x) * -2.4, -2.2, 2.2)
+		_chase_roll = lerpf(_chase_roll, bank, 1.0 - exp(-dt * 6.0))
+		cam.rotation_degrees.z = _chase_roll
 	_chase_fov()
 
 

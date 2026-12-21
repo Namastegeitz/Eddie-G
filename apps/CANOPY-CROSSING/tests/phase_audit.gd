@@ -1380,6 +1380,50 @@ func _first_person() -> void:
 	skinned.setup(Content.animal("poison_dart_frog"), {"base": "frog", "colors": {"primary": "#e040c0"}, "size": 0.56})
 	check("a skin's colours dress the 3D animal (its built body, not the model file)", not skinned.detailed and skinned.mat != null)
 	skinned.free()
+	# lively (remote switch lively_chase): an outline, a clear shadow, springy moves
+	var lined := pl.mat != null and pl.mat.next_pass == pl.outline
+	for mi in pl.rig.find_children("*", "MeshInstance3D", true, false):
+		for si in (mi as MeshInstance3D).mesh.get_surface_count():
+			var am: Material = (mi as MeshInstance3D).get_active_material(si)
+			if am != null and am.next_pass == pl.outline:
+				lined = true
+	check("lively: your animal from behind has a dark outline and a shadow wide enough to see round its feet", pl.lively and pl.outline != null and lined and pl.shadow.scale.x >= 0.42 - 0.001, "%s %s %.2f" % [pl.lively, lined, pl.shadow.scale.x])
+	var sqs: Array[float] = []
+	var dusty := false
+	var hop0: bool = gs.sim.hopping
+	gs.sim.hopping = false
+	pl._was_hop = true
+	for i in 50:
+		pl.follow(gs.sim, gs.sim.display_pos(), 0.0, 1.0 / 60.0)
+		sqs.append(pl._sq)
+		if i < 3 and pl.dust.visible:
+			dusty = true
+	gs.sim.hopping = hop0
+	var lo_sq: float = sqs.min()
+	var hi_sq: float = sqs.slice(sqs.find(lo_sq)).max()
+	check("lively: a landing squashes the body, it bounces back past round and settles, and dust puffs up", lo_sq < 0.9 and hi_sq > 1.03 and absf(sqs[-1] - 1.0) < 0.02 and dusty, "%.3f %.3f %.3f dust %s" % [lo_sq, hi_sq, sqs[-1], dusty])
+	RemoteConfig.config.flags["lively_chase"] = false
+	var plain3 := Player3D.new()
+	plain3.setup(Content.animal("poison_dart_frog"))
+	check("switch lively_chase off: the plainer animal (no outline, no dust)", not plain3.lively and plain3.outline == null and plain3.dust == null)
+	plain3.free()
+	RemoteConfig.config.flags["lively_chase"] = true
+	var forced0 := Gfx.forced
+	var soft0 := Gfx.software_gl
+	Gfx.software_gl = 0
+	Gfx.forced = "medium"
+	var aa_med := Gfx.msaa_3d()
+	Gfx.forced = "low"
+	var aa_low := Gfx.msaa_3d()
+	Gfx.software_gl = 1
+	Gfx.forced = "medium"
+	var aa_soft := Gfx.msaa_3d()
+	Gfx.forced = "high"
+	var aa_soft_high := Gfx.msaa_3d()
+	Gfx.forced = forced0
+	Gfx.software_gl = soft0
+	check("Medium graphics smooth the 3D views' edges (2x anti-aliasing); Low stays lightest", aa_med == Viewport.MSAA_2X and aa_low == Viewport.MSAA_DISABLED)
+	check("a software renderer (a browser without a usable GPU) skips Medium's anti-aliasing; High keeps its own", aa_soft == Viewport.MSAA_DISABLED and aa_soft_high == Viewport.MSAA_4X)
 	gs.toggle_view()
 	gs._update_views(1.0 / 60.0)
 	check("tapping again goes to first person (your animal steps out of the picture)", gs.view == "fpv" and gs.wv3.visible and not gs.wv.visible and gs.wv3.mode == "fpv" and not pl.visible)

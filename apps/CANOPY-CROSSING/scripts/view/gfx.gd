@@ -5,8 +5,9 @@ extends RefCounted
 ## 2x resolution with 4x anti-aliasing and shadows (2D is drawn at the
 ## screen's own resolution; the GL Compatibility renderer has no 2D MSAA,
 ## outlines and anti-aliased lines smooth the edges instead). Medium:
-## outlines and shading, 3D at up to 1.5x resolution (no MSAA, lighter on
-## phone GPUs). Low: flat shapes, no outlines, smaller 3D buffer.
+## outlines and shading, 3D at up to 1.5x resolution with 2x anti-aliasing
+## (none on a software renderer; no shadows, lighter on phone GPUs). Low: flat shapes, no outlines,
+## smaller 3D buffer, no anti-aliasing.
 ## Ultra (computers): High plus ambient occlusion, softer and larger shadows
 ## and at least 1.5x 3D resolution. level() reports Ultra as "high", so every
 ## High feature applies; ultra() adds the extras.
@@ -60,7 +61,24 @@ static func msaa_3d() -> Viewport.MSAA:
 	match level():
 		"high":
 			return Viewport.MSAA_4X
+		"medium":
+			# smooth edges on the animal, logs and leaves (cheap on phone GPUs,
+			# but not on a software renderer: a browser without a usable GPU)
+			return Viewport.MSAA_DISABLED if software() else Viewport.MSAA_2X
 	return Viewport.MSAA_DISABLED
+
+
+## -1 = not checked yet; tests set 0 or 1 to try both answers.
+static var software_gl := -1
+
+
+## True when the picture is drawn by the CPU (llvmpipe, SwiftShader), as in a
+## browser whose GPU is blocked, or this project's test machines.
+static func software() -> bool:
+	if software_gl < 0:
+		var gpu := RenderingServer.get_video_adapter_name().to_lower()
+		software_gl = 1 if (gpu.contains("llvmpipe") or gpu.contains("swiftshader") or gpu.contains("softpipe") or gpu.contains("software")) else 0
+	return software_gl == 1
 
 
 static func shadows() -> bool:

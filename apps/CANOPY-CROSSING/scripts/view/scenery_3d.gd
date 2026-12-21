@@ -296,6 +296,7 @@ static func _unit(id: String) -> Array:
 	if _units.has(id):
 		return _units[id]
 	var inst: Node3D = (load(Models3D.model_path(id)) as PackedScene).instantiate()
+	Models3D.sharpen(inst, id)
 	var found := _first_mesh(inst, Transform3D.IDENTITY)
 	inst.free()
 	if found.is_empty():

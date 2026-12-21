@@ -8,6 +8,13 @@ extends Node3D
 ## Driven from the run every frame (follow): hops with squash and stretch,
 ## turns to face the way it goes, breathes, wags, twitches its ears, swims,
 ## rides logs, wears its shield, and plays each kind of death.
+## Lively (remote switch "lively_chase", on): a thin dark outline and a soft
+## rim of light so it stands out from the jungle, a clear contact shadow,
+## and springier moves: a crouch and stretch on take-off, a waddle from hop
+## to hop, a squash that bounces back past round and settles, a nod and a
+## tail and ear flop on landing, a puff of dust, a snappy turn that
+## overshoots a touch, and between hops it shifts its weight, looks around
+## and balances on whatever it rides.
 
 const PART_NAMES := ["Rig", "Rig/Body", "Rig/Head", "Rig/Tail"]
 
@@ -35,11 +42,28 @@ var _death := 0.0
 var _base_y := 0.0
 var _twitch := 2.0
 var _twitch_ear := 0
+var lively := true
+var outline: ShaderMaterial      # the dark edge drawn after the body (lively)
+var dust: MeshInstance3D         # a puff kicked up on landing (lively)
+var _dust_t := 9.0
+var _sq := 1.0                   # landing squash spring (1 = round), and its speed
+var _sq_v := 0.0
+var _wob := 0.0                  # side-to-side roll spring
+var _wob_v := 0.0
+var _nod := 0.0                  # forward nod spring (negative: tips forward)
+var _nod_v := 0.0
+var _yaw_v := 0.0
+var _hops := 0
+var _look := 0.0                 # looking around between hops
+var _look_want := 0.0
+var _look_t := 2.5
 
 static var _shader: Shader
 static var _shadow_mat: StandardMaterial3D
 static var _bubble_mat: StandardMaterial3D
 static var _ripple_mat: StandardMaterial3D
+static var _dust_mat: StandardMaterial3D
+static var _outline_shader: Shader
 
 
 ## Builds the figure for an animal. `look_override` is the equipped skin's
@@ -49,6 +73,10 @@ func setup(animal: Dictionary, look_override: Dictionary = {}) -> void:
 	look = look_override if not look_override.is_empty() else animal.get("look", {})
 	base = String(look.get("base", "mammal"))
 	var size := float(look.get("size", 0.75))
+	lively = RemoteConfig.enabled("lively_chase")
+	if lively:
+		outline = ShaderMaterial.new()
+		outline.shader = _outline()
 	_make_shadow()
 	rig = Node3D.new()
 	rig.name = "Rig"
@@ -58,7 +86,11 @@ func setup(animal: Dictionary, look_override: Dictionary = {}) -> void:
 		_detailed(model_id, size)
 	else:
 		_built(size)
+	if lively and mat:
+		mat.next_pass = outline
 	_make_bubble()
+	if lively:
+		_make_dust()
 
 
 ## The model file version (a few animals have one): fitted to the same
@@ -67,12 +99,39 @@ func _detailed(model_id: String, size: float) -> void:
 	detailed = true
 	var m := Models3D.creature({"model": model_id, "yaw": 0.0}, 1.0)
 	var h := float(m.get_meta("height", 1.0))
-	var want := 0.3 if base == "frog" else (0.95 * size if base == "bird" else 0.82 * size)
+	var want := (0.34 if lively else 0.3) if base == "frog" else (0.95 * size if base == "bird" else 0.82 * size)
 	m.scale = Vector3.ONE * (want / maxf(0.01, h))
 	m.rotation.y = PI
 	rig.add_child(m)
 	height = want
 	head = m
+	if lively:
+		_define(m)
+
+
+## Its own copies of the model's materials, with a soft rim of light (it
+## reads against the dark jungle), sharp textures at a slant, and the outline.
+func _define(n: Node) -> void:
+	if n is MeshInstance3D and (n as MeshInstance3D).mesh != null:
+		var mi := n as MeshInstance3D
+		for i in mi.mesh.get_surface_count():
+			var m0 := mi.get_active_material(i)
+			if m0 == null:
+				continue
+			var m1: Material = m0.duplicate()
+			if m1 is BaseMaterial3D:
+				var bm := m1 as BaseMaterial3D
+				bm.rim_enabled = true
+				bm.rim = 0.6
+				bm.rim_tint = 0.35
+				bm.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+			m1.next_pass = outline
+			if mi.material_override != null:
+				mi.material_override = m1
+				break
+			mi.set_surface_override_material(i, m1)
+	for ch in n.get_children():
+		_define(ch)
 
 
 func _built(size: float) -> void:
@@ -758,8 +817,8 @@ func _glider() -> void:
 func _make_shadow() -> void:
 	if _shadow_mat == null:
 		var g := Gradient.new()
-		g.set_color(0, Color(0, 0, 0, 0.55))
-		g.set_color(1, Color(0, 0, 0, 0.0))
+		g.offsets = PackedFloat32Array([0.0, 0.45, 1.0])
+		g.colors = PackedColorArray([Color(0, 0, 0, 0.62), Color(0, 0, 0, 0.42), Color(0, 0, 0, 0.0)])
 		var tex := GradientTexture2D.new()
 		tex.gradient = g
 		tex.fill = GradientTexture2D.FILL_RADIAL
@@ -829,6 +888,48 @@ func _make_bubble() -> void:
 	add_child(ripple)
 
 
+## A few soft puffs of dust, kicked out round the feet for a moment where it
+## lands (one mesh, one draw call).
+func _make_dust() -> void:
+	if _dust_mat == null:
+		var g := Gradient.new()
+		g.offsets = PackedFloat32Array([0.0, 0.5, 1.0])
+		g.colors = PackedColorArray([Color(1, 1, 1, 0.55), Color(1, 1, 1, 0.28), Color(1, 1, 1, 0.0)])
+		var tex := GradientTexture2D.new()
+		tex.gradient = g
+		tex.fill = GradientTexture2D.FILL_RADIAL
+		tex.fill_from = Vector2(0.5, 0.5)
+		tex.fill_to = Vector2(1.0, 0.5)
+		tex.width = 32
+		tex.height = 32
+		_dust_mat = StandardMaterial3D.new()
+		_dust_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_dust_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_dust_mat.albedo_texture = tex
+		_dust_mat.albedo_color = Color(0.93, 0.87, 0.72)
+		_dust_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+		_dust_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 6:
+		var a := TAU * float(i) / 6.0 + 0.4
+		var c := Vector3(cos(a), 0.0, sin(a)) * (0.3 + 0.06 * float(i % 2))
+		var r := 0.13 + 0.04 * float((i + 1) % 3)
+		var corners := [Vector3(-r, 0, -r), Vector3(r, 0, -r), Vector3(r, 0, r), Vector3(-r, 0, r)]
+		var uvs := [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]
+		for k in [0, 1, 2, 0, 2, 3]:
+			st.set_uv(uvs[k])
+			st.add_vertex(c + corners[k] + Vector3(0, 0.02 * float(i % 3), 0))
+	dust = MeshInstance3D.new()
+	dust.name = "Dust"
+	dust.mesh = st.commit()
+	dust.material_override = _dust_mat
+	dust.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	dust.visible = false
+	add_child(dust)
+	dust.top_level = true            # it stays where it was kicked up
+
+
 # ====================================================================== every frame
 
 ## Places and animates the animal for this frame. `ground` is the height
@@ -860,16 +961,38 @@ func follow(sim: RunSim, dp: Vector2, ground: float, dt: float) -> void:
 		want = -PI * 0.5
 	elif sim.face.x < 0:
 		want = PI * 0.5
-	_yaw = lerp_angle(_yaw, want, minf(1.0, dt * 14.0))
+	if lively:
+		# a quick turn that swings a touch past and settles
+		var sdt := minf(dt, 1.0 / 30.0)
+		_yaw_v += (wrapf(want - _yaw, -PI, PI) * 420.0 - _yaw_v * 22.0) * sdt
+		_yaw = wrapf(_yaw + _yaw_v * sdt, -PI, PI)
+	else:
+		_yaw = lerp_angle(_yaw, want, minf(1.0, dt * 14.0))
 	rig.rotation.y = _yaw
 	# squash and stretch: long on the way up, squat on landing, then a spring
-	if _was_hop and not sim.hopping:
+	var landed := _was_hop and not sim.hopping
+	if landed:
 		_land = 0.0
+	if sim.hopping and not _was_hop:
+		_hops += 1
 	_was_hop = sim.hopping
 	_land += dt
 	var sy := 1.0 + sin(t * 2.4) * 0.015
 	var lean := 0.0
-	if sim.hopping:
+	var roll := 0.0
+	var side := 1.0 if _hops % 2 == 0 else -1.0
+	if lively:
+		_lively_moves(sim, dt, landed, side, dead)
+		sy = _sq + sin(t * 2.4) * 0.015
+		lean = _nod
+		roll = _wob
+		if sim.hopping:
+			# crouch, spring up long and leaning in, tuck, reach for the ground
+			var k := sim.hop_t
+			sy = 1.0 + 0.22 * sin(k * PI) - 0.16 * maxf(0.0, 1.0 - k * 4.0)
+			lean = -0.32 * cos(k * PI)
+			roll = side * 0.12 * sin(k * PI)
+	elif sim.hopping:
 		var k := sim.hop_t
 		sy = 1.0 + 0.16 * sin(k * PI) - 0.1 * maxf(0.0, 1.0 - k * 5.0)
 		lean = -0.25 * cos(k * PI)
@@ -878,18 +1001,38 @@ func follow(sim: RunSim, dp: Vector2, ground: float, dt: float) -> void:
 		sy -= sin(kl * PI) * exp(-kl * 2.5) * 0.24
 	if sim.swimming:
 		sy = 1.0 + sin(t * 3.0) * 0.03
+		if lively:
+			roll += sin(t * 5.0) * 0.07
 	var sxz := 1.0 / sqrt(maxf(0.3, sy))
 	rig.scale = Vector3(sxz, sy, sxz) * scale_k if not detailed else Vector3(sxz, sy, sxz)
 	rig.position = Vector3(0, lift + extra + (sin(t * 3.0) * 0.02 - 0.06 if sim.swimming else 0.0), 0)
 	rig.rotation.x = lean
-	rig.rotation.z = 0.0
+	rig.rotation.z = roll
+	if detailed and lively:
+		# a model has no separate head: the whole body glances about
+		rig.rotation.y = _yaw + _look * 0.45
 	_animate_parts(sim, dt)
 	# shadow: on whatever's underneath, smaller and fainter the higher it is
 	var h := lift + extra
 	var sr := height * (0.9 if base != "snake" else 1.1) * clampf(1.0 - h * 0.9, 0.45, 1.0)
+	if lively:
+		# wide and dark enough to see round the feet from up behind
+		sr = maxf(height * (1.2 if base != "snake" else 1.3), 0.42) * clampf(1.0 - h * 0.7, 0.5, 1.0)
+		shadow.transparency = clampf(h * 0.9, 0.0, 0.6)
 	shadow.position = Vector3(0, 0.015 - (_base_y - ground), 0)
 	shadow.scale = Vector3(sr, 1.0, sr * 0.85)
 	shadow.visible = not sim.swimming
+	if dust:
+		if _dust_t == 0.0:
+			dust.global_position = global_position + Vector3(0, 0.02 - (_base_y - ground), 0)
+		_dust_t += dt
+		dust.visible = _dust_t < 0.32 and not sim.swimming and not dead and is_visible_in_tree()
+		if dust.visible:
+			var dk := _dust_t / 0.32
+			# the puffs spread out and fade
+			var sp := 1.0 - pow(1.0 - dk, 2.0)
+			dust.scale = Vector3.ONE * maxf(height, 0.3) * lerpf(0.8, 1.7, sp)
+			dust.transparency = lerpf(0.05, 1.0, dk * dk)
 	# swimming: rings spread out on the water around it
 	ripple.visible = sim.swimming and not dead
 	if ripple.visible:
@@ -920,7 +1063,9 @@ func follow(sim: RunSim, dp: Vector2, ground: float, dt: float) -> void:
 			mat.set_shader_parameter("burn", 0.0)
 	if mat:
 		mat.set_shader_parameter("fade", fade)
-	elif fade < 0.99 and not dead:
+	if outline:
+		outline.set_shader_parameter("fade", fade if mat else 1.0)
+	if not mat and fade < 0.99 and not dead:
 		rig.visible = int(t * 14.0) % 2 == 0
 	else:
 		rig.visible = true
@@ -929,10 +1074,14 @@ func follow(sim: RunSim, dp: Vector2, ground: float, dt: float) -> void:
 func _animate_parts(sim: RunSim, dt: float) -> void:
 	var hop := sim.hop_t if sim.hopping else 0.0
 	var arc := sin(hop * PI)
+	# follow-through (lively): the head lags the body's nod, the tail and
+	# ears flop as the body squashes
+	var flop := maxf(0.0, 1.0 - _sq) * 3.0 if lively else 0.0
 	if head and not detailed:
-		head.rotation = Vector3(-arc * 0.2 + sin(t * 1.7) * 0.03, sin(t * 0.6) * 0.12, 0.0)
+		var look_y := _look if lively else 0.0
+		head.rotation = Vector3(-arc * 0.2 + sin(t * 1.7) * 0.03 - (_nod * 0.7 if lively else 0.0), sin(t * 0.6) * 0.12 + look_y, 0.0)
 	if tail:
-		tail.rotation = Vector3(arc * 0.5, sin(t * (2.2 if base == "mammal" else 1.4)) * 0.3, 0.0)
+		tail.rotation = Vector3(arc * 0.5 + flop * 0.5, sin(t * (2.2 if base == "mammal" else 1.4)) * 0.3 - _wob * 1.5, 0.0)
 	if legs:
 		if base == "frog":
 			legs.rotation.x = -arc * 1.1
@@ -944,7 +1093,9 @@ func _animate_parts(sim: RunSim, dt: float) -> void:
 		if base == "glider":
 			w.rotation.z = side * (arc * 1.1 + sin(t * 2.0) * 0.03)
 		else:
-			w.rotation.z = side * (arc * (0.6 + 0.6 * sin(t * 30.0)) + sin(t * 3.0) * 0.04)
+			# lively: a flutter that dies away after landing, to balance
+			var settle := exp(-_land * 6.0) * 0.35 * sin(t * 24.0) if lively and not sim.hopping else 0.0
+			w.rotation.z = side * (arc * (0.6 + 0.6 * sin(t * 30.0)) + sin(t * 3.0) * 0.04 + settle)
 	# an ear flicks now and then; an elephant's fan slowly
 	_twitch -= dt
 	if _twitch <= 0.0:
@@ -957,9 +1108,79 @@ func _animate_parts(sim: RunSim, dt: float) -> void:
 			e.rotation.y = side2 * (0.25 + sin(t * 1.6 + side2) * 0.25)
 		else:
 			var tw := maxf(0.0, sin((1.0 - clampf(_twitch / 0.25, 0.0, 1.0)) * PI)) if i == _twitch_ear and _twitch < 0.25 else 0.0
-			e.rotation.z = -side2 * tw * 0.5
+			e.rotation.z = -side2 * (tw * 0.5 + flop * 0.35)
 	if tongue:
 		tongue.visible = int(t * 1.3) % 3 == 0
+
+
+## The springs behind the lively moves: a landing squashes the body (it
+## bounces back past round and settles), tips it forward into a nod and
+## rolls it to one side, then the other next hop (a waddle); dust puffs up.
+## Between hops it shifts its weight, glances about now and then, and
+## sways to keep its balance on a log, a turtle or a pad.
+func _lively_moves(sim: RunSim, dt: float, landed: bool, side: float, dead: bool) -> void:
+	var sdt := minf(dt, 1.0 / 30.0)
+	if landed and not dead:
+		var big := clampf(sim.hop_dur / 0.14, 0.8, 1.4)
+		_sq = 1.0
+		_sq_v = -4.5 * big
+		_nod_v = -3.2 * big
+		_wob_v = -side * 1.8
+		_dust_t = 0.0 if not sim.swimming else 9.0
+	var idle := not sim.hopping and _land > 0.7
+	var on_ride := sim.plat >= 0 and not sim.hopping and not sim.swimming
+	var sway := 0.0
+	if on_ride:
+		sway = sin(t * 2.6) * 0.06
+	elif idle:
+		sway = sin(t * 1.3) * 0.025
+	_sq_v += (-(_sq - 1.0) * 330.0 - _sq_v * 10.0) * sdt
+	_sq += _sq_v * sdt
+	_sq = clampf(_sq, 0.6, 1.35)
+	_nod_v += (-_nod * 240.0 - _nod_v * 11.0) * sdt
+	_nod += _nod_v * sdt
+	_wob_v += ((sway - _wob) * 200.0 - _wob_v * 11.0) * sdt
+	_wob += _wob_v * sdt
+	# now and then, while still, a glance to one side and back
+	_look_t -= dt
+	if _look_t <= 0.0:
+		_look_t = randf_range(1.8, 4.2)
+		_look_want = 0.0 if absf(_look_want) > 0.01 or not idle else (0.38 if randf() < 0.5 else -0.38)
+	if not idle:
+		_look_want = 0.0
+	_look = lerpf(_look, _look_want, minf(1.0, dt * 5.0))
+
+
+## The outline: the figure drawn again a hair bigger, inside out and dark,
+## so only its edge shows. Grown in screen space, so the line is as thin
+## near or far (about 1.6 game pixels); `fade` dissolves it with the body.
+static func _outline() -> Shader:
+	if _outline_shader == null:
+		_outline_shader = Shader.new()
+		_outline_shader.code = """
+shader_type spatial;
+render_mode unshaded, cull_front, shadows_disabled, fog_disabled;
+uniform vec4 line : source_color = vec4(0.055, 0.045, 0.035, 1.0);
+uniform float width = 1.6;
+uniform float fade = 1.0;
+void vertex() {
+	vec4 clip = PROJECTION_MATRIX * (MODELVIEW_MATRIX * vec4(VERTEX, 1.0));
+	vec3 vn = mat3(MODELVIEW_MATRIX) * NORMAL;
+	vec2 d = (PROJECTION_MATRIX * vec4(vn, 0.0)).xy * VIEWPORT_SIZE;
+	float l = length(d);
+	if (l > 0.0001) { d /= l; }
+	clip.xy += d * (width * VIEWPORT_SIZE.y / 1280.0) * 2.0 / VIEWPORT_SIZE * clip.w;
+	POSITION = clip;
+}
+void fragment() {
+	if (fade < 0.999) {
+		float dz = fract(sin(dot(floor(FRAGCOORD.xy), vec2(12.9898, 78.233))) * 43758.5453);
+		if (dz > fade) { discard; }
+	}
+	ALBEDO = line.rgb;
+}
+"""
+	return _outline_shader
 
 
 ## Each kind of death: squashed flat, sinks, scorched, tumbles away, or
