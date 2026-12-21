@@ -32,3 +32,12 @@ Add-ons: Sentry (yes), Firebase Crashlytics (yes), In-app Review (yes), remote s
 Deferred (next runs): Android 120 Hz (`Surface.setFrameRate` plugin); thermal quality step-down; translations; full screen-reader names, text size, gamepad menus; achievements + cloud saves; Crashlytics on iOS (with the Mac build job); Godot 4.7.3 when released; first end-to-end run of the release workflow on GitHub.
 
 Sources checked (2026-11-27): developer.apple.com (submissions, age ratings, screenshot specs, accessibility labels, guidelines), developer.android.com (target SDK, 16 KB pages, vitals, developer verification, billing), github.blog (Node 20 removal), actions/runner-images, godotengine/godot 4.7 branch and 4.7.2 tag, godot-docs (renderers, AA, HDR, accessibility), getsentry/sentry-godot 2.5.1 source, godot-mobile-plugins/godot-inapp-review v5.3 source, dl.google.com Maven (Firebase versions), Maven Central (Godot Android library), pypi.org (Pillow, numpy), meshy.ai pricing.
+
+## 2026-12-21 (next run started: Dash, Dodge, Explorers and the Thought Bubble)
+
+Brief: `prompts/claude/canopy-crossing-next.md`. Baseline recorded in
+`UPGRADE_REPORT.md` (all tests green, sweep 220/0, web data 35.1 MB).
+Before it: the livelier view from behind (`lively_chase`) and the power-up
+research plus the Moment Maker agent (`tools/canopy_mind/`). Phases follow,
+one branch each, each waiting for Eddie's OK.
+
