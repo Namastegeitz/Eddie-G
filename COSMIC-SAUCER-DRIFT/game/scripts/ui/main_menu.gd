@@ -1629,6 +1629,7 @@ func _settings() -> Control:
 		["Track style", "track_style", ["auto", "neon", "space", "classic"], {"auto": "Neon raceway (a few classic tracks)", "neon": "Neon raceway everywhere", "space": "Open space road everywhere", "classic": "Classic race tracks"}],
 		["Upgrade parts on craft", "tech_parts", [true, false], {true: "On: boosters, fins, cells, mod glows", false: "Off: stock look"}],
 		["Perk callouts in races", "perk_feed", [true, false], {true: "On: see each perk work", false: "Off"}],
+		["Comeback power-ups (5th-8th)", "comeback_items", ["boosted", "everyone", "classic"], {"boosted": "On: stronger items for you", "everyone": "On for every racer", "classic": "Off: items as before"}],
 	]
 	for t in toggles:
 		var key: String = t[1]
@@ -1946,6 +1947,8 @@ func _howto() -> Control:
 		for k in lu.odds:
 			names.append(Catalog.ITEMS[k].name + ("" if k != "nitro" else " x%d" % lu.nitro))
 		v.add_child(_wrap("%s (%s): %s" % [lu.name, lu.places, ", ".join(names)], 17, Color(0.85, 0.88, 1.0)))
+	if String(Save.setting("comeback_items")) != "classic":
+		v.add_child(_wrap("Comeback power-ups (5th place back): items come Boosted, Super or Mega - two or three rockets or mines, wider lasers, bigger blasts, longer effects - and an empty item slot fills towards a free supply drop. Settings > Comeback power-ups.", 17, Items.POWER_COLORS[3]))
 	v.add_child(UiKit.button("Got it! Let's race ▶", func() -> void:
 		if not Save.data.tutorial_done:
 			Save.data.tutorial_done = true

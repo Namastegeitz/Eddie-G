@@ -28,7 +28,7 @@ func _ready() -> void:
 	var groups := [["data", _data], ["save", _save_tests], ["logic", _game_logic], ["ads", _ads],
 		["achievements", _achievements], ["items", _items_tests], ["skyway", _skyway_tests],
 		["upgrades", _upgrades_tests], ["biome", _biome_tests], ["wonder", _wonder_tests], ["hd", _hd_tests],
-		["gfx", _gfx_tests], ["races", _races], ["menus", _menus], ["upgrade", _upgrade_run_tests], ["briefing", _briefing_tests], ["art", _art_tests], ["lightning", _lightning_tests], ["scroll", _scroll_tests], ["cockpit", _cockpit_tests], ["pilots", _pilot_detail_tests], ["space", _space_road_tests], ["kit", _kit_tests]]
+		["gfx", _gfx_tests], ["races", _races], ["menus", _menus], ["upgrade", _upgrade_run_tests], ["briefing", _briefing_tests], ["art", _art_tests], ["lightning", _lightning_tests], ["scroll", _scroll_tests], ["cockpit", _cockpit_tests], ["pilots", _pilot_detail_tests], ["space", _space_road_tests], ["kit", _kit_tests], ["comeback", _comeback_tests]]
 	for g: Array in groups:
 		if only.is_empty() or String(g[0]) in only:
 			await (g[1] as Callable).call()
@@ -892,7 +892,8 @@ func _items_tests() -> void:
 	check("EMP knocks item loose", b.item == "")
 	check("EMP misses far racer", c.spin_time <= 0.0)
 	check("EMP shows a dome and lightning", race.items.beams.any(func(x: Dictionary) -> bool: return x.kind == "emp") and race.items.beams.any(func(x: Dictionary) -> bool: return x.kind == "bolt"))
-	# Nitro uses by lineup.
+	# Nitro uses by lineup (classic items: comeback power-ups add more, see _comeback_tests).
+	race.items.comeback = "classic"
 	race.items.only_item = "nitro"
 	a.place = 8
 	var it := race.items.roll(a)
@@ -904,6 +905,7 @@ func _items_tests() -> void:
 	race.items.roll(a)
 	check("leader nitro x1", a.item_uses == 1)
 	race.items.only_item = ""
+	race.items.comeback = "boosted"
 	# Homing rocket launches and hits.
 	_place_on_track(race, a, 700.0, 0.0)
 	_place_on_track(race, b, 740.0, 0.0)
@@ -2997,3 +2999,129 @@ func _kit_tests() -> void:
 	check("real save still untouched", Save.credits() == real_credits and not Save.has_saucer("dyson"))
 	Save.set_setting("shake", true)
 	Save.data = Save.defaults()
+
+
+# ---------------------------------------------------------------- comeback power-ups (5th-8th)
+func _comeback_tests() -> void:
+	Save.data = Save.defaults()
+	check("comeback power-ups on by default (players)", String(Save.setting("comeback_items")) == "boosted")
+	var req := Game.quick_request("ceres", 0, 1)
+	req.fast = true
+	req.bot_humans = true
+	Game.start(req)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var race: Race = get_tree().current_scene as Race
+	check("comeback race loaded", race != null)
+	if race == null:
+		return
+	for f in 40:
+		await get_tree().physics_frame
+	var it: Items = race.items
+	var me: Racer = race.racers[0]
+	var ai: Racer = race.racers[1]
+	check("player racer gets comeback items", it.comeback_on(me) and not it.comeback_on(ai))
+	var powers := []
+	for pl in range(1, 9):
+		me.place = pl
+		powers.append(it.power_for(me))
+	check("power by place: none in the front half, Boosted 5th, Super 6th, Mega 7th-8th", powers == [0, 0, 0, 0, 1, 2, 3, 3], str(powers))
+	me.place = 5
+	check("5th rolls from the Chasers lineup", it.lineup_of(me) == 3)
+	ai.place = 8
+	check("AI racers keep the old items by default", it.power_for(ai) == 0)
+	it.comeback = "everyone"
+	check("'everyone' gives AI racers comeback items too", it.power_for(ai) == 3)
+	it.comeback = "classic"
+	check("'classic': no power, old lineups", it.power_for(me) == 0 and it.lineup_of(me) == 2)
+	it.comeback = "boosted"
+	# A roll in 7th carries Mega power; Nitro gets extra uses.
+	me.place = 7
+	it.only_item = "nitro"
+	me.item = it.roll(me)
+	check("roll in 7th is Mega", me.item_power == 3)
+	check("Mega nitro has extra uses", me.item_uses == int(Catalog.LINEUPS[it.lineup_of(me)].nitro) + 2, str(me.item_uses))
+	it.only_item = ""
+	# Mega rockets: three at once, after three different racers ahead.
+	var others: Array[Racer] = []
+	for k in range(1, 4):
+		var o: Racer = race.racers[k]
+		o.race_dist = me.race_dist + 20.0 * float(k)
+		o.cloak_time = 0.0
+		others.append(o)
+	it.clear_effects()
+	me.item = "rocket"
+	me.item_uses = 1
+	me.item_power = 3
+	it.use_item(me)
+	var targets := {}
+	for b in it.rockets:
+		if b.target:
+			targets[(b.target as Racer).idx] = true
+	check("Mega rocket fires three rockets", it.rockets.size() == 3, str(it.rockets.size()))
+	check("each Mega rocket chases a different racer", targets.size() == 3, str(targets.keys()))
+	check("item power cleared once used", me.item_power == 0 and me.item == "")
+	it.clear_effects()
+	me.item = "rocket"
+	me.item_uses = 1
+	me.item_power = 0
+	it.use_item(me)
+	check("a normal rocket is still one rocket", it.rockets.size() == 1)
+	it.clear_effects()
+	var m0 := it.mines.size()
+	me.item = "mine"
+	me.item_uses = 1
+	me.item_power = 2
+	it.use_item(me)
+	check("Super mine drops two mines", it.mines.size() == m0 + 2)
+	it.clear_effects()
+	# Stronger effects: a Mega cloak lasts longer, a Mega well is bigger.
+	me.item = "cloak"
+	me.item_uses = 1
+	me.item_power = 3
+	it.use_item(me)
+	check("Mega cloak lasts longer", me.cloak_time > Items.CLOAK_TIME + 0.5, str(me.cloak_time))
+	me.cloak_time = 0.0
+	me.item = "well"
+	me.item_uses = 1
+	me.item_power = 3
+	it.use_item(me)
+	check("Mega well is wider", not it.wells.is_empty() and float(it.wells[-1].radius) > Items.WELL_RADIUS * 1.3)
+	it.clear_effects()
+	check("power text names the extras", Items.power_text("rocket", 3) == "3 rockets" and Items.power_text("chain", 2) == "%d jumps" % (Items.CHAIN_MAX + 2))
+	# Supply drop: an empty slot in last place fills, then a free Mega item.
+	var was_racing := race.racing
+	race.racing = true
+	me.finished = false
+	me.item = ""
+	me.item_roll = 0.0
+	me.place = 8
+	it._drop.clear()
+	it._tick_drops(Items.DROP_SECS[3] * 0.5)
+	var half := it.drop_frac(me)
+	check("supply drop meter fills", half > 0.3 and half < 0.7, str(half))
+	var hud: Hud = race.huds[0] if not race.huds.is_empty() else null
+	if hud:
+		hud._process(0.016)
+		check("HUD shows the supply drop filling", hud._item_icon.drop > 0.3 and hud._item_pow.text.begins_with("SUPPLY DROP"), hud._item_pow.text)
+	it._tick_drops(Items.DROP_SECS[3] * 0.6)
+	check("supply drop gives a free item", me.item != "" and me.item_roll > 0.0 and me.item_power == 3, "%s %s" % [me.item, me.item_power])
+	if hud:
+		me.item_roll = 0.0
+		hud._process(0.016)
+		check("HUD shows the MEGA badge", hud._item_icon.power == 3 and hud._item_pow.text.begins_with("MEGA"), hud._item_pow.text)
+	me.item = ""
+	me.place = 2
+	it._drop.clear()
+	it._tick_drops(30.0)
+	check("no supply drop in the front half", me.item == "")
+	it.comeback = "classic"
+	me.place = 8
+	it._tick_drops(30.0)
+	check("'classic': no supply drop", me.item == "" and it.drop_frac(me) == 0.0)
+	it.comeback = "boosted"
+	race.racing = was_racing
+	race.queue_free()
+	await get_tree().process_frame
+	Save.data = Save.defaults()
+

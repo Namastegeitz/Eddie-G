@@ -46,6 +46,27 @@ behaviour, and old saves load unchanged.
 - Store art: all Steam capsules and library art (`stores/steam/art/`) and the itch.io cover and
   page text (`stores/itch-io/`), made from a 4K render of the title scene.
 
+### Added (21 Dec 2026): comeback power-ups in 5th-8th
+- **Stronger items at the back** (Settings > "Comeback power-ups (5th-8th)", default on for
+  players): an item picked up in the back half of the field comes powered up, by place
+  (8 racers): 5th **Boosted**, 6th **Super**, 7th-8th **Mega**.
+  - Homing Rocket: two rockets at Super and three at Mega, each after a different racer ahead,
+    and faster.
+  - Gravity Mine: two or three mines across the road.
+  - Chain Lightning jumps further and to more racers; Plasma Wall takes more hits.
+  - Nitro gets extra uses; Comet Strike at Mega also hits second place.
+  - Every other item is 25/50/75 % stronger: wider and longer Pulse Laser, bigger EMP,
+    Repulsor, Stasis, Gravity Well and Leech, longer Warp, Shield, Cloak, Decoy, Flare and
+    Frost, cheaper Overcharge.
+  - 5th place now rolls from the Chasers lineup, like 6th and 7th.
+- **Supply drops:** in 5th-8th an empty item slot fills up (a ring in the slot) and drops a
+  free item: after 9 s in 5th, 7 s in 6th, 5 s in 7th-8th.
+- **On screen:** the item slot takes the power's colour with one to three stars, the line under
+  the item says what the power adds ("MEGA ★ 3 rockets"), a toast announces it, and a powered
+  item goes off with a burst in its colour.
+- The setting's other choices: "On for every racer" (AI racers behind get them too) and
+  "Off: items as before".
+
 ### Added (21 Dec 2026): test mode, upgrade parts on the craft, perk callouts
 - **Settings > Test mode** (web game and debug builds; store builds don't offer it): a practice
   copy of the save with 1,000,000 Race Credits, 100,000 Stardust and every star lock open, so

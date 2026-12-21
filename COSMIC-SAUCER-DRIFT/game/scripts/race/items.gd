@@ -82,6 +82,19 @@ var plasmas: Array[Dictionary] = []
 var stases: Array[Dictionary] = []
 var _wall_cd := {}             # racer idx -> seconds before a plasma wall can bounce them again
 var only_item := ""            # daily-challenge modifier: crates give only this
+## Comeback power-ups (Eddie, 21 Dec 2026: "lets enable better power up
+## weapons and uses when in 5th, 6th, 7th or 8th place"). An item rolled in
+## the back half of the field carries a power level that makes it stronger:
+## 1 Boosted (5th of 8), 2 Super (6th), 3 Mega (7th and 8th). An empty item
+## slot back there also fills towards a free supply drop. Setting
+## comeback_items: "boosted" (players, the default), "everyone" (AI racers
+## too) or "classic" (items exactly as before).
+const POWER_NAMES := ["", "Boosted", "Super", "Mega"]
+const POWER_COLORS := [Color.WHITE, Color(0.45, 1.0, 0.55), Color(0.35, 0.8, 1.0), Color(1.0, 0.4, 0.95)]
+const DROP_SECS := [0.0, 9.0, 7.0, 5.0]   # seconds with an empty slot before a supply drop, by power
+var comeback := "boosted"
+var _p := 0                    # power of the item being used right now
+var _drop := {}                # racer idx -> seconds towards a supply drop
 var _rng := RandomNumberGenerator.new()
 var _hold := {}                # racer idx -> seconds holding the item
 var _badges := {}              # racer idx -> held-shield badge node
@@ -91,7 +104,9 @@ var _badges := {}              # racer idx -> held-shield badge node
 var _pool := {}                # kind -> Array[Node3D]
 ## Sized for the most the game allows at once (smaller pools built new
 ## nodes mid-race: a hitch on phones).
-const POOL_SIZES := {"rocket": 6, "reticle_air": 6, "reticle_ground": 2, "comet": 2, "laser": 3, "tractor": 2,
+## (21 Dec 2026: a Mega rocket fires three and a Mega comet drops two, so a
+## few more of each.)
+const POOL_SIZES := {"rocket": 8, "reticle_air": 8, "reticle_ground": 3, "comet": 3, "laser": 3, "tractor": 2,
 	"dome": 3, "bolt": 8, "boosters": 2, "mine": MAX_MINES,
 	"portal": 4, "decoy": 2, "leech_aura": 2, "leech_beam": 6, "well": 4, "charge_dome": 2,
 	"flare_orb": 2, "chain_bolt": 6, "plasma_wall": 4, "stasis_dome": 2, "repulsor_dome": 2}
@@ -121,6 +136,7 @@ const REPULSOR_C := Color(1.0, 0.45, 0.2)
 func setup(p_race: Node) -> void:
 	race = p_race
 	td = race.td
+	comeback = String(Save.setting("comeback_items"))
 	_rng.seed = hash(td.id) + int(Time.get_ticks_usec())
 	for kind in POOL_SIZES:
 		_pool[kind] = []
@@ -348,15 +364,76 @@ func _boom(pos: Vector3, c: Color, size := 1.0, up := Vector3.UP) -> void:
 
 
 # ---------------------------------------------------------------- rolling
-func lineup_of(r: Racer) -> int:
+func lineup_of(r: Racer, luck := true) -> int:
+	var n := field_size()
+	var pl := r.place
+	if luck and r.crate_luck > 0:
+		pl = mini(n, pl + r.crate_luck)
+	var lu := Catalog.lineup_for(pl, n)
+	# Comeback: the whole back half rolls from the Chasers lineup or better.
+	if lu < 3 and power_for(r) > 0:
+		lu = 3
+	return lu
+
+
+func field_size() -> int:
 	var n: int = 0
 	for o: Racer in race.racers:
 		if not o.is_ghost:
 			n += 1
-	var pl := r.place
-	if r.crate_luck > 0:
-		pl = mini(n, pl + r.crate_luck)
-	return Catalog.lineup_for(pl, n)
+	return n
+
+
+## Whether this racer gets comeback power-ups (the setting decides).
+func comeback_on(r: Racer) -> bool:
+	if comeback == "classic" or r.is_ghost:
+		return false
+	return comeback == "everyone" or r.shows_kit
+
+
+## 0 in the front half; in the back half 1 Boosted, 2 Super, 3 Mega
+## (with 8 racers: 5th, 6th, 7th-8th).
+func power_for(r: Racer) -> int:
+	if not comeback_on(r):
+		return 0
+	var n := field_size()
+	return clampi(r.place - int(ceil(float(n) * 0.5)), 0, 3)
+
+
+## How much stronger an item of the current power is (1.0 at power 0).
+func _k(step := 0.25) -> float:
+	return 1.0 + step * float(_p)
+
+
+## Extra copies an item of power p brings: rockets and mines come in twos
+## at Super and threes at Mega; Nitro gets more uses.
+static func extra_count(item: String, p: int) -> int:
+	if item in ["rocket", "mine", "nitro"]:
+		return maxi(0, p - 1)
+	return 0
+
+
+## A few words on what the power level adds to an item, for the HUD.
+static func power_text(item: String, p: int) -> String:
+	if p <= 0:
+		return ""
+	var pct := 25 * p
+	match item:
+		"rocket":
+			return "%d rockets" % (1 + extra_count(item, p)) if p >= 2 else "faster rocket"
+		"mine":
+			return "%d mines" % (1 + extra_count(item, p)) if p >= 2 else "bigger blast"
+		"chain":
+			return "%d jumps" % (CHAIN_MAX + p)
+		"comet":
+			return "two comets, wider blast" if p >= 3 else "+%d%% blast" % pct
+		"nitro":
+			return "+%d uses, longer boosts" % extra_count(item, p) if p >= 2 else "longer boosts"
+		"warp":
+			return "+%d%% further" % pct
+		"plasma":
+			return "%d hits" % (PLASMA_HITS + p)
+	return "+%d%% power" % pct
 
 
 ## Roll an item for a racer and set how many uses it has.
@@ -365,7 +442,7 @@ func roll(r: Racer) -> String:
 	# rocket left the old one running, so the AI dumped its next item).
 	_hold.erase(r.idx)
 	var lu := lineup_of(r)
-	if r.crate_luck > 0 and lu != Catalog.lineup_for(r.place, race.racers.size()):
+	if r.crate_luck > 0 and lu != lineup_of(r, false):
 		r.perk_used("crate_luck")
 	var it := only_item
 	if OS.get_environment("CSD_ONLY") != "":
@@ -382,16 +459,19 @@ func roll(r: Racer) -> String:
 			if pick <= 0:
 				it = k
 				break
-	r.item_uses = int(Catalog.LINEUPS[lu].nitro) if it == "nitro" else 1
+	r.item_power = power_for(r)
+	r.item_uses = (int(Catalog.LINEUPS[lu].nitro) + extra_count(it, r.item_power)) if it == "nitro" else 1
 	return it
 
 
 # ---------------------------------------------------------------- using
 func use_item(r: Racer) -> void:
 	var it := r.item
+	_p = r.item_power
 	r.item_uses -= 1
 	if r.item_uses <= 0:
 		r.item = ""
+		r.item_power = 0
 		_hold.erase(r.idx)
 	r.stats.items += 1
 	match it:
@@ -404,10 +484,10 @@ func use_item(r: Racer) -> void:
 		"emp":
 			_emp(r)
 		"nitro":
-			r.give_boost(NITRO_TIME, "nitro")
+			r.give_boost(NITRO_TIME * _k(0.15), "nitro")
 			_nitro(r)
 		"shield":
-			r.shield_time = race.tuning.shield_time * r.shield_time_mult
+			r.shield_time = race.tuning.shield_time * r.shield_time_mult * _k()
 			if r.shield_time_mult > 1.0:
 				r.perk_used("shield_time_pct", race.tuning.shield_time * (r.shield_time_mult - 1.0))
 			var fx := _fx()
@@ -415,7 +495,9 @@ func use_item(r: Racer) -> void:
 				fx.flash(r.global_position + r.up * 0.6, SHIELD_C, 6.0, 0.3)
 				fx.shockwave(r.global_position, r.up, SHIELD_C, 7.0, 0.4)
 		"mine":
-			_mine(r)
+			var mines_n := 1 + extra_count("mine", _p)
+			for m in mines_n:
+				_mine(r, (float(m) - float(mines_n - 1) * 0.5) * td.width * 0.28)
 		"tractor":
 			_tractor(r)
 		"warp":
@@ -442,7 +524,15 @@ func use_item(r: Racer) -> void:
 			_cloak(r)
 		"repulsor":
 			_repulsor(r)
-	r.emit_signal("event", "item_used", {"item": it})
+	if _p > 0:
+		# A powered-up item goes off with a burst in its power colour.
+		var fx := _fx()
+		if fx:
+			var pc: Color = POWER_COLORS[_p]
+			fx.shockwave(r.global_position, r.up, pc, 6.0 + 3.0 * float(_p), 0.4)
+			fx.sparks(r.global_position + r.up * 0.8, r.up, pc, 10 + 8 * _p, 9.0, 3.0)
+	r.emit_signal("event", "item_used", {"item": it, "power": _p})
+	_p = 0
 
 
 func _ahead_of(r: Racer, max_dist: float) -> Racer:
@@ -463,10 +553,36 @@ static func _basis_y(dir: Vector3) -> Basis:
 	return Basis(x, dir, x.cross(dir).normalized())
 
 
+## Racers ahead within max_dist, nearest first.
+func _ahead_list(r: Racer, max_dist: float) -> Array[Racer]:
+	var out: Array[Racer] = []
+	for o: Racer in race.racers:
+		if o == r or o.finished or o.is_ghost or o.cloak_time > 0.0:
+			continue
+		var d: float = o.race_dist - r.race_dist
+		if d > 1.0 and d < max_dist:
+			out.append(o)
+	out.sort_custom(func(a: Racer, b: Racer) -> bool: return a.race_dist < b.race_dist)
+	return out
+
+
 func _rocket(r: Racer) -> void:
-	var t := _ahead_of(r, 150.0)
-	var pos := r.global_position + r.heading * 3.0 + r.up * 0.5
-	var node := _place(_take("rocket"), Transform3D(_basis_y(r.heading).scaled(Vector3.ONE * 1.5), pos))
+	var n := 1 + extra_count("rocket", _p)
+	if n == 1:
+		_rocket_at(r, _ahead_of(r, 150.0 * _k(0.2)), 0.0)
+		return
+	# Super and Mega: two or three rockets, each after a different racer
+	# ahead while there are enough (then they double up on the nearest).
+	var ahead := _ahead_list(r, 150.0 * _k(0.2))
+	for k in n:
+		var t: Racer = ahead[k] if k < ahead.size() else (ahead[0] if not ahead.is_empty() else null)
+		_rocket_at(r, t, (float(k) - float(n - 1) * 0.5) * 1.6)
+
+
+func _rocket_at(r: Racer, t: Racer, side: float) -> void:
+	var sc := 1.5 * _k(0.12)
+	var pos := r.global_position + r.heading * 3.0 + r.up * 0.5 + r.heading.cross(r.up).normalized() * side
+	var node := _place(_take("rocket"), Transform3D(_basis_y(r.heading).scaled(Vector3.ONE * sc), pos))
 	for c in node.get_children():
 		if c is CPUParticles3D:
 			(c as CPUParticles3D).emitting = true
@@ -479,8 +595,9 @@ func _rocket(r: Racer) -> void:
 	var fx := _fx()
 	if fx:
 		fx.flash(pos, ROCKET_C, 2.6, 0.18)
-	var spd := maxf(ROCKET_SPEED, r.velocity.length() + 25.0)
-	rockets.append({"pos": pos, "vel": r.heading * spd, "owner": r, "target": t, "decoy": dec, "life": ROCKET_LIFE, "node": node, "reticle": ret, "i": r.track_idx, "near": {}})
+	var spd := maxf(ROCKET_SPEED * _k(0.15), r.velocity.length() + 25.0)
+	rockets.append({"pos": pos, "vel": r.heading * spd, "owner": r, "target": t, "decoy": dec, "life": ROCKET_LIFE * _k(0.2), "life0": ROCKET_LIFE * _k(0.2),
+		"scale": sc, "hit_r": 2.4 * _k(0.1), "node": node, "reticle": ret, "i": r.track_idx, "near": {}})
 
 
 ## Instant beam along the heading: hits every racer within the beam and
@@ -488,23 +605,24 @@ func _rocket(r: Racer) -> void:
 func _laser(r: Racer) -> void:
 	var origin := r.global_position + r.heading * 2.5 + r.up * 0.3
 	var dir := r.heading
-	var reach := LASER_RANGE
+	var reach := LASER_RANGE * _k(0.2)
+	var width := LASER_WIDTH * _k(0.3)
 	var fx := _fx()
 	for o: Racer in race.racers:
 		if o == r or o.is_ghost or o.finished:
 			continue
 		var d := o.global_position - origin
 		var along := d.dot(dir)
-		if along < 0.0 or along > LASER_RANGE:
+		if along < 0.0 or along > reach:
 			continue
-		if (d - dir * along).length() < LASER_WIDTH:
+		if (d - dir * along).length() < width:
 			if o.hit(r, "laser") and fx:
 				fx.sparks(o.global_position + o.up * 0.5, -dir + o.up * 0.5, LASER_C, 28, 12.0)
 	for k in range(mines.size() - 1, -1, -1):
 		var mn: Dictionary = mines[k]
 		var d: Vector3 = mn.pos - origin
 		var along := d.dot(dir)
-		if along > 0.0 and along < LASER_RANGE and (d - dir * along).length() < LASER_WIDTH + 0.5:
+		if along > 0.0 and along < reach and (d - dir * along).length() < width + 0.5:
 			_boom(mn.pos, MINE_C, 0.6)
 			_give("mine", mn.node)
 			mines.remove_at(k)
@@ -512,7 +630,7 @@ func _laser(r: Racer) -> void:
 		var w: Dictionary = wells[k]
 		var d: Vector3 = w.pos - origin
 		var along := d.dot(dir)
-		if along > 0.0 and along < LASER_RANGE and (d - dir * along).length() < 3.5:
+		if along > 0.0 and along < reach and (d - dir * along).length() < 3.5:
 			_boom(w.pos, WELL_C, 1.0)
 			_give("well", w.node)
 			wells.remove_at(k)
@@ -520,14 +638,15 @@ func _laser(r: Racer) -> void:
 		var pw: Dictionary = plasmas[k]
 		var d: Vector3 = pw.pos - origin
 		var along := d.dot(dir)
-		if along > 0.0 and along < LASER_RANGE and (d - dir * along).length() < float(pw.half) + 1.0:
+		if along > 0.0 and along < reach and (d - dir * along).length() < float(pw.half) + 1.0:
 			_boom(pw.pos, PLASMA_C, 1.0, pw.up)
 			_give("plasma_wall", pw.node)
 			plasmas.remove_at(k)
 	var node := _take("laser")
 	_place(node, Transform3D(Basis.IDENTITY, origin))
 	var b := _basis_y(dir)
-	node.global_transform = Transform3D(Basis(b.x, dir * reach, b.z), origin + dir * reach * 0.5)
+	var wk := width / LASER_WIDTH
+	node.global_transform = Transform3D(Basis(b.x * wk, dir * reach, b.z * wk), origin + dir * reach * 0.5)
 	node.reset_physics_interpolation()
 	if fx:
 		# Pulses of light along the beam so it reads from the chase camera
@@ -550,13 +669,27 @@ func _comet(r: Racer) -> void:
 			target = o
 	if target == null:
 		return
+	_comet_on(r, target)
+	if _p >= 3:
+		# Mega: a second comet on whoever is in second.
+		var second: Racer = null
+		for o: Racer in race.racers:
+			if o == r or o == target or o.finished or o.is_ghost:
+				continue
+			if second == null or o.place < second.place:
+				second = o
+		if second:
+			_comet_on(r, second)
+
+
+func _comet_on(r: Racer, target: Racer) -> void:
 	var ring := _place(_take("reticle_ground"), Transform3D(Basis.IDENTITY, target.global_position))
 	var rock := _place(_take("comet"), Transform3D(Basis.IDENTITY, target.global_position + Vector3.UP * 90.0))
 	rock.visible = false
 	for c in rock.get_children():
 		if c is CPUParticles3D:
 			(c as CPUParticles3D).emitting = true
-	comets.append({"owner": r, "target": target, "t": COMET_WARN, "ring": ring, "rock": rock, "pos": target.global_position})
+	comets.append({"owner": r, "target": target, "t": COMET_WARN, "ring": ring, "rock": rock, "pos": target.global_position, "blast": 6.0 * _k()})
 	target.emit_signal("event", "comet_warning", {})
 
 
@@ -566,7 +699,7 @@ func _emp(r: Racer) -> void:
 	for o: Racer in race.racers:
 		if o == r or o.is_ghost or o.finished:
 			continue
-		if o.global_position.distance_to(r.global_position) < EMP_RADIUS:
+		if o.global_position.distance_to(r.global_position) < EMP_RADIUS * _k():
 			var shielded := o.shield_time > 0.0
 			if o.hit(r, "emp"):
 				hit_list.append(o)
@@ -575,13 +708,14 @@ func _emp(r: Racer) -> void:
 				if o.item != "" and not shielded:
 					o.item = ""
 					o.item_uses = 0
+					o.item_power = 0
 					o.emit_signal("event", "item_lost", {})
 	# Expanding electric dome, a ground shockwave, and bolts to every victim.
 	var dome := _take("dome")
 	_place(dome, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 0.5), r.global_position))
-	beams.append({"node": dome, "t": 0.5, "life": 0.5, "kind": "emp", "pool": "dome", "at": r.global_position})
+	beams.append({"node": dome, "t": 0.5, "life": 0.5, "kind": "emp", "pool": "dome", "at": r.global_position, "size": _k()})
 	if fx:
-		fx.shockwave(r.global_position, r.up, EMP_C, EMP_RADIUS * 2.2, 0.5)
+		fx.shockwave(r.global_position, r.up, EMP_C, EMP_RADIUS * 2.2 * _k(), 0.5)
 		fx.flash(r.global_position + r.up * 0.8, EMP_C, 7.0, 0.25)
 	for o in hit_list:
 		var bolt := _take("bolt")
@@ -612,22 +746,22 @@ func _nitro(r: Racer) -> void:
 	nitros.append({"r": r, "node": holder, "t": 0.0})
 
 
-func _mine(r: Racer) -> void:
+func _mine(r: Racer, side := 0.0) -> void:
 	var path := td.main
 	var pos := r.global_position - r.heading * 4.0
 	var i := path.nearest(pos, r.track_idx, 8)
-	pos = path.pts[i] + path.rgt[i] * clampf(path.lateral(i, pos), -td.width * 0.45, td.width * 0.45) + path.upv[i] * 0.7
-	var node := _place(_take("mine"), Transform3D(Basis(path.rgt[i], path.upv[i], -path.tan[i]).scaled(Vector3.ONE * 1.3), pos))
+	pos = path.pts[i] + path.rgt[i] * clampf(path.lateral(i, pos) + side, -td.width * 0.45, td.width * 0.45) + path.upv[i] * 0.7
+	var node := _place(_take("mine"), Transform3D(Basis(path.rgt[i], path.upv[i], -path.tan[i]).scaled(Vector3.ONE * 1.3 * _k(0.1)), pos))
 	var ring := node.get_node("Ring") as Node3D
 	ring.scale = Vector3.ONE * 0.1
-	mines.append({"pos": pos, "s": float(i) * path.step, "lane": path.lateral(i, pos), "owner": r, "arm": 0.5, "life": MINE_LIFE, "node": node, "near": {}, "t": 0.0})
+	mines.append({"pos": pos, "s": float(i) * path.step, "lane": path.lateral(i, pos), "owner": r, "arm": 0.5, "life": MINE_LIFE, "node": node, "near": {}, "t": 0.0, "hit_r": 2.5 * _k(0.15)})
 	while mines.size() > MAX_MINES:
 		var old: Dictionary = mines.pop_front()
 		_give("mine", old.node)
 
 
 func _tractor(r: Racer) -> void:
-	var t := _ahead_of(r, 75.0)
+	var t := _ahead_of(r, 75.0 * _k())
 	if t == null:
 		r.give_boost(0.5, "tractor")
 		return
@@ -644,12 +778,13 @@ func _tractor(r: Racer) -> void:
 		if t.shield_time > 0.0:
 			t.emit_signal("event", "blocked", {"kind": "tractor"})   # "Shield blocked it" only for a shield
 		return
-	t.tractor_time = TRACTOR_TIME
+	var tt := TRACTOR_TIME * _k(0.15)
+	t.tractor_time = tt
 	t.velocity *= 0.75
 	r.stats.hits += 1
 	r.emit_signal("event", "hit_landed", {"target": t, "kind": "tractor"})
 	t.emit_signal("event", "tractored", {"by": r})
-	r.give_boost(0.7, "tractor")
+	r.give_boost(0.7 * _k(0.3), "tractor")
 	# The beam's energy bands flow from the target back to you.
 	var node := _take("tractor")
 	_place(node, Transform3D(Basis.IDENTITY, r.global_position))
@@ -657,7 +792,7 @@ func _tractor(r: Racer) -> void:
 	if fx:
 		fx.flash(r.global_position + r.up * 0.6, TRACTOR_C, 3.0, 0.25)
 		fx.flash(t.global_position + t.up * 0.6, TRACTOR_C, 4.0, 0.3)
-	beams.append({"from": r, "to": t, "t": TRACTOR_TIME, "life": TRACTOR_TIME, "node": node, "kind": "tractor"})
+	beams.append({"from": r, "to": t, "t": tt, "life": tt, "node": node, "kind": "tractor"})
 
 
 ## Warp Jump: 40 m from the front, 80 m from the back, with a portal at
@@ -667,7 +802,7 @@ func _warp(r: Racer) -> void:
 	for o: Racer in race.racers:
 		if not o.is_ghost:
 			n += 1
-	var metres := lerpf(WARP_MIN, WARP_MAX, clampf(float(r.place - 1) / maxf(1.0, float(n - 1)), 0.0, 1.0))
+	var metres := lerpf(WARP_MIN, WARP_MAX, clampf(float(r.place - 1) / maxf(1.0, float(n - 1)), 0.0, 1.0)) * _k()
 	var from := r.global_position + r.up * 1.2
 	beams.append({"node": _place(_take("portal"), Transform3D(Basis.IDENTITY, from)), "kind": "portal", "t": 0.55, "life": 0.55})
 	r.warp_ahead(metres)
@@ -680,7 +815,7 @@ func _warp(r: Racer) -> void:
 func _decoy(r: Racer) -> void:
 	var pos := r.global_position - r.heading * 7.0 + r.up * 0.3
 	var node := _place(_take("decoy"), Transform3D(Basis(r.heading.cross(r.up).normalized(), r.up, -r.heading), pos))
-	var dec := {"owner": r, "node": node, "pos": pos, "t": DECOY_TIME, "live": true}
+	var dec := {"owner": r, "node": node, "pos": pos, "t": DECOY_TIME * _k(), "live": true}
 	decoys.append(dec)
 	for b in rockets:
 		if b.target == r and (b.decoy as Dictionary).is_empty():
@@ -716,7 +851,7 @@ func _pop_decoy(dec: Dictionary) -> void:
 func _leech(r: Racer) -> void:
 	var aura := _place(_take("leech_aura"), Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 2.6), r.global_position + r.up * 0.5))
 	(aura as MeshInstance3D).material_override.set_shader_parameter("power", 0.9)
-	leeches.append({"r": r, "t": LEECH_TIME, "aura": aura, "links": {}})
+	leeches.append({"r": r, "t": LEECH_TIME * _k(0.15), "aura": aura, "links": {}, "radius": LEECH_RADIUS * _k(0.2), "rate": LEECH_RATE * _k(0.3), "max": 3 + _p, "size": _k(0.2)})
 	var fx := _fx()
 	if fx:
 		fx.shockwave(r.global_position, r.up, LEECH_C, 9.0, 0.4)
@@ -733,7 +868,7 @@ func _well(r: Racer) -> void:
 	var lane := clampf(path.lateral(i, pos), -td.width * 0.4, td.width * 0.4)
 	pos = path.pts[i] + path.rgt[i] * lane + path.upv[i] * 0.3
 	var node := _place(_take("well"), Transform3D(Basis(path.rgt[i], path.upv[i], -path.tan[i]).scaled(Vector3.ONE * 0.2), pos))
-	wells.append({"pos": pos, "s": float(i) * path.step, "lane": lane, "up": path.upv[i], "owner": r, "t": WELL_TIME, "age": 0.0, "node": node, "near": {}})
+	wells.append({"pos": pos, "s": float(i) * path.step, "lane": lane, "up": path.upv[i], "owner": r, "t": WELL_TIME * _k(0.15), "age": 0.0, "node": node, "near": {}, "radius": WELL_RADIUS * _k(0.2)})
 	var fx := _fx()
 	if fx:
 		fx.shockwave(pos, path.upv[i], WELL_C, 12.0, 0.5)
@@ -747,9 +882,9 @@ func _well(r: Racer) -> void:
 func _frost(r: Racer) -> void:
 	for f in frosts:
 		if f.r == r:
-			f.t = FROST_TIME
+			f.t = FROST_TIME * _k()
 			return
-	frosts.append({"r": r, "t": FROST_TIME, "last": r.race_dist - FROST_GAP})
+	frosts.append({"r": r, "t": FROST_TIME * _k(), "last": r.race_dist - FROST_GAP})
 	var fx := _fx()
 	if fx:
 		fx.dust(r.global_position - r.up * 0.5, r.up, FROST_C, 20)
@@ -780,8 +915,8 @@ func _lay_ice(r: Racer) -> void:
 ## the core was (0.5-3 s).
 func _overcharge(r: Racer) -> void:
 	var frac := clampf(r.energy / maxf(r.T.energy_max, 1.0), 0.0, 1.0)
-	var secs := 0.5 + (OVERCHARGE_MAX - 0.5) * frac
-	r.energy = maxf(0.0, r.energy * 0.4)
+	var secs := (0.5 + (OVERCHARGE_MAX - 0.5) * frac) * _k(0.2)
+	r.energy = maxf(0.0, r.energy * (1.0 - 0.6 / _k()))   # 60% of the core; less when powered up
 	r.give_boost(secs, "overcharge")
 	var dome := _place(_take("charge_dome"), Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 2.4), r.global_position + r.up * 0.4))
 	beams.append({"node": dome, "kind": "charge_dome", "t": secs, "life": secs, "r": r})
@@ -801,13 +936,13 @@ func _flare(r: Racer) -> void:
 		if o == r or o.is_ghost or o.finished:
 			continue
 		var d := o.global_position - r.global_position
-		if d.dot(r.heading) < 0.0 or d.length() > FLARE_RANGE:
+		if d.dot(r.heading) < 0.0 or d.length() > FLARE_RANGE * _k():
 			continue
 		if not o.can_be_hit():
 			if o.shield_time > 0.0:
 				o.emit_signal("event", "blocked", {"kind": "flare"})
 			continue
-		o.flare_time = FLARE_TIME
+		o.flare_time = FLARE_TIME * _k(0.15)
 		o.emit_signal("event", "flared", {"by": r})
 		r.stats.hits += 1
 		r.emit_signal("event", "hit_landed", {"target": o, "kind": "flare"})
@@ -819,10 +954,10 @@ func _flare(r: Racer) -> void:
 func _chain(r: Racer) -> void:
 	var fx := _fx()
 	var cur: Racer = r
-	var t := _ahead_of(r, CHAIN_RANGE)
+	var t := _ahead_of(r, CHAIN_RANGE * _k(0.2))
 	var struck: Array[Racer] = []
 	var hops := 0
-	while t != null and hops < CHAIN_MAX:
+	while t != null and hops < CHAIN_MAX + _p:
 		var bolt := _take("chain_bolt")
 		ItemModels.set_bolt(bolt, cur.global_position + cur.up * 0.8, t.global_position + t.up * 0.8, _rng, 1.3)
 		bolt.reset_physics_interpolation()
@@ -835,7 +970,7 @@ func _chain(r: Racer) -> void:
 		hops += 1
 		# Next hop: the nearest racer to the last one struck, not yet hit.
 		t = null
-		var best := CHAIN_HOP
+		var best := CHAIN_HOP * _k(0.2)
 		for o: Racer in race.racers:
 			if o == r or o.is_ghost or o.finished or o.cloak_time > 0.0 or o in struck:
 				continue
@@ -858,13 +993,13 @@ func _plasma(r: Racer) -> void:
 	var path := td.main
 	var pos := r.global_position - r.heading * 7.0
 	var i := path.nearest(pos, r.track_idx, 8)
-	var half := td.width * 0.27
+	var half := td.width * 0.27 * _k(0.15)
 	var lane := clampf(path.lateral(i, pos), -td.width * 0.5 + half, td.width * 0.5 - half)
 	pos = path.pts[i] + path.rgt[i] * lane + path.upv[i] * 1.6
 	var node := _take("plasma_wall")
 	var frame := Basis(path.rgt[i], path.upv[i], -path.tan[i])
 	_place(node, Transform3D(TrackBuilder.sb(frame, Vector3(half * 2.0, 3.4 * 0.05, 0.5)), pos))
-	plasmas.append({"pos": pos, "s": float(i) * path.step, "lane": lane, "half": half, "fwd": path.tan[i], "rgt": path.rgt[i], "up": path.upv[i], "frame": frame, "owner": r, "t": PLASMA_TIME, "age": 0.0, "node": node, "hp": PLASMA_HITS})
+	plasmas.append({"pos": pos, "s": float(i) * path.step, "lane": lane, "half": half, "fwd": path.tan[i], "rgt": path.rgt[i], "up": path.upv[i], "frame": frame, "owner": r, "t": PLASMA_TIME * _k(0.2), "age": 0.0, "node": node, "hp": PLASMA_HITS + _p})
 	var fx := _fx()
 	if fx:
 		fx.flash(pos, PLASMA_C, 6.0, 0.3)
@@ -877,7 +1012,7 @@ func _plasma(r: Racer) -> void:
 ## Stasis Field: a dome around you that holds everyone inside it slow.
 func _stasis(r: Racer) -> void:
 	var dome := _place(_take("stasis_dome"), Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 0.5), r.global_position + r.up * 0.5))
-	stases.append({"r": r, "t": STASIS_TIME, "node": dome, "near": {}})
+	stases.append({"r": r, "t": STASIS_TIME * _k(0.15), "t0": STASIS_TIME * _k(0.15), "node": dome, "near": {}, "radius": STASIS_RADIUS * _k(0.2)})
 	var fx := _fx()
 	if fx:
 		fx.shockwave(r.global_position, r.up, STASIS_C, STASIS_RADIUS * 2.0, 0.6)
@@ -886,7 +1021,7 @@ func _stasis(r: Racer) -> void:
 
 ## Phase Cloak: out of phase for five seconds; locked rockets lose you.
 func _cloak(r: Racer) -> void:
-	r.cloak_time = CLOAK_TIME
+	r.cloak_time = CLOAK_TIME * _k(0.2)
 	for b in rockets:
 		if b.target == r:
 			b.target = null
@@ -904,7 +1039,7 @@ func _repulsor(r: Racer) -> void:
 			continue
 		var dv := o.global_position - r.global_position
 		var d := dv.length()
-		if d >= REPULSOR_RADIUS:
+		if d >= REPULSOR_RADIUS * _k():
 			continue
 		# Same rule as every other item: a raised shield blocks it, and a
 		# racer already spinning or briefly invulnerable isn't hit again
@@ -917,7 +1052,7 @@ func _repulsor(r: Racer) -> void:
 		if dv.length() < 0.2:
 			dv = o.up.cross(r.heading)
 		var away := dv.normalized()
-		var kick := REPULSOR_KICK * (1.0 - 0.5 * d / REPULSOR_RADIUS) * (0.5 if o.shield_time > 0.0 else 1.0)
+		var kick := REPULSOR_KICK * _k(0.15) * (1.0 - 0.5 * d / (REPULSOR_RADIUS * _k())) * (0.5 if o.shield_time > 0.0 else 1.0)
 		o.velocity += away * kick
 		o.wobble_time = maxf(o.wobble_time, 0.6)
 		o.emit_signal("event", "repulsed", {"by": r})
@@ -925,9 +1060,9 @@ func _repulsor(r: Racer) -> void:
 		r.emit_signal("event", "hit_landed", {"target": o, "kind": "repulsor"})
 	var dome := _take("repulsor_dome")
 	_place(dome, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 0.5), r.global_position))
-	beams.append({"node": dome, "t": 0.4, "life": 0.4, "kind": "repulsor_dome", "at": r.global_position})
+	beams.append({"node": dome, "t": 0.4, "life": 0.4, "kind": "repulsor_dome", "at": r.global_position, "size": _k()})
 	if fx:
-		fx.shockwave(r.global_position, r.up, REPULSOR_C, REPULSOR_RADIUS * 2.2, 0.4)
+		fx.shockwave(r.global_position, r.up, REPULSOR_C, REPULSOR_RADIUS * 2.2 * _k(), 0.4)
 		fx.flash(r.global_position + r.up * 0.8, REPULSOR_C, 6.0, 0.25)
 	race.shake_near(r.global_position, 0.3)
 
@@ -951,10 +1086,44 @@ func tick(dt: float) -> void:
 	_tick_frost(dt)
 	_tick_plasma(dt)
 	_tick_stasis(dt)
+	if comeback != "classic":
+		_tick_drops(dt)
 	for r: Racer in race.racers:
 		if r.item != "" and r.item_roll <= 0.0:
 			_hold[r.idx] = _hold.get(r.idx, 0.0) + dt
 		_tick_badge(r, dt)
+
+
+## Supply drops: a racer in the back half with an empty item slot gets a
+## free item after a few seconds (sooner the further back). The meter holds
+## while you are in the front half and empties when you get an item.
+func _tick_drops(dt: float) -> void:
+	if not race.racing or race.pickups == null or race.pickups.crates.is_empty():
+		return
+	for r: Racer in race.racers:
+		if r.item != "" or r.item_roll > 0.0 or r.finished or r.is_ghost:
+			_drop.erase(r.idx)
+			continue
+		var p := power_for(r)
+		if p <= 0:
+			continue
+		var t := float(_drop.get(r.idx, 0.0)) + dt
+		if t >= float(DROP_SECS[p]):
+			_drop.erase(r.idx)
+			r.item = roll(r)
+			r.item_roll = 0.9
+			r.emit_signal("event", "item_roll", {})
+			r.emit_signal("event", "supply_drop", {"power": r.item_power})
+		else:
+			_drop[r.idx] = t
+
+
+## 0..1: how full a racer's supply-drop meter is (0 when none is coming).
+func drop_frac(r: Racer) -> float:
+	var p := power_for(r)
+	if p <= 0 or not _drop.has(r.idx):
+		return 0.0
+	return clampf(float(_drop[r.idx]) / float(DROP_SECS[p]), 0.0, 1.0)
 
 
 ## A held Ion Shield shows as a little hex badge circling the craft.
@@ -995,7 +1164,7 @@ func _tick_rockets(dt: float) -> void:
 		b.pos += b.vel * dt
 		var dir: Vector3 = b.vel.normalized()
 		var node: Node3D = b.node
-		node.global_transform = Transform3D(_basis_y(dir).rotated(dir, b.life * 6.0).scaled(Vector3.ONE * 1.5), b.pos)
+		node.global_transform = Transform3D(_basis_y(dir).rotated(dir, b.life * 6.0).scaled(Vector3.ONE * float(b.get("scale", 1.5))), b.pos)
 		var fl := node.get_node_or_null("Flame") as Node3D
 		if fl:
 			fl.scale = Vector3(0.2, 1.4 * (0.85 + 0.3 * sin(b.life * 60.0)), 0.2)
@@ -1011,12 +1180,12 @@ func _tick_rockets(dt: float) -> void:
 		for r: Racer in race.racers:
 			if done:
 				break
-			if r == b.owner and b.life > ROCKET_LIFE - 0.5:
+			if r == b.owner and b.life > float(b.get("life0", ROCKET_LIFE)) - 0.5:
 				continue
 			if r.is_ghost or r.cloak_time > 0.0 or r.finished or r.rescue_time > 0.0:
 				continue
 			var d := r.global_position.distance_to(b.pos)
-			if d < 2.4:
+			if d < float(b.get("hit_r", 2.4)):
 				r.hit(b.owner, "rocket")
 				_boom(b.pos, ROCKET_C, 1.0, r.up)
 				race.shake_near(b.pos, 0.4)
@@ -1055,7 +1224,7 @@ func _tick_mines(dt: float) -> void:
 				if r.is_ghost or r.cloak_time > 0.0 or r.finished or r.rescue_time > 0.0 or (r == m.owner and m.arm > -0.8):
 					continue
 				var d := r.global_position.distance_to(m.pos)
-				if d < 2.5:
+				if d < float(m.get("hit_r", 2.5)):
 					r.hit(m.owner, "mine")
 					_boom(m.pos, MINE_C, 1.0, r.up)
 					race.shake_near(m.pos, 0.35)
@@ -1091,7 +1260,8 @@ func _tick_comets(dt: float) -> void:
 		var vel := Vector3(0, -90.0, 40.0).normalized()
 		rock.global_transform = Transform3D(_basis_y(-vel), rp)
 		if m.t <= 0.0:
-			_boom(m.pos, COMET_C, 1.7)
+			var blast := float(m.get("blast", 6.0))
+			_boom(m.pos, COMET_C, 1.7 * blast / 6.0)
 			var fx := _fx()
 			if fx:
 				fx.sparks(m.pos + Vector3.UP, Vector3.UP, Color(0.85, 0.95, 1.0), 40, 18.0, 16.0)
@@ -1099,9 +1269,9 @@ func _tick_comets(dt: float) -> void:
 				if r.is_ghost:
 					continue
 				var d := r.global_position.distance_to(m.pos)
-				if d < 6.0:
+				if d < blast:
 					r.hit(m.owner, "comet")
-				elif d < 10.0:
+				elif d < blast + 4.0:
 					r.near_miss()
 			_give("reticle_ground", ring)
 			_give("comet", rock)
@@ -1137,7 +1307,7 @@ func _tick_beams(dt: float) -> void:
 				node.scale = Vector3.ONE * lerpf(1.0, 7.0, 1.0 - f)
 				((node as MeshInstance3D).material_override as StandardMaterial3D).albedo_color.a = f
 			"repulsor_dome":
-				var rs := lerpf(REPULSOR_RADIUS, 0.5, f)
+				var rs := lerpf(REPULSOR_RADIUS * float(b.get("size", 1.0)), 0.5, f)
 				node.global_transform = Transform3D(Basis.IDENTITY.scaled(Vector3(rs, rs * 0.7, rs)), b.at)
 				(node as MeshInstance3D).material_override.set_shader_parameter("power", f * 1.4)
 			"charge_dome":
@@ -1148,7 +1318,7 @@ func _tick_beams(dt: float) -> void:
 				if cr.boost_time <= 0.0 or cr.finished:
 					b.t = 0.0
 			"emp":
-				var s := lerpf(EMP_RADIUS, 0.5, f)
+				var s := lerpf(EMP_RADIUS * float(b.get("size", 1.0)), 0.5, f)
 				node.global_transform = Transform3D(Basis.IDENTITY.scaled(Vector3(s, s * 0.6, s)), b.at)
 				var m := (node as MeshInstance3D).material_override as ShaderMaterial
 				m.set_shader_parameter("power", f * 1.6)
@@ -1223,15 +1393,15 @@ func _tick_leeches(dt: float) -> void:
 			continue
 		var aura: Node3D = L.aura
 		aura.global_position = r.global_position + r.up * 0.5
-		aura.scale = Vector3.ONE * 2.6 * (1.0 + 0.1 * sin(float(L.t) * 14.0))
+		aura.scale = Vector3.ONE * 2.6 * float(L.get("size", 1.0)) * (1.0 + 0.1 * sin(float(L.t) * 14.0))
 		(aura as MeshInstance3D).material_override.set_shader_parameter("power", 0.5 + 0.4 * clampf(float(L.t), 0.0, 1.0))
 		for o: Racer in race.racers:
 			if o == r or o.is_ghost:
 				continue
-			var in_range := not o.finished and o.rescue_time <= 0.0 and o.shield_time <= 0.0 and o.cloak_time <= 0.0 and o.global_position.distance_to(r.global_position) < LEECH_RADIUS
+			var in_range := not o.finished and o.rescue_time <= 0.0 and o.shield_time <= 0.0 and o.cloak_time <= 0.0 and o.global_position.distance_to(r.global_position) < float(L.get("radius", LEECH_RADIUS))
 			if in_range:
 				if not links.has(o.idx):
-					if links.size() >= 3:
+					if links.size() >= int(L.get("max", 3)):
 						continue
 					var bn := _take("leech_beam")
 					_place(bn, Transform3D(Basis.IDENTITY, o.global_position))
@@ -1245,7 +1415,7 @@ func _tick_leeches(dt: float) -> void:
 						o.emit_signal("event", "leeched", {"by": r})
 						r.stats.hits += 1
 						r.emit_signal("event", "leech_hit", {"target": o, "kind": "leech"})
-				var taken := o.drain_energy(LEECH_RATE * dt)
+				var taken := o.drain_energy(float(L.get("rate", LEECH_RATE)) * dt)
 				r.add_energy(taken)
 				var a: Vector3 = o.global_position + o.up * 0.4
 				var c: Vector3 = r.global_position + r.up * 0.4
@@ -1269,7 +1439,7 @@ func _tick_wells(dt: float) -> void:
 		var node: Node3D = w.node
 		var grow := clampf(float(w.age) / 0.5, 0.0, 1.0)
 		var shrink := clampf(float(w.t) / 0.6, 0.0, 1.0)
-		node.scale = Vector3.ONE * maxf(0.05, minf(grow, shrink))
+		node.scale = Vector3.ONE * maxf(0.05, minf(grow, shrink)) * float(w.get("radius", WELL_RADIUS)) / WELL_RADIUS
 		(node.get_child(0) as Node3D).rotate_y(dt * 4.0)
 		(node.get_child(2) as Node3D).scale = Vector3.ONE * (1.0 + 0.08 * sin(float(w.age) * 6.0))
 		if w.t <= 0.0:
@@ -1282,11 +1452,12 @@ func _tick_wells(dt: float) -> void:
 				continue
 			var dv: Vector3 = w.pos - r.global_position
 			var d := dv.length()
-			if d >= WELL_RADIUS or r.shield_time > 0.0:
+			var wr := float(w.get("radius", WELL_RADIUS))
+			if d >= wr or r.shield_time > 0.0:
 				continue
 			dv -= up * dv.dot(up)
 			if dv.length() > 0.3:
-				r.velocity += dv.normalized() * WELL_PULL * (0.4 + (1.0 - d / WELL_RADIUS)) * dt
+				r.velocity += dv.normalized() * WELL_PULL * (0.4 + (1.0 - d / wr)) * dt
 			r.slow_time = maxf(r.slow_time, 0.25)
 			if not w.near.has(r.idx):
 				w.near[r.idx] = true
@@ -1400,14 +1571,15 @@ func _tick_stasis(dt: float) -> void:
 			_give("stasis_dome", node)
 			stases.remove_at(k)
 			continue
-		var grow := clampf((STASIS_TIME - float(st.t)) / 0.35, 0.05, 1.0) * clampf(float(st.t) / 0.3, 0.05, 1.0)
+		var srad := float(st.get("radius", STASIS_RADIUS))
+		var grow := clampf((float(st.get("t0", STASIS_TIME)) - float(st.t)) / 0.35, 0.05, 1.0) * clampf(float(st.t) / 0.3, 0.05, 1.0)
 		node.global_position = r.global_position + r.up * 0.5
-		node.scale = Vector3.ONE * STASIS_RADIUS * grow * (1.0 + 0.03 * sin(float(st.t) * 9.0))
+		node.scale = Vector3.ONE * srad * grow * (1.0 + 0.03 * sin(float(st.t) * 9.0))
 		(node as MeshInstance3D).material_override.set_shader_parameter("power", 0.35 + 0.2 * grow)
 		for o: Racer in race.racers:
 			if o == r or o.is_ghost or o.finished or o.cloak_time > 0.0 or o.shield_time > 0.0:
 				continue
-			if o.global_position.distance_to(r.global_position) < STASIS_RADIUS * grow:
+			if o.global_position.distance_to(r.global_position) < srad * grow:
 				o.slow_time = maxf(o.slow_time, 0.2)
 				if not st.near.has(o.idx):
 					st.near[o.idx] = true

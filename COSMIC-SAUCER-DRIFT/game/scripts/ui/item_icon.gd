@@ -8,9 +8,58 @@ var item := "":
 			return   # the HUD sets this every frame: redraw only on a change
 		item = v
 		queue_redraw()
+## Comeback power of the item (Items.POWER_NAMES): a glow ring and 1-3 stars.
+var power := 0:
+	set(v):
+		if v != power:
+			power = v
+			queue_redraw()
+## 0..1: a supply drop on its way to an empty slot (a ring that fills).
+var drop := 0.0:
+	set(v):
+		var q := snappedf(v, 0.02)
+		if q != drop:
+			drop = q
+			queue_redraw()
+var drop_color := Color(0.45, 1.0, 0.55)
 
 
 func _draw() -> void:
+	var c := size * 0.5
+	var r := minf(size.x, size.y) * 0.38
+	if item == "":
+		if drop > 0.0:
+			# A crate on its way down, inside a ring that fills up.
+			draw_arc(c, r * 1.05, 0, TAU, 40, Color(drop_color, 0.18), r * 0.14)
+			draw_arc(c, r * 1.05, -PI * 0.5, -PI * 0.5 + TAU * drop, 40, drop_color, r * 0.14)
+			var box := Rect2(c + Vector2(-r * 0.38, -r * 0.02), Vector2(r * 0.76, r * 0.58))
+			draw_rect(box, Color(drop_color, 0.3))
+			draw_rect(box, drop_color, false, r * 0.07)
+			draw_line(c + Vector2(0, -r * 0.72), c + Vector2(0, -r * 0.25), drop_color, r * 0.09)
+			draw_colored_polygon(PackedVector2Array([c + Vector2(-r * 0.22, -r * 0.3), c + Vector2(r * 0.22, -r * 0.3), c + Vector2(0, -r * 0.08)]), drop_color)
+		return
+	if power > 0:
+		var pc: Color = Items.POWER_COLORS[power]
+		draw_circle(c, r * 1.12, Color(pc, 0.14 + 0.06 * float(power)))
+		draw_arc(c, r * 1.12, 0, TAU, 40, pc, r * (0.08 + 0.03 * float(power)))
+	_draw_item()
+	if power > 0:
+		# One star per power level across the bottom of the slot, on dark discs.
+		for k in power:
+			var at := c + Vector2((float(k) - float(power - 1) * 0.5) * r * 0.62, r * 1.0)
+			draw_circle(at, r * 0.27, Color(0.05, 0.03, 0.12, 0.9))
+			_star(at, r * 0.25, (Items.POWER_COLORS[power] as Color).lightened(0.35))
+
+
+func _star(at: Vector2, rad: float, col: Color) -> void:
+	var pts := PackedVector2Array()
+	for k in 10:
+		var a := -PI * 0.5 + TAU * float(k) / 10.0
+		pts.append(at + Vector2(cos(a), sin(a)) * (rad if k % 2 == 0 else rad * 0.45))
+	draw_colored_polygon(pts, col)
+
+
+func _draw_item() -> void:
 	var s := size
 	var c := s * 0.5
 	var r := minf(s.x, s.y) * 0.38

@@ -20,6 +20,8 @@ var _toasts: VBoxContainer
 var _item_box: PanelContainer
 var _item_icon: ItemIcon
 var _item_name: Label
+var _item_pow: Label            # comeback power of the item, or the supply drop filling
+var _box_power := 0             # the item slot's border shows this power's colour
 var _energy_lbl: Label
 var _minimap: Minimap
 var _overlay: Control
@@ -106,6 +108,9 @@ func setup(p_race: Node, p_racer: Racer, is_compact: bool) -> void:
 	_item_name = UiKit.label("", int(18 * k), UiKit.DIM)
 	add_child(_item_name)
 	UiKit.place(_item_name, Vector2(0, 0), Vector2(26, 200 * k), Vector2(260, 30))
+	_item_pow = UiKit.label("", int(16 * k), UiKit.GOLD)
+	add_child(_item_pow)
+	UiKit.place(_item_pow, Vector2(0, 0), Vector2(26, 224 * k), Vector2(320, 26))
 	# Technical Wonder meter beside the item slot (premium craft with a Wonder).
 	if racer.wonder:
 		_wonder = WonderMeter.new()
@@ -168,7 +173,7 @@ func setup(p_race: Node, p_racer: Racer, is_compact: bool) -> void:
 	perks = PerkFeed.new()
 	perks.setup(racer, k)
 	add_child(perks)
-	UiKit.place(perks, Vector2(0, 0), Vector2(60, (300 if _wonder else 236) * k), Vector2(560, 150) * k)
+	UiKit.place(perks, Vector2(0, 0), Vector2(60, (300 if _wonder else 258) * k), Vector2(560, 150) * k)
 	racer.event.connect(perks.on_event)
 	if bool(Save.setting("perk_feed")) and not compact:
 		var card := PerkFeed.loadout(racer, k)
@@ -196,6 +201,14 @@ func _fit_card(card: Control) -> void:
 	if room > 0.0 and card.size.y > room:
 		card.pivot_offset = Vector2(card.size.x * (0.5 if tall() else 1.0), 0)
 		card.scale = Vector2.ONE * maxf(0.55, room / card.size.y)
+
+
+## The line under the item name: set only on a change (no re-layout every frame).
+func _set_pow(text: String, col: Color) -> void:
+	if _item_pow.text == text:
+		return
+	_item_pow.text = text
+	_item_pow.add_theme_color_override("font_color", col)
 
 
 ## Positions that depend on the screen shape (re-done when it rotates).
@@ -340,7 +353,7 @@ func _on_event(kind: String, d: Dictionary) -> void:
 		"stasis":
 			toast("STASIS FIELD - slowed", UiKit.CYAN)
 		"cloaked":
-			toast("PHASE CLOAK - untouchable for 5 s", Color(0.85, 0.75, 1.0))
+			toast("PHASE CLOAK - untouchable for %d s" % ceili(racer.cloak_time), Color(0.85, 0.75, 1.0))
 		"repulsed":
 			toast("KNOCKED BACK!", UiKit.RED)
 		"rocket_lock":
@@ -357,6 +370,11 @@ func _on_event(kind: String, d: Dictionary) -> void:
 			toast("WHOOSH!", UiKit.CYAN)
 		"item_roll":
 			_roll_t = 0.9
+		"supply_drop":
+			toast("SUPPLY DROP!", Items.POWER_COLORS[clampi(int(d.get("power", 1)), 1, 3)])
+		"item_ready":
+			if racer.item_power > 0 and racer.item != "":
+				toast("%s %s!" % [String(Items.POWER_NAMES[racer.item_power]).to_upper(), String(Catalog.ITEMS[racer.item].name).to_upper()], Items.POWER_COLORS[racer.item_power])
 		"stardust":
 			toast("CLEAN DRIFT  +%d ✦" % int(d.amount), Color(1.0, 0.75, 0.95))
 		"wonder":
@@ -398,11 +416,30 @@ func _process(dt: float) -> void:
 		var keys := Catalog.ITEMS.keys()
 		_item_icon.item = keys[int(Time.get_ticks_msec() / 70.0) % keys.size()]
 		_item_name.text = "..."
+		_item_icon.power = 0
+		_item_icon.drop = 0.0
+		_set_pow("", Color.WHITE)
 	else:
 		_item_icon.item = racer.item
 		_item_name.text = Catalog.ITEMS[racer.item].name if racer.item != "" else ""
 		if racer.item_uses > 1:
 			_item_name.text += "  x%d" % racer.item_uses
+		# Comeback power-ups (5th-8th): the item's power, or a supply drop filling.
+		var pw: int = racer.item_power if racer.item != "" else 0
+		var df: float = race.items.drop_frac(racer) if racer.item == "" else 0.0
+		_item_icon.power = pw
+		_item_icon.drop = df
+		if pw != _box_power:
+			_box_power = pw
+			_item_box.add_theme_stylebox_override("panel", UiKit.box(Color(0.05, 0.03, 0.12, 0.7), 16, UiKit.CYAN.darkened(0.3) if pw == 0 else Items.POWER_COLORS[pw], 3 if pw == 0 else 4))
+		if pw > 0:
+			_set_pow("%s ★ %s" % [String(Items.POWER_NAMES[pw]).to_upper(), Items.power_text(racer.item, pw)], Items.POWER_COLORS[pw])
+		elif df > 0.0:
+			var dp: int = race.items.power_for(racer)
+			_item_icon.drop_color = Items.POWER_COLORS[maxi(dp, 1)]
+			_set_pow("SUPPLY DROP %d%%" % int(df * 100.0), Items.POWER_COLORS[maxi(dp, 1)])
+		else:
+			_set_pow("", Color.WHITE)
 	if racer.emergency != _shown_emergency:
 		_shown_emergency = racer.emergency
 		_energy_lbl.text = "EMERGENCY HOVER - GRAB A POD!" if racer.emergency else "DARK MATTER CORE"

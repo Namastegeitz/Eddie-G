@@ -15,7 +15,7 @@
 		{"id": "drift", "title": "Drifting and boosts",
 		 "text": "Hold DRIFT while steering into a corner. The sparks under your saucer turn blue, then orange, then purple. Let go and you get a Plasma Boost: the longer the drift, the bigger the boost. Press GAS just as the countdown says GO for a rocket start; too early and the engine stalls."},
 		{"id": "items", "title": "Crates and power-ups",
-		 "text": "Fly through a glowing crate to get a random power-up, then tap ITEM to use it. Racers further back get stronger items, so you can always catch up. The full list of all power-ups is under 'Every power-up' below."},
+		 "text": "Fly through a glowing crate to get a random power-up, then tap ITEM to use it. Racers further back get stronger items, so you can always catch up. From 5th place back your items also come powered up: Boosted, Super or Mega (two or three rockets or mines, wider lasers, bigger blasts, longer effects), and an empty item slot fills up towards a free supply drop. Settings > Comeback power-ups turns this off. The full list of all power-ups is under 'Every power-up' below."},
 		{"id": "energy", "title": "Energy core",
 		 "text": "Your Dark Matter core slowly drains as you fly. Refill it by grabbing glowing Energy Pods, landing tricks, riding in another racer's slipstream and just missing hazards. If it runs empty you drop into a slow Emergency Hover until you grab a pod."},
 		{"id": "air", "title": "Jumps, tricks and gliding",

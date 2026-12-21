@@ -29,6 +29,7 @@ const DEFAULT_SETTINGS := {
 	"test_mode": false,              # practice save with everything affordable (web + debug builds; see set_test_mode)
 	"tech_parts": true,              # upgrades and mods show as parts on the craft (21 Dec 2026)
 	"perk_feed": true,               # in races, show each perk and upgrade when it works (21 Dec 2026)
+	"comeback_items": "boosted",     # stronger items in 5th-8th: boosted (players) | everyone (AI too) | classic (as before)
 }
 
 var data := {}

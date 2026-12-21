@@ -64,6 +64,8 @@ func _ready() -> void:
 		# The race builds in stages: wait for its racers and views.
 		while not race.loaded:
 			await get_tree().process_frame
+		if args.has("slow"):   # --slow=0.7: the player's craft is slower, so it races at the back
+			race.racers[0].speed_mult = float(args.slow)
 		if args.has("cockpit"):
 			race._set_cockpit(race.racers[0], true)
 		if args.has("hints"):

@@ -140,6 +140,7 @@ var frozen := true
 var item := ""
 var item_uses := 0             # Nitro Rocket can have several uses
 var item_roll := 0.0           # > 0 while the roulette spins
+var item_power := 0            # comeback power of the held item: 0, 1 Boosted, 2 Super, 3 Mega (Items)
 
 # Progress
 var track_idx := 0
@@ -1035,6 +1036,7 @@ func hit(by: Racer, kind: String) -> bool:
 	if by != null and by != self and item == "shield" and item_roll <= 0.0:
 		item = ""
 		item_uses = 0
+		item_power = 0
 		invuln_time = 0.6
 		emit_signal("event", "blocked", {"kind": kind, "held": true})
 		return false

@@ -124,6 +124,17 @@ unchanged. Briefing and guide text: `game/content/guide.json`.
 - Race shots with a full kit: `tests/shots.tscn -- --wonder=dyson --oc=2 --tech=4 --set=helios
   [--results]` (`--results` runs one lap and saves the results screen). Smoke group `kit`.
 
+## Comeback power-ups (21 Dec 2026)
+- Eddie: "lets enable better power up weapons and uses when in 5th, 6th, 7th or 8th place".
+  Setting `comeback_items`: boosted (default; racers with `shows_kit`) | everyone | classic (old items).
+- `Items.power_for(r)`: 0 front half, then 1 Boosted, 2 Super, 3 Mega by place; stored on the
+  racer at roll time (`Racer.item_power`), read in `use_item` as `_p`; each effect scales with
+  `_k(step)` (1.0 at power 0, so classic is unchanged). Extra rockets/mines/nitro uses:
+  `Items.extra_count`. Per-instance values ride in the effect dicts (`radius`, `blast`, `hit_r`...).
+- Supply drops: `Items._tick_drops` (empty slot in the back half, `DROP_SECS` by power).
+  HUD: `ItemIcon.power` / `.drop`, `Hud._item_pow`. Smoke group `comeback`.
+- Shots from the back: `tests/shots.tscn -- --slow=0.7` (the player's craft slower).
+
 ## Art made with Meshy and Blender
 - Blender 4.0 is not preinstalled in cloud sessions: `apt-get install -y blender python3-numpy`.
 - Glide wing: `tools/meshy/generate_part.py preview|refine` (paid steps, plan first without

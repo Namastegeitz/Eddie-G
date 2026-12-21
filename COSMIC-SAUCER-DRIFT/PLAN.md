@@ -285,3 +285,21 @@ level plus the Helios mods fitted) and `--noparts` (Settings > Upgrade parts off
 The callouts and kit card cost nothing measurable. The parts on a fully upgraded craft cost about
 1.4 ms on Low (inside the 5 % budget); only the player's craft carries them, and Settings >
 "Upgrade parts on craft" turns them off.
+
+
+## Comeback power-ups in 5th-8th (21 Dec 2026)
+Request from Eddie, with a screenshot of his race in 7th with an empty item slot: "lets enable
+better power up weapons and uses when in 5th, 6th, 7th or 8th place".
+- Power by place at the moment the item is rolled (8 racers): 5th Boosted, 6th Super, 7th-8th
+  Mega (back half of any field size). Stronger effects per item; two or three rockets and mines;
+  extra nitro uses; Mega comets also hit second place; 5th rolls from the Chasers lineup.
+- Supply drops for an empty slot in the back half (9/7/5 s).
+- HUD: slot border and stars in the power colour, a line on what it adds, toasts; a burst on use.
+- Setting `comeback_items`: boosted (players, default, Eddie's ask), everyone (AI too), classic.
+  No save-format change. Effects at power 0 are exactly the old ones (multipliers of 1.0).
+- Checks: smoke 1496 passed (new group `comeback`, 30 checks), sim all OK, VISUAL OK (How to Play
+  baseline approved: one new paragraph). Effect pools: rocket and air reticle 6 → 8, comet and
+  ground reticle 2 → 3 (a Mega rocket fires three, a Mega comet drops two).
+- Speed, race bench Mars, `--fixed-fps 60`, software renderer, old/new alternated, medians of 3:
+  Low 38.4 ms old vs 38.2 ms new; Medium 80.8 ms old vs 72.4 ms new (run noise; no added cost).
+
