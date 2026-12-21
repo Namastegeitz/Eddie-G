@@ -1,5 +1,10 @@
 # FLOWSMITH: notes for Claude
 
+**Start here, every session:** `npm run board` (in `apps/flowsmith`). It prints what waits on Ed, the work order, every
+instruction from Ed that is still in force (newest wins) and the latest handoff. Follow the `agency-comms` skill: record
+new instructions on the board (`agency/board.json`) in the same commit as the work, leave a handoff in `agency/handoffs/`
+before you stop, and talk to Ed one step at a time with generated / downloaded / filed kept apart.
+
 Prompt studio for **Google Flow Music** (Google Labs; DeepMind's Lyria 4 since December 15, 2026). The user types a few words, taps
 sound pads (drum machines, synths, moods, keys...), and Claude writes the Flow prompt. Every song is a
 folder of hash-chained versions; a Next column holds additive follow-up prompts; a Library holds

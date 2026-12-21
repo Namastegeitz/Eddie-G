@@ -6,7 +6,9 @@ description: Make Ed's Flow Music album songs one at a time, in order per album,
 # Flow Music generation, one song at a time
 
 FLOWSMITH (`apps/flowsmith`) is where the albums live. This skill is the loop for making them: one song, in order,
-then Ed listens and decides, then only the kept songs are filed. Rules and data:
+then Ed listens and decides, then only the kept songs are filed. First run `npm run board` in `apps/flowsmith`: the
+album order, holds and Ed's latest album directions live there (skill agency-comms); the filing steps are in skill
+flowsmith-filer. Rules and data:
 
 - Albums, songs, prompts, the reconcile notes and the permission gates: `apps/flowsmith/data/christmas-albums.json`
   (checked by `node tests/validate-data.mjs`). Handoff for Ed and helpers: `apps/flowsmith/CHRISTMAS.md`.
