@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Become an Alien Protocol tester</title>
+<meta name="description" content="Help launch Alien Protocol on Google Play: test it on your Android phone for 14 days. Testers who confirm and stay get NeuroForge Premium as a thank-you.">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Become an Alien Protocol tester 👽">
+<meta property="og:description" content="Sudoku with alien glyphs. Test it on your Android phone for 14 days and get NeuroForge Premium as a thank-you.">
+<meta property="og:url" content="https://namastegeitz.github.io/Eddie-G/alien-sudoku/testers/">
+<meta property="og:image" content="https://namastegeitz.github.io/Eddie-G/alien-sudoku/img/opengraph.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../img/icon-192.png">
+<style>
+  :root { --bg:#05010f; --panel:#120a26; --line:#2a1d52; --text:#ece8ff; --dim:#b9b3d4; --green:#39ff9c; --pink:#ff4fd8; --cyan:#3de8ff; --red:#ff6b81; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { min-height: 100vh; background: radial-gradient(1200px 600px at 50% -200px, #2a0f5c 0%, var(--bg) 60%) fixed, var(--bg);
+    color: var(--text); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  body::before { content: ""; position: fixed; inset: 0; pointer-events: none; opacity: .55;
+    background-image: radial-gradient(1px 1px at 12% 18%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 78% 12%, #cfe 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 42% 64%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 88% 72%, #fde 50%, transparent 51%),
+      radial-gradient(1px 1px at 22% 86%, #fff 50%, transparent 51%), radial-gradient(1.5px 1.5px at 62% 32%, #eef 50%, transparent 51%); }
+  main { position: relative; max-width: 520px; margin: 0 auto; padding: 28px 18px 48px; }
+  header { display: flex; gap: 14px; align-items: center; margin-bottom: 18px; }
+  header img { width: 64px; height: 64px; border-radius: 16px; box-shadow: 0 0 24px #39ff9c55; }
+  h1 { margin: 0; font-size: 1.55rem; line-height: 1.15; letter-spacing: .02em; }
+  h1 span { color: var(--green); text-shadow: 0 0 14px #39ff9c88; }
+  .tag { margin: 2px 0 0; color: var(--dim); font-size: .95rem; }
+  .panel { background: color-mix(in srgb, var(--panel) 92%, transparent); border: 1px solid var(--line); border-radius: 18px; padding: 18px; margin: 14px 0; }
+  .gift { border-color: #ff4fd877; box-shadow: 0 0 22px #ff4fd822; }
+  .gift b { color: var(--pink); }
+  h2 { margin: 0 0 8px; font-size: 1.15rem; }
+  p { margin: 8px 0; }
+  ol { margin: 8px 0; padding-left: 1.3em; } li { margin: 6px 0; }
+  label { display: block; margin: 12px 0 4px; font-weight: 600; }
+  .hint { color: var(--dim); font-size: .85rem; margin: 2px 0 0; }
+  input[type=text], input[type=email] { width: 100%; padding: 12px 14px; font-size: 1rem; color: var(--text); background: #0b0620;
+    border: 1px solid var(--line); border-radius: 12px; outline: none; }
+  input:focus { border-color: var(--cyan); box-shadow: 0 0 0 3px #3de8ff33; }
+  .check { display: flex; gap: 10px; align-items: flex-start; margin: 12px 0; font-weight: 400; }
+  .check input { width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--green); flex: none; }
+  .trap { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+  button, .btn { display: block; width: 100%; margin-top: 14px; padding: 14px; font-size: 1.05rem; font-weight: 700; text-align: center;
+    color: #05010f; background: var(--green); border: 0; border-radius: 14px; cursor: pointer; text-decoration: none; box-shadow: 0 0 20px #39ff9c55; }
+  button.ghost, .btn.ghost { color: var(--text); background: transparent; border: 1px solid var(--line); box-shadow: none; }
+  button[disabled] { opacity: .55; cursor: default; }
+  .msg { padding: 12px 14px; border-radius: 12px; margin-top: 12px; }
+  .msg.err { background: #ff6b8122; border: 1px solid #ff6b8166; color: #ffd0d8; }
+  .msg.ok { background: #39ff9c1a; border: 1px solid #39ff9c55; }
+  a { color: var(--cyan); }
+  .small { color: var(--dim); font-size: .85rem; }
+  .big { font-size: 2.4rem; text-align: center; margin: 4px 0; }
+  .view { display: none; } .view.on { display: block; }
+  footer { margin-top: 24px; text-align: center; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <img src="../img/icon-192.png" alt="" width="64" height="64">
+    <div>
+      <h1>Alien <span>Protocol</span></h1>
+      <p class="tag">Android testers wanted 👽</p>
+    </div>
+  </header>
+
+  <!-- Sign-up form -->
+  <section class="view" id="v-form">
+    <div class="panel">
+      <h2>Help launch it on Google Play</h2>
+      <p>Alien Protocol is Sudoku with alien glyphs instead of numbers: daily puzzles, a campaign across the galaxy and an alien rival to beat.</p>
+      <p>Google needs a group of testers to keep the test version on their Android phones for <b>14 days</b> before the game can go public. That's the whole job: install it, and play a puzzle now and then.</p>
+    </div>
+    <div class="panel gift">
+      <p><b>Thank-you gift:</b> full <b>Premium in NeuroForge</b>, free. You get it after you confirm your email, stay in the test for the 14 days and tap "Still playing" when we check in.</p>
+    </div>
+    <form class="panel" id="form" novalidate>
+      <label for="firstName">First name <span class="small">(optional)</span></label>
+      <input type="text" id="firstName" name="firstName" autocomplete="given-name" maxlength="40">
+      <label for="email">Email</label>
+      <input type="email" id="email" name="email" autocomplete="email" required inputmode="email" placeholder="you@gmail.com">
+      <p class="hint">Use the Google account on your Android phone. Play only lets that account in.</p>
+      <div class="trap" aria-hidden="true"><label for="website">Website</label><input type="text" id="website" name="website" tabindex="-1" autocomplete="off"></div>
+      <label class="check"><input type="checkbox" id="android" name="android" required> <span>I have an Android phone. <span class="small">(No iPhone version yet.)</span></span></label>
+      <label class="check"><input type="checkbox" id="consent" name="consent" required> <span>Email me the test steps and check-ins: 6 emails at most, then nothing. I can unsubscribe anytime.</span></label>
+      <button type="submit" id="submit">Sign me up</button>
+      <div id="form-msg" role="status" aria-live="polite"></div>
+    </form>
+    <div class="panel small" id="privacy">
+      <b>Privacy:</b> we keep only your email and first name, to send the test emails. No ads, tracking or analytics on this page.
+      Your details are deleted within 30 days after your test ends, or after you unsubscribe (unconfirmed sign-ups after 7 days).
+      Every email has an unsubscribe link. The game's own <a href="../privacy.html">privacy policy</a> · <a href="../support.html">support</a>.
+    </div>
+  </section>
+
+  <!-- After sign-up -->
+  <section class="view" id="v-sent">
+    <div class="panel">
+      <div class="big">📬</div>
+      <h2>Check your email</h2>
+      <p>We sent a confirmation link. Tap it to get your install steps.</p>
+      <p class="small">Nothing there in a few minutes? Look in Spam or Promotions.</p>
+    </div>
+  </section>
+
+  <section class="view" id="v-already">
+    <div class="panel">
+      <div class="big">✅</div>
+      <h2>You're already confirmed</h2>
+      <p>Your install steps are in the "You're in!" email. Here they are again:</p>
+      <ol class="steps"></ol>
+    </div>
+  </section>
+
+  <!-- Link pages -->
+  <section class="view" id="v-working">
+    <div class="panel"><p>One moment…</p></div>
+  </section>
+
+  <section class="view" id="v-confirmed">
+    <div class="panel">
+      <div class="big">🛸</div>
+      <h2>You're in! Now install the game</h2>
+      <p>On your Android phone, with the same Google account as your email:</p>
+      <ol class="steps"></ol>
+      <p class="small">We also emailed you these steps. Keep the game installed until <b class="day14"></b> (14 days).</p>
+    </div>
+  </section>
+
+  <section class="view" id="v-checkin">
+    <div class="panel">
+      <div class="big">🎮</div>
+      <h2>Still playing Alien Protocol?</h2>
+      <p>Tap the button so we know. It keeps your NeuroForge gift on track.</p>
+      <button type="button" id="checkin-btn">Yes, I'm still playing</button>
+      <div class="msg-slot" role="status" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section class="view" id="v-checked">
+    <div class="panel">
+      <div class="big">⭐</div>
+      <h2>Thanks, you're on track!</h2>
+      <p class="checked-text"></p>
+    </div>
+  </section>
+
+  <section class="view" id="v-unsub">
+    <div class="panel">
+      <h2>Stop the test emails?</h2>
+      <p>You won't get any more emails from us, including the NeuroForge gift.</p>
+      <button type="button" id="unsub-btn" class="ghost">Unsubscribe</button>
+      <div class="msg-slot" role="status" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section class="view" id="v-unsubbed">
+    <div class="panel">
+      <h2>You're unsubscribed</h2>
+      <p>No more emails. Changed your mind? <a href="./">Sign up again</a>.</p>
+    </div>
+  </section>
+
+  <section class="view" id="v-error">
+    <div class="panel">
+      <h2>That didn't work</h2>
+      <div class="msg err" id="error-text"></div>
+      <a class="btn ghost" href="./">Go to the sign-up page</a>
+    </div>
+  </section>
+
+  <footer class="small">Alien Protocol · by Eddie G</footer>
+</main>
+
+<script>
+// The Apps Script web app URL (Deploy > Web app). Empty = sign-ups not open yet.
+const ENDPOINT = '';
+
+const GROUP_URL = 'https://groups.google.com/g/alien-protocol-testers';
+const OPTIN_URL = 'https://play.google.com/apps/testing/com.eddieg.aliensudoku';
+const TOKEN_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const $ = (s, el = document) => el.querySelector(s);
+function show(id) {
+  document.querySelectorAll('.view').forEach((v) => v.classList.toggle('on', v.id === id));
+  window.scrollTo(0, 0);
+}
+function fillSteps() {
+  const html = `<li>Join the tester group: <a href="${GROUP_URL}">alien-protocol-testers</a> (tap "Join group").</li>` +
+    `<li>Open <a href="${OPTIN_URL}">the test link</a> and tap <b>Become a tester</b>.</li>` +
+    `<li>Tap <b>Download it on Google Play</b> and install.</li>`;
+  document.querySelectorAll('ol.steps').forEach((ol) => { ol.innerHTML = html; });
+}
+function fmtDate(ms) {
+  return new Date(ms).toLocaleDateString(undefined, { weekday: 'short', month: 'long', day: 'numeric' });
+}
+function fail(text) { $('#error-text').textContent = text; show('v-error'); }
+
+async function call(params, post) {
+  if (!ENDPOINT) throw new Error('closed');
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 20000);
+  // A plain-text POST and a GET are "simple" requests: no CORS preflight, which Apps Script can't answer.
+  const send = (mode) => post
+    ? fetch(ENDPOINT, { method: 'POST', body: JSON.stringify(params), signal: ctl.signal, mode })
+    : fetch(ENDPOINT + '?' + new URLSearchParams(params), { signal: ctl.signal, mode });
+  try {
+    try {
+      return await (await send('cors')).json();
+    } catch (e) {
+      if (e.name === 'AbortError') throw e;
+      // The reply could not be read (a browser or network blocked it). Send it so the script
+      // still acts, then carry on without the reply. Fails again if the phone is offline.
+      await send('no-cors');
+      return { ok: true, opaque: true };
+    }
+  } finally { clearTimeout(timer); }
+}
+const OFFLINE = "Couldn't reach the sign-up server. Check your connection and try again.";
+
+async function linkAction(a, t, slot) {
+  try {
+    const r = await call({ a, t }, false);
+    if (!r.ok) {
+      if (r.status === 'unsubscribed' && a !== 'unsub') return show('v-unsubbed');
+      return slot ? (slot.innerHTML = '', slot.append(errBox(r.error))) : fail(r.error || 'This link no longer works.');
+    }
+    const day14 = r.day14 || Date.now() + 14 * 86400000;
+    if (a === 'confirm') { $('.day14').textContent = fmtDate(day14); show('v-confirmed'); }
+    if (a === 'checkin') {
+      $('.checked-text').textContent = r.opaque
+        ? 'Keep the game installed for the full 14 days. Your NeuroForge Premium code arrives by email after that.'
+        : r.rewardSent
+        ? 'Your test is complete: your NeuroForge Premium code is in your inbox. Thank you! 🛸'
+        : `Keep the game installed until ${fmtDate(day14)}. Your NeuroForge Premium code arrives by email after that.`;
+      show('v-checked');
+    }
+    if (a === 'unsub') show('v-unsubbed');
+  } catch (e) {
+    if (slot) { slot.innerHTML = ''; slot.append(errBox(OFFLINE)); } else fail(OFFLINE);
+  }
+}
+function errBox(text) { const d = document.createElement('div'); d.className = 'msg err'; d.textContent = text; return d; }
+
+function init() {
+  fillSteps();
+  const q = new URLSearchParams(location.search);
+  for (const a of ['confirm', 'checkin', 'unsub']) {
+    const t = q.get(a);
+    if (t === null) continue;
+    if (!TOKEN_RE.test(t)) return fail('This link is not complete. Open it straight from the email.');
+    // Confirm runs on its own. Check-in and unsubscribe wait for a tap, so email link scanners can't trigger them.
+    if (a === 'confirm') { show('v-working'); return linkAction('confirm', t); }
+    const view = a === 'checkin' ? 'v-checkin' : 'v-unsub';
+    show(view);
+    const btn = $(a === 'checkin' ? '#checkin-btn' : '#unsub-btn');
+    btn.addEventListener('click', async () => {
+      btn.disabled = true;
+      await linkAction(a, t, $('.msg-slot', $('#' + view)));
+      btn.disabled = false;
+    });
+    return;
+  }
+
+  show('v-form');
+  const form = $('#form'), msg = $('#form-msg'), submit = $('#submit');
+  if (!ENDPOINT) {
+    submit.disabled = true;
+    submit.textContent = 'Sign-ups open very soon';
+  }
+  form.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    msg.innerHTML = '';
+    const data = {
+      firstName: $('#firstName').value.trim(),
+      email: $('#email').value.trim(),
+      android: $('#android').checked,
+      consent: $('#consent').checked,
+      website: $('#website').value,
+      source: (q.get('ref') || q.get('utm_source') || '').slice(0, 30),
+    };
+    if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(data.email)) return msg.append(errBox('Please enter a valid email address.'));
+    if (!data.android) return msg.append(errBox('This test is for Android phones only.'));
+    if (!data.consent) return msg.append(errBox('Please agree to get the test emails (6 at most).'));
+    submit.disabled = true; submit.textContent = 'Signing you up…';
+    try {
+      const r = await call(data, true);
+      if (r.ok && r.status === 'already') return show('v-already');
+      if (r.ok) return show('v-sent');
+      msg.append(errBox(r.error || 'Something went wrong. Please try again.'));
+    } catch (e) {
+      msg.append(errBox(OFFLINE));
+    } finally {
+      submit.disabled = !ENDPOINT; submit.textContent = ENDPOINT ? 'Sign me up' : 'Sign-ups open very soon';
+    }
+  });
+}
+init();
+</script>
+</body>
+</html>

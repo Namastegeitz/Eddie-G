@@ -201,6 +201,15 @@ PW_CHROMIUM=/opt/pw-browsers/chromium npm run bench       # fails if >5% worse t
 - Simple 12-step Google Play checklist (phone page https://claude.ai/artifact/MFetL1xxJZZUkWACgAGukB,
   desktop file, email): `store-launch/google-play-simple/` (see its README). Keep its steps in step too.
 
+## Tester sign-up pipeline (side project, Dec 2026)
+- `store-launch/testers/` (README first): Facebook post → sign-up page (gh-pages `alien-sudoku/testers/`) → Apps Script
+  web app + Google Sheet in the support Gmail's Drive → confirm, install emails, day 7 "Still playing", day 14 NeuroForge
+  Premium code. Separate from the game: never touches `game/`, builds or version codes.
+- The reward code is only a Script Property (`REWARD_CODE`); this repo is public, so never commit it, tester emails or the
+  owner's email. `EMAILS.md` must match `Code.gs` `TEMPLATES` (a test checks). Tests:
+  `node --test store-launch/testers/test/*.test.mjs`, `node store-launch/testers/test/page-e2e.mjs [shotsDir]`.
+- Ask Eddie before publishing the page to gh-pages and before `DRY_RUN` goes to `false`.
+
 ## Rules that bite
 - Apple review prompt: at most 3 per year, system card only, no pre-question, no reward.
 - Google Play: target API 36 now; updates need 16 KB page support from Feb 1, 2027 (current
