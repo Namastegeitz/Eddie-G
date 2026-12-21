@@ -1,0 +1,56 @@
+{
+  "id": "night_heron",
+  "powerup": "night_heron",
+  "ally": {"name": "Yellow-crowned night heron", "kind": "bird", "count": 1},
+  "chases": ["land_crab_march"],
+  "maps": ["el_yunque"],
+  "evidence": "documented",
+  "pairing_source": "https://www.audubon.org/birds/yellow-crowned-night-heron",
+  "caption": "Crabs, hide! Yellow-crowned night herons feed mostly on crabs.",
+  "caption_source": "https://www.audubon.org/birds/yellow-crowned-night-heron",
+  "effect": {"kind": "empty_rows", "rows": 6, "seconds": 8.0},
+  "identity": {"shape": "crest", "icon": "heron", "sound": "heron_quok"},
+  "cooldown_s": 12, "grace_s": 0.4, "skippable": true, "input_buffered": true,
+  "full": {
+    "duration_s": 1.0,
+    "time_curve": [[0.0, 1.0], [0.1, 0.2], [0.55, 0.2], [1.0, 1.0]],
+    "freeze_s": 0.0,
+    "camera": {"move": "push_in", "swing_deg": 0, "fov_punch_deg": 4, "roll_deg": 0, "shake": "none", "letterbox": true},
+    "flashes": [],
+    "haptics_ms": [8, 8, 8],
+    "particles": {"kind": "sand_puffs", "max": 30},
+    "sound": ["pickup chime", "a low 'quok' from the mangroves", "a ripple of tiny scuttles", "plops into burrows"],
+    "beats": [
+      {"t": 0.0, "what": "chime; a low heron call from the mangrove edge"},
+      {"t": 0.1, "what": "world slows; the heron steps out of the shade and stretches its neck tall"},
+      {"t": 0.4, "what": "every crab in range freezes, then dashes sideways for its burrow in a wave"},
+      {"t": 0.7, "what": "sand puffs at each hole; the empty holes stay visible"},
+      {"t": 1.0, "what": "the heron tucks its neck and watches; full speed; caption chip"}
+    ]
+  },
+  "mini": {
+    "duration_s": 0.35,
+    "time_curve": [[0.0, 1.0], [0.35, 1.0]],
+    "camera": {"move": "none", "shake": "none"},
+    "haptics_ms": [8],
+    "particles": {"kind": "sand_puffs", "max": 12},
+    "sound": ["pickup chime", "heron call", "scuttle"],
+    "beats": [
+      {"t": 0.0, "what": "chime and call; crabs in range dash into their holes"},
+      {"t": 0.35, "what": "icon chip"}
+    ]
+  },
+  "reduce_motion": {
+    "duration_s": 0.6,
+    "time_curve": [[0.0, 1.0], [0.6, 1.0]],
+    "camera": {"move": "none", "shake": "none"},
+    "haptics_ms": [8],
+    "particles": {"kind": "sand_puffs", "max": 8},
+    "sound": ["pickup chime", "heron call"],
+    "beats": [
+      {"t": 0.0, "what": "the heron fades in at the lane edge"},
+      {"t": 0.2, "what": "the crabs slide into their holes and fade"},
+      {"t": 0.6, "what": "caption card"}
+    ]
+  }
+}

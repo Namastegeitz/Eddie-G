@@ -1,0 +1,58 @@
+{
+  "id": "otter_squad",
+  "powerup": "otter_squad",
+  "ally": {"name": "Giant otter family", "kind": "otter", "count": 4},
+  "chases": ["caiman", "caiman_back", "black_caiman"],
+  "maps": ["amazon", "yasuni"],
+  "evidence": "documented",
+  "pairing_source": "https://www.pbs.org/video/giant-river-otters-defeat-large-black-caiman-l0l0xk",
+  "caption": "Giant otters stick together as a family and can chase a caiman out of their river.",
+  "caption_source": "https://www.discoverwildlife.com/mammals/giant-otters-fight-black-caiman",
+  "effect": {"kind": "submerge_hazards", "rows": 6, "seconds": 8.0},
+  "identity": {"shape": "wave", "icon": "otter", "sound": "otter_scream"},
+  "cooldown_s": 12, "grace_s": 0.5, "skippable": true, "input_buffered": true,
+  "full": {
+    "duration_s": 1.1,
+    "time_curve": [[0.0, 1.0], [0.12, 0.18], [0.6, 0.18], [1.1, 1.0]],
+    "freeze_s": 0.0,
+    "camera": {"move": "swing", "swing_deg": 30, "fov_punch_deg": 5, "roll_deg": 0, "shake": "rotation", "letterbox": true},
+    "flashes": [{"t": 0.5, "area": 0.05, "luma_change": 0.3, "red": false}],
+    "haptics_ms": [15, 12, 12],
+    "particles": {"kind": "splash", "max": 24},
+    "sound": ["pickup chime", "music ducks and muffles", "three otter screams, left to right", "splash", "bubbles", "music opens back up"],
+    "beats": [
+      {"t": 0.0, "what": "chime and a 15 ms tick; the otter screams start off screen on the river's left"},
+      {"t": 0.12, "what": "world slows; camera drops toward the water and swings 30 degrees to the otters' side"},
+      {"t": 0.2, "what": "four heads pop up in a line and surge toward the caiman in a V, spray behind them"},
+      {"t": 0.5, "what": "a soft white tint on the caiman only; its eyes widen; 12 ms tick"},
+      {"t": 0.7, "what": "the caiman sinks with a bubble trail and glides away downstream"},
+      {"t": 1.1, "what": "camera back in its exact play pose; full speed; buffered hop applies; caption chip"}
+    ]
+  },
+  "mini": {
+    "duration_s": 0.35,
+    "time_curve": [[0.0, 1.0], [0.05, 0.5], [0.2, 0.5], [0.35, 1.0]],
+    "camera": {"move": "none", "fov_punch_deg": 3, "shake": "none"},
+    "haptics_ms": [15],
+    "particles": {"kind": "splash", "max": 12},
+    "sound": ["pickup chime", "one otter scream", "splash"],
+    "beats": [
+      {"t": 0.0, "what": "chime; the otters zip past along the bank"},
+      {"t": 0.2, "what": "caimans in range sink with a bubble trail"},
+      {"t": 0.35, "what": "icon chip"}
+    ]
+  },
+  "reduce_motion": {
+    "duration_s": 0.6,
+    "time_curve": [[0.0, 1.0], [0.6, 1.0]],
+    "camera": {"move": "none", "shake": "none"},
+    "haptics_ms": [15],
+    "particles": {"kind": "splash", "max": 8},
+    "sound": ["pickup chime", "otter scream"],
+    "beats": [
+      {"t": 0.0, "what": "otter heads fade in beside the caiman over 150 ms"},
+      {"t": 0.3, "what": "the caiman slides down and fades under the water"},
+      {"t": 0.6, "what": "caption card"}
+    ]
+  }
+}
