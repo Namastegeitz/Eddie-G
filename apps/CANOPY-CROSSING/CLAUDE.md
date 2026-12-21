@@ -88,8 +88,9 @@ view, where, steps, status) and `activity/*`.
   `next_pass` (screen-space width, `_outline()`), rim light on model
   materials (`_define`), a wider contact shadow, landing dust (top-level, left
   where it lands), and springs in `_lively_moves` (squash bounce, nod, waddle
-  roll, glances, balance sway; turn overshoot). The chase camera adds a hop
-  bob and a side lean (off with Reduce motion). Medium now has 2x MSAA in 3D
+  roll, glances, balance sway; turn overshoot). The chase camera sits closer
+  (`CHASE_CLOSE` via `chase_frame()`; the switch off restores `CHASE`) and adds a
+  hop bob and a side lean (off with Reduce motion). Medium now has 2x MSAA in 3D
   (`Gfx.msaa_3d`; none on a software renderer, `Gfx.software()`, so tests and GPU-less browsers stay fast); `Models3D.sharpen` sets anisotropic filtering on model
   materials once per model. Tests: phase audit "lively" checks in the chase
   section.

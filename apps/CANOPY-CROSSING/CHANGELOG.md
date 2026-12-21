@@ -9,7 +9,8 @@ count, set by the release workflow).
 - **Your animal stands out:** in the view from behind it now has a thin dark outline (like the drawings in the bird's-eye view) and a soft rim of light, so it reads clearly against the jungle, with a proper shadow under its feet that shrinks and fades as it hops up. Small animals like the poison dart frog are a little bigger there.
 - **Smoother, sharper 3D on phones and in the browser:** edges in the 3D views are smoothed (2x anti-aliasing at Medium graphics, skipped where a browser has to draw without a graphics chip), and the textures on logs, pads and creatures stay sharp when you see them at a slant.
 - **More life in every hop:** a crouch and a long stretch on take-off, a little waddle from side to side, a squash on landing that bounces back past round before it settles, a nod, a flop of the ears and tail, a flutter of wings and a puff of dust where it lands. Turns are snappier. Between hops your animal shifts its weight, glances about now and then, and sways to keep its balance on a log or a turtle; swimmers paddle from side to side.
-- **The camera moves with you:** it rises a little with each hop and leans gently into moves to the side. Reduce motion keeps it steady.
+- **A closer camera:** the view from behind now sits closer and a little steeper, so your animal is about half as big again on screen, with the rows ahead and to the sides still in view. It rises a little with each hop and leans gently into moves to the side; Reduce motion keeps it steady.
+- **Softer landing dust:** the puffs are earthy and faint instead of bright.
 
 ## Unreleased: a new way in
 

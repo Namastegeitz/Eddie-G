@@ -27,6 +27,10 @@ const VIEWS := {
 ## top-to-bottom field of view; hmax: the most side to side (wide screens).
 const CHASE := {"back": 2.8, "up": 4.5, "pitch": -34.0, "low_back": 1.95, "low_up": 1.7, "low_pitch": -17.0,
 	"v": 92.0, "hmax": 100.0, "fog": 0.7}
+## The lively view from behind (remote switch lively_chase) sits closer and a
+## little steeper, so your animal is about half as big again in the picture,
+## with the rows ahead and to the sides still in view.
+const CHASE_CLOSE := {"back": 1.9, "up": 3.1, "pitch": -36.0, "v": 84.0}
 const BEHIND := 2
 const CHASE_BEHIND := 4            # rows built behind you in the view from behind (it sees them)
 const POOL_MAX := 12              # spare moving-thing nodes kept per kind and size
@@ -584,8 +588,9 @@ func _chase_cam(dt: float, dp: Vector2) -> void:
 			under = true
 	_chase_low = move_toward(_chase_low, 1.0 if under else 0.0, dt * 1.1)
 	var e := _chase_low * _chase_low * (3.0 - 2.0 * _chase_low)
-	var back := lerpf(float(CHASE.back), float(CHASE.low_back), e)
-	var up := lerpf(float(CHASE.up), float(CHASE.low_up), e)
+	var fr := chase_frame()
+	var back := lerpf(float(fr.back), float(CHASE.low_back), e)
+	var up := lerpf(float(fr.up), float(CHASE.low_up), e)
 	var want := Vector3(lerpf(dp.x, MID, 0.25), up + _stand * 0.5, -dp.y + back)
 	if _land_t < 0.32:
 		var kk := _land_t / 0.32
@@ -597,7 +602,7 @@ func _chase_cam(dt: float, dp: Vector2) -> void:
 		var kz := 1.0 - exp(-dt * 7.0)
 		_chase_at = Vector3(lerpf(_chase_at.x, want.x, kx), lerpf(_chase_at.y, want.y, kz), lerpf(_chase_at.z, want.z, kz))
 	cam.position = _chase_at
-	cam.rotation_degrees = Vector3(lerpf(float(CHASE.pitch), float(CHASE.low_pitch), e), 0.0, 0.0)
+	cam.rotation_degrees = Vector3(lerpf(float(fr.pitch), float(CHASE.low_pitch), e), 0.0, 0.0)
 	if player != null and player.lively and not bool(Save.setting("reduce_motion", false)):
 		# lively: the camera rises a little with each hop (it glides, a
 		# moment behind) and leans gently into a move to the side
@@ -609,12 +614,18 @@ func _chase_cam(dt: float, dp: Vector2) -> void:
 	_chase_fov()
 
 
+## Where the camera sits in the view from behind: closer with the lively
+## animal, the classic framing without it.
+func chase_frame() -> Dictionary:
+	return CHASE_CLOSE if player != null and player.lively else CHASE
+
+
 ## The view from behind keeps its top-to-bottom angle on every screen (so
 ## your animal and the rows ahead sit in the same places); a wide screen
 ## sees more to the sides, up to hmax.
 func _chase_fov(aspect := -1.0) -> void:
 	var a := aspect if aspect > 0.0 else size.x / maxf(1.0, size.y)
-	var v := float(CHASE.v)
+	var v := float(chase_frame().v)
 	var h := rad_to_deg(2.0 * atan(tan(deg_to_rad(v) * 0.5) * a))
 	if h > float(CHASE.hmax):
 		cam.keep_aspect = Camera3D.KEEP_WIDTH
