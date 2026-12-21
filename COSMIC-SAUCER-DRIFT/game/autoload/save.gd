@@ -26,12 +26,26 @@ const DEFAULT_SETTINGS := {
 	"dash3d": true,                  # cockpit view: 3D dashboard with screens (false = classic interior)
 	"map_north_up": false,           # cockpit mini map: heading-up (false) or north-up
 	"track_style": "auto",           # auto (neon raceway on the space road; classic on a few worlds) | neon | space (open road, 12 Dec 2026) | classic
+	"test_mode": false,              # practice save with everything affordable (web + debug builds; see set_test_mode)
+	"tech_parts": true,              # upgrades and mods show as parts on the craft (21 Dec 2026)
+	"perk_feed": true,               # in races, show each perk and upgrade when it works (21 Dec 2026)
 }
 
 var data := {}
 var _dirty := false
 var _timer := 0.0
 var disabled := false   # tests run with saving off
+
+## Test mode (Eddie, 21 Dec 2026: "make the premium purchases available in a
+## test mode"): while it is on, data is a practice copy of the save, kept in
+## its own file, with plenty of Race Credits and Stardust and every star lock
+## waived, so every purchase and add-on can be bought and tried. The real
+## save waits in _real, untouched, and comes back when test mode goes off.
+const TEST_PATH := "user://test_save.json"
+const TEST_CREDITS := 1000000
+const TEST_STARDUST := 100000
+const TEST_STARS := 99
+var _real := {}
 
 
 func _ready() -> void:
@@ -91,6 +105,8 @@ func load_game() -> void:
 	_grant_start_pilots()
 	data.ads.sessions = int(data.ads.sessions) + 1
 	mark()
+	if bool(setting("test_mode")) and test_allowed():
+		_enter_test()
 
 
 ## Upgrades an older save in place before it is merged over the defaults.
@@ -136,7 +152,8 @@ func flush() -> void:
 	_dirty = false
 	if disabled:
 		return
-	var tmp := PATH + ".tmp"
+	var path := TEST_PATH if test_mode() else PATH
+	var tmp := path + ".tmp"
 	var f := FileAccess.open(tmp, FileAccess.WRITE)
 	if f == null:
 		return
@@ -144,9 +161,9 @@ func flush() -> void:
 	f.close()
 	if _read(tmp) == null:
 		return
-	if FileAccess.file_exists(PATH):
-		DirAccess.copy_absolute(PATH, PATH + ".bak")
-	DirAccess.rename_absolute(tmp, PATH)
+	if FileAccess.file_exists(path):
+		DirAccess.copy_absolute(path, path + ".bak")
+	DirAccess.rename_absolute(tmp, path)
 
 
 static func _read(path: String) -> Variant:
@@ -180,11 +197,102 @@ func _notification(what: int) -> void:
 
 
 func reset_all() -> void:
+	if test_mode():   # in test mode only the practice save starts over
+		reset_test()
+		return
 	data = defaults()
 	flush()
 	# Volumes and the frame cap live outside the save data: apply them again.
 	Audio.apply_volumes()
 	Game.apply_frame_cap()
+
+
+# ---------------------------------------------------------------- test mode
+## Test mode is offered on the web game and in debug builds: the phone page
+## is where Eddie tries things. Store builds keep the normal game only.
+static func test_allowed() -> bool:
+	return OS.has_feature("web") or OS.is_debug_build()
+
+
+func test_mode() -> bool:
+	return not _real.is_empty()
+
+
+func set_test_mode(on: bool) -> void:
+	if on == test_mode() or (on and not test_allowed()):
+		return
+	if on:
+		data.settings["test_mode"] = true
+		flush()                  # the real save remembers that test mode is on
+		_enter_test()
+	else:
+		var st: Dictionary = data.settings.duplicate(true)
+		flush()                  # the practice save is kept for next time
+		data = _real
+		_real = {}
+		data.settings = st       # settings changed while testing carry over
+		data.settings["test_mode"] = false
+		flush()
+	_after_swap()
+
+
+func _enter_test() -> void:
+	_real = data
+	var kept: Variant = null if disabled else _read(TEST_PATH)
+	if kept is Dictionary:
+		migrate(kept)
+		data = defaults()
+		_merge(data, kept)
+	else:
+		data = _real.duplicate(true)
+	data.settings = _real.settings.duplicate(true)
+	data.settings["test_mode"] = true
+	_top_up_test()
+	mark()
+
+
+## The practice save starts again as a copy of the real one.
+func reset_test() -> void:
+	if not test_mode():
+		return
+	var st: Dictionary = data.settings
+	data = _real.duplicate(true)
+	data.settings = st
+	_top_up_test()
+	flush()
+	_after_swap()
+
+
+func _top_up_test() -> void:
+	data.credits = maxi(credits(), TEST_CREDITS)
+	var w := Upgrades.st()
+	w.stardust = maxi(int(w.stardust), TEST_STARDUST)
+
+
+## Test mode: own every craft, pilot, paint, decal, dome, trail and mod at once.
+func test_own_everything() -> void:
+	if not test_mode():
+		return
+	for s in Catalog.SAUCERS:
+		unlock_saucer(s.id)
+	for p in Catalog.PILOTS:
+		unlock_pilot(p.id)
+	for kind: String in {"paints": Catalog.PAINTS, "decals": Catalog.DECALS, "domes": Catalog.DOMES, "trails": Catalog.TRAILS}:
+		for e in {"paints": Catalog.PAINTS, "decals": Catalog.DECALS, "domes": Catalog.DOMES, "trails": Catalog.TRAILS}[kind]:
+			buy(kind, e.id)
+	for m: Dictionary in Content.mods:
+		if not Upgrades.owns_mod(String(m.id)):
+			Upgrades.st().mods.append(String(m.id))
+	_top_up_test()
+	mark()
+
+
+## Settings and the store's checkout follow the save that is now in use.
+func _after_swap() -> void:
+	Store.refresh_provider()
+	Audio.apply_volumes()
+	Game.apply_frame_cap()
+	Game.apply_accessibility()
 
 
 # ---------------------------------------------------------------- settings
@@ -193,6 +301,9 @@ func setting(k: String) -> Variant:
 
 
 func set_setting(k: String, v: Variant) -> void:
+	if k == "test_mode":
+		set_test_mode(bool(v))
+		return
 	data.settings[k] = v
 	mark()
 	if k == "fps_cap":
@@ -226,7 +337,7 @@ func total_stars() -> int:
 	for k in data.cup_stars:
 		var m := int(data.cup_stars[k])
 		t += (m & 1) + ((m >> 1) & 1) + ((m >> 2) & 1)
-	return t
+	return maxi(t, TEST_STARS) if test_mode() else t
 
 
 func race_stars(cup: String, race_i: int) -> int:
@@ -348,11 +459,15 @@ func buy(kind: String, id: String) -> void:
 		mark()
 
 
-## Current look for a saucer: {saucer, pilot, paint, decal, dome, trail}.
+## Current look for a saucer: {saucer, pilot, paint, decal, dome, trail} plus
+## "tech" (the upgrades and add-ons it carries, shown as parts: TechParts).
 func look_for(saucer_id: String, pilot_id: String) -> Dictionary:
 	var l: Dictionary = data.garage.looks.get(saucer_id, {})
-	return {"saucer": saucer_id, "pilot": pilot_id, "paint": l.get("paint", "stock"),
+	var look := {"saucer": saucer_id, "pilot": pilot_id, "paint": l.get("paint", "stock"),
 		"decal": l.get("decal", "none"), "dome": l.get("dome", "clear"), "trail": l.get("trail", "cyan")}
+	if bool(setting("tech_parts")) and has_saucer(saucer_id):
+		look["tech"] = Upgrades.tech_for(saucer_id)
+	return look
 
 
 func set_look(saucer_id: String, key: String, id: String) -> void:
@@ -409,13 +524,18 @@ func stat_max(k: String, v: float) -> void:
 
 # ---------------------------------------------------------------- ghosts
 func ghost_path(key: String) -> String:
-	return "user://ghosts/%s.bin" % key
+	return "user://%s/%s.bin" % [_ghost_dir(), key]
+
+
+## Test-mode laps keep their own ghosts, so the real best-lap ghosts stay.
+func _ghost_dir() -> String:
+	return "ghosts_test" if test_mode() else "ghosts"
 
 
 func save_ghost(key: String, frames: PackedFloat32Array) -> void:
 	if disabled:
 		return
-	DirAccess.make_dir_recursive_absolute("user://ghosts")
+	DirAccess.make_dir_recursive_absolute("user://" + _ghost_dir())
 	var f := FileAccess.open(ghost_path(key), FileAccess.WRITE)
 	if f:
 		f.store_var(frames)

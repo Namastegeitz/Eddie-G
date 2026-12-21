@@ -15,6 +15,19 @@ var pilot: Dictionary
 var saucer: Dictionary
 var look: Dictionary
 var is_human := false
+## The player's own craft (true on autopilot too): its perks are counted and called out.
+var shows_kit := false
+## What each perk, mod and upgrade did this race, for the HUD callouts and
+## the results (Eddie, 21 Dec 2026: "rendering every aspect of its
+## capabilities inside each new match"). Only for shows_kit racers.
+## effect key (or "up_speed" / "up_eff") -> {"n": times, "amt": amount}
+var perk_totals := {}
+var _perk_said := {}             # key -> msec of the last "perk" event
+## Hangar upgrades on this craft: stat -> {"lvl", "text"} (loadout card, results).
+var upgrade_gains := {}
+var _stock_top := 0.0            # top speed without the Top Speed upgrades
+var _drain_fx := 1.0             # the effects' share of the core drain
+var _eff_up := 0.0               # the Efficiency upgrades' share of it
 var slot := -1                 # local player slot (0/1), -1 for AI
 var controller: Object = null
 var race: Node = null          # Race
@@ -228,6 +241,45 @@ func _apply_stats(upgrades: Dictionary) -> void:
 	crate_luck = int(Effects.val(fx, "crate_luck"))
 	boost_energy = Effects.val(fx, "boost_energy")
 	stardust_mult = Effects.mult(fx, "stardust_pct")
+	# What the Hangar upgrades add over the stock craft.
+	_drain_fx = Effects.mult(fx, "drain_pct")
+	_stock_top = (T.top_speed_base + T.top_speed_per_stat * float(saucer.speed)) * Effects.mult(fx, "top_speed_pct")
+	upgrade_gains = {}
+	for k in Catalog.STAT_KEYS:
+		var lvl := int(upgrades.get(k, 0))
+		if lvl <= 0:
+			continue
+		var add := float(lvl) * Catalog.UPGRADE_STEP
+		var text := ""
+		match k:
+			"speed":
+				text = "+%d km/h top speed" % roundi((max_speed - _stock_top) * 3.6)
+			"accel":
+				text = "+%d%% acceleration" % roundi(100.0 * T.accel_per_stat * add / (T.accel_base + T.accel_per_stat * float(saucer.accel)))
+			"handling":
+				text = "+%d%% steering" % roundi(100.0 * T.steer_rate_per_stat * add / (T.steer_rate_base + T.steer_rate_per_stat * float(saucer.handling)))
+			"efficiency":
+				_eff_up = 0.05 * add * _drain_fx
+				text = "%d%% slower core drain" % roundi(100.0 * 0.05 * add / (1.25 - 0.05 * float(saucer.efficiency)))
+		upgrade_gains[k] = {"lvl": lvl, "text": text}
+
+
+## Counts one use of a perk or upgrade (count) or adds to a running amount
+## (count = false: seconds on a surface, energy regenerated), and tells the
+## HUD now and then (event "perk").
+func perk_used(key: String, amount := 1.0, count := true) -> void:
+	if not shows_kit:
+		return
+	var e: Dictionary = perk_totals.get(key, {"n": 0, "amt": 0.0})
+	if count:
+		e.n = int(e.n) + 1
+	e.amt = float(e.amt) + amount
+	perk_totals[key] = e
+	var now := Time.get_ticks_msec()
+	var last := int(_perk_said.get(key, -100000))
+	if now - last > (900 if count else 12000):
+		_perk_said[key] = now
+		emit_signal("event", "perk", {"key": key})
 
 
 func place_at(tf: Transform3D) -> void:
@@ -424,6 +476,8 @@ func _land() -> void:
 		var mult := trick_mult
 		give_boost(T.trick_boost_time * mult, "trick")
 		add_energy(T.trick_energy * mult * float(tricks_in_air))
+		if mult > 1.0:
+			perk_used("trick_pct", T.trick_energy * (mult - 1.0) * float(tricks_in_air))
 		stats.tricks += tricks_in_air
 		emit_signal("event", "trick", {"count": tricks_in_air})
 		tricks_in_air = 0
@@ -468,6 +522,8 @@ func _steer_and_drift(dt: float) -> void:
 		if tier != drift_tier:
 			drift_tier = tier
 			emit_signal("event", "drift_tier", {"tier": tier})
+			if tier == 1 and drift_mult > 1.0:
+				perk_used("drift_charge_pct")
 		stats.drift_dist += absf(fwd) * dt
 		_drift_t += dt
 		_drift_m += absf(fwd) * dt
@@ -491,12 +547,16 @@ func _end_drift(award: bool) -> void:
 		var dust := Upgrades.drift_stardust(_drift_t, _drift_m, drift_tier, clean, stardust_mult)
 		if dust > 0:
 			stats.stardust = int(stats.stardust) + dust
+			if stardust_mult > 1.0:
+				perk_used("stardust_pct", float(dust) - float(dust) / stardust_mult)
 			if is_human:
 				emit_signal("event", "stardust", {"amount": dust})
 		if wonder:
 			wonder.on_drift_end(_drift_t, clean)
 	if award and drift_tier > 0:
 		give_boost(T.drift_boost_time[drift_tier - 1] * drift_boost_mult, "drift%d" % drift_tier)
+		if drift_boost_mult > 1.0:
+			perk_used("drift_boost_pct", T.drift_boost_time[drift_tier - 1] * (drift_boost_mult - 1.0))
 		if drift_tier == 3:
 			stats.purple += 1
 		emit_signal("event", "drift_boost", {"tier": drift_tier})
@@ -553,6 +613,10 @@ func _integrate(dt: float) -> void:
 	var surf_speed := float(surf.speed)
 	if surf_speed < 1.0:
 		surf_speed = 1.0 - (1.0 - surf_speed) * rough_mult
+		if rough_mult < 1.0 and grounded and shows_kit:
+			perk_used("rough_pct", dt, false)
+	if shows_kit and _stock_top < max_speed and fwd_speed > _stock_top and race.racing:
+		perk_used("up_speed", dt, false)
 	var top: float = max_speed * speed_mult * surf_speed * float(race.mod_speed)
 	if emergency:
 		top *= T.emergency_speed
@@ -612,6 +676,8 @@ func _integrate(dt: float) -> void:
 		var surf_grip := float(surf.grip)
 		if surf_grip < 1.0:
 			surf_grip = minf(1.0, surf_grip * low_grip_mult)
+			if low_grip_mult > 1.0 and shows_kit:
+				perk_used("low_grip_pct", dt, false)
 		var g_eff: float = grip * surf_grip * float(race.mod_grip) * (T.drift_grip if drift_dir != 0 else 1.0)
 		if wobble_time > 0.0:
 			g_eff *= 0.5
@@ -653,6 +719,8 @@ func _integrate(dt: float) -> void:
 			# boosting. Brake flares it shallower.
 			var hspeed := Vector3(velocity.x, 0, velocity.z).length()
 			var sink: float = maxf(T.glide_sink, hspeed / T.glide_ratio) * (0.6 if in_brake > 0.3 else 1.0) * glide_sink_mult
+			if glide_sink_mult < 1.0 and shows_kit:
+				perk_used("glide_sink_pct", dt, false)
 			if velocity.y > 0.0:
 				# Wings out: the climb dies quickly, so a jump never turns
 				# into a flight; from the top you just float down.
@@ -689,6 +757,8 @@ func _integrate(dt: float) -> void:
 			# A glancing scrape barely costs speed; only a head-on hit bites.
 			var keep := lerpf(0.97, 0.86, clampf((into - 6.0) / 30.0, 0.0, 1.0))
 			keep = 1.0 - (1.0 - keep) * (1.0 - wall_keep)
+			if wall_keep > 0.0:
+				perk_used("wall_keep_pct")
 			velocity *= keep
 			# Turn the nose along the wall so you don't grind to a stop.
 			var along := (heading - n * heading.dot(n)).normalized()
@@ -714,12 +784,22 @@ func _orient(dt: float) -> void:
 func _energy(dt: float) -> void:
 	if finished or not race.racing:
 		return
-	var drain: float = T.energy_drain * drain_mult * float(race.mod_drain) * (T.energy_idle_share + (1.0 - T.energy_idle_share) * in_throttle)
+	var raw: float = T.energy_drain * float(race.mod_drain) * (T.energy_idle_share + (1.0 - T.energy_idle_share) * in_throttle)
+	var drain: float = raw * drain_mult
 	energy -= drain * dt
 	if regen > 0.0:
+		if shows_kit and energy < T.energy_max:
+			perk_used("regen", regen * dt, false)
 		add_energy(regen * dt)
 	if boost_energy > 0.0 and boost_time > 0.0:
+		if shows_kit and energy < T.energy_max:
+			perk_used("boost_energy", boost_energy * dt, false)
 		add_energy(boost_energy * dt)
+	if shows_kit:
+		if _drain_fx < 1.0:
+			perk_used("drain_pct", drain * (1.0 / _drain_fx - 1.0) * dt, false)
+		if _eff_up > 0.0:
+			perk_used("up_eff", raw * _eff_up * dt, false)
 	if energy <= 0.0:
 		energy = 0.0
 		if not emergency:
@@ -783,6 +863,8 @@ func warp_ahead(metres: float) -> void:
 func give_boost(time: float, kind: String) -> void:
 	boost_time = maxf(boost_time, time * boost_time_mult)
 	boost_kind = kind
+	if boost_time_mult > 1.0:
+		perk_used("boost_time_pct", time * (boost_time_mult - 1.0))
 	stats.boosts += 1
 	emit_signal("event", "boost", {"kind": kind})
 
@@ -909,6 +991,8 @@ func _countdown_input() -> void:
 
 func on_go() -> void:
 	frozen = false
+	if String(fx.get("start_item", "")) != "" and item == String(fx.get("start_item", "")):
+		perk_used("start_item")
 	if _start_press >= 0.0 and _start_press <= T.start_boost_window:
 		give_boost(T.start_boost_time, "start")
 		emit_signal("event", "start_boost", {})
@@ -956,6 +1040,8 @@ func hit(by: Racer, kind: String) -> bool:
 		return false
 	var spin := T.spin_time * spin_mult
 	spin_time = spin
+	if spin_mult < 1.0:
+		perk_used("spin_time_pct", T.spin_time * (1.0 - spin_mult))
 	invuln_time = spin + T.invuln_after_hit
 	velocity *= T.spin_speed_keep
 	trick_time = 0.0
@@ -976,6 +1062,8 @@ func near_miss() -> void:
 	near_cd = 1.2
 	add_energy(T.near_miss_energy * near_energy_mult)
 	stats.near += 1
+	if near_energy_mult > 1.0:
+		perk_used("near_energy_pct", T.near_miss_energy * (near_energy_mult - 1.0))
 	emit_signal("event", "near_miss", {})
 
 
@@ -991,6 +1079,10 @@ func update_slip(dt: float, close: bool) -> void:
 			give_boost(T.slip_boost_time, "slip")
 			add_energy(T.slip_energy)
 			stats.slips += 1
+			if slip_charge_mult > 1.0:
+				perk_used("slip_charge_pct")
+			if slip_range_mult > 1.0:
+				perk_used("slip_range_pct")
 			emit_signal("event", "slipstream", {})
 	else:
 		slip_charge = maxf(0.0, slip_charge - dt * 1.5)

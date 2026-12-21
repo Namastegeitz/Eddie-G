@@ -108,6 +108,22 @@ unchanged. Briefing and guide text: `game/content/guide.json`.
   `tests/view_bench.tscn -- --track=mars --quality=low [--shots=<dir>]`. The race bench varies
   up to 20 % run to run here; use this one to find what costs, the race bench for the record.
 
+## Test mode, upgrade parts, perk callouts (21 Dec 2026)
+- Eddie's ask: "make the premium purchases available in a test mode to authenticate the working and
+  usage of each purchase and add on", parts that show the tech, and every perk shown working in races.
+- Test mode (`Save.set_test_mode`, setting `test_mode`, offered when `Save.test_allowed()`: web and
+  debug builds): `Save.data` becomes a practice copy (`user://test_save.json`) topped up with
+  credits and Stardust, stars waived; the real save waits in `Save._real`. `Store.refresh_provider()`
+  uses the debug checkout in test mode. Ghosts go to `ghosts_test/`. Not a save-format change.
+- Parts: `scripts/race/tech_parts.gd` (`TechParts.attach` from `SaucerModel.build` when the look has
+  `"tech"`, from `Upgrades.tech_for`, only for owned craft with setting `tech_parts`). Parts sit on
+  the hull by probing its vertices. Look: `tests/craft_shots.tscn -- --mode=tech --lvl=0..5 --set=helios`.
+- Callouts: `Racer.perk_used(key, amount, count)` (only `shows_kit` racers: the player's craft, also
+  on autopilot) → event "perk" → `scripts/ui/perk_feed.gd` (chips, the countdown kit card,
+  results lines; setting `perk_feed`). Hooks sit where each effect key is applied.
+- Race shots with a full kit: `tests/shots.tscn -- --wonder=dyson --oc=2 --tech=4 --set=helios
+  [--results]` (`--results` runs one lap and saves the results screen). Smoke group `kit`.
+
 ## Art made with Meshy and Blender
 - Blender 4.0 is not preinstalled in cloud sessions: `apt-get install -y blender python3-numpy`.
 - Glide wing: `tools/meshy/generate_part.py preview|refine` (paid steps, plan first without

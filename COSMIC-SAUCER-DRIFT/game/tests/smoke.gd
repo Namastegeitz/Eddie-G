@@ -28,7 +28,7 @@ func _ready() -> void:
 	var groups := [["data", _data], ["save", _save_tests], ["logic", _game_logic], ["ads", _ads],
 		["achievements", _achievements], ["items", _items_tests], ["skyway", _skyway_tests],
 		["upgrades", _upgrades_tests], ["biome", _biome_tests], ["wonder", _wonder_tests], ["hd", _hd_tests],
-		["gfx", _gfx_tests], ["races", _races], ["menus", _menus], ["upgrade", _upgrade_run_tests], ["briefing", _briefing_tests], ["art", _art_tests], ["lightning", _lightning_tests], ["scroll", _scroll_tests], ["cockpit", _cockpit_tests], ["pilots", _pilot_detail_tests], ["space", _space_road_tests]]
+		["gfx", _gfx_tests], ["races", _races], ["menus", _menus], ["upgrade", _upgrade_run_tests], ["briefing", _briefing_tests], ["art", _art_tests], ["lightning", _lightning_tests], ["scroll", _scroll_tests], ["cockpit", _cockpit_tests], ["pilots", _pilot_detail_tests], ["space", _space_road_tests], ["kit", _kit_tests]]
 	for g: Array in groups:
 		if only.is_empty() or String(g[0]) in only:
 			await (g[1] as Callable).call()
@@ -2891,3 +2891,109 @@ func _find_named(n: Node, suffix: String) -> Node:
 func _button_texts_has_setting(key: String) -> bool:
 	var src := FileAccess.get_file_as_string("res://scripts/ui/main_menu.gd")
 	return src.contains('"%s"' % key) and src.contains("Track style")
+
+
+# ---------------------------------------------------------------- test mode, tech parts, perk callouts
+func _kit_tests() -> void:
+	Save.data = Save.defaults()
+	Save.set_setting("shake", true)
+	var real_credits := Save.credits()
+	check("test mode is offered here (debug build)", Save.test_allowed())
+	check("test mode is off by default", not Save.test_mode() and not bool(Save.setting("test_mode")))
+	check("no checkout outside test mode", not Store.enabled())
+	Save.set_setting("test_mode", true)
+	check("test mode on", Save.test_mode() and bool(Save.setting("test_mode")))
+	check("test mode tops up credits and stardust", Save.credits() >= Save.TEST_CREDITS and int(Upgrades.st().stardust) >= Save.TEST_STARDUST)
+	check("test mode waives star locks", Save.total_stars() >= Save.TEST_STARS)
+	check("test mode uses the test checkout", Store.enabled() and Store.provider is DebugStoreProvider)
+	check("test mode keeps its own ghosts", Save._ghost_dir() == "ghosts_test")
+	# A test purchase of a premium craft goes through the test card, no money.
+	var bought := {"done": false, "ok": false}
+	Store.buy("craft_dyson", func(ok: bool) -> void:
+		bought.ok = ok
+		bought.done = true)
+	var t0 := Time.get_ticks_msec()
+	while not bought.done and Time.get_ticks_msec() - t0 < 8000:
+		await get_tree().process_frame
+	check("test purchase grants the Dyson Racer", bought.ok and Save.has_saucer("dyson"))
+	# Upgrades, Wonder tier, overclock and a full mod set on it.
+	Save.data.garage.saucer = "dyson"
+	for stat: String in Catalog.STAT_KEYS:
+		Save.set_upgrade("dyson", stat, 5)
+	Upgrades.st().tiers["dyson"] = 3
+	Upgrades.set_overclock("dyson", 2)
+	for m: Dictionary in Content.mods:
+		if String(m.get("set", "")) == "helios":
+			Upgrades.st().mods.append(String(m.id))
+			Upgrades.fit("dyson", String(m.slot), String(m.id))
+	var look := Save.look_for("dyson", "zib")
+	check("owned craft carries its tech", look.has("tech") and int(look.tech.speed) == 5 and String(look.tech.set) == "helios", str(look.get("tech", {})))
+	var m := SaucerModel.new()
+	add_child(m)
+	m.build(look)
+	var tp := m.tech_parts
+	check("tech parts built on the craft", tp != null)
+	if tp:
+		for part: String in ["boosters", "afterburner", "intakes", "turbo", "fins", "cells", "heat", "core", "field", "drive", "halo", "motes"]:
+			check("tech part: " + part, tp.has_part(part))
+		m.animate(0.1, 1.0, true, 0, false, 0.8)
+		tp.flash("boosters")
+		check("parts light up on use", float(tp._flash.get("boosters", 0.0)) > 0.5)
+	m.queue_free()
+	Save.set_setting("tech_parts", false)
+	check("setting off: no parts", not Save.look_for("dyson", "zib").has("tech"))
+	Save.set_setting("tech_parts", true)
+	var bare := SaucerModel.new()
+	add_child(bare)
+	bare.build(Save.look_for("classic", "zib"))
+	check("no upgrades: no parts", bare.tech_parts == null)
+	bare.queue_free()
+	# Perk sources and the race: callouts, kit card, results lines.
+	var src := Upgrades.sources_for("dyson", Catalog.pilot("zib"))
+	var kinds := {}
+	for e: Dictionary in src:
+		kinds[String(e.kind)] = true
+	check("kit sources: pilot, craft, mods, set, wonder", kinds.has("pilot") and kinds.has("craft") and kinds.has("mod") and kinds.has("set") and kinds.has("wonder"), str(kinds.keys()))
+	Save.data.garage.pilot = "zib"
+	var race := await _race(Game.quick_request("ceres", 0, 0))
+	check("kit race finished", race != null and race.done)
+	if race and is_instance_valid(race):
+		var me: Racer = race.racers[0]
+		check("player craft shows its kit", me.shows_kit and not race.racers[1].shows_kit)
+		check("player craft has tech parts, AI craft none", me.model.tech_parts != null and race.racers[1].model.tech_parts == null)
+		check("upgrade gains listed", me.upgrade_gains.size() == 4, str(me.upgrade_gains))
+		check("perks counted in the race", not me.perk_totals.is_empty(), str(me.perk_totals.keys()))
+		check("results list what the kit did", PerkFeed.lines(me).size() >= 4)
+		var hud: Hud = race.huds[0] if not race.huds.is_empty() else null
+		check("race HUD has the perk feed", hud != null and hud.perks != null)
+		if hud and hud.perks:
+			me._perk_said.clear()
+			me.perk_used("pod_pct", 5.0)
+			check("a perk shows a callout chip", hud.perks.get_child_count() >= 1)
+			var n0 := hud.perks.get_child_count()
+			me._perk_said.clear()
+			me.perk_used("pod_pct", 5.0)
+			check("the same perk again counts on its chip", hud.perks.get_child_count() == n0)
+		var card := PerkFeed.loadout(me, 1.0)
+		check("kit card lists the test mode", card != null)
+		card.free()
+		race.queue_free()
+		await get_tree().process_frame
+	# Leaving test mode brings the real save back untouched; settings changed carry over.
+	Save.set_setting("shake", false)
+	Save.set_setting("test_mode", false)
+	check("test mode off", not Save.test_mode() and not bool(Save.setting("test_mode")))
+	check("real save untouched", Save.credits() == real_credits and not Save.has_saucer("dyson") and Save.upgrade_level("dyson", "speed") == 0)
+	check("settings changed in test mode carry over", Save.setting("shake") == false)
+	check("checkout off again", not Store.enabled() and Save._ghost_dir() == "ghosts")
+	check("stars back to the real count", Save.total_stars() == 0)
+	# Own everything, then start the practice save again.
+	Save.set_setting("test_mode", true)
+	Save.test_own_everything()
+	check("own everything: every craft and mod", Save.data.saucers.size() == Catalog.SAUCERS.size() and Upgrades.st().mods.size() >= Content.mods.size())
+	Save.reset_all()
+	check("start again: practice save copies the real one", Save.test_mode() and not Save.has_saucer("dyson") and Save.credits() >= Save.TEST_CREDITS)
+	Save.set_setting("test_mode", false)
+	check("real save still untouched", Save.credits() == real_credits and not Save.has_saucer("dyson"))
+	Save.set_setting("shake", true)
+	Save.data = Save.defaults()

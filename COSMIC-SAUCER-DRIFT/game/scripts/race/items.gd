@@ -365,6 +365,8 @@ func roll(r: Racer) -> String:
 	# rocket left the old one running, so the AI dumped its next item).
 	_hold.erase(r.idx)
 	var lu := lineup_of(r)
+	if r.crate_luck > 0 and lu != Catalog.lineup_for(r.place, race.racers.size()):
+		r.perk_used("crate_luck")
 	var it := only_item
 	if OS.get_environment("CSD_ONLY") != "":
 		it = OS.get_environment("CSD_ONLY")   # test hook: every crate gives this item
@@ -406,6 +408,8 @@ func use_item(r: Racer) -> void:
 			_nitro(r)
 		"shield":
 			r.shield_time = race.tuning.shield_time * r.shield_time_mult
+			if r.shield_time_mult > 1.0:
+				r.perk_used("shield_time_pct", race.tuning.shield_time * (r.shield_time_mult - 1.0))
 			var fx := _fx()
 			if fx:
 				fx.flash(r.global_position + r.up * 0.6, SHIELD_C, 6.0, 0.3)

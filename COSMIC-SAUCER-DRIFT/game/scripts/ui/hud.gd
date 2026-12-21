@@ -7,6 +7,7 @@ extends Control
 var race: Node
 var racer: Racer
 var compact := false     # split-screen: smaller text
+var perks: PerkFeed = null   # perk callouts (PerkFeed)
 
 var _place: Label
 var _place_of: Label
@@ -162,6 +163,39 @@ func setup(p_race: Node, p_racer: Racer, is_compact: bool) -> void:
 	add_child(cockpit_tab)
 	UiKit.place(cockpit_tab, Vector2(0, 0.38), Vector2(0, 0), Vector2(48, 168) * k)
 	racer.event.connect(_on_event)
+	# Perks, mods and upgrades at work: callouts beside the item slot, and the
+	# "Your kit" card through the countdown (PerkFeed).
+	perks = PerkFeed.new()
+	perks.setup(racer, k)
+	add_child(perks)
+	UiKit.place(perks, Vector2(0, 0), Vector2(60, (300 if _wonder else 236) * k), Vector2(560, 150) * k)
+	racer.event.connect(perks.on_event)
+	if bool(Save.setting("perk_feed")) and not compact:
+		var card := PerkFeed.loadout(racer, k)
+		add_child(card)
+		if tall():
+			UiKit.place(card, Vector2(0.5, 0), Vector2(-225 * k, 250 * k), Vector2(450, 10) * k)
+		else:
+			UiKit.place(card, Vector2(1, 0), Vector2(-470 * k, 290 * k), Vector2(450, 10) * k)
+		_fit_card.call_deferred(card)
+		var tw := card.create_tween()
+		tw.tween_interval(7.0)
+		tw.tween_property(card, "modulate:a", 0.0, 0.6)
+		tw.tween_callback(card.queue_free)
+	if Save.test_mode():
+		var tl := UiKit.label("TEST MODE", int(16 * k), Color(1.0, 0.55, 0.25), HORIZONTAL_ALIGNMENT_CENTER)
+		top.add_child(tl)
+
+
+## Shrinks the kit card when it is taller than the room under it.
+func _fit_card(card: Control) -> void:
+	await get_tree().process_frame
+	if not is_instance_valid(card) or card.size.y <= 0.0:
+		return
+	var room := size.y - card.position.y - 24.0
+	if room > 0.0 and card.size.y > room:
+		card.pivot_offset = Vector2(card.size.x * (0.5 if tall() else 1.0), 0)
+		card.scale = Vector2.ONE * maxf(0.55, room / card.size.y)
 
 
 ## Positions that depend on the screen shape (re-done when it rotates).

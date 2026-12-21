@@ -9,6 +9,7 @@ var header_title: Label
 var credits_lbl: Label
 var stars_lbl: Label
 var dust_lbl: Label
+var test_lbl: Label        # "TEST MODE" in the header while the practice save is in use
 var back_btn: Button
 var _screen := ""
 var _history: Array[String] = []
@@ -74,6 +75,9 @@ func _ready() -> void:
 	header_title = UiKit.label("", 34, UiKit.CYAN)
 	header_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(header_title)
+	test_lbl = UiKit.label("TEST MODE", 22, Color(1.0, 0.45, 0.2))
+	test_lbl.tooltip_text = "Practice save: nothing here touches your real progress (Settings > Test mode)"
+	header.add_child(test_lbl)
 	stars_lbl = UiKit.label("", 24, UiKit.GOLD)
 	header.add_child(stars_lbl)
 	dust_lbl = UiKit.label("", 24, Color(1.0, 0.75, 0.95))
@@ -153,6 +157,7 @@ func refresh_header() -> void:
 	credits_lbl.text = "%s CR" % UiKit.num(Save.credits())
 	stars_lbl.text = "★ %d" % Save.total_stars()
 	dust_lbl.text = "✦ %s" % UiKit.num(Upgrades.stardust())
+	test_lbl.visible = Save.test_mode()
 
 
 func show_screen(sname: String, push := true) -> void:
@@ -999,6 +1004,12 @@ func _garage() -> Control:
 						toast("Not enough Race Credits", UiKit.RED), 18)
 				ub.disabled = not owned
 				row.add_child(ub)
+			# What this level fits on the craft (TechParts), and what the next adds.
+			var part := TechParts.part_text(stat, lvl)
+			var nxt := "" if lvl >= 5 else "  ·  next: " + TechParts.part_text(stat, lvl + 1)
+			v.add_child(_wrap("      %s%s" % [part, nxt], 15, Color(0.75, 0.85, 1.0) if lvl > 0 else UiKit.DIM))
+		if bool(Save.setting("tech_parts")):
+			v.add_child(_wrap("Upgrades, mods, Wonder tiers and overclock show as parts on your craft, in the Hangar and in every race (Settings > Upgrade parts on craft).", 15))
 	else:
 		var list: Array = {"paints": Catalog.PAINTS, "decals": Catalog.DECALS, "domes": Catalog.DOMES, "trails": Catalog.TRAILS}[tab]
 		var key: String = {"paints": "paint", "decals": "decal", "domes": "dome", "trails": "trail"}[tab]
@@ -1616,6 +1627,8 @@ func _settings() -> Control:
 		["Glide deploy", "glide_auto", [false, true], {false: "Hold SHIFT (pad: D-pad up)", true: "Automatic (as on touch)"}],
 		["Volcanic biome", "biome", ["auto", "eerie", "divine", "off"], {"auto": "Auto (volcanic worlds)", "eerie": "Eerie on rocky worlds", "divine": "Divine on rocky worlds", "off": "Off (classic scenery)"}],
 		["Track style", "track_style", ["auto", "neon", "space", "classic"], {"auto": "Neon raceway (a few classic tracks)", "neon": "Neon raceway everywhere", "space": "Open space road everywhere", "classic": "Classic race tracks"}],
+		["Upgrade parts on craft", "tech_parts", [true, false], {true: "On: boosters, fins, cells, mod glows", false: "Off: stock look"}],
+		["Perk callouts in races", "perk_feed", [true, false], {true: "On: see each perk work", false: "Off"}],
 	]
 	for t in toggles:
 		var key: String = t[1]
@@ -1636,6 +1649,8 @@ func _settings() -> Control:
 			Save.set_setting(key, opts[(i + 1) % opts.size()])
 			show_screen("settings", false), 20, 260)
 		row.add_child(b)
+	if Save.test_allowed():
+		_test_mode_rows(v)
 	var srow := UiKit.hbox(12)
 	v.add_child(srow)
 	var sl := UiKit.label("Tilt sensitivity", 20)
@@ -1678,6 +1693,40 @@ func _settings() -> Control:
 	v.add_child(reset)
 	v.add_child(UiKit.label("Cosmic Saucer Drift v%s · made with Godot" % ProjectSettings.get_setting("application/config/version"), 16, UiKit.DIM))
 	return lp[0]
+
+
+## Settings > Test mode: switch to the practice save (everything affordable,
+## a test checkout for the premium store) and back to the real one.
+func _test_mode_rows(v: VBoxContainer) -> void:
+	var on := Save.test_mode()
+	var row := UiKit.hbox(12)
+	v.add_child(row)
+	var l := UiKit.label("Test mode", 20, Color(1.0, 0.6, 0.3))
+	l.custom_minimum_size = Vector2(320, 0)
+	row.add_child(l)
+	row.add_child(UiKit.button(("On: practice save" if on else "Off: your real save") + " ▸", func() -> void:
+		Save.set_test_mode(not Save.test_mode())
+		toast("Test mode on: practice save with %s CR" % UiKit.num(Save.TEST_CREDITS) if Save.test_mode() else "Test mode off: back to your real save",
+			Color(1.0, 0.6, 0.3) if Save.test_mode() else UiKit.GREEN)
+		show_screen("settings", false), 20, 260))
+	v.add_child(_wrap("Try every purchase and add-on: test mode uses a practice copy of your save with %s Race Credits, %s Stardust and every star lock open. Premium craft can also go through a test checkout (no money is charged). Your real progress waits untouched until you switch test mode off." % [UiKit.num(Save.TEST_CREDITS), UiKit.num(Save.TEST_STARDUST)], 16))
+	if not on:
+		return
+	var trow := UiKit.hbox(12)
+	v.add_child(trow)
+	trow.add_child(UiKit.button("Own everything now", func() -> void:
+		Save.test_own_everything()
+		toast("Practice save: every craft, pilot, cosmetic and mod is yours")
+		show_screen("settings", false), 18))
+	var again := UiKit.button("Start the practice save again", func() -> void: pass, 18)
+	again.pressed.connect(func() -> void:
+		if again.text.begins_with("Tap again"):
+			Save.reset_test()
+			toast("Practice save started again from your real save")
+			show_screen("settings", false)
+		else:
+			again.text = "Tap again to start over")
+	trow.add_child(again)
 
 
 ## Index of v in opts, matching numbers by value (a save may hold 30.0 for 30).

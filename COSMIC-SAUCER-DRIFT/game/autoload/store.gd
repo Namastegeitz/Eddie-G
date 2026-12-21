@@ -25,7 +25,15 @@ var provider: StoreProvider
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	config = load("res://resources/store_config.tres")
-	use_provider(config.provider)
+	refresh_provider()
+
+
+## Test mode swaps in the test checkout (no money, nothing sent anywhere);
+## otherwise the configured backend.
+func refresh_provider() -> void:
+	if config == null:
+		return
+	use_provider("debug" if Save.test_mode() else config.provider)
 
 
 func use_provider(kind: String) -> void:
@@ -42,6 +50,8 @@ func use_provider(kind: String) -> void:
 
 
 func enabled() -> bool:
+	if Save.test_mode():
+		return provider is DebugStoreProvider and provider.ready()
 	return config.enabled and config.provider != "none" and provider.ready()
 
 
@@ -84,7 +94,7 @@ func buy(id: String, done: Callable) -> void:
 	provider.purchase(id, func(ok: bool) -> void:
 		if ok:
 			_grant(product(id))
-			Events.log_event("purchase", {"product": id, "real_money": true})
+			Events.log_event("purchase", {"product": id, "real_money": not Save.test_mode(), "test": Save.test_mode()})
 			emit_signal("purchased", id)
 		done.call(ok))
 

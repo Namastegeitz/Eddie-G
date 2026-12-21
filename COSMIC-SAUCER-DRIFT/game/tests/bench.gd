@@ -20,6 +20,16 @@ func _ready() -> void:
 	if args.has("craft"):
 		Save.unlock_saucer(String(args.craft))
 		Save.data.garage.saucer = String(args.craft)
+	if args.has("noparts"):   # upgrades without their parts on the craft (Settings > Upgrade parts off)
+		Save.data.settings.tech_parts = false
+	if args.has("tech"):   # --tech=0..5: every upgrade at that level and the Helios mods fitted (parts on the craft)
+		var tc := String(Save.data.garage.saucer)
+		for stat: String in Catalog.STAT_KEYS:
+			Save.set_upgrade(tc, stat, int(args.tech))
+		for m: Dictionary in Content.mods:
+			if String(m.get("set", "")) == "helios":
+				Upgrades.st().mods.append(String(m.id))
+				Upgrades.fit(tc, String(m.slot), String(m.id))
 	var frames := int(args.get("frames", "600"))
 	DisplayServer.window_set_size(Vector2i(1280, 720))
 	var req := Game.quick_request(args.get("track", "io"), 0, 2)

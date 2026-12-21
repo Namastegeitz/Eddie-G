@@ -88,6 +88,21 @@ static func make(race: Node, results: Array, summary: Dictionary) -> Control:
 	if req.mode == "daily":
 		var ok: bool = summary.get("daily_ok", false)
 		right.add_child(UiKit.label("Daily: %s %s" % [summary.get("daily_goal", ""), "✔" if ok else "✘"], 20, UiKit.GREEN if ok else UiKit.RED))
+	# What the player's upgrades, perks and mods did this race (PerkFeed).
+	for hr: Racer in race.racers:
+		if not hr.shows_kit or hr.is_ghost:
+			continue
+		var kl := PerkFeed.lines(hr)
+		if kl.is_empty():
+			continue
+		var who := ""
+		if req.mode == "versus":
+			who = "  (%s)" % hr.display_name
+		right.add_child(UiKit.label("Your kit this race" + who + ("  ·  test mode" if Save.test_mode() else ""), 22, UiKit.CYAN))
+		for line: Array in kl:
+			var kll := UiKit.label("» " + String(line[0]), 17, line[1])
+			kll.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			right.add_child(kll)
 	var facts: Array = race.td.def.get("facts", [])
 	if not facts.is_empty():
 		var fl := UiKit.label("Did you know? " + str(facts[randi() % facts.size()]), 18, Color(0.8, 0.85, 1.0))

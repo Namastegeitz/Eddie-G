@@ -6,6 +6,7 @@ extends Node
 ## each shot. --biome=eerie|divine|off forces the scenery. --craft=<id>
 ## flies that craft (e.g. an HD one); --cockpit shoots from the seat.
 ## --size=WxH renders at an exact store size; --notch fakes a phone notch.
+## --tech=0..5 [--set=helios]: Hangar upgrades and a mod set on the flown craft.
 
 func _ready() -> void:
 	Save.disabled = true
@@ -29,6 +30,15 @@ func _ready() -> void:
 		Upgrades.set_overclock(craft, int(args.get("oc", "1")))
 	if args.has("notch"):   # pretend phone notch on the left and home bar at the bottom
 		UiKit.debug_insets = Vector4(110, 0, 40, 40)
+	if args.has("tech"):   # --tech=0..5: every Hangar upgrade at that level, plus --set's three mods fitted
+		var tc := String(Save.data.garage.saucer)
+		Save.unlock_saucer(tc)
+		for stat: String in Catalog.STAT_KEYS:
+			Save.set_upgrade(tc, stat, int(args.tech))
+		for m: Dictionary in Content.mods:
+			if String(m.get("set", "")) == String(args.get("set", "helios")):
+				Upgrades.st().mods.append(String(m.id))
+				Upgrades.fit(tc, String(m.slot), String(m.id))
 	if args.has("craft"):   # fly any craft, e.g. an HD one (--craft=aurora)
 		Save.unlock_saucer(String(args.craft))
 		Save.data.garage.saucer = String(args.craft)
@@ -47,7 +57,7 @@ func _ready() -> void:
 			req = Game.versus_request(t, variant, 2)
 			req.bot_humans = true
 			InputRouter.two_player = true
-		req.laps = 3
+		req.laps = 1 if args.has("results") else 3   # --results: one lap, then a shot of the results screen
 		Game.request = req
 		var race: Race = load("res://scenes/race.tscn").instantiate()
 		add_child(race)
@@ -84,6 +94,20 @@ func _ready() -> void:
 			var path := "%s/%s%s%s_v%d_f%s%s%s%s%s%s.png" % [out, (String(args.size) + "_") if args.has("size") else "", t, ("_" + str(args.wonder)) if args.has("wonder") else (("_" + str(args.craft)) if args.has("craft") else ""), variant, target, ("_" + str(args.quality)) if args.has("quality") else "", "_ck" if args.has("cockpit") else "", "_portrait" if args.has("portrait") else "", "_touch" if args.has("touch") else "", ("_mouse" if args.has("mouse") else "_keys") if args.has("hints") else ""]
 			img.save_png(ProjectSettings.globalize_path("res://" + path) if not path.begins_with("/") else path)
 			print("saved ", path)
+		if args.has("results"):
+			Engine.time_scale = 4.0
+			var guard := 0
+			while not race.done and guard < 20000:
+				await get_tree().process_frame
+				guard += 1
+			Engine.time_scale = 1.0
+			for i in 120:
+				await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			var rimg := get_viewport().get_texture().get_image()
+			var rpath := "%s/%s_results.png" % [out, t]
+			rimg.save_png(rpath if rpath.begins_with("/") else ProjectSettings.globalize_path("res://" + rpath))
+			print("saved ", rpath, " (finished: ", race.done, ")")
 		race.queue_free()
 		await get_tree().process_frame
 	get_tree().quit()

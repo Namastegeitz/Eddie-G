@@ -250,6 +250,10 @@ func tick(dt: float) -> void:
 				p.t = POD_RESPAWN
 				r.add_energy(race.tuning.pod_energy * race.mod_pod * r.pod_mult)
 				r.stats.pods += 1
+				if r.pod_mult > 1.0:
+					r.perk_used("pod_pct", race.tuning.pod_energy * race.mod_pod * (r.pod_mult - 1.0))
+				if r.pod_magnet_mult > 1.0 and rp.distance_squared_to(p.pos) > POD_R * POD_R:
+					r.perk_used("pod_magnet_pct")
 				r.emit_signal("event", "pod", {})
 		if r.item == "" and r.item_roll <= 0.0:
 			for ck in near_crates:

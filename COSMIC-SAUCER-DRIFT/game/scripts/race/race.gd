@@ -306,6 +306,7 @@ func _spawn() -> void:
 		holder.add_child(r)
 		r.setup(self, k, e.look, e.get("upgrades", {}), e.get("kit", {}))
 		r.is_human = e.get("human", false) and not autopilot
+		r.shows_kit = e.get("human", false) and not e.get("ghost", false)
 		r.slot = e.get("slot", -1) if r.is_human else -1
 		if r.is_human:
 			r.controller = PlayerDriver.new(r.slot)
@@ -646,6 +647,9 @@ func _bumps() -> void:
 				if -rel > 5.0:
 					ra.emit_signal("event", "bump", {"impact": -rel})
 					rb.emit_signal("event", "bump", {"impact": -rel, "quiet": true})
+					for rr: Racer in [ra, rb]:
+						if rr.bump_mult > 1.0:
+							rr.perk_used("bump_pct")
 
 
 func _slipstream(dt: float) -> void:

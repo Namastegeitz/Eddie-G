@@ -46,6 +46,36 @@ behaviour, and old saves load unchanged.
 - Store art: all Steam capsules and library art (`stores/steam/art/`) and the itch.io cover and
   page text (`stores/itch-io/`), made from a 4K render of the title scene.
 
+### Added (21 Dec 2026): test mode, upgrade parts on the craft, perk callouts
+- **Settings > Test mode** (web game and debug builds; store builds don't offer it): a practice
+  copy of the save with 1,000,000 Race Credits, 100,000 Stardust and every star lock open, so
+  every craft, upgrade, mod, Wonder tier, overclock and cosmetic can be bought and raced. Premium
+  craft and the other shop items go through a test checkout card ("No money is charged").
+  "Own everything now" and "Start the practice save again" (two taps) sit under it. The real save
+  waits untouched and comes back when test mode goes off; settings changed meanwhile carry over.
+  The practice save, its ghosts and purchases are kept apart (`test_save.json`, `ghosts_test/`).
+  A "TEST MODE" tag shows in the menu header and the race HUD. Default off.
+- **Upgrades as parts on the craft** (Settings > "Upgrade parts on craft", default on):
+  - Top Speed: longer flames, a booster pod, an exhaust ring, twin side boosters, longer boosters
+    with chrome bands, then afterburner rings.
+  - Acceleration: intake scoops with fans that spin with speed, glowing at level 3, six blades at
+    4, a turbo ring at 5.
+  - Handling: tail fins, canards, taller fins with tip lights, a second pair, glowing edges.
+  - Efficiency: power cells on a deck behind the dome that glow with the core's charge.
+  - Overclock: red radiators that flicker with heat.
+  - Mods: a reactor orb in a cage (core), a spinning ring with nodes round the hull (field), rings
+    round every thruster (drive); a halo over the dome for a full set; orbiting orbs for a Wonder
+    tier. Parts light up when the thing they stand for is used in a race.
+  - The Hangar's Upgrades tab names the part each level adds. Only the player's craft carries
+    them; AI craft look as before.
+- **Perk callouts in races** (Settings > "Perk callouts in races", default on):
+  - "Your kit" card during the countdown: craft perk, pilot passive, each upgrade with what it
+    adds (e.g. "+12 km/h top speed"), every mod, set bonus, perk and the Wonder.
+  - A small chip each time a perk or upgrade does something (e.g. "Drift Ace: drift charging 25%
+    faster", "Top Speed upgrades: flying past stock top speed"), with a count when it repeats.
+  - "Your kit this race" on the results screen: what each one did (Dark Matter saved, drifts
+    charged faster, seconds of boost added, pods boosted...), or "not used this race".
+
 ### Changed (21 Dec 2026): the neon raceway (Eddie's concept pictures)
 - **The space road now looks like Eddie's two concept pictures:** a glossy blue glass deck that
   mirrors the nebula, with streaks of light and chequered kerbs along both edges.

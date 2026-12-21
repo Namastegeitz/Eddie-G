@@ -249,3 +249,39 @@ thin triangles than a phone GPU). Built after the bench: Low also halves the cro
 Low scenery. Memory: +10 MB static, +11 MB video. Phones and browsers also drop the render
 resolution on their own when frames run long, and Settings > Track style > "Open space road
 everywhere" is the lighter look.
+
+
+## Test mode, upgrade parts, perk callouts (21 Dec 2026)
+Request from Eddie, with a Hangar screenshot of the Dyson Racer: "lets finish the builds within the
+upgrades and purchasable addons with updates to the tech itself with visual usage. make the premium
+purchases available in a test mode to authenticate the working and usage of each purchase and add
+on. but create with increased usage to each area of game and gameplay from a user. rendering every
+aspect of its capabilities inside each new match and game".
+- Test mode: a practice save (own file), plenty of credits and Stardust, star locks open, the
+  debug checkout for the store's items, "own everything" and "start again". The real save is kept
+  in memory untouched and written back when test mode goes off. Web and debug builds only.
+- Upgrade parts: each of the 4 Hangar stats adds visible hardware per level (5 levels), plus
+  parts for efficiency cells, overclock radiators, the three mod slots, a full set and the Wonder
+  tier. Parts glow and flash with use (boosters on boost, cells with the core, intakes in
+  slipstream, fans with speed).
+- In each race: the kit card at the start, a callout chip whenever a perk or upgrade acts (about
+  25 hooks: drift charge, boost time, pods, shield, drain, regen, slipstream, bumps, traction, top
+  speed past stock...), and the results screen's "Your kit this race".
+- Settings `test_mode` (off), `tech_parts` (on), `perk_feed` (on); all new keys have defaults, no
+  save-format change.
+
+
+### Speed, old (`c6ea337`) vs new, Mars
+Race bench `tests/bench.tscn -- --quality=X --track=mars --frames=600`, `--fixed-fps 60`, software
+renderer, alternated, 3 runs each, medians. New bench options: `--tech=0..5` (every upgrade at that
+level plus the Helios mods fitted) and `--noparts` (Settings > Upgrade parts off).
+
+| Case | Old | New | Change |
+|---|---|---|---|
+| Low, stock craft (a new player) | 45.2 ms | 45.0 ms | same |
+| Medium, `--tech=5` (old has no parts) | 87.3 ms | 86.4 ms | same (noise) |
+| Low, `--tech=5`, parts off vs on | 39.7 ms | 41.1 ms | 3.6 % slower |
+
+The callouts and kit card cost nothing measurable. The parts on a fully upgraded craft cost about
+1.4 ms on Low (inside the 5 % budget); only the player's craft carries them, and Settings >
+"Upgrade parts on craft" turns them off.

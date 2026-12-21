@@ -45,6 +45,9 @@ func _ready() -> void:
 			InputRouter.touch_seen = true
 		elif a == "fresh":      # first launch: briefing not finished yet
 			Save.data.tutorial_done = false
+		elif a == "testmode":   # Settings > Test mode on (the practice save; nothing is written)
+			Save.disabled = true
+			Save.set_test_mode(true)
 	if win != DisplayServer.window_get_size():
 		DisplayServer.window_set_size(win)
 	await get_tree().process_frame
@@ -61,6 +64,13 @@ func _ready() -> void:
 			for a in args:
 				if a.begins_with("craft="):   # e.g. craft=aurora (an HD craft)
 					menu._sel["garage_saucer"] = a.substr(6)
+				elif a.begins_with("tab="):   # e.g. tab=upgrades
+					menu._sel["garage_tab"] = a.substr(4)
+				elif a.begins_with("tech="):  # every Hangar upgrade of the shown craft at this level
+					var gc := String(menu._sel["garage_saucer"])
+					Save.unlock_saucer(gc)
+					for stat: String in Catalog.STAT_KEYS:
+						Save.set_upgrade(gc, stat, int(a.substr(5)))
 		menu.show_screen(s)
 		for a in args:
 			if a.begins_with("open="):   # e.g. open=controls,every_item: open Game Guide topics

@@ -2,6 +2,7 @@ extends Node3D
 ## Renders every craft (3/4 view) and close-ups of every pilot's face, for
 ## checking the HD models and for the store/docs screenshots.
 ## xvfb-run godot --path . res://tests/craft_shots.tscn --rendering-driver opengl3 -- --out=docs/screenshots/craft [--only=classic,orb] [--quality=ultra]
+## --mode=tech [--lvl=0..5] [--set=helios]: upgrade and add-on parts (TechParts).
 
 func _ready() -> void:
 	Save.disabled = true
@@ -41,6 +42,31 @@ func _ready() -> void:
 				stage.model.set_glide(true, 1.0 / 30.0)
 				await get_tree().process_frame
 			await _save("%s/wings_%s.png" % [out, view[0]])
+	if mode == "tech":
+		# upgrades and add-ons as parts (TechParts): --lvl=0..5 every stat at that
+		# level, --set=helios|void|nebula|quantum fits that set's three mods.
+		var lvl := int(args.get("lvl", "5"))
+		var set_id := String(args.get("set", "helios"))
+		var mods := {}
+		for m: Dictionary in Content.mods:
+			if String(m.get("set", "")) == set_id:
+				mods[String(m.slot)] = String(m.id)
+		var tech := {"speed": lvl, "accel": lvl, "handling": lvl, "efficiency": lvl,
+			"core": mods.get("core", ""), "field": mods.get("field", ""), "drive": mods.get("drive", ""),
+			"set": set_id if mods.size() == 3 and lvl >= 3 else "", "tier": clampi(lvl - 2, 0, 3),
+			"wonder_color": Color(1.0, 0.8, 0.4), "overclock": clampi(lvl - 2, 0, 3)}
+		if lvl <= 0:
+			tech = {}
+		for s in Catalog.SAUCERS:
+			if not only.is_empty() and not (s.id in only):
+				continue
+			for view in [["front", -35.0, Vector3(0, 2.6, 7.2)], ["back", 160.0, Vector3(0, 3.4, 7.6)]]:
+				stage.show_look({"saucer": s.id, "pilot": "zib", "paint": "stock", "decal": "none", "dome": "clear", "trail": "cyan", "tech": tech})
+				stage.turntable.rotation.y = deg_to_rad(float(view[1]))
+				stage.cam.position = view[2]
+				stage.cam.look_at(Vector3(0, 0.0, 0))
+				await _settle(stage)
+				await _save("%s/tech_%s_%d_%s.png" % [out, s.id, lvl, view[0]])
 	if mode == "pilots" or mode == "all":
 		for p in Catalog.PILOTS:
 			if not only.is_empty() and not (p.id in only):

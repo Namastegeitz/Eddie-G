@@ -209,6 +209,61 @@ static func kit_for(craft: String) -> Dictionary:
 	return kit
 
 
+## What the craft carries, for the parts built onto it (TechParts):
+## {speed, accel, handling, efficiency: 0..5, core, field, drive: mod id or "",
+##  set: set id or "", tier: 0..3, wonder_color, overclock: 0..3}.
+static func tech_for(craft: String) -> Dictionary:
+	var t := {}
+	for stat: String in Catalog.STAT_KEYS:
+		t[stat] = Save.upgrade_level(craft, stat)
+	var f := fitted(craft)
+	for slot: String in ["core", "field", "drive"]:
+		t[slot] = String(f.get(slot, ""))
+	t["set"] = String(set_bonus(craft).get("id", ""))
+	t["tier"] = tier(craft)
+	var w := wonder(craft)
+	t["wonder_color"] = Color(w.get("color", Color(1.0, 0.8, 0.4))) if not w.is_empty() else Color(1.0, 0.8, 0.4)
+	t["overclock"] = overclock(craft) if tier(craft) > 0 else 0
+	return t
+
+
+## Every source of effects a craft and pilot carry, for the race callouts,
+## the loadout card and the results: [{"name", "kind", "color", "effects"}].
+## kind: pilot | craft | mod | set | perk | wonder.
+static func sources_for(craft: String, pilot: Dictionary) -> Array:
+	var out: Array = []
+	var pe: Dictionary = pilot.get("effects", {})
+	if not pe.is_empty():
+		out.append({"name": String(pilot.get("passive_name", pilot.get("name", "Pilot"))), "kind": "pilot",
+			"color": Color(pilot.get("color", Color.WHITE)), "effects": pe})
+	var sd := Catalog.saucer(craft)
+	var se: Dictionary = sd.get("effects", {})
+	if not se.is_empty():
+		out.append({"name": "%s perk" % sd.name, "kind": "craft", "color": Color(1.0, 0.8, 0.3), "effects": se})
+	if not Save.has_saucer(craft):
+		return out
+	var f := fitted(craft)
+	for slot: String in f:
+		var mid := String(f[slot])
+		if mid == "":
+			continue
+		var m: Dictionary = Content.mod_by_id[mid]
+		var set_def: Dictionary = Content.set_by_id.get(String(m.get("set", "")), {})
+		out.append({"name": String(m.name), "kind": "mod", "slot": slot, "color": Color(set_def.get("color", Color(0.75, 0.85, 1.0))), "effects": m.effects})
+	var sb := set_bonus(craft)
+	if not sb.is_empty():
+		out.append({"name": "%s (%s set)" % [sb.bonus_name, sb.name], "kind": "set", "color": Color(sb.get("color", Color(1.0, 0.5, 0.8))), "effects": sb.effects})
+	for p: Dictionary in perks():
+		out.append({"name": String(p.name), "kind": "perk", "color": Color(0.5, 1.0, 0.6), "effects": p.effects})
+	var t := tier(craft)
+	var w := wonder(craft)
+	if t > 0 and not w.is_empty():
+		var te: Dictionary = w.tiers[t - 1].get("effects", {})
+		if not te.is_empty():
+			out.append({"name": "%s %s" % [w.name, w.tiers[t - 1].name], "kind": "wonder", "color": Color(w.get("color", Color(1.0, 0.8, 0.4))), "effects": te})
+	return out
+
+
 ## A summary line per craft for menus: "Refined · 2/3 mods · Void set".
 static func summary(craft: String) -> String:
 	var parts := PackedStringArray()

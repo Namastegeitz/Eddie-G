@@ -31,6 +31,8 @@ var _glide_k := 0.0
 var top_y := 0.4                     # height of the hull top
 var eye := Vector3(0, 1.0, 0)        # pilot's eye in pivot space (cockpit camera)
 var hd_hull: MeshInstance3D = null   # HD craft: the baked Meshy hull
+## Upgrades and add-ons shown as parts (look "tech"; see TechParts), or null.
+var tech_parts: TechParts = null
 ## 3D cockpit interior seen in first person (a Meshy console in front of the
 ## pilot's eyes). Its layers stay 0 (drawn by no camera) until a race gives
 ## it the viewing player's cockpit layer with set_cockpit_layer().
@@ -208,6 +210,7 @@ func build(look: Dictionary) -> void:
 	spin_ring2 = null
 	breath = null
 	hd_hull = null
+	tech_parts = null
 	_qs = Gfx.q()
 	_seg = int(_qs.seg)
 	_shadows = int(_qs.shadows) > 0
@@ -302,7 +305,7 @@ func build(look: Dictionary) -> void:
 	glass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	pivot.add_child(glass)
 	# Bake the static hull.
-	_bake(pivot, _merge)
+	var hull_mi := _bake(pivot, _merge)
 	# Underglow and soft shadow.
 	underglow = MeshInstance3D.new()
 	var qm := QuadMesh.new()
@@ -367,6 +370,25 @@ func build(look: Dictionary) -> void:
 		g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		pivot.add_child(g)
 		_spark_glow.append(g)
+	# Upgrades and add-ons as parts (the player's craft; AI craft carry no "tech").
+	var tech: Dictionary = look.get("tech", {})
+	if not tech.is_empty() and TechParts.count_levels(tech) > 0:
+		var box := AABB(Vector3(-rim_r, -0.4, -rim_r), Vector3(rim_r * 2.0, 0.8, rim_r * 2.0))
+		if hull_mi:
+			box = hull_mi.get_aabb()
+		if hd_hull:
+			var hb := hd_hull.transform * hd_hull.get_aabb()
+			box = hb if hull_mi == null else box.merge(hb)
+		var verts := PackedVector3Array()
+		if hull_mi:
+			for si in hull_mi.mesh.get_surface_count():
+				verts.append_array(hull_mi.mesh.surface_get_arrays(si)[Mesh.ARRAY_VERTEX])
+		if hd_hull:
+			var hv := PackedVector3Array()
+			for si in hd_hull.mesh.get_surface_count():
+				hv.append_array(hd_hull.mesh.surface_get_arrays(si)[Mesh.ARRAY_VERTEX])
+			verts.append_array(hd_hull.transform * hv)
+		tech_parts = TechParts.attach(self, tech, {"box": box, "dome_at": dome_at, "dome_r": dome_r, "verts": verts})
 	if not thrusters.is_empty():
 		thruster = thrusters[0]
 
@@ -1303,6 +1325,8 @@ func animate(dt: float, throttle: float, boosting: bool, drift_tier: int, drifti
 			(_spark_glow[k].material_override as StandardMaterial3D).albedo_color = Color(sc.r, sc.g, sc.b, 0.5 + 0.2 * sin(_t * 30.0 + float(k)))
 			_spark_glow[k].scale = Vector3.ONE * (0.6 + 0.25 * float(drift_tier))
 	_react_tick(dt)
+	if tech_parts:
+		tech_parts.tick(dt, speed_ratio, _boost_k)
 	if flash > 0.0 or _last_flash > 0.0:
 		if _react_t <= 0.0 or not (_react in ["emp", "tractor"]):
 			flash = maxf(0.0, flash - dt * 3.0)
