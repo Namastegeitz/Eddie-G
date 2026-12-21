@@ -118,6 +118,10 @@ body {
     "index.pck": ["index-gamedata.wasm"],
   };
   const SIZES = {"index.pck":0,"index.wasm":0};
+  // A short fingerprint of each part's contents: a new build gets new
+  // addresses for the parts that changed, so no phone or browser keeps
+  // playing yesterday's game from its cache, and unchanged parts stay cached.
+  const VER = {};
   const TOTAL = SIZES["index.pck"] + SIZES["index.wasm"];
   const realFetch = window.fetch.bind(window);
   let got = 0;
@@ -161,7 +165,8 @@ body {
       for (const part of PARTS[name]) {
         let r;
         try {
-          r = await realFetch(part);
+          r = await realFetch(VER[part] ? part + "?v=" + VER[part] : part);
+          if (!r.ok && VER[part]) r = await realFetch(part);   // a host that refuses the fingerprint
         } catch (e) {
           throw new Error("couldn't download " + part + " - check your connection");
         }
