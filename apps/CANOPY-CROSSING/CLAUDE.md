@@ -137,3 +137,24 @@ view, where, steps, status) and `activity/*`.
   the proxy refused to push tags). Store side: halt the staged rollout, flip a
   remote switch, or ship the previous tag with a higher build number
   (`store-kit/release-plan.md`).
+
+## Canopy Mind crew (agents; Phase 7, first card 2026-12-21)
+
+Agents run on Eddie's computer from `tools/canopy_mind/`, never inside the
+game, and see only content files, research, bot runs and made-up saves. Every
+new idea lands in quarantine; nothing leaves it until the Critic passes it and
+Eddie approves. Shared memory plan: `tools/canopy_mind/sql/001_bridge.sql`
+(not applied yet).
+
+- **Moment Maker** (`tools/canopy_mind/agents/moment_maker.md`; Claude Code
+  agent `.claude/agents/canopy-moment-maker.md` at the repo root). One job: turn
+  each power-up interaction (a real ally chasing a hazard away, a big jump, a
+  clutch dodge) into a short, sourced, safe cinematic moment spec. Tools: Read,
+  Glob, Grep, Write (only `tools/canopy_mind/quarantine/moments/`), Bash (only
+  `check_moment.py` and `tools/capture.sh`), WebSearch, WebFetch. Memory: the
+  research report `docs/reports/Canopy Crossing cinematic power ups.md`, approved
+  moments in `tools/canopy_mind/moments/`, its eval set. Stop: 25 steps, $0.50 a
+  run, the same call 3 times; done when each spec passes
+  `python3 tools/canopy_mind/check_moment.py` or is filed with the rule it fails.
+  Approvals: Critic (7-line rubric in its card) + Eddie before anything reaches
+  `content/`.

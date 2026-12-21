@@ -1,0 +1,58 @@
+{
+  "id": "kingbird_mob",
+  "powerup": "mob_squad",
+  "ally": {"name": "Gray kingbird", "kind": "bird", "count": 2},
+  "chases": ["red_tailed_hawk_swoop"],
+  "maps": ["el_yunque"],
+  "evidence": "documented",
+  "pairing_source": "https://en.wikipedia.org/wiki/Gray_kingbird",
+  "caption": "Little gray kingbirds are brave: they chase hawks many times their size away from home.",
+  "caption_source": "https://en.wikipedia.org/wiki/Gray_kingbird",
+  "effect": {"kind": "no_swoops", "seconds": 10.0},
+  "identity": {"shape": "chevron", "icon": "small_bird", "sound": "kingbird_chatter"},
+  "cooldown_s": 12, "grace_s": 0.4, "skippable": true, "input_buffered": true,
+  "full": {
+    "duration_s": 1.1,
+    "time_curve": [[0.0, 1.0], [0.12, 0.18], [0.6, 0.18], [1.1, 1.0]],
+    "freeze_s": 0.0,
+    "camera": {"move": "swing", "swing_deg": 20, "fov_punch_deg": 5, "roll_deg": 0, "shake": "rotation", "letterbox": true},
+    "flashes": [],
+    "haptics_ms": [15, 20],
+    "particles": {"kind": "feathers", "max": 10},
+    "sound": ["pickup chime", "music ducks", "sharp kingbird chatter, panned", "two quick wing whooshes", "hawk's annoyed scream fading"],
+    "beats": [
+      {"t": 0.0, "what": "chime; kingbird chatter from above"},
+      {"t": 0.12, "what": "world slows; camera tilts up to 15 degrees toward the sky, the hawk's shadow on the lane"},
+      {"t": 0.2, "what": "two small kingbirds dart up from the treetops at the circling hawk"},
+      {"t": 0.5, "what": "they dive at its back in turn; the hawk flinches and sheds two feathers; 20 ms tick"},
+      {"t": 0.75, "what": "the hawk wheels away over the canopy, the kingbirds chasing behind"},
+      {"t": 1.1, "what": "camera back in its play pose; full speed; caption chip"}
+    ]
+  },
+  "mini": {
+    "duration_s": 0.35,
+    "time_curve": [[0.0, 1.0], [0.35, 1.0]],
+    "camera": {"move": "none", "fov_punch_deg": 3, "shake": "none"},
+    "haptics_ms": [15],
+    "particles": {"kind": "feathers", "max": 4},
+    "sound": ["pickup chime", "kingbird chatter"],
+    "beats": [
+      {"t": 0.0, "what": "chime; two kingbirds streak across the top of the screen"},
+      {"t": 0.25, "what": "the hawk's shadow leaves the lane"},
+      {"t": 0.35, "what": "icon chip"}
+    ]
+  },
+  "reduce_motion": {
+    "duration_s": 0.6,
+    "time_curve": [[0.0, 1.0], [0.6, 1.0]],
+    "camera": {"move": "none", "shake": "none"},
+    "haptics_ms": [15],
+    "particles": {"kind": "feathers", "max": 4},
+    "sound": ["pickup chime", "kingbird chatter"],
+    "beats": [
+      {"t": 0.0, "what": "two kingbirds fade in beside the hawk"},
+      {"t": 0.3, "what": "the hawk slides off screen and fades"},
+      {"t": 0.6, "what": "caption card"}
+    ]
+  }
+}
