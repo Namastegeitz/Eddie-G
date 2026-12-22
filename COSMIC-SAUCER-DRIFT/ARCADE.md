@@ -71,7 +71,8 @@ saucer > Fly home. Tested end to end in smoke group `arcade`.
 | 9 | Krell's Rig | done 22 Dec: two layouts that take turns (the sloping Fuel Rig, the Pump Deck with belts and gaps), drums that roll, fall and take ladders, the plasma wrench, Sparklings, Comet's items and the bonus clock; tests and pictures |
 | 10 | Orbit Hop | done 22 Dec: six lanes of space traffic, a meteor stream of comets and rocks to ride (gold-rimmed rocks sink now and then), five docking bays with glimmer bugs and snappers, a 30-second clock per robot, faster orbits; tests and pictures |
 | 11 | Light Lanes | done 22 Dec: walls of light, three rivals with their own habits (EMBER hunts, MOTH hugs walls, JADE wanders) who get sharper each round, BOOST, four arenas that take turns; tests and pictures |
-| 12 | Crater Tanks | next |
+| 12 | Crater Tanks | done 22 Dec: four crater arenas (rock, rubble you can blast, pits that stop tanks but not shells), shells that bounce once, Scouts, Brawlers, Snipers and Bulwarks that each fight their own way and glow before they fire, crates; tests and pictures |
+| 13 | Dome Defense | next |
 
 ## Galaxy Flip: proving the 97 % win rate
 

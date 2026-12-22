@@ -191,6 +191,13 @@ unchanged. Briefing and guide text: `game/content/guide.json`.
   flood fill, `space()`), its habit and the other riders' next moves. Rivals look again only when
   the way ahead closes in (and their skill caps the count); your bot looks every space, counts
   up to 600 and hugs the walls once sealed in. A rider that's out fades, then its wall is cleared.
+- Tank battle (`games/crater_tanks.gd`): a 32x22 tile grid (rock, rubble with 2 hit points, pit;
+  arenas are const rows of `#+oEP.`, drawn once in `TankArt`). Tanks are circles pushed out of
+  non-floor tiles (`_push_out`); enemies follow a flow field to your tile (`_flow_to`, rubble
+  counted as passable so they blast through it), scouts their own. An enemy shot is a `charge`
+  (barrel glows, `tell()` seconds) and then the shell: the fairness knob. The bot dodges shells
+  and glowing barrels aimed at it (`_dodge_dir`). Arena layouts were checked with a script for
+  size and that every enemy pad joins yours even with all rubble standing (`tests` re-check it).
 - A one-way wall is a `GATE` segment with the normal of the side it blocks; Godot's
   `Vector2.orthogonal()` is (y, -x), so check which side you get.
 

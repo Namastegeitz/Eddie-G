@@ -71,7 +71,8 @@ behaviour, and old saves load unchanged.
   8. Crystal Crawler (segmented-bug shooter style).
   9. Krell's Rig (ladder platformer style).
   10. Orbit Hop (road-and-river crossing style).
-  11. Light Lanes (light cycles style). The plan of 30 is in `ARCADE.md`.
+  11. Light Lanes (light cycles style).
+  12. Crater Tanks (tank battle style). The plan of 30 is in `ARCADE.md`.
 - **Galaxy Flip:** an original space table (planet bumpers, U-F-O and STAR targets, the Comet
   spinner, the Warp ramp, the Mothership lock and 3-ball multiball). 20,000 points in one game
   wins, with a big win moment (gold rays, fireworks, "YOU WIN!"); then play goes on for a high
@@ -124,6 +125,14 @@ behaviour, and old saves load unchanged.
   you, MOTH hugs the walls and JADE wanders; each round adds a rival (up to three), speeds the
   cycles up, sharpens the rivals and moves to the next of four arenas (Open Grid, Four Pylons,
   Split Gate, The Ring). Hold BOOST for a burst of speed. 1 point a space; extra cycle every 15,000.
+- **Crater Tanks:** drive a tank round a crater arena and blast every enemy tank to clear it.
+  Rock stands firm and shells bounce off it once (shoot round corners); rubble crumbles after two
+  hits (10); pits stop tanks but not shells. Scouts (100) dart about, Brawlers (200) charge and
+  blast through rubble, Snipers (300) keep their distance and shoot fast, Bulwarks (500) take
+  three hits and fire pairs; every enemy's barrel glows before it fires. Wrecks sometimes leave a
+  crate (shield, rapid fire, extra tank). Four arenas take turns (Dust Bowl, Twin Craters, Rubble
+  Maze, Rim Fort), each with more enemies and more at once; clearing one earns 500 plus 250 an
+  arena. Extra tank every 10,000.
 - High scores are saved under a new `arcade` save key (default `{}`; not a format change). The
   arcade gives no credits or rewards (to be decided with Eddie).
 - Tests: smoke group `arcade` (framework, every game's rules/scoring/scripted play, the full-screen

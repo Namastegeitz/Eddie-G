@@ -2226,6 +2226,255 @@ func game_light_lanes() -> void:
 	g3.free()
 
 
+# ---------------------------------------------------------------- Crater Tanks (tank battle)
+## Playing, nothing coming in (one enemy kept waiting so the arena isn't cleared).
+func _ct_calm(g: ArcadeGame) -> void:
+	g.state = "play"
+	g.queue = ["scout"]
+	g.spawn_t = 999.0
+	g.foes.clear()
+	g.shells.clear()
+	g.crates.clear()
+	g.me.shield = 0.0
+	g.me.alive = true
+	g.me.cool = 0.0
+	g.me.rapid = 0.0
+
+
+func _ct_me(g: ArcadeGame, c: Vector2i, a: float) -> void:
+	g.me.p = g.center(c)
+	g.me.a = a
+	g.me.v = Vector2.ZERO
+
+
+## An enemy placed by hand; a parked one holds still (a long charge) and never fires.
+func _ct_foe(g: ArcadeGame, kind: String, c: Vector2i, a := PI * 0.5, parked := false) -> Dictionary:
+	var kd: Dictionary = g.KINDS[kind]
+	var f := {"kind": kind, "p": g.center(c), "a": a, "hp": int(kd.hp), "cool": 99.0, "warp": 0.0, "hit_t": 0.0,
+		"v": Vector2.ZERO, "goal": Vector2i(-1, -1), "wander": PackedInt32Array(), "think": 99.0, "id": 500 + g.foes.size(), "charge": 999.0 if parked else 0.0}
+	g.foes.append(f)
+	return f
+
+
+func _ct_steps(g: ArcadeGame, n: int, inp: ArcadeInput = null) -> void:
+	for k in n:
+		g.step(inp if inp != null else ArcadeInput.new())
+
+
+func game_crater_tanks() -> void:
+	var g: ArcadeGame = ArcadeCatalog.make("crater_tanks")
+	g.setup(3, false)
+	check("tanks: arena 1 is the Dust Bowl, 3 tanks, 6 enemies to come", g.arena == 0 and g.lives == 3 and g.queue.size() == 6 and g.state == "intro")
+	check("tanks: you start on your pad, facing up, shielded", Vector2(g.me.p) == g.center(g.home) and float(g.me.shield) > 0.0)
+	_ct_steps(g, 100)
+	_ct_steps(g, 60)
+	check("tanks: enemies warp in on their pads", g.state == "play" and g.foes.size() >= 1 and g.pads.has(g.cell_of(g.foes[0].p)))
+	# Driving.
+	_ct_calm(g)
+	_ct_me(g, Vector2i(5, 19), -PI * 0.5)
+	var inp := ArcadeInput.new()
+	inp.dir = Vector2(1, 0)
+	inp.dir4 = Vector2i(1, 0)
+	var x0: float = g.me.p.x
+	_ct_steps(g, 60, inp)
+	check("tanks: the tank turns to face the stick, then drives", absf(angle_difference(float(g.me.a), 0.0)) < 0.05 and float(g.me.p.x) > x0 + 30.0, "x +%.0f" % (float(g.me.p.x) - x0))
+	inp.dir = Vector2(0.2, 0)
+	_ct_me(g, Vector2i(5, 19), -PI * 0.5)
+	_ct_steps(g, 30, inp)
+	check("tanks: a gentle push mostly turns on the spot", absf(angle_difference(float(g.me.a), 0.0)) < 0.05 and Vector2(g.me.p).distance_to(g.center(Vector2i(5, 19))) < 6.0)
+	_ct_me(g, Vector2i(15, 7), -PI * 0.5)
+	inp.dir = Vector2(0, -1)
+	_ct_steps(g, 60, inp)
+	check("tanks: rock stops a tank", float(g.me.p.y) >= g.TOP + 6.0 * g.TILE + g.TANK_R - 0.2, "y %.1f" % float(g.me.p.y))
+	_ct_me(g, Vector2i(9, 6), 0.0)
+	inp.dir = Vector2(1, 0)
+	_ct_steps(g, 60, inp)
+	check("tanks: so does a pit", float(g.me.p.x) <= 11.0 * g.TILE - g.TANK_R + 0.2, "x %.1f" % float(g.me.p.x))
+	_ct_me(g, Vector2i(15, 7), PI * 0.5)
+	inp.dir = Vector2(0, 1)
+	_ct_steps(g, 60, inp)
+	check("tanks: and rubble", float(g.me.p.y) <= g.TOP + 9.0 * g.TILE - g.TANK_R + 0.2)
+	# Firing.
+	_ct_calm(g)
+	_ct_me(g, Vector2i(5, 20), 0.0)
+	inp.clear()
+	inp.a = true
+	g.step(inp)
+	check("tanks: FIRE shoots straight ahead", g.shells.size() == 1 and bool(g.shells[0].mine) and Vector2(g.shells[0].v).x > 140.0)
+	_ct_steps(g, 40, inp)
+	check("tanks: holding FIRE keeps firing, two shells at most", g._shells_of(-1) == 2)
+	_ct_calm(g)
+	_ct_me(g, Vector2i(3, 2), PI)
+	inp.clear()
+	inp.a = true
+	g.step(inp)
+	_ct_steps(g, 15)
+	check("tanks: shells bounce once off rock", g.shells.size() == 1 and Vector2(g.shells[0].v).x > 0.0 and int(g.shells[0].bounces) == 0)
+	_ct_steps(g, 180)
+	check("tanks: ... and stop at the next wall", g.shells.is_empty())
+	_ct_calm(g)
+	_ct_me(g, Vector2i(15, 7), PI * 0.5)
+	var rk: int = 9 * g.COLS + 15
+	var before := g.score
+	g.step(inp)
+	_ct_steps(g, 30)
+	check("tanks: rubble cracks on the first hit", g.tiles[rk] == g.RUBBLE and g.rubble_hp[rk] == 1)
+	g.me.cool = 0.0
+	g.step(inp)
+	_ct_steps(g, 30)
+	check("tanks: ... and crumbles on the second (+10)", g.tiles[rk] == g.FLOOR and g.score - before == 10)
+	_ct_calm(g)
+	_ct_me(g, Vector2i(9, 6), 0.0)
+	g.step(inp)
+	_ct_steps(g, 15)
+	check("tanks: shells fly over pits", g.shells.size() == 1 and float(g.shells[0].p.x) > 13.0 * g.TILE)
+	# Hitting enemies.
+	_ct_calm(g)
+	_ct_me(g, Vector2i(5, 20), 0.0)
+	var sc := _ct_foe(g, "scout", Vector2i(12, 20), PI * 0.5, true)
+	before = g.score
+	var k0: int = g.kills
+	g.step(inp)
+	_ct_steps(g, 40)
+	check("tanks: a Scout takes one hit: 100", not g.foes.has(sc) and g.score - before == 100 and g.kills == k0 + 1)
+	_ct_calm(g)
+	_ct_me(g, Vector2i(5, 20), 0.0)
+	var bw := _ct_foe(g, "bulwark", Vector2i(14, 20), PI * 0.5, true)
+	before = g.score
+	for k in 3:
+		g.me.cool = 0.0
+		g.step(inp)
+		_ct_steps(g, 40)
+		if k < 2:
+			check("tanks: a Bulwark shrugs off hit %d" % (k + 1), g.foes.has(bw) and int(bw.hp) == 2 - k)
+	check("tanks: ... and goes down on the third: 500", not g.foes.has(bw) and g.score - before == 500)
+	# Enemy fire.
+	_ct_calm(g)
+	_ct_me(g, Vector2i(14, 20), 0.0)
+	var br := _ct_foe(g, "brawler", Vector2i(24, 20), PI)
+	br.cool = 0.0
+	g.step(ArcadeInput.new())
+	check("tanks: an enemy's barrel glows before it fires", float(br.charge) > 0.0 and g.shells.is_empty())
+	var held: Vector2 = br.p
+	_ct_steps(g, int(g.tell() * 60.0) - 3)
+	check("tanks: ... while it holds still", g.shells.is_empty() and Vector2(br.p) == held)
+	var lv := g.lives
+	_ct_steps(g, 60)
+	check("tanks: then it fires, and a hit costs a tank", g.lives == lv - 1 and not g.me.alive)
+	g.foes.clear()
+	g.shells.clear()
+	_ct_steps(g, 115)
+	check("tanks: the next tank comes out on your pad, shielded", g.me.alive and Vector2(g.me.p) == g.center(g.home) and float(g.me.shield) > 2.0)
+	_ct_calm(g)
+	g.me.shield = 5.0
+	_ct_me(g, Vector2i(14, 20), 0.0)
+	lv = g.lives
+	g.shells.append({"p": g.center(Vector2i(18, 20)), "v": Vector2(-110, 0), "bounces": 1, "mine": false, "life": 2.0, "owner": 999})
+	_ct_steps(g, 30)
+	check("tanks: the shield stops shells", g.lives == lv and g.me.alive and g.shells.is_empty())
+	_ct_calm(g)
+	_ct_me(g, Vector2i(3, 20), 0.0)
+	g.shells.append({"p": g.center(Vector2i(20, 20)), "v": Vector2(-110, 0), "bounces": 1, "mine": false, "life": 2.0, "owner": 999})
+	g.step(inp)
+	_ct_steps(g, 60)
+	check("tanks: shells that meet knock each other out", g.shells.is_empty() and g.me.alive)
+	# Crates.
+	_ct_calm(g)
+	_ct_me(g, Vector2i(5, 20), 0.0)
+	lv = g.lives
+	for kind in ["shield", "rapid", "life"]:
+		g.crates.append({"p": g.center(Vector2i(5, 20)), "kind": kind, "t": 10.0})
+		g.step(ArcadeInput.new())
+	check("tanks: crates: shield, rapid fire, extra tank", float(g.me.shield) > 5.0 and float(g.me.rapid) > 9.0 and g.lives == lv + 1 and g.crates.is_empty())
+	g.step(inp)
+	_ct_steps(g, 30, inp)
+	check("tanks: rapid fire allows three shells", g._shells_of(-1) == 3)
+	# Their minds.
+	_ct_calm(g)
+	_ct_me(g, Vector2i(15, 20), -PI * 0.5)
+	var b2 := _ct_foe(g, "brawler", Vector2i(4, 2))
+	g.flow_t = 0.0
+	g.step(ArcadeInput.new())
+	var c2: Vector2i = g.cell_of(b2.p)
+	var steps0: int = g.flow[c2.y * g.COLS + c2.x]
+	_ct_steps(g, 120)
+	c2 = g.cell_of(b2.p)
+	check("tanks: a Brawler comes for you (along the way round)", g.flow[c2.y * g.COLS + c2.x] <= steps0 - 4, "%d -> %d" % [steps0, g.flow[c2.y * g.COLS + c2.x]])
+	_ct_calm(g)
+	_ct_me(g, Vector2i(10, 19), -PI * 0.5)
+	var sn := _ct_foe(g, "sniper", Vector2i(10, 15))
+	_ct_steps(g, 90)
+	check("tanks: a Sniper backs off when you're close", Vector2(sn.p).distance_to(Vector2(g.me.p)) > 40.0 + 6.0)
+	_ct_calm(g)
+	g._load_arena()      # the rubble back as it was
+	_ct_me(g, Vector2i(15, 10), -PI * 0.5)
+	var b3 := _ct_foe(g, "brawler", Vector2i(15, 6))
+	b3.cool = 0.0
+	g.flow_t = 0.0
+	g.me.shield = 99.0
+	var rubble_before := 0
+	for c in range(12, 20):
+		rubble_before += g.rubble_hp[9 * g.COLS + c]
+	_ct_steps(g, 300)
+	var rubble_after := 0
+	for c in range(12, 20):
+		rubble_after += g.rubble_hp[9 * g.COLS + c]
+	check("tanks: enemies blast through rubble to reach you", rubble_after < rubble_before)
+	# Clearing the arena.
+	_ct_calm(g)
+	g.queue.clear()
+	before = g.score
+	g.step(ArcadeInput.new())
+	check("tanks: no enemies left: the arena is clear (+750)", g.state == "clear" and g.score - before == 750)
+	_ct_steps(g, 140)
+	check("tanks: arena 2: Twin Craters, 8 enemies", g.level == 2 and g.arena == 1 and g.queue.size() == 8 and g.state == "intro")
+	var ok := true
+	for ai in g.ARENAS.size():
+		g.level = ai + 1
+		g._start_wave()
+		var fl: PackedInt32Array = g._flow_to([g.home], PackedInt32Array())
+		for pad: Vector2i in g.pads:
+			if fl[pad.y * g.COLS + pad.x] >= 9999:
+				ok = false
+		if g.pads.size() != 3 or (g.ARENAS[ai].rows as Array).size() != g.ROWS:
+			ok = false
+	check("tanks: every arena: three enemy pads, all joined to yours", ok)
+	check("tanks: more enemies at once in later arenas", g.on_field() > 2 and g.on_field() <= 5)
+	# Extra tank and game over.
+	_ct_calm(g)
+	_ct_me(g, Vector2i(5, 20), 0.0)
+	lv = g.lives
+	g.score = 9950
+	_ct_foe(g, "scout", Vector2i(12, 20), PI * 0.5, true)
+	g.step(inp)
+	_ct_steps(g, 40)
+	check("tanks: extra tank at 10,000", g.lives == lv + 1)
+	g.lives = 1
+	_ct_calm(g)
+	g.shells.append({"p": Vector2(g.me.p) + Vector2(12, 0), "v": Vector2(-110, 0), "bounces": 1, "mine": false, "life": 2.0, "owner": 999})
+	_ct_steps(g, 200)
+	check("tanks: game over after the last tank", g.over)
+	g.free()
+	# Scripted play-through: the bot clears the first two arenas.
+	var g2: ArcadeGame = ArcadeCatalog.make("crater_tanks")
+	g2.setup(4, false)
+	var bi := ArcadeInput.new()
+	while g2.steps < 60 * 120 and not g2.over and g2.level < 3:
+		bi.clear()
+		g2.bot(bi)
+		g2.step(bi)
+	check("tanks: bot clears the first two arenas", g2.level >= 3, "arena %d lives %d" % [g2.level, g2.lives])
+	g2.free()
+	var heard := [0]
+	var g3: ArcadeGame = ArcadeCatalog.make("crater_tanks")
+	g3.sound.connect(func(_n: String, _p: float, _v: float) -> void: heard[0] += 1)
+	g3.setup(9, true)
+	for k in 900:
+		g3.step(ArcadeInput.new())
+	check("tanks: attract mode plays itself, silently", g3.score > 0 and heard[0] == 0)
+	g3.free()
+
+
 # ---------------------------------------------------------------- the full-screen player
 func _screen_tests() -> void:
 	var id := "comet_tail"
