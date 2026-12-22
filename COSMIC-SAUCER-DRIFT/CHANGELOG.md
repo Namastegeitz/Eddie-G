@@ -75,7 +75,8 @@ behaviour, and old saves load unchanged.
   12. Crater Tanks (tank battle style).
   13. Dome Defense (missile defense style).
   14. Soft Landing (lunar landing style).
-  15. Plasma Paddles (paddle duel style). The plan of 30 is in `ARCADE.md`.
+  15. Plasma Paddles (paddle duel style).
+  16. Moon Guard (side-scrolling defender style). The plan of 30 is in `ARCADE.md`.
 - **Galaxy Flip:** an original space table (planet bumpers, U-F-O and STAR targets, the Comet
   spinner, the Warp ramp, the Mothership lock and 3-ball multiball). 20,000 points in one game
   wins, with a big win moment (gold rays, fireworks, "YOU WIN!"); then play goes on for a high
@@ -153,6 +154,12 @@ behaviour, and old saves load unchanged.
   The ball speeds up 8 % a return, leaves the paddle's ends at a steep angle and curves when hit
   by a moving paddle. 10 a return, 100 a point (x the match), 1,000 a match won (x the match),
   2,000 more for 7-0. A finger or the mouse pulls the paddle to it; keys and sticks move it.
+- **Moon Guard:** fly round a small moon that wraps (four screens wide, all of it on the radar),
+  shooting Grabbers before they lift colonists to the sky (a Grabber that makes it turns into a
+  fast Mutant). Shoot a carrier and catch the colonist as they fall (500), set them down (500);
+  dropped from low down they land safely (250). Mine Layers from wave 2, a Hunter when a wave
+  drags on, 3 smart bombs, an extra ship and bomb every 15,000, and a bonus for each colonist
+  left after a wave (100, rising to 500 by wave 5). A new lot of colonists every fifth wave.
 - High scores are saved under a new `arcade` save key (default `{}`; not a format change). The
   arcade gives no credits or rewards (to be decided with Eddie).
 - Tests: smoke group `arcade` (framework, every game's rules/scoring/scripted play, the full-screen

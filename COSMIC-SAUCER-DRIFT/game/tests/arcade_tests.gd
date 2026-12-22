@@ -2985,6 +2985,277 @@ func game_plasma_paddles() -> void:
 	g3.free()
 
 
+# ---------------------------------------------------------------- Moon Guard (side-scrolling defender)
+## Playing, nothing about, the ship at (400, 120) facing right with the view on it.
+func _mg_calm(g: ArcadeGame) -> void:
+	g.state = "play"
+	g.foes.clear()
+	g.shots.clear()
+	g.mines.clear()
+	g.lasers.clear()
+	g.to_release = 1
+	g.release_t = 999.0
+	g.wave_t = 0.0
+	g.hunter_t = 0.0
+	g.invuln = 0.0
+	g.fire_cool = 0.0
+	g.ship = Vector2(400, 120)
+	g.svx = 0.0
+	g.face = 1.0
+	g.cam = 470.0
+
+
+func _mg_foe(g: ArcadeGame, kind: String, p: Vector2) -> Dictionary:
+	var f: Dictionary = g._spawn(kind, p.x, p.y)
+	f.fire_t = 999.0
+	return f
+
+
+func _mg_fire(g: ArcadeGame, steps := 12) -> void:
+	var inp := ArcadeInput.new()
+	inp.a = true
+	inp.a_just = true
+	g.step(inp)
+	for k in steps:
+		g.step(ArcadeInput.new())
+
+
+## Every colonist but the first out of the way (gone), the first walking at x without moving.
+func _mg_one_colonist(g: ArcadeGame, x: float) -> Dictionary:
+	for c in g.colonists:
+		c.state = "gone"
+	var col: Dictionary = g.colonists[0]
+	col.state = "walk"
+	col.vx = 0.0
+	col.p = Vector2(x, g.ground_y(x) - 3.0)
+	return col
+
+
+func game_moon_guard() -> void:
+	var g: ArcadeGame = ArcadeCatalog.make("moon_guard")
+	g.setup(3, false)
+	var on_ground := true
+	for c in g.colonists:
+		on_ground = on_ground and String(c.state) == "walk" and absf(Vector2(c.p).y - (g.ground_y(Vector2(c.p).x) - 3.0)) < 0.01
+	check("guard: 8 colonists on the ground, 3 ships, 3 bombs", g.colonists.size() == 8 and on_ground and g.lives == 3 and g.bombs == 3)
+	for k in 300:
+		g.step(ArcadeInput.new())
+	check("guard: then the Grabbers come", g.state == "play" and not g.foes.is_empty())
+	check("guard: the moon wraps round", is_equal_approx(g.wrapd(1270.0, 10.0), 20.0) and is_equal_approx(g.wrapd(10.0, 1270.0), -20.0))
+	# Flying.
+	_mg_calm(g)
+	var inp := ArcadeInput.new()
+	inp.dir = Vector2(1, 0)
+	for k in 30:
+		g.step(inp)
+	check("guard: Right flies right, speeding up", g.face > 0.0 and g.svx > 100.0 and g.ship.x > 400.0)
+	inp.dir = Vector2(-1, 0)
+	g.step(inp)
+	check("guard: the other way turns you round", g.face < 0.0)
+	inp.dir = Vector2.ZERO
+	var v0: float = absf(g.svx)
+	for k in 60:
+		g.step(inp)
+	check("guard: let go and it slows down", absf(g.svx) < v0 * 0.3)
+	_mg_calm(g)
+	g.ship.x = 1278.0
+	g.svx = 200.0
+	g.step(ArcadeInput.new())
+	check("guard: ... and round the moon", g.ship.x < 10.0)
+	_mg_calm(g)
+	inp.dir = Vector2(0, 1)
+	for k in 120:
+		g.step(inp)
+	check("guard: Down dives, but not into the ground", is_equal_approx(g.ship.y, g.ground_y(g.ship.x) - 7.0))
+	inp.dir = Vector2(0, -1)
+	for k in 200:
+		g.step(inp)
+	check("guard: ... Up climbs to the top", is_equal_approx(g.ship.y, g.SKY + 5.0))
+	# The laser.
+	_mg_calm(g)
+	_mg_one_colonist(g, 900.0)
+	g.colonists[0].state = "gone"
+	_mg_foe(g, "grabber", Vector2(480, 120))
+	var sc0 := g.score
+	_mg_fire(g)
+	check("guard: FIRE: the laser downs a Grabber ahead (150)", g.foes.is_empty() and g.score - sc0 == 150 and g.killed == 1)
+	_mg_calm(g)
+	_mg_foe(g, "grabber", Vector2(330, 120))
+	_mg_foe(g, "grabber", Vector2(480, 140))
+	_mg_fire(g)
+	check("guard: ... not one behind you or off the line", g.foes.size() == 2)
+	_mg_calm(g)
+	inp.clear()
+	inp.a = true
+	for k in 30:
+		g.step(inp)
+		check_quiet_max(g.lasers.size())
+	check("guard: at most 4 laser beams at once", _q_max <= 4 and _q_max >= 3)
+	# Grabbers.
+	_mg_calm(g)
+	g.ship = Vector2(100, 100)
+	g.cam = 170.0
+	var col := _mg_one_colonist(g, 640.0)
+	var gr := _mg_foe(g, "grabber", Vector2(640, 90))
+	var held := false
+	for k in 400:
+		g.step(ArcadeInput.new())
+		if String(col.state) == "held":
+			held = true
+			break
+	check("guard: a Grabber comes down and takes a colonist", held and int(gr.carry) == 0)
+	var lost := false
+	for k in 900:
+		g.step(ArcadeInput.new())
+		if String(col.state) == "gone":
+			lost = true
+			break
+	check("guard: ... up to the sky: the colonist's lost and it turns Mutant", lost and String(gr.kind) == "mutant")
+	# Rescue.
+	_mg_calm(g)
+	col = _mg_one_colonist(g, 480.0)
+	gr = _mg_foe(g, "grabber", Vector2(480, 120))
+	col.state = "held"
+	gr.carry = 0
+	sc0 = g.score
+	_mg_fire(g, 6)
+	check("guard: shoot a Grabber that has someone and they fall", String(col.state) == "fall" and g.score - sc0 == 150)
+	g.ship = Vector2(col.p) + Vector2(0, -2)
+	g.step(ArcadeInput.new())
+	check("guard: catch them: 500", String(col.state) == "ship" and g.score - sc0 == 650)
+	g.ship.y = g.ground_y(g.ship.x) - 8.0
+	g.step(ArcadeInput.new())
+	check("guard: set them down: 500 more", String(col.state) == "walk" and g.score - sc0 == 1150 and g.rescued == 1)
+	_mg_calm(g)
+	col = _mg_one_colonist(g, 900.0)
+	col.state = "fall"
+	col.vy = 0.0
+	col.p = Vector2(900.0, g.ground_y(900.0) - 22.0)
+	sc0 = g.score
+	for k in 90:
+		g.step(ArcadeInput.new())
+	check("guard: dropped low down they land safely: 250", String(col.state) == "walk" and g.score - sc0 == 250)
+	col.state = "fall"
+	col.vy = 0.0
+	col.p = Vector2(900.0, g.ground_y(900.0) - 110.0)
+	for k in 200:
+		g.step(ArcadeInput.new())
+	check("guard: ... from high up they don't make it", String(col.state) == "gone")
+	# Smart bomb.
+	_mg_calm(g)
+	_mg_foe(g, "grabber", Vector2(420, 60))
+	_mg_foe(g, "mutant", Vector2(560, 180))
+	_mg_foe(g, "grabber", Vector2(900, 100))
+	g.shots.append({"p": Vector2(500, 100), "v": Vector2.ZERO, "t": 9.0})
+	sc0 = g.score
+	inp.clear()
+	inp.b = true
+	inp.b_just = true
+	g.step(inp)
+	check("guard: BOMB downs everything on the screen, not beyond", g.foes.size() == 1 and g.score - sc0 == 300 and g.bombs == 2 and g.shots.is_empty())
+	g.bombs = 0
+	g.step(inp)
+	check("guard: ... while bombs last", g.foes.size() == 1)
+	g.bombs = 2
+	# Getting hit.
+	_mg_calm(g)
+	g.shots.append({"p": g.ship + Vector2(14, 0), "v": Vector2(-100, 0), "t": 4.0})
+	for k in 10:
+		g.step(ArcadeInput.new())
+	check("guard: a shot downs your ship", g.state == "dead" and g.lives == 2)
+	for k in 140:
+		g.step(ArcadeInput.new())
+	check("guard: ... back after a moment, shielded", g.state == "play" and g.invuln > 0.0)
+	_mg_calm(g)
+	g.mines.append({"p": g.ship + Vector2(3, 0), "t": 5.0})
+	g.step(ArcadeInput.new())
+	check("guard: so does a mine", g.state == "dead" and g.lives == 1)
+	g.lives = 3
+	_mg_calm(g)
+	var lay := _mg_foe(g, "layer", Vector2(900, 100))
+	for k in 200:
+		g.step(ArcadeInput.new())
+	check("guard: Mine Layers leave mines", not g.mines.is_empty() and g.foes.has(lay))
+	_mg_calm(g)
+	g.wave_t = 61.0
+	g.hunter_t = 16.0
+	g.step(ArcadeInput.new())
+	var hunter := false
+	for f in g.foes:
+		hunter = hunter or String(f.kind) == "hunter"
+	check("guard: a wave that drags on brings out a Hunter", hunter)
+	# Waves.
+	_mg_calm(g)
+	g._fill_colonists()
+	for c in g.colonists:
+		c.state = "walk"
+	g.colonists[0].state = "gone"
+	g.colonists[1].state = "gone"
+	g.to_release = 0
+	sc0 = g.score
+	g.step(ArcadeInput.new())
+	check("guard: wave over: 100 for each colonist left", g.state == "clear" and g.score - sc0 == 600, "+%d" % (g.score - sc0))
+	for k in 190:
+		g.step(ArcadeInput.new())
+	var layers := 0
+	for f in g.foes:
+		if String(f.kind) == "layer":
+			layers += 1
+	check("guard: wave 2: Mine Layers join in", g.level == 2 and g.state == "intro" and layers == 1)
+	_mg_calm(g)
+	for c in g.colonists:
+		c.state = "gone"
+	g.to_release = 0
+	g.step(ArcadeInput.new())
+	for k in 190:
+		g.step(ArcadeInput.new())
+	var alive := 0
+	for c in g.colonists:
+		if String(c.state) != "gone":
+			alive += 1
+	check("guard: all colonists gone: a new lot next wave", g.level == 3 and alive == 8)
+	_mg_calm(g)
+	g.score = 14990
+	g.next_extra = 15000
+	var l0: int = g.lives
+	var b0: int = g.bombs
+	_mg_foe(g, "grabber", Vector2(480, 120))
+	_mg_fire(g)
+	check("guard: 15,000: an extra ship and bomb", g.lives == l0 + 1 and g.bombs == b0 + 1)
+	_mg_calm(g)
+	g.lives = 1
+	g.mines.append({"p": g.ship, "t": 5.0})
+	for k in 160:
+		g.step(ArcadeInput.new())
+	check("guard: the last ship down ends the game", g.over)
+	g.free()
+	# Scripted play-through.
+	var g2: ArcadeGame = ArcadeCatalog.make("moon_guard")
+	g2.setup(4, false)
+	var bi := ArcadeInput.new()
+	while g2.steps < 60 * 150 and not g2.over and g2.level < 3:
+		bi.clear()
+		g2.bot(bi)
+		g2.step(bi)
+	check("guard: bot clears two waves", g2.level >= 3 and g2.killed >= 20, "wave %d killed %d" % [g2.level, g2.killed])
+	g2.free()
+	var heard := [0]
+	var g3: ArcadeGame = ArcadeCatalog.make("moon_guard")
+	g3.sound.connect(func(_n: String, _p: float, _v: float) -> void: heard[0] += 1)
+	g3.setup(9, true)
+	for k in 1800:
+		g3.step(ArcadeInput.new())
+	check("guard: attract mode plays itself, silently", g3.score > 0 and heard[0] == 0)
+	g3.free()
+
+
+var _q_max := 0
+
+
+func check_quiet_max(n: int) -> void:
+	_q_max = maxi(_q_max, n)
+
+
 # ---------------------------------------------------------------- the full-screen player
 func _screen_tests() -> void:
 	var id := "comet_tail"

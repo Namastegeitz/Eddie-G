@@ -75,7 +75,8 @@ saucer > Fly home. Tested end to end in smoke group `arcade`.
 | 13 | Dome Defense | done 22 Dec: six domes and three batteries of 10 interceptors, bursts that set off chain bursts, pink splitters, blue comets and saucers that drop meteors, points rising every two waves, a bonus dome every 10,000; tests and pictures |
 | 14 | Soft Landing | done 22 Dec: a domed lander pod, five worlds with their own gravity (two windy, calmer near the ground), pads x1 to x5, one tank of fuel for the game, a view that zooms in near the ground (not with Reduce motion); tests and pictures |
 | 15 | Plasma Paddles | done 22 Dec: a ladder of five rivals (then back round as MK 2, MK 3), first to 7, a ball that speeds up every return, steep angles off the paddle ends and spin that curves the ball; each rival misjudges less and moves faster; tests and pictures |
-| 16 | Moon Guard | next |
+| 16 | Moon Guard | done 22 Dec: a moon that wraps round (four screens wide) with a radar of all of it; Grabbers come down for colonists, and one that reaches the sky turns Mutant; shoot a carrier and catch the faller, set them down for 500; Mine Layers from wave 2, a Hunter when a wave drags on, smart bombs; tests and pictures |
+| 17 | Swarm Arena | next |
 
 ## Galaxy Flip: proving the 97 % win rate
 

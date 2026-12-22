@@ -213,6 +213,12 @@ unchanged. Briefing and guide text: `game/content/guide.json`.
   the ball ahead (walls and spin) for the rival and the bot. How hard a rival is comes from
   `foe_speed`, `foe_wake` (how late it moves), `foe_err` and `foe_miss` (the chance it misjudges
   a return outright): points end through misses, so tune `foe_miss` to change rally length.
+- Side-scrolling defender (`games/moon_guard.gd`): the world is a ring `W` wide; keep every x
+  in `[0, W)` with `wrapx` and measure with `wrapd` (signed shortest way), and draw through
+  `sx()` (world x to screen, round the camera). Lasers are hitscan-like: each step checks the
+  stretch the beam's head crossed (`_laser_hit`). Colonists have a `state` (walk, held, fall,
+  ship, gone); Grabbers keep the index they target or carry. The bot only rechecks for danger
+  every 0.2 s, which is what makes it lose ships at all.
 - A one-way wall is a `GATE` segment with the normal of the side it blocks; Godot's
   `Vector2.orthogonal()` is (y, -x), so check which side you get.
 
