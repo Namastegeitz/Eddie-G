@@ -203,6 +203,11 @@ unchanged. Briefing and guide text: `game/content/guide.json`.
   moves, so a resting mouse doesn't fight the keys). Bursts and meteors are plain lists; a blasted
   meteor adds a small chain burst. The bot picks the meteor that lands soonest and isn't covered
   by a burst or a shot on its way (`_covered`), leads it (`_lead`) and glides its crosshair there.
+- Lunar landing (`games/soft_landing.gd`): the surface is a polyline (`ground`, `y_at`) with
+  flat `pads`; the view zooms near the ground by drawing every point through `w2s()` (no
+  transforms, so screen shake still works) and sets `clip_view`. Touchdown is judged once in
+  `_touch_down` (both feet on one pad, then speed and tilt). The bot flies at a safe height,
+  commits to a descent once over the pad (`_descending`) and pulses thrust for the push it needs.
 - A one-way wall is a `GATE` segment with the normal of the side it blocks; Godot's
   `Vector2.orthogonal()` is (y, -x), so check which side you get.
 

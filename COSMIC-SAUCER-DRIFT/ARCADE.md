@@ -73,7 +73,8 @@ saucer > Fly home. Tested end to end in smoke group `arcade`.
 | 11 | Light Lanes | done 22 Dec: walls of light, three rivals with their own habits (EMBER hunts, MOTH hugs walls, JADE wanders) who get sharper each round, BOOST, four arenas that take turns; tests and pictures |
 | 12 | Crater Tanks | done 22 Dec: four crater arenas (rock, rubble you can blast, pits that stop tanks but not shells), shells that bounce once, Scouts, Brawlers, Snipers and Bulwarks that each fight their own way and glow before they fire, crates; tests and pictures |
 | 13 | Dome Defense | done 22 Dec: six domes and three batteries of 10 interceptors, bursts that set off chain bursts, pink splitters, blue comets and saucers that drop meteors, points rising every two waves, a bonus dome every 10,000; tests and pictures |
-| 14 | Soft Landing | next |
+| 14 | Soft Landing | done 22 Dec: a domed lander pod, five worlds with their own gravity (two windy, calmer near the ground), pads x1 to x5, one tank of fuel for the game, a view that zooms in near the ground (not with Reduce motion); tests and pictures |
+| 15 | Plasma Paddles | next |
 
 ## Galaxy Flip: proving the 97 % win rate
 

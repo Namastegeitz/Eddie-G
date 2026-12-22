@@ -2646,6 +2646,197 @@ func game_dome_defense() -> void:
 	g3.free()
 
 
+# ---------------------------------------------------------------- Soft Landing (lunar landing)
+## A known surface: rock at 170, pad A (x2, 100-140) and narrow pad B (x5, 220-234) at 200.
+func _sl_ground(g: ArcadeGame) -> void:
+	g.ground = PackedVector2Array([Vector2(0, 170), Vector2(90, 170), Vector2(100, 200), Vector2(140, 200), Vector2(150, 170),
+		Vector2(200, 170), Vector2(210, 140), Vector2(220, 200), Vector2(234, 200), Vector2(244, 140), Vector2(320, 140)])
+	g.pads = [{"x0": 100.0, "x1": 140.0, "y": 200.0, "mult": 2}, {"x0": 220.0, "x1": 234.0, "y": 200.0, "mult": 5}]
+
+
+## Flying at p with velocity v and tilt a.
+func _sl_fly(g: ArcadeGame, p: Vector2, v := Vector2.ZERO, a := 0.0) -> void:
+	g.state = "fly"
+	g.pos = p
+	g.vel = v
+	g.ang = a
+
+
+## Just above the pad (or rock) at x, coming down at v.
+func _sl_touch(g: ArcadeGame, x: float, y: float, v: Vector2, a := 0.0) -> void:
+	_sl_fly(g, Vector2(x, y - g.FOOT.y - 0.4), v, a)
+	for k in 30:
+		g.step(ArcadeInput.new())
+		if g.state != "fly":
+			return
+
+
+func game_soft_landing() -> void:
+	var g: ArcadeGame = ArcadeCatalog.make("soft_landing")
+	g.setup(5, false)
+	var mults: Array = []
+	var flat := true
+	var inside := true
+	var gap := true
+	for k in g.pads.size():
+		var pd: Dictionary = g.pads[k]
+		mults.append(int(pd.mult))
+		flat = flat and is_equal_approx(g.y_at((float(pd.x0) + float(pd.x1)) * 0.5), float(pd.y)) and is_equal_approx(g.y_at(float(pd.x0) + 0.5), float(pd.y))
+		inside = inside and float(pd.x0) >= 10.0 and float(pd.x1) <= 310.0 and float(pd.x1) - float(pd.x0) >= 11.0
+		if k > 0:
+			gap = gap and float(pd.x0) - float(g.pads[k - 1].x1) >= 15.0
+	mults.sort()
+	check("landing: four flat pads, x1 x2 x3 x5, apart and on the screen", mults == [1, 2, 3, 5] and flat and inside and gap)
+	var mono := true
+	for k in g.ground.size() - 1:
+		mono = mono and g.ground[k + 1].x >= g.ground[k].x
+	check("landing: the surface runs left to right across the screen", mono and g.ground[0].x == 0.0 and is_equal_approx(g.ground[g.ground.size() - 1].x, 320.0))
+	check("landing: a full tank, waiting to start", is_equal_approx(g.fuel, 1000.0) and g.state == "ready")
+	for k in 90:
+		g.step(ArcadeInput.new())
+	check("landing: then it flies, falling", g.state == "fly" and g.vel.y > 0.0)
+	# Gravity, thrust and fuel.
+	_sl_ground(g)
+	_sl_fly(g, Vector2(160, 60))
+	for k in 60:
+		g.step(ArcadeInput.new())
+	check("landing: gravity pulls the pod down (7 a second on the first world)", absf(g.vel.y - 7.0) < 0.2, "%.2f" % g.vel.y)
+	_sl_fly(g, Vector2(160, 60))
+	var f0: float = g.fuel
+	var inp := ArcadeInput.new()
+	inp.a = true
+	for k in 60:
+		g.step(inp)
+	check("landing: THRUST pushes up (24 against 7) and burns fuel", absf(g.vel.y + 17.0) < 0.3 and absf(f0 - g.fuel - 26.0) < 0.6, "vy %.2f fuel %.1f" % [g.vel.y, f0 - g.fuel])
+	g.fuel = 0.0
+	_sl_fly(g, Vector2(160, 60))
+	for k in 30:
+		g.step(inp)
+	check("landing: no fuel, no thrust", not g.thrusting and g.vel.y > 3.0)
+	g.fuel = 500.0
+	# Turning.
+	_sl_fly(g, Vector2(160, 40))
+	inp.clear()
+	inp.dir = Vector2(1, 0)
+	for k in 15:
+		g.step(inp)
+	check("landing: Right turns the nose right", g.ang > 0.6 and g.ang < 0.7, "%.2f" % g.ang)
+	inp.clear()
+	inp.dir = Vector2(0, -1)
+	var vy0: float = g.vel.y
+	g.step(inp)
+	check("landing: Up fires the thruster too", g.thrusting and g.vel.y < vy0)
+	_sl_fly(g, Vector2(160, 40))
+	inp.clear()
+	inp.analog = true
+	inp.dir = Vector2(1, -1).normalized()
+	for k in 40:
+		g.step(inp)
+	check("landing: a stick points the nose where it's pushed", absf(g.ang - PI * 0.25) < 0.01, "%.2f" % g.ang)
+	inp.dir = Vector2(-1, 0.4)
+	for k in 90:
+		g.step(inp)
+	check("landing: ... but never past the limit", is_equal_approx(g.ang, -g.MAX_TILT))
+	inp.clear()
+	inp.b = true
+	for k in 50:
+		g.step(inp)
+	check("landing: B levels the pod", is_zero_approx(g.ang))
+	# Landings.
+	_sl_ground(g)
+	var sc0 := g.score
+	f0 = g.fuel
+	_sl_touch(g, 120, 200, Vector2(0, 3))
+	check("landing: slow and level on a x2 pad: smooth, 200 and 60 fuel back", g.state == "landed" and g.result == "SMOOTH LANDING" and g.score - sc0 == 200 and absf(g.fuel - f0 - 60.0) < 0.01 and g.landings == 1 and g.smooth_landings == 1, "%s +%d" % [g.result, g.score - sc0])
+	sc0 = g.score
+	f0 = g.fuel
+	_sl_touch(g, 120, 200, Vector2(0, 8))
+	check("landing: a bit faster: landed, 50 x the pad", g.state == "landed" and g.result == "LANDED" and g.score - sc0 == 100 and is_equal_approx(g.fuel, f0))
+	sc0 = g.score
+	_sl_touch(g, 227, 200, Vector2(0, 3))
+	check("landing: the x5 pad scores 500 for a smooth one", g.state == "landed" and g.score - sc0 == 500)
+	sc0 = g.score
+	f0 = g.fuel
+	_sl_touch(g, 120, 200, Vector2(0, 12))
+	check("landing: too fast: a crash, 150 fuel lost, no points", g.state == "crashed" and g.result == "CRASHED: TOO FAST" and is_equal_approx(f0 - g.fuel, 150.0) and g.score == sc0 and g.crashes == 1)
+	_sl_touch(g, 120, 200, Vector2(0, 3), 0.3)
+	check("landing: not level: a crash", g.state == "crashed" and g.result == "CRASHED: NOT LEVEL")
+	_sl_touch(g, 120, 200, Vector2(6, 3))
+	check("landing: sliding sideways: a crash", g.state == "crashed" and g.result == "CRASHED: SLIDING SIDEWAYS")
+	_sl_touch(g, 60, 170, Vector2(0, 2))
+	check("landing: on the rock: a crash", g.state == "crashed" and g.result == "CRASHED")
+	_sl_touch(g, 222, 200, Vector2(0, 2))
+	check("landing: one foot off a narrow pad: a crash", g.state == "crashed" and g.score == sc0)
+	# What comes next.
+	g.fuel = 800.0
+	var old: PackedVector2Array = g.ground.duplicate()
+	g.state_t = 0.01
+	g.step(ArcadeInput.new())
+	check("landing: after a crash: the same world, ready again", g.state == "ready" and g.ground == old and g.level == 1)
+	_sl_touch(g, 120, 200, Vector2(0, 3))
+	g.state_t = 0.01
+	g.step(ArcadeInput.new())
+	check("landing: after a landing: on to the next world", g.state == "ready" and g.level == 2 and g.ground != old and g.world().name == "CINDER ROCK")
+	_sl_ground(g)
+	g.score = 1950
+	f0 = g.fuel
+	_sl_touch(g, 120, 200, Vector2(0, 2))
+	check("landing: every 2,000 points: a fuel drop of 150", absf(g.fuel - f0 - 60.0 - 150.0) < 0.01, "%.1f" % (g.fuel - f0))
+	# The camera.
+	_sl_ground(g)
+	g.state = "ready"
+	g.state_t = 999.0
+	g.pos = Vector2(120, 200 - g.FOOT.y - 30.0)
+	for k in 60:
+		g.step(ArcadeInput.new())
+	check("landing: the view zooms in near the ground", g.zoom > 2.1 and g.w2s(g.pos).distance_to(Vector2(160, 120)) < 60.0)
+	g.pos = Vector2(120, 40)
+	for k in 60:
+		g.step(ArcadeInput.new())
+	check("landing: ... and out again higher up", is_equal_approx(g.zoom, 1.0))
+	g.reduced = true
+	g.pos = Vector2(120, 200 - g.FOOT.y - 30.0)
+	for k in 60:
+		g.step(ArcadeInput.new())
+	check("landing: Reduce motion: no zooming", is_equal_approx(g.zoom, 1.0))
+	g.reduced = false
+	# Wind.
+	g.level = 3
+	g.pos = Vector2(120, 60)
+	g.step(ArcadeInput.new())
+	var high := absf(g.wind_now)
+	g.pos = Vector2(120, 200 - g.FOOT.y - 2.0)
+	g.step(ArcadeInput.new())
+	check("landing: Gale Moon is windy, calmer near the ground", high >= 0.25 and absf(g.wind_now) <= 2.5 * 0.3 + 0.001 and g.world().name == "GALE MOON", "%.2f / %.2f" % [high, absf(g.wind_now)])
+	# The end.
+	_sl_ground(g)
+	g.level = 1
+	g.fuel = 100.0
+	_sl_touch(g, 60, 170, Vector2(0, 2))
+	for k in 170:
+		g.step(ArcadeInput.new())
+	check("landing: a crash with the fuel gone ends the game", g.over and g.fuel == 0.0)
+	g.free()
+	# Scripted play-through.
+	var g2: ArcadeGame = ArcadeCatalog.make("soft_landing")
+	g2.setup(4, false)
+	var bi := ArcadeInput.new()
+	while g2.steps < 60 * 150 and not g2.over and g2.landings < 3:
+		bi.clear()
+		g2.bot(bi)
+		g2.step(bi)
+	check("landing: bot lands three times", g2.landings >= 3 and g2.crashes == 0 and g2.score > 0, "landings %d crashes %d" % [g2.landings, g2.crashes])
+	g2.free()
+	var heard := [0]
+	var g3: ArcadeGame = ArcadeCatalog.make("soft_landing")
+	g3.sound.connect(func(_n: String, _p: float, _v: float) -> void: heard[0] += 1)
+	g3.setup(9, true)
+	for k in 2400:
+		g3.step(ArcadeInput.new())
+	check("landing: attract mode plays itself, silently", g3.score > 0 and heard[0] == 0)
+	g3.free()
+
+
 # ---------------------------------------------------------------- the full-screen player
 func _screen_tests() -> void:
 	var id := "comet_tail"

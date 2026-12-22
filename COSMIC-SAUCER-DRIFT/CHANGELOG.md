@@ -73,7 +73,8 @@ behaviour, and old saves load unchanged.
   10. Orbit Hop (road-and-river crossing style).
   11. Light Lanes (light cycles style).
   12. Crater Tanks (tank battle style).
-  13. Dome Defense (missile defense style). The plan of 30 is in `ARCADE.md`.
+  13. Dome Defense (missile defense style).
+  14. Soft Landing (lunar landing style). The plan of 30 is in `ARCADE.md`.
 - **Galaxy Flip:** an original space table (planet bumpers, U-F-O and STAR targets, the Comet
   spinner, the Warp ramp, the Mothership lock and 3-ball multiball). 20,000 points in one game
   wins, with a big win moment (gold rays, fireworks, "YOU WIN!"); then play goes on for a high
@@ -140,6 +141,12 @@ behaviour, and old saves load unchanged.
   own. Meteors 25, pink splitters (break in three) and blue comets 50, saucers that drop meteors
   100; points x2 from wave 3, up to x6. After a wave, 100 a dome standing and 5 an interceptor
   left. A bonus dome every 10,000, rebuilt after the wave; the game ends with the last dome.
+- **Soft Landing:** turn a lander pod and fire its thruster to set it down on a flat pad (x1, x2,
+  x3 or x5). Slow, level and not sliding lands it (50 x the pad); very slow and level is a smooth
+  landing (100 x the pad and 60 fuel back). One tank of fuel lasts the game: a crash costs 150,
+  every 2,000 points a fuel drop adds 150. Each landing moves on to a new world with its own
+  gravity (Pale Moon, Cinder Rock, Gale Moon, Iron World, Storm Moon; two are windy). The speeds
+  and tilt turn green when safe, and the view zooms in near the ground (not with Reduce motion).
 - High scores are saved under a new `arcade` save key (default `{}`; not a format change). The
   arcade gives no credits or rewards (to be decided with Eddie).
 - Tests: smoke group `arcade` (framework, every game's rules/scoring/scripted play, the full-screen
