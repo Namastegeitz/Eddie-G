@@ -79,7 +79,8 @@ behaviour, and old saves load unchanged.
   16. Moon Guard (side-scrolling defender style).
   17. Swarm Arena (twin-stick arena style).
   18. Prism Hop (pyramid hopper style).
-  19. Core Burrow (digger style). The plan of 30 is in `ARCADE.md`.
+  19. Core Burrow (digger style).
+  20. Moth Riders (flap jouster style). The plan of 30 is in `ARCADE.md`.
 - **Galaxy Flip:** an original space table (planet bumpers, U-F-O and STAR targets, the Comet
   spinner, the Warp ramp, the Mothership lock and 3-ball multiball). 20,000 points in one game
   wins, with a big win moment (gold rays, fireworks, "YOU WIN!"); then play goes on for a high
@@ -188,6 +189,14 @@ behaviour, and old saves load unchanged.
   drops and crushes what's below (1,000, 2,500, 4,000...). Two boulders down brings a moon
   crystal where you started. An extra life every 20,000. Stick, arrows or a swipe dig; PULSE,
   Space, A or a tap fires.
+- **Moth Riders:** flap a Moon Moth round a cavern of floating ledges (the sides wrap). Clash
+  with a Dusk Beetle rider and the higher lance wins: come down on one to unseat it (Skimmer
+  500, Raider 750, Dread 1,500); level lances bounce apart. An unseated rider drops a cocoon:
+  250, 500, 750, then 1,000 in a row (+500 caught in the air); left alone it hatches and the
+  larva rides off one rank tougher. From wave 2 two spark geysers in the floor glow and erupt;
+  every fifth wave is a cocoon wave; 2,000 for a wave without losing a moth; an extra moth
+  every 30,000. FLAP, Space, Up, A or a tap flaps (hold to keep flapping); the stick, arrows
+  or A and D steer.
 - High scores are saved under a new `arcade` save key (default `{}`; not a format change). The
   arcade gives no credits or rewards (to be decided with Eddie).
 - Tests: smoke group `arcade` (framework, every game's rules/scoring/scripted play, the full-screen

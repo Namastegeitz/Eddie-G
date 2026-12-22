@@ -79,7 +79,8 @@ saucer > Fly home. Tested end to end in smoke group `arcade`.
 | 17 | Swarm Arena | done 22 Dec: move with one stick and shoot with the other (I J K L or the mouse on a computer); drones, Zappers that spit sparks, Nests that build drones, Ironhides knocked back by every hit that squash pups, and deadly electro nodes; pups worth 1,000 up to 5,000 each a wave; tests and pictures |
 | 18 | Prism Hop | done 22 Dec: a 28-cube pyramid with a new palette each board; Bouncers, the Springer (hatched from an egg at the bottom, it chases and can be lured off onto a disc for 500), a Frost orb that stops everything, a Smudge that undoes tops; the rule changes every three boards (one hop, two hops, tops that turn back, tops that slip back); tap where to hop, or arrows rotated a quarter turn; tests and pictures |
 | 19 | Core Burrow | done 22 Dec: a 20x15 tile field (surface, four soil layers); digging as you walk, turns kept for the next tile; a pulse beam three tiles along open tunnel (three hits pop); Grubs path through tunnels and turn ghost through soil when stuck, landing back in a tunnel that leads to you; Scorchers breathe fire through soil along their row; boulders wobble, fall and crush (1,000 / 2,500 / 4,000 ...); a crystal after two drops; the last critter flees; tests and pictures |
-| 20 | Moth Riders | next |
+| 20 | Moth Riders | done 22 Dec: flap physics (gravity, flap impulse, a held flap repeats), ledges you land on and bump under, sides that wrap (two ledges run across the seam); higher lance wins, within 4 px bounce; Skimmer, Raider and Dread riders steer after an aim they pick again every 0.3 to 0.7 s and go round a ledge overhead; cocoons with a 250-1,000 run and an air catch, hatching into a tougher rider; spark geysers from wave 2; cocoon waves; a 2,000 clean-wave bonus; the bot looks 0.6 s ahead over nine moves, with the riders' own steering; tests and pictures |
+| 21 | Vortex Rim | next |
 
 ## Galaxy Flip: proving the 97 % win rate
 

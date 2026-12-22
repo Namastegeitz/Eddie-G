@@ -3986,6 +3986,267 @@ func game_core_burrow() -> void:
 	g3.free()
 
 
+# ---------------------------------------------------------------- Moth Riders (flap jouster)
+## Playing, nobody about (one rider held back in the queue so the wave isn't
+## over), geysers quiet, you standing on the floor pad, ready.
+func _mr_calm(g: ArcadeGame) -> void:
+	g.state = "play"
+	g.foes.clear()
+	g.pods.clear()
+	g.strays.clear()
+	g.queue = [0]
+	g.spawn_t = 999.0
+	g.streak = 0
+	for vt in g.vents:
+		vt.phase = "idle"
+		vt.t = 999.0
+	g._new_me(g.PADS[0], 0.0)
+
+
+func _mr_air(g: ArcadeGame, at: Vector2, v := Vector2.ZERO) -> void:
+	g.me.pos = at
+	g.me.vel = v
+	g.me.ground = false
+
+
+func _mr_foe(g: ArcadeGame, tier: int, at: Vector2) -> Dictionary:
+	var f: Dictionary = g._foe(tier, at)
+	f.state = "fly"
+	f.ground = false
+	f.t = 5.0
+	f.think = 99.0
+	f.tx = at.x
+	f.ty = at.y
+	g.foes.append(f)
+	return f
+
+
+func _mr_steps(g: ArcadeGame, n: int, sx := 0.0, flap := false) -> void:
+	var inp := ArcadeInput.new()
+	inp.dir = Vector2(sx, 0)
+	for k in n:
+		inp.a = flap
+		inp.a_just = flap and k == 0
+		g.step(inp)
+
+
+func game_moth_riders() -> void:
+	var g: ArcadeGame = ArcadeCatalog.make("moth_riders")
+	g.setup(3, false)
+	check("moth: wave 1: three Skimmers to come, you on the floor pad, 3 moths", g.queue == [0, 0, 0] and g.foes.is_empty() and Vector2(g.me.pos) == Vector2(g.PADS[0]) and g.lives == 3)
+	check("moth: waves bring Raiders, then Dreads; every fifth wave is a cocoon wave", g.wave_riders(2).has(1) and not g.wave_riders(4).has(2) and g.wave_riders(6).has(2) and g.wave_riders(5) == [1] and g.wave_riders(30).size() <= 8)
+	_mr_steps(g, 60)
+	check("moth: nothing beams in while the wave starts", g.state == "intro" and g.foes.is_empty())
+	_mr_steps(g, 120)
+	var pads_ok: bool = not g.foes.is_empty()
+	for f in g.foes:
+		if String(f.state) == "beam":
+			pads_ok = pads_ok and g.PADS.has(Vector2(f.pos)) and g.gap(f.pos, g.me.pos).length() >= 60.0
+	check("moth: ... then riders beam in on pads away from you", g.state == "play" and pads_ok)
+	# Flying.
+	_mr_calm(g)
+	_mr_steps(g, 1, 0.0, true)
+	check("moth: FLAP lifts you off", Vector2(g.me.vel).y < 0.0 and not bool(g.me.ground))
+	_mr_steps(g, 90)
+	check("moth: ... and you sink back down and land", bool(g.me.ground) and Vector2(g.me.pos).y == g.FLOOR_Y)
+	_mr_calm(g)
+	g.me.pos = Vector2(110, g.FLOOR_Y)
+	_mr_steps(g, 70, 0.0, true)
+	check("moth: holding FLAP keeps flapping (you climb)", Vector2(g.me.pos).y < g.FLOOR_Y - 40.0)
+	_mr_calm(g)
+	var inp := ArcadeInput.new()
+	inp.dir = Vector2(0, -1)
+	g.step(inp)
+	check("moth: up flaps too", Vector2(g.me.vel).y < 0.0)
+	_mr_calm(g)
+	_mr_steps(g, 60, 1.0)
+	check("moth: steering runs you along, up to full speed", Vector2(g.me.vel).x == g.MAX_VX and int(g.me.face) == 1)
+	_mr_calm(g)
+	_mr_air(g, Vector2(64, 90), Vector2(0, 40))
+	_mr_steps(g, 40)
+	check("moth: you land on a ledge", bool(g.me.ground) and Vector2(g.me.pos).y == 104.0)
+	_mr_calm(g)
+	_mr_air(g, Vector2(160, 190), Vector2(0, -140))
+	var high := 999.0
+	for k in 30:
+		g.step(ArcadeInput.new())
+		high = minf(high, Vector2(g.me.pos).y - g.BODY_H)
+	check("moth: a ledge overhead stops you (no flying through)", high >= 166.0 - 0.5)
+	_mr_calm(g)
+	_mr_air(g, Vector2(318, 120), Vector2(100, -60))
+	_mr_steps(g, 5)
+	check("moth: off one side, back on the other", Vector2(g.me.pos).x < 10.0)
+	_mr_calm(g)
+	_mr_air(g, Vector2(160, 45), Vector2(0, -140))
+	_mr_steps(g, 10)
+	check("moth: the cavern roof stops you", Vector2(g.me.pos).y - g.BODY_H >= g.CEIL)
+	# Clashes.
+	_mr_calm(g)
+	_mr_air(g, Vector2(160, 112))
+	var f := _mr_foe(g, 0, Vector2(160, 120))
+	var sc0: int = g.score
+	g._contacts()
+	check("moth: from above you unseat a Skimmer: 500, it drops a cocoon", not g.foes.has(f) and g.score - sc0 == 500 and g.pods.size() == 1 and not bool(g.pods[0].rest) and g.strays.size() == 1)
+	g._contacts()
+	check("moth: ... which you can't snatch the moment it drops", g.pods.size() == 1)
+	_mr_calm(g)
+	_mr_air(g, Vector2(160, 112))
+	_mr_foe(g, 1, Vector2(170, 120))
+	sc0 = g.score
+	g._contacts()
+	check("moth: a Raider: 750", g.score - sc0 == 750)
+	_mr_calm(g)
+	_mr_air(g, Vector2(150, 112))
+	_mr_foe(g, 2, Vector2(160, 120))
+	sc0 = g.score
+	g._contacts()
+	check("moth: a Dread: 1,500", g.score - sc0 == 1500)
+	_mr_calm(g)
+	_mr_air(g, Vector2(160, 128))
+	f = _mr_foe(g, 0, Vector2(160, 120))
+	var l0: int = g.lives
+	g._contacts()
+	check("moth: its lance higher: you lose a moth", g.state == "dead" and g.lives == l0 - 1 and g.foes.has(f))
+	_mr_steps(g, 120)
+	check("moth: ... you come back on the pad furthest from the riders, safe for a moment", g.state == "play" and g.PADS.has(Vector2(g.me.pos)) and float(g.me.beam) > 0.0)
+	_mr_calm(g)
+	_mr_air(g, Vector2(158, 122))
+	f = _mr_foe(g, 0, Vector2(164, 120))
+	sc0 = g.score
+	g._contacts()
+	check("moth: level lances bounce apart", g.state == "play" and g.foes.has(f) and g.score == sc0 and Vector2(g.me.vel).x < 0.0 and Vector2(f.vel).x > 0.0)
+	_mr_calm(g)
+	g.me.beam = 1.0
+	_mr_air(g, Vector2(160, 128))
+	f = _mr_foe(g, 2, Vector2(160, 120))
+	g._contacts()
+	check("moth: while you beam back in, nothing can hit you", g.state == "play")
+	_mr_calm(g)
+	_mr_air(g, Vector2(160, 128))
+	f = _mr_foe(g, 2, Vector2(160, 120))
+	f.state = "beam"
+	f.t = 0.2
+	g._contacts()
+	check("moth: a rider still beaming in can't clash", g.state == "play")
+	# Cocoons.
+	_mr_calm(g)
+	var got: Array = []
+	for k in 5:
+		var pd: Dictionary = g._pod(0, Vector2(100, 214), Vector2.ZERO, true)
+		g.pods.append(pd)
+		sc0 = g.score
+		g._collect(pd)
+		got.append(g.score - sc0)
+	check("moth: cocoons in a row: 250, 500, 750, 1,000, 1,000", got == [250, 500, 750, 1000, 1000], str(got))
+	_mr_calm(g)
+	var air: Dictionary = g._pod(0, Vector2(100, 150), Vector2.ZERO, false)
+	g.pods.append(air)
+	sc0 = g.score
+	g._collect(air)
+	check("moth: caught in the air: +500", g.score - sc0 == 750)
+	g.streak = 3
+	_mr_air(g, Vector2(160, 128))
+	_mr_foe(g, 0, Vector2(160, 120))
+	g._contacts()
+	check("moth: losing a moth starts the cocoon run again", g.streak == 0)
+	_mr_calm(g)
+	var pd2: Dictionary = g._pod(0, Vector2(64, 104), Vector2.ZERO, true)
+	pd2.hatch = 0.05
+	g.pods.append(pd2)
+	_mr_steps(g, 5)
+	check("moth: left alone, a cocoon hatches", float(pd2.larva) >= 0.0 and g.pods.has(pd2))
+	_mr_steps(g, int(g.LARVA_SECS * 60.0) + 4)
+	var rider_up := false
+	for ff in g.foes:
+		rider_up = rider_up or int(ff.tier) == 1
+	check("moth: ... and the larva rides off as a tougher rider", not g.pods.has(pd2) and rider_up)
+	_mr_calm(g)
+	var fall: Dictionary = g._pod(0, Vector2(160, 120), Vector2(0, -60), false)
+	g.pods.append(fall)
+	_mr_steps(g, 60)
+	check("moth: a dropped cocoon falls to the ledge below", bool(fall.rest) and Vector2(fall.pos).y == 160.0)
+	# Geysers.
+	_mr_calm(g)
+	g.level = 1
+	g.vents[0].t = 0.01
+	_mr_steps(g, 30)
+	check("moth: no geysers on wave 1", String(g.vents[0].phase) == "idle")
+	g.level = 2
+	g.vents[0].t = 0.01
+	_mr_steps(g, 2)
+	check("moth: from wave 2 a geyser glows first", String(g.vents[0].phase) == "warn")
+	_mr_steps(g, 70)
+	check("moth: ... then erupts", String(g.vents[0].phase) == "blow")
+	var vx: float = g.vents[0].x
+	l0 = g.lives
+	g.me.pos = Vector2(vx, g.FLOOR_Y)
+	g.me.ground = true
+	g.step(ArcadeInput.new())
+	check("moth: caught in it, you lose a moth", g.state == "dead" and g.lives == l0 - 1)
+	_mr_calm(g)
+	g.level = 2
+	g.vents[1].phase = "blow"
+	g.vents[1].t = 0.5
+	f = _mr_foe(g, 1, Vector2(float(g.vents[1].x), 200))
+	var stone: Dictionary = g._pod(0, Vector2(float(g.vents[0].x), g.FLOOR_Y), Vector2.ZERO, true)
+	g.vents[0].phase = "blow"
+	g.vents[0].t = 0.5
+	g.pods.append(stone)
+	sc0 = g.score
+	g.step(ArcadeInput.new())
+	check("moth: a rider caught in it is thrown (its cocoon drops, no points)", not g.foes.has(f) and g.pods.size() == 2 and g.score == sc0)
+	check("moth: a cocoon on a geyser is tossed up", not bool(stone.rest) and Vector2(stone.vel).y < 0.0)
+	# Waves, extra moths, the end.
+	_mr_calm(g)
+	g.level = 3
+	g.queue = []
+	g.lost_this_wave = false
+	_mr_air(g, Vector2(160, 112))
+	f = _mr_foe(g, 0, Vector2(160, 120))
+	g._contacts()
+	check("moth: (the wave isn't clear while its cocoon is about)", g.pods.size() == 1)
+	g._collect(g.pods[0])
+	sc0 = g.score
+	g.step(ArcadeInput.new())
+	check("moth: everything cleared with no moth lost: +2,000", g.state == "clear" and g.score - sc0 == 2000 and g.clean_bonus)
+	_mr_steps(g, 160)
+	check("moth: next wave", g.level == 4 and g.state == "intro" and g.queue == g.wave_riders(4))
+	_mr_calm(g)
+	g.score = 29800
+	g.next_extra = 30000
+	l0 = g.lives
+	var bonus: Dictionary = g._pod(0, Vector2(100, 214), Vector2.ZERO, true)
+	g.pods.append(bonus)
+	g._collect(bonus)
+	check("moth: 30,000: an extra moth", g.lives == l0 + 1 and g.next_extra == 60000)
+	_mr_calm(g)
+	g.lives = 1
+	_mr_air(g, Vector2(160, 128))
+	_mr_foe(g, 2, Vector2(160, 120))
+	g._contacts()
+	_mr_steps(g, 120)
+	check("moth: the last moth lost ends the game", g.over)
+	g.free()
+	# Scripted play-through.
+	var g2: ArcadeGame = ArcadeCatalog.make("moth_riders")
+	g2.setup(4, false)
+	var bi := ArcadeInput.new()
+	while g2.steps < 60 * 90 and not g2.over and g2.level < 3:
+		bi.clear()
+		g2.bot(bi)
+		g2.step(bi)
+	check("moth: bot clears two waves", g2.level >= 3 and g2.unseated >= 6, "wave %d unseated %d" % [g2.level, g2.unseated])
+	g2.free()
+	var heard := [0]
+	var g3: ArcadeGame = ArcadeCatalog.make("moth_riders")
+	g3.sound.connect(func(_n: String, _p: float, _v: float) -> void: heard[0] += 1)
+	g3.setup(9, true)
+	for k in 1800:
+		g3.step(ArcadeInput.new())
+	check("moth: attract mode plays itself, silently", g3.score > 0 and heard[0] == 0)
+	g3.free()
+
+
 # ---------------------------------------------------------------- the full-screen player
 func _screen_tests() -> void:
 	var id := "comet_tail"

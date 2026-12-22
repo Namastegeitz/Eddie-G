@@ -240,6 +240,15 @@ unchanged. Briefing and guide text: `game/content/guide.json`.
   a ghost settles only into a tunnel tile from which a path leads to you (or to the exit when
   it flees), else it would drop back into the hole it left. The bot's route search is a
   bucket queue (tunnels cost 1, soil 3), run on each new tile or every 0.12 s.
+- Flap jouster (`games/moth_riders.gd`, layout `stick`: a tap on the game flaps too). Every
+  rider is a dict moved by `_body()` (gravity, wrap, roof, ledges: land, bump, side push);
+  `LEDGES[0]` is the floor and a ledge may run past x 320 (it carries on from the left edge;
+  CavernArt draws it on both sides). Riders steer with `_steer()` after an aim (`tx`, `ty`)
+  that `_foe_think()` picks now and then; under a ledge they head for its nearer end
+  (`ledge_end_over`, with a margin so they don't turn back halfway up). The bot runs
+  `_steer()` on copies (no random timing) to see where riders will be, then tries nine
+  moves 0.6 s ahead (`_bot_try`). A cocoon can't be caught for its first 0.45 s (`fresh`),
+  or the one an unseated rider drops would be picked up in the same step.
 - A one-way wall is a `GATE` segment with the normal of the side it blocks; Godot's
   `Vector2.orthogonal()` is (y, -x), so check which side you get.
 
