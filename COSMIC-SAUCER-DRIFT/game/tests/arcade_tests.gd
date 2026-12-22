@@ -3729,6 +3729,263 @@ func game_prism_hop() -> void:
 	g3.free()
 
 
+# ---------------------------------------------------------------- Core Burrow (digger)
+## Playing on fresh soil (just the start shaft dug), you at the start, nothing
+## about but one stunned grub far away in the bottom corner (so the level isn't over).
+func _cb_calm(g: ArcadeGame) -> Dictionary:
+	g.state = "play"
+	g.grid.fill(g.SOIL)
+	for x in g.COLS:
+		g.grid[g.gi(Vector2i(x, 0))] = g.AIR
+		g.grid[g.gi(Vector2i(x, 1))] = g.AIR
+	for y in range(2, g.START.y + 1):
+		g.grid[g.gi(Vector2i(g.START.x, y))] = g.DUG
+	g.critters.clear()
+	g.boulders.clear()
+	g._place_me()
+	g.crystal_t = 0.0
+	g.dropped = 0
+	g.pulse_cool = 0.0
+	_cb_dig(g, [Vector2i(1, 13)])
+	var anchor := _cb_crit(g, "grub", Vector2i(1, 13))
+	anchor.stage = 1
+	anchor.stun_t = 999.0
+	return anchor
+
+
+func _cb_dig(g: ArcadeGame, cells: Array) -> void:
+	for c in cells:
+		g.grid[g.gi(Vector2i(c))] = g.DUG
+
+
+func _cb_crit(g: ArcadeGame, kind: String, at: Vector2i) -> Dictionary:
+	var cr: Dictionary = g._add_critter(kind, at)
+	cr.face = Vector2i.RIGHT
+	return cr
+
+
+func _cb_steps(g: ArcadeGame, n: int, d := Vector2i.ZERO) -> void:
+	var inp := ArcadeInput.new()
+	inp.dir4 = d
+	inp.dir = Vector2(d)
+	for k in n:
+		g.step(inp)
+
+
+func _cb_pulse(g: ArcadeGame) -> void:
+	var inp := ArcadeInput.new()
+	inp.a = true
+	inp.a_just = true
+	g.step(inp)
+	_cb_steps(g, 18)
+
+
+func game_core_burrow() -> void:
+	var g: ArcadeGame = ArcadeCatalog.make("core_burrow")
+	g.setup(3, false)
+	var kinds := {}
+	var apart := true
+	for cr in g.critters:
+		kinds[cr.kind] = int(kinds.get(cr.kind, 0)) + 1
+		apart = apart and Vector2(cr.pos).distance_to(Vector2(g.START)) >= 2.5
+	var shaft := true
+	for y in range(2, 8):
+		shaft = shaft and g.tile(Vector2i(10, y)) == g.DUG
+	check("burrow: depth 1: 3 grubs and a scorcher away from you, 4 boulders, the start shaft dug", int(kinds.get("grub", 0)) == 3 and int(kinds.get("scorcher", 0)) == 1 and apart and g.boulders.size() == 4 and shaft and g.me == Vector2(g.START) and g.lives == 3, str(kinds))
+	var at: Array = []
+	for cr in g.critters:
+		at.append(cr.pos)
+	_cb_steps(g, 100)
+	var still := true
+	for i in g.critters.size():
+		still = still and Vector2(g.critters[i].pos) == Vector2(at[i])
+	check("burrow: everything waits while the level starts", g.state == "intro" and still)
+	_cb_steps(g, 30)
+	check("burrow: ... then play", g.state == "play")
+	check("burrow: layers score 200, 300, 400, 500 by depth", g.layer_of(2) == 0 and g.layer_of(4) == 0 and g.layer_of(5) == 1 and g.layer_of(8) == 2 and g.layer_of(11) == 3 and g.layer_of(14) == 3)
+	# Digging and walking.
+	_cb_calm(g)
+	var sc0 := g.score
+	_cb_steps(g, 30, Vector2i.DOWN)
+	check("burrow: walking into soil digs it: 10 a tile", g.me.x == 10.0 and g.me.y > 8.0 and g.tile(Vector2i(10, 8)) == g.DUG and g.score - sc0 >= 10 and (g.score - sc0) % 10 == 0)
+	_cb_calm(g)
+	_cb_steps(g, 8, Vector2i.DOWN)
+	var mid: float = g.me.y
+	_cb_steps(g, 40, Vector2i.RIGHT)
+	check("burrow: a turn between tiles waits for the next tile", mid > 7.0 and mid < 8.0 and g.me.y == 8.0 and g.me.x > 10.5)
+	_cb_calm(g)
+	_cb_steps(g, 150, Vector2i.UP)
+	check("burrow: up the shaft to the surface, no further", g.me == Vector2(10, 1))
+	_cb_calm(g)
+	g.boulders.append({"tile": Vector2i(11, 7), "y": 7.0, "state": "rest", "t": 0.0, "crushed": 0})
+	_cb_steps(g, 20, Vector2i.RIGHT)
+	check("burrow: boulders block the way", g.me == Vector2(g.START) and g.face == Vector2i.RIGHT)
+	_cb_calm(g)
+	var inp := ArcadeInput.new()
+	inp.turn = Vector2i.DOWN
+	g.step(inp)
+	_cb_steps(g, 30)
+	check("burrow: a swipe keeps you going that way", g.me.y > 8.0)
+	# The pulse.
+	_cb_calm(g)
+	_cb_dig(g, [Vector2i(10, 8), Vector2i(10, 9)])
+	var gr := _cb_crit(g, "grub", Vector2i(10, 9))
+	sc0 = g.score
+	_cb_pulse(g)
+	check("burrow: PULSE stuns a critter in your tunnel", int(gr.stage) == 1 and Vector2(gr.pos) == Vector2(10, 9))
+	_cb_pulse(g)
+	_cb_pulse(g)
+	check("burrow: ... three pulses pop it: 400 at that depth", not g.critters.has(gr) and g.score - sc0 == 400, "+%d" % (g.score - sc0))
+	_cb_calm(g)
+	_cb_dig(g, [Vector2i(10, 8), Vector2i(10, 9)])
+	gr = _cb_crit(g, "grub", Vector2i(10, 9))
+	_cb_pulse(g)
+	gr.stun_t = 0.1
+	_cb_steps(g, 20)
+	check("burrow: ... left alone it recovers", int(gr.stage) == 0)
+	_cb_calm(g)
+	_cb_dig(g, [Vector2i(10, 8), Vector2i(10, 10)])
+	gr = _cb_crit(g, "grub", Vector2i(10, 10))
+	gr.stage = 0
+	_cb_pulse(g)
+	check("burrow: the beam stops at soil", int(gr.stage) == 0 or Vector2(gr.pos) != Vector2(10, 10))
+	_cb_calm(g)
+	_cb_dig(g, [Vector2i(10, 8), Vector2i(10, 9)])
+	var sc := _cb_crit(g, "scorcher", Vector2i(10, 9))
+	sc0 = g.score
+	for k in 3:
+		_cb_pulse(g)
+	check("burrow: scorchers score double: 800", not g.critters.has(sc) and g.score - sc0 == 800)
+	# Critters.
+	_cb_calm(g)
+	var l0: int = g.lives
+	gr = _cb_crit(g, "grub", g.START)
+	gr.stage = 1
+	gr.stun_t = 999.0
+	g.step(ArcadeInput.new())
+	check("burrow: a stunned critter can't hurt you", g.state == "play")
+	gr.stage = 0
+	g.step(ArcadeInput.new())
+	check("burrow: touching a critter costs a life", g.state == "dead" and g.lives == l0 - 1)
+	_cb_steps(g, 120)
+	check("burrow: ... everyone back where they started", g.state == "intro" and g.me == Vector2(g.START) and Vector2(gr.pos) == Vector2(gr.home))
+	_cb_calm(g)
+	var cells: Array = []
+	for y in range(8, 13):
+		cells.append(Vector2i(10, y))
+	_cb_dig(g, cells)
+	gr = _cb_crit(g, "grub", Vector2i(10, 12))
+	_cb_steps(g, 40)
+	check("burrow: grubs follow the tunnels to you", Vector2(gr.pos).y < 11.0 and not bool(gr.ghost))
+	_cb_calm(g)
+	_cb_dig(g, [Vector2i(3, 12)])
+	gr = _cb_crit(g, "grub", Vector2i(3, 12))
+	gr.bored = 99.0
+	_cb_steps(g, 60)
+	var gp: Vector2 = gr.pos
+	check("burrow: shut in, a grub drifts through the soil as a ghost", bool(gr.ghost) and gp.distance_to(Vector2(g.START)) < Vector2(3, 12).distance_to(Vector2(g.START)) - 0.8)
+	var cells2: Array = []
+	for y in range(8, 13):
+		cells2.append(Vector2i(6, y))
+	for x in range(6, 11):
+		cells2.append(Vector2i(x, 8))
+	_cb_dig(g, cells2)
+	_cb_steps(g, 180)
+	check("burrow: ... and turns solid again in a tunnel that leads to you", not bool(gr.ghost) and g.state == "play" and Vector2(gr.pos).x >= 5.9)
+	_cb_calm(g)
+	sc = _cb_crit(g, "scorcher", Vector2i(7, 7))
+	sc.charge = 0.02
+	sc.face = Vector2i.RIGHT
+	_cb_steps(g, 6)
+	check("burrow: a scorcher's fire reaches through the soil", g.state == "dead")
+	# Boulders.
+	_cb_calm(g)
+	_cb_dig(g, [Vector2i(12, 6), Vector2i(12, 7), Vector2i(12, 8)])
+	var b := {"tile": Vector2i(12, 5), "y": 5.0, "state": "rest", "t": 0.0, "crushed": 0}
+	g.boulders.append(b)
+	gr = _cb_crit(g, "grub", Vector2i(12, 8))
+	gr.stage = 1
+	gr.stun_t = 999.0
+	sc0 = g.score
+	_cb_steps(g, 2)
+	check("burrow: dug under, a boulder wobbles", String(b.state) == "wobble")
+	_cb_steps(g, 90)
+	check("burrow: ... drops and crushes what's below: 1,000", not g.critters.has(gr) and g.score - sc0 == 1000 and g.crushed >= 1, "+%d" % (g.score - sc0))
+	_cb_steps(g, 40)
+	check("burrow: ... then breaks up", not g.boulders.has(b))
+	_cb_calm(g)
+	_cb_dig(g, [Vector2i(12, 6)])
+	b = {"tile": Vector2i(12, 5), "y": 5.0, "state": "rest", "t": 0.0, "crushed": 0}
+	g.boulders.append(b)
+	g.me = Vector2(12, 6)
+	_cb_steps(g, 30)
+	check("burrow: it waits while you're right under it", String(b.state) == "rest")
+	_cb_calm(g)
+	_cb_dig(g, [Vector2i(12, 6), Vector2i(12, 7), Vector2i(12, 8)])
+	g.boulders.append({"tile": Vector2i(12, 5), "y": 5.0, "state": "rest", "t": 0.0, "crushed": 0})
+	g.me = Vector2(12, 8)
+	_cb_steps(g, 90)
+	check("burrow: a falling boulder crushes you too", g.state == "dead")
+	_cb_calm(g)
+	g.dropped = 1
+	_cb_dig(g, [Vector2i(12, 6)])
+	g.boulders.append({"tile": Vector2i(12, 5), "y": 5.0, "state": "rest", "t": 0.0, "crushed": 0})
+	g.me = Vector2(10, 1)
+	_cb_steps(g, 90)
+	check("burrow: two boulders down: a moon crystal where you started", g.crystal_t > 0.0)
+	g.me = Vector2(g.START)
+	sc0 = g.score
+	g.step(ArcadeInput.new())
+	check("burrow: ... 400", g.crystal_t == 0.0 and g.score - sc0 == 400)
+	# The last critter, levels, lives.
+	_cb_calm(g)
+	g.critters.clear()
+	_cb_dig(g, [Vector2i(10, 8), Vector2i(10, 9), Vector2i(4, 10)])
+	gr = _cb_crit(g, "grub", Vector2i(10, 9))
+	var last := _cb_crit(g, "grub", Vector2i(4, 10))
+	for k in 3:
+		_cb_pulse(g)
+	check("burrow: the last critter runs for the surface", g.critters.size() == 1 and bool(last.flee))
+	var lv: int = g.level
+	for k in 900:
+		g.step(ArcadeInput.new())
+		if g.critters.is_empty():
+			break
+	check("burrow: ... and gets away (no points)", g.critters.is_empty() and g.state == "clear")
+	_cb_steps(g, 150)
+	check("burrow: next depth: more critters", g.level == lv + 1 and g.critters.size() == mini(3 + g.level, 8) and g.state == "intro")
+	_cb_calm(g)
+	g.score = 19995
+	g.next_extra = 20000
+	l0 = g.lives
+	_cb_steps(g, 10, Vector2i.DOWN)
+	check("burrow: 20,000: an extra life", g.lives == l0 + 1 and g.next_extra == 40000)
+	_cb_calm(g)
+	g.lives = 1
+	gr = _cb_crit(g, "grub", g.START)
+	_cb_steps(g, 130)
+	check("burrow: the last life lost ends the game", g.over)
+	g.free()
+	# Scripted play-through.
+	var g2: ArcadeGame = ArcadeCatalog.make("core_burrow")
+	g2.setup(4, false)
+	var bi := ArcadeInput.new()
+	while g2.steps < 60 * 90 and not g2.over and g2.level < 3:
+		bi.clear()
+		g2.bot(bi)
+		g2.step(bi)
+	check("burrow: bot clears two depths", g2.level >= 3 and g2.popped >= 6, "depth %d popped %d" % [g2.level, g2.popped])
+	g2.free()
+	var heard := [0]
+	var g3: ArcadeGame = ArcadeCatalog.make("core_burrow")
+	g3.sound.connect(func(_n: String, _p: float, _v: float) -> void: heard[0] += 1)
+	g3.setup(9, true)
+	for k in 1800:
+		g3.step(ArcadeInput.new())
+	check("burrow: attract mode plays itself, silently", g3.score > 0 and heard[0] == 0)
+	g3.free()
+
+
 # ---------------------------------------------------------------- the full-screen player
 func _screen_tests() -> void:
 	var id := "comet_tail"

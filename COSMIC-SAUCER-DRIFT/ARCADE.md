@@ -78,7 +78,8 @@ saucer > Fly home. Tested end to end in smoke group `arcade`.
 | 16 | Moon Guard | done 22 Dec: a moon that wraps round (four screens wide) with a radar of all of it; Grabbers come down for colonists, and one that reaches the sky turns Mutant; shoot a carrier and catch the faller, set them down for 500; Mine Layers from wave 2, a Hunter when a wave drags on, smart bombs; tests and pictures |
 | 17 | Swarm Arena | done 22 Dec: move with one stick and shoot with the other (I J K L or the mouse on a computer); drones, Zappers that spit sparks, Nests that build drones, Ironhides knocked back by every hit that squash pups, and deadly electro nodes; pups worth 1,000 up to 5,000 each a wave; tests and pictures |
 | 18 | Prism Hop | done 22 Dec: a 28-cube pyramid with a new palette each board; Bouncers, the Springer (hatched from an egg at the bottom, it chases and can be lured off onto a disc for 500), a Frost orb that stops everything, a Smudge that undoes tops; the rule changes every three boards (one hop, two hops, tops that turn back, tops that slip back); tap where to hop, or arrows rotated a quarter turn; tests and pictures |
-| 19 | Core Burrow | next |
+| 19 | Core Burrow | done 22 Dec: a 20x15 tile field (surface, four soil layers); digging as you walk, turns kept for the next tile; a pulse beam three tiles along open tunnel (three hits pop); Grubs path through tunnels and turn ghost through soil when stuck, landing back in a tunnel that leads to you; Scorchers breathe fire through soil along their row; boulders wobble, fall and crush (1,000 / 2,500 / 4,000 ...); a crystal after two drops; the last critter flees; tests and pictures |
+| 20 | Moth Riders | next |
 
 ## Galaxy Flip: proving the 97 % win rate
 

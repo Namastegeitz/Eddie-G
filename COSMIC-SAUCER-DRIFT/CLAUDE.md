@@ -233,6 +233,13 @@ unchanged. Briefing and guide text: `game/content/guide.json`.
   Contact is by cell, each side counted on its new cell once past half its hop (`at_cell`).
   Use the game's `rng` for any shuffle: `Array.shuffle()` uses the global generator and the
   framework's determinism check catches it.
+- Digger (`games/core_burrow.gd`, layout `dpad`): a tile grid (SOIL, DUG, AIR) with the
+  player's position in tile units, centres on whole numbers. `_move_me` only turns on a tile
+  centre (a turn between tiles carries on to the next centre) and digs the tile it enters.
+  Critters walk tunnels by a BFS (`_path_step`) and go ghost through the soil when bored;
+  a ghost settles only into a tunnel tile from which a path leads to you (or to the exit when
+  it flees), else it would drop back into the hole it left. The bot's route search is a
+  bucket queue (tunnels cost 1, soil 3), run on each new tile or every 0.12 s.
 - A one-way wall is a `GATE` segment with the normal of the side it blocks; Godot's
   `Vector2.orthogonal()` is (y, -x), so check which side you get.
 

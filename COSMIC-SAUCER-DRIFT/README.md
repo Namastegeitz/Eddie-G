@@ -23,7 +23,8 @@ Games so far: Comet's Tail (snake style), Crystal Crusher (brick breaker style),
 platformer style), Orbit Hop (road-and-river crossing style), Light Lanes (light cycles
 style), Crater Tanks (tank battle style), Dome Defense (missile defense style), Soft Landing (lunar
 landing style), Plasma Paddles (paddle duel style), Moon Guard (side-scrolling defender
-style), Swarm Arena (twin-stick arena style) and Prism Hop (pyramid hopper style).
+style), Swarm Arena (twin-stick arena style), Prism Hop (pyramid hopper style) and Core
+Burrow (digger style).
 
 ## Progress: 30 of 77 steps done
 

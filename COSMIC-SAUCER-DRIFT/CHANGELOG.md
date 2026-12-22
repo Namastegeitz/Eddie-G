@@ -78,7 +78,8 @@ behaviour, and old saves load unchanged.
   15. Plasma Paddles (paddle duel style).
   16. Moon Guard (side-scrolling defender style).
   17. Swarm Arena (twin-stick arena style).
-  18. Prism Hop (pyramid hopper style). The plan of 30 is in `ARCADE.md`.
+  18. Prism Hop (pyramid hopper style).
+  19. Core Burrow (digger style). The plan of 30 is in `ARCADE.md`.
 - **Galaxy Flip:** an original space table (planet bumpers, U-F-O and STAR targets, the Comet
   spinner, the Warp ramp, the Mothership lock and 3-ball multiball). 20,000 points in one game
   wins, with a big win moment (gold rays, fireworks, "YOU WIN!"); then play goes on for a high
@@ -179,6 +180,14 @@ behaviour, and old saves load unchanged.
   Board bonus 1,000 rising 250 a board (to 5,000) plus 50 a disc left; an extra life every
   12,000. Tap or click where to hop; arrows hop a quarter turn round (Up is up-right), or hold
   two arrows for the diagonal between them.
+- **Core Burrow:** dig through four layers of moon soil (10 a tile) and clear out every
+  critter to go deeper. The pulse gun reaches three tiles along your tunnel; three hits in a
+  row pop a critter (200 to 500 by depth, Scorchers double). Pink Grubs follow your tunnels
+  and drift through the soil as ghostly eyes when stuck; orange Scorchers breathe fire along
+  their row; the last critter runs for the surface. Dig under a boulder and step aside: it
+  drops and crushes what's below (1,000, 2,500, 4,000...). Two boulders down brings a moon
+  crystal where you started. An extra life every 20,000. Stick, arrows or a swipe dig; PULSE,
+  Space, A or a tap fires.
 - High scores are saved under a new `arcade` save key (default `{}`; not a format change). The
   arcade gives no credits or rewards (to be decided with Eddie).
 - Tests: smoke group `arcade` (framework, every game's rules/scoring/scripted play, the full-screen
