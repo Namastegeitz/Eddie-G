@@ -46,6 +46,29 @@ behaviour, and old saves load unchanged.
 - Store art: all Steam capsules and library art (`stores/steam/art/`) and the itch.io cover and
   page text (`stores/itch-io/`), made from a 4K render of the title scene.
 
+### Added (22 Dec 2026): the walk-in arcade (branch `arcade/walk-in`)
+- **Visit the Arcade** on the home screen and on the results screen after a race (not in the
+  middle of a cup). Your saucer lands on Pad 7 outside the Stardust Arcade; you see the landing
+  from the HD cockpit, then your pilot climbs out (the canopy opens, the pilot gets legs and hops
+  down) and the view becomes your pilot's eyes.
+- **Walking:** floating joystick + drag to look (touch), WASD + mouse look (click to capture;
+  J/L also turn), sticks + A (gamepad). Sliding doors open as you come near. Inside: a carpeted
+  hall with neon strips, posters, a best-score board and rows of cabinets; places for games not
+  built yet stand under dust covers.
+- **Cabinets:** each screen plays the game's own attract loop (its bot playing, silently) with
+  the game's name and your best score. Only the nearest three screens in view are live; the rest
+  keep their last picture. Walk up and tap or press to play full screen.
+- **Full screen:** how-to-play card on the first play (and from ?), touch controls in the side
+  margins (swipe or joystick, buttons, flipper halves), keys and gamepad; ⏸ / Esc / Start / phone
+  Back parks the game, frozen, on its cabinet (press it again to resume); ✕ Quit (tap twice) ends
+  it; game-over card with the score, best and NEW BEST. Sounds on the SFX bus; Reduce motion turns
+  off shake and softens flashes; haptics follow the Vibration setting.
+- **Games so far:** 1. Comet's Tail (snake style). The plan of 30 is in `ARCADE.md`.
+- High scores are saved under a new `arcade` save key (default `{}`; not a format change). The
+  arcade gives no credits or rewards (to be decided with Eddie).
+- Tests: smoke group `arcade` (framework, every game's rules/scoring/scripted play, the full-screen
+  player, the walk-in path from the landing to flying home). Pictures: `tests/arcade_shots.tscn`.
+
 ### Added (21 Dec 2026): comeback power-ups in 5th-8th
 - **Stronger items at the back** (Settings > "Comeback power-ups (5th-8th)", default on for
   players): an item picked up in the back half of the field comes powered up, by place

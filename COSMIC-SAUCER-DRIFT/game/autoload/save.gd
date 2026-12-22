@@ -82,6 +82,7 @@ func defaults() -> Dictionary:
 		"tutorial_done": false,
 		"review": {"asked": 0, "last": 0, "podiums": 0},   # store rating prompt (ReviewPrompt)
 		"first_launch": Time.get_datetime_string_from_system(),
+		"arcade": {},             # walk-in arcade: game id -> {best, plays, ...} (22 Dec 2026)
 	}
 
 

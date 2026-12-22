@@ -28,7 +28,7 @@ func _ready() -> void:
 	var groups := [["data", _data], ["save", _save_tests], ["logic", _game_logic], ["ads", _ads],
 		["achievements", _achievements], ["items", _items_tests], ["skyway", _skyway_tests],
 		["upgrades", _upgrades_tests], ["biome", _biome_tests], ["wonder", _wonder_tests], ["hd", _hd_tests],
-		["gfx", _gfx_tests], ["races", _races], ["menus", _menus], ["upgrade", _upgrade_run_tests], ["briefing", _briefing_tests], ["art", _art_tests], ["lightning", _lightning_tests], ["scroll", _scroll_tests], ["cockpit", _cockpit_tests], ["pilots", _pilot_detail_tests], ["space", _space_road_tests], ["kit", _kit_tests], ["comeback", _comeback_tests]]
+		["gfx", _gfx_tests], ["races", _races], ["menus", _menus], ["upgrade", _upgrade_run_tests], ["briefing", _briefing_tests], ["art", _art_tests], ["lightning", _lightning_tests], ["scroll", _scroll_tests], ["cockpit", _cockpit_tests], ["pilots", _pilot_detail_tests], ["space", _space_road_tests], ["kit", _kit_tests], ["comeback", _comeback_tests], ["arcade", _arcade_tests]]
 	for g: Array in groups:
 		if only.is_empty() or String(g[0]) in only:
 			await (g[1] as Callable).call()
@@ -3124,4 +3124,10 @@ func _comeback_tests() -> void:
 	race.queue_free()
 	await get_tree().process_frame
 	Save.data = Save.defaults()
+
+
+# ---------------------------------------------------------------- walk-in arcade (22 Dec 2026)
+func _arcade_tests() -> void:
+	var at: RefCounted = load("res://tests/arcade_tests.gd").new(self)
+	await at.run()
 

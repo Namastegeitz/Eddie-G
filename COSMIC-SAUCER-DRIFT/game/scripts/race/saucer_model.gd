@@ -31,6 +31,7 @@ var _glide_k := 0.0
 var top_y := 0.4                     # height of the hull top
 var eye := Vector3(0, 1.0, 0)        # pilot's eye in pivot space (cockpit camera)
 var hd_hull: MeshInstance3D = null   # HD craft: the baked Meshy hull
+var canopy: MeshInstance3D = null    # the cockpit glass (the walk-in arcade opens it to climb out)
 ## Upgrades and add-ons shown as parts (look "tech"; see TechParts), or null.
 var tech_parts: TechParts = null
 ## 3D cockpit interior seen in first person (a Meshy console in front of the
@@ -304,6 +305,7 @@ func build(look: Dictionary) -> void:
 	glass.scale = Vector3(0.8, 0.75, 1.45) if shape == "model" else Vector3(1.0, 1.15, 1.0)
 	glass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	pivot.add_child(glass)
+	canopy = glass
 	# Bake the static hull.
 	var hull_mi := _bake(pivot, _merge)
 	# Underglow and soft shadow.

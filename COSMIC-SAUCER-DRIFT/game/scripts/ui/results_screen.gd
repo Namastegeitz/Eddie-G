@@ -166,6 +166,9 @@ static func make(race: Node, results: Array, summary: Dictionary) -> Control:
 	if not mid_cup:
 		btns.add_child(UiKit.button("Garage", func() -> void: Game.go_menu("garage"), 24))
 		btns.add_child(UiKit.button("Menu", func() -> void: Game.go_menu(), 24))
+		var arc := UiKit.button("Visit the Arcade", func() -> void: Game.go_arcade(), 24)
+		arc.name = "VisitArcade"
+		btns.add_child(arc)
 	else:
 		btns.add_child(UiKit.button("Quit cup", func() -> void: Game.go_menu("cups"), 22))
 	if first:

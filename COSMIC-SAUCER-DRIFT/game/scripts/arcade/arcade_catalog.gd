@@ -1,0 +1,62 @@
+class_name ArcadeCatalog
+## The cabinets in the walk-in arcade, in the order they stand in the hall.
+## A game joins this list only once it is finished, tested and polished (the
+## full plan of 30 is in ARCADE.md).
+##
+## Each entry:
+##   id, name, style (the classic style it follows), script,
+##   color (cabinet trim), art (second trim colour),
+##   layout: touch controls ("dpad", "stick", "paddle", "flippers", "aim", "twin"),
+##   buttons: touch button labels for A and B ([] = none),
+##   how: the how-to-play lines, then the controls for touch, keys and pad.
+
+## The full plan (ARCADE.md): 29 upright cabinets and one pinball table.
+## Places not yet filled stand under dust covers.
+const PLANNED_UPRIGHT := 29
+const PLANNED_TABLES := 1
+
+const GAMES := [
+	{"id": "comet_tail", "name": "Comet's Tail", "style": "Snake", "script": "res://scripts/arcade/games/comet_tail.gd",
+		"color": Color(0.3, 0.95, 1.0), "art": Color(1.0, 0.84, 0.3), "layout": "dpad", "buttons": [],
+		"how": ["Steer Comet the Space Pup round the starfield.",
+			"Each star biscuit makes your glowing tail longer, and every 5 you get faster.",
+			"Gold biscuits are worth more the sooner you reach them.",
+			"Hit the edge or your own tail and the run is over."],
+		"touch": "Swipe anywhere, or use the joystick on the left.",
+		"keys": "Arrow keys or WASD.",
+		"pad": "D-pad or left stick."},
+]
+
+
+static func all() -> Array:
+	return GAMES
+
+
+static func ids() -> Array:
+	var out: Array = []
+	for g: Dictionary in GAMES:
+		out.append(g.id)
+	return out
+
+
+static func has(id: String) -> bool:
+	return not get_def(id).is_empty()
+
+
+static func get_def(id: String) -> Dictionary:
+	for g: Dictionary in GAMES:
+		if g.id == id:
+			return g
+	return {}
+
+
+## A new game node for this id (not yet set up).
+static func make(id: String) -> ArcadeGame:
+	var d := get_def(id)
+	if d.is_empty():
+		return null
+	var s: GDScript = load(String(d.script))
+	var g: ArcadeGame = s.new()
+	g.game_id = id
+	g.name = "Game_" + id
+	return g

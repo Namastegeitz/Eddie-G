@@ -562,6 +562,11 @@ func _home() -> Control:
 		var b := UiKit.button(pair[0], func() -> void: show_screen(target), 24)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		g.add_child(b)
+	# The walk-in arcade (22 Dec 2026): in the grid's free cell.
+	var arcade := UiKit.button("Visit the Arcade", func() -> void: Game.go_arcade(), 24)
+	arcade.name = "VisitArcade"
+	arcade.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	g.add_child(arcade)
 	var look := Save.player_look()
 	v.add_child(_wrap("Flying %s with %s  ·  %d / %d Star Shards" % [Catalog.saucer(look.saucer).name, Catalog.pilot(look.pilot).name, Save.shard_total(), Catalog.TRACK_IDS.size() * 3], 18))
 	return lp[0]

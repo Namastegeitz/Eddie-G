@@ -13,6 +13,10 @@ and the launch checklist. Store rules researched **2026-11-17**.
 | ✅ [`checklist/`](checklist/) | The checklist data and the page it builds |
 | 📝 [`prompts/`](prompts/) | The original game brief and the next-feature prompts |
 
+## New: the walk-in arcade (branch `arcade/walk-in`, 22 Dec 2026)
+Home > **Visit the Arcade** (or after a race): land at the Stardust Arcade, climb out of your
+saucer and walk in to play original classic-style cabinet games. Plan and progress: [`ARCADE.md`](ARCADE.md).
+
 ## Progress: 30 of 77 steps done
 
 `████████░░░░░░░░░░░░` 39%

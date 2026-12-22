@@ -1,0 +1,64 @@
+# The walk-in arcade: plan and progress
+
+Eddie, 22 Dec 2026: "Add a walk-in arcade to Cosmic Saucer Drift." Branch `arcade/walk-in`
+(off `upgrade/2026-11-27`; not merged back until Eddie says so). Nothing is uploaded or published
+without his go, and the arcade is not tied to credits or rewards until he says so.
+
+## Research
+The best-known classic arcade games, from the usual "greatest" lists (the KLOV reader top 10 at
+arcade-museum.com/top100: Pac-Man, Galaga, Donkey Kong, Star Wars, Ms. Pac-Man, Dig Dug, Asteroids,
+Defender, Tron, Tempest and Centipede; Wikipedia's golden-age article; Den of Geek's and
+TechRadar's lists, which add Space Invaders, Galaxian, Pong, Breakout, Frogger, Missile Command,
+Lunar Lander, Robotron, Q*bert, Joust, Qix, Berzerk, Scramble, Moon Patrol, Pengo, Tapper and
+pinball). Each one below follows one classic *style* (a genre and its rules), never a specific
+game's name, characters, look, music or levels. The heroes and villains come from Cosmic Saucer
+Drift's own cast (Comet the Space Pup, Gloop, Captain Krell, Bleep-0, the Hive, Void Wraiths,
+Moon Moths, the Bog Troll...), and every sound is synthesised by `tools/gen_arcade_audio.py`.
+
+## The 30 games (build order)
+
+| # | Game | Classic style | Core rules |
+|---|------|---------------|------------|
+| 1 | **Comet's Tail** | snake | Steer Comet the Space Pup round a starfield grid. Each star biscuit makes the glowing tail longer; hitting the edge or your own tail ends the run. Faster every 5 biscuits; a golden biscuit is worth more while its ring lasts. |
+| 2 | **Crystal Crusher** | brick breaker | Bounce a plasma orb off your saucer paddle to shatter a wall of crystals. Some crystals take several hits; falling capsules give a wide paddle, triple orb, catch or twin lasers. Clear the wall to move on; 3 orbs. |
+| 3 | **Galaxy Flip** | pinball | An original space table: pop bumpers, drop targets, an orbit ramp, a spinner and a saucer lock that starts multiball. Win at 20,000 points; then keep going for a high score. |
+| 4 | **Gloop's Maze Munch** | maze chase | Gloop slurps stardust through a space-station maze while four Void Wraiths hunt him, each in its own way. Energy cores turn them pale so Gloop can send them home. Clear every dot to reach the next maze. |
+| 5 | **Hive Siege** | fixed space shooter | Rows of Hive drones march side to side and step down. Shoot them from behind crumbling asteroid shields before they land; a Hive queen ship crosses the top for a bonus. |
+| 6 | **Swarm Dive** | formation dive shooter | Drones swoop in, form up, then peel off in diving attacks. A tractor beam can steal your ship; win it back for double fire. Bonus stages between waves. |
+| 7 | **Shard Storm** | asteroid field | Rotate, thrust and fire in a drifting ship. Big rocks split into smaller ones; the screen wraps; hunter saucers shoot back; hyperspace in an emergency. |
+| 8 | **Crystal Crawler** | segmented-bug shooter | A segmented Star Worm winds down through a field of space crystals. Shooting a segment splits the worm and leaves a crystal; spiders and fleas raid your zone. |
+| 9 | **Krell's Rig** | ladder platformer | Captain Krell climbs girders and ladders of a space-station rig to rescue Comet while the Bog Troll rolls fuel drums down. Jump drums for points or grab a plasma wrench to smash them. |
+| 10 | **Orbit Hop** | road-and-river crossing | Guide Bleep-0 across lanes of space traffic, then over a meteor stream by riding drifting comets, into five docking bays before the timer runs out. |
+| 11 | **Light Lanes** | light cycles | Your cycle leaves a solid wall of light. Turn to box in the rival riders; whoever crashes into a wall is out. Last rider standing wins the round. |
+| 12 | **Crater Tanks** | tank battle | Top-down tank combat in crater arenas with walls you can blast. Shells bounce once; each enemy tank type fights differently. |
+| 13 | **Dome Defense** | missile defense | Meteors rain down on six colony domes. Aim and fire interceptor bursts from three batteries with limited ammo; saved domes and spare ammo score a bonus. |
+| 14 | **Soft Landing** | lunar landing | Rotate and fire the thruster to set a lander down on a pad. Land slowly and level; small pads multiply the score. Fuel is limited. |
+| 15 | **Plasma Paddles** | paddle duel | A two-paddle duel against a rival. The ball speeds up with each return and takes spin from a moving paddle. First to 7 wins. |
+| 16 | **Moon Guard** | side-scrolling defender | Fly left and right over a moon, shooting abductor craft before they carry colonists away. A radar shows the whole moon; smart bombs clear the screen. |
+| 17 | **Swarm Arena** | twin-stick arena | Move and shoot in different directions to survive waves of robots in a sealed arena. Rescue stranded space pups for a growing bonus. |
+| 18 | **Prism Hop** | pyramid hopper | Hop diagonally across a pyramid of cubes, turning every top to the target colour. Dodge bouncing orbs and a coiled chaser; ride a lift disc to escape. |
+| 19 | **Core Burrow** | digger | Dig tunnels through layers of moon soil. Stun burrowing critters with a pulse gun, or loosen boulders to drop on them. |
+| 20 | **Moth Riders** | flap jouster | Flap a Moon Moth to fly. Bump enemy riders from above to unseat them, and grab their eggs before they hatch. |
+| 21 | **Vortex Rim** | tube shooter | Move around the rim of a geometric tube and shoot the climbers coming up its lanes. One emergency zap per level. |
+| 22 | **Nebula Claim** | territory claim | Draw lines out from the edge to fence off parts of the nebula. Claim 75% to clear the level, while a roaming storm and edge sparks hunt your line. |
+| 23 | **Gem Fall** | falling-block puzzle | Columns of three gems fall into a well. Cycle their order and drop them; three or more of a colour in a line clear, and chains score more. |
+| 24 | **Bubble Burst** | bubble shooter | Aim and fire coloured bubbles into a cluster at the top. Three or more of a colour pop, and anything left hanging drops. The ceiling creeps down. |
+| 25 | **Station Sweep** | maze shooter | Clear robots room by room in a space station with electrified walls, then leave by an exit. Linger too long and an unstoppable hunter bounces in. |
+| 26 | **Canyon Run** | terrain scroller | Fly through a scrolling canyon, shooting ahead and dropping bombs below. Hit fuel tanks to keep flying; destroy the base at the end. |
+| 27 | **Crater Rover** | moon buggy | Drive a six-wheeled rover over the moon. Jump craters and rocks, shoot boulders ahead and saucers above, and reach each checkpoint. |
+| 28 | **Sky Strafe** | vertical scroller | A vertical shooter over an alien world, with air targets for your guns and ground targets for your bombs. Power-ups and a boss at the end of each stage. |
+| 29 | **Frost Push** | block pusher | Push ice blocks to crush Snow Grubs in a maze of ice. Line up the three crystal blocks for a big bonus. |
+| 30 | **Cosmic Cantina** | bar serving | Slide fizzy drinks down four bars to thirsty aliens and catch the empties. Don't let anyone reach the end of a bar. |
+
+## The walk-in path (done 22 Dec)
+Home or results screen > Visit the Arcade > landing on Pad 7 (outside view, then the HD cockpit)
+> the canopy opens and the pilot climbs out > first person > walk through the sliding doors >
+cabinets > play full screen > pause (parked on the cabinet) / resume / quit > walk back to the
+saucer > Fly home. Tested end to end in smoke group `arcade`.
+
+## Progress (each game is committed on its own once tested and polished)
+
+| # | Game | Status |
+|---|------|--------|
+| 1 | Comet's Tail | done 22 Dec: rules, scoring and bot play-through tests; cabinet and full-screen pictures |
+| 2 | Crystal Crusher | next |

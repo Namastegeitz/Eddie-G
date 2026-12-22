@@ -135,6 +135,28 @@ unchanged. Briefing and guide text: `game/content/guide.json`.
   HUD: `ItemIcon.power` / `.drop`, `Hud._item_pow`. Smoke group `comeback`.
 - Shots from the back: `tests/shots.tscn -- --slow=0.7` (the player's craft slower).
 
+## Walk-in arcade (22 Dec 2026, branch `arcade/walk-in`)
+- Eddie: "Add a walk-in arcade". Up to 30 original classic-style cabinet games, built one at a
+  time, each committed on its own; the plan and progress are in `ARCADE.md`. Don't merge into
+  `upgrade/2026-11-27`, publish, or tie the arcade to credits/rewards without his go.
+- Code in `game/scripts/arcade/`: `arcade_game.gd` (base class: own units, fixed 60 Hz `step`,
+  `bot()` for attract mode and tests, neon draw helpers, MSDF font), `arcade_screen.gd` (full
+  screen: input from keys/pad/touch into `ArcadeInput`, how-to and game-over cards, pause/quit),
+  `arcade_cabinet.gd` (cabinet body into the shared `ArcadeMesh`, SubViewport screen with the
+  CRT shader), `arcade_hall.gd` (scene `scenes/arcade.tscn`: landing, cockpit view, climb-out,
+  walker, doors, hall), `arcade_catalog.gd` (the finished games), `arcade_scores.gd`
+  (`Save.data.arcade`). Games: `scripts/arcade/games/<id>.gd`. Sounds: `tools/gen_arcade_audio.py`
+  writes `assets/audio/arc_*.wav` (then `godot --headless --import`).
+- Adding a game: write `games/<id>.gd` (extends ArcadeGame: `reset`, `tick`, `bot`, `draw_game`,
+  `view_size` 4:3 or 3:4), add its entry to `ArcadeCatalog.GAMES` (how-to text, touch/keys/pad
+  lines, layout, buttons), add `game_<id>()` to `tests/arcade_tests.gd` (rules, scoring, a scripted
+  bot play-through; the framework test fails without it), take pictures with
+  `xvfb-run -a godot --path . --rendering-driver opengl3 res://tests/arcade_shots.tscn -- --out=<dir> --game=<id> [--what=cabinet,screen] [--handheld]`.
+- Whole hall in a handful of draw calls: every box goes into one lit and one neon mesh
+  (`ArcadeMesh`); only `LIVE_SCREENS` cabinet screens redraw (20 Hz). `--what=bench` prints draw
+  calls and frame time (llvmpipe, Low ~20 ms, Medium ~34 ms; a race is ~38 / ~75 ms).
+- `SaucerModel.canopy` (the cockpit glass) is new so the hall can open it.
+
 ## Art made with Meshy and Blender
 - Blender 4.0 is not preinstalled in cloud sessions: `apt-get install -y blender python3-numpy`.
 - Glide wing: `tools/meshy/generate_part.py preview|refine` (paid steps, plan first without
