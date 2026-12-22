@@ -208,6 +208,11 @@ unchanged. Briefing and guide text: `game/content/guide.json`.
   transforms, so screen shake still works) and sets `clip_view`. Touchdown is judged once in
   `_touch_down` (both feet on one pad, then speed and tilt). The bot flies at a safe height,
   commits to a descent once over the pad (`_descending`) and pulses thrust for the push it needs.
+- Paddle duel (`games/plasma_paddles.gd`, layout `paddle`): paddle hits are found by the ball
+  crossing the paddle's face during the step (no tunnelling at 360 a second). `predict_y` runs
+  the ball ahead (walls and spin) for the rival and the bot. How hard a rival is comes from
+  `foe_speed`, `foe_wake` (how late it moves), `foe_err` and `foe_miss` (the chance it misjudges
+  a return outright): points end through misses, so tune `foe_miss` to change rally length.
 - A one-way wall is a `GATE` segment with the normal of the side it blocks; Godot's
   `Vector2.orthogonal()` is (y, -x), so check which side you get.
 

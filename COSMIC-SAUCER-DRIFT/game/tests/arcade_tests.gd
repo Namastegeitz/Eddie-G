@@ -2837,6 +2837,154 @@ func game_soft_landing() -> void:
 	g3.free()
 
 
+# ---------------------------------------------------------------- Plasma Paddles (paddle duel)
+## In play with the ball at p moving at v (no spin).
+func _pp_ball(g: ArcadeGame, p: Vector2, v: Vector2) -> void:
+	g.state = "play"
+	g.ball = p
+	g.bvel = v
+	g.spin = 0.0
+	g._foe_planned = false
+
+
+func _pp_steps(g: ArcadeGame, n: int, inp: ArcadeInput = null) -> void:
+	for k in n:
+		g.step(inp if inp != null else ArcadeInput.new())
+		if g.state != "play":
+			return
+
+
+func game_plasma_paddles() -> void:
+	var g: ArcadeGame = ArcadeCatalog.make("plasma_paddles")
+	g.setup(3, false)
+	check("paddles: 0-0, the first rival", g.my_pts == 0 and g.foe_pts == 0 and g.state == "intro" and g.rival_name() == "PIP-9")
+	for k in 200:
+		g.step(ArcadeInput.new())
+	check("paddles: then the ball is served", g.state == "play" and g.bvel.length() > 100.0)
+	# Walls.
+	_pp_ball(g, Vector2(160, g.TOP + 6.0), Vector2(100, -120))
+	_pp_steps(g, 10)
+	check("paddles: the ball bounces off the walls", g.bvel.y > 0.0 and g.ball.y > g.TOP)
+	# Your paddle.
+	g.me_y = 128.0
+	_pp_ball(g, Vector2(40, 128), Vector2(-200, 0))
+	var sc0 := g.score
+	_pp_steps(g, 20)
+	check("paddles: off your paddle: back the other way, 8 % faster, 10 points", g.bvel.x > 0.0 and absf(g.bvel.length() - 216.0) < 0.5 and g.score - sc0 == 10 and g.rally == 1)
+	check("paddles: ... flat off the middle", absf(g.bvel.y) < 0.05 * g.bvel.x)
+	g.me_y = 128.0
+	_pp_ball(g, Vector2(40, 128.0 - 16.0), Vector2(-200, 0))
+	_pp_steps(g, 20)
+	check("paddles: ... steep off the end", g.bvel.x > 0.0 and g.bvel.y < -0.8 * g.bvel.x)
+	g.me_y = 128.0
+	_pp_ball(g, Vector2(40, 128), Vector2(-350, 0))
+	_pp_steps(g, 20)
+	check("paddles: the ball's speed tops out", is_equal_approx(g.bvel.length(), g.MAX_SPEED))
+	# Spin.
+	g.me_y = 100.0
+	_pp_ball(g, Vector2(30, 104), Vector2(-200, 0))
+	var down := ArcadeInput.new()
+	down.dir = Vector2(0, 1)
+	for k in 10:
+		g.step(down)
+		if g.bvel.x > 0.0:
+			break
+	var vy_hit: float = g.bvel.y
+	check("paddles: hit while moving: spin", g.spin > 100.0, "%.1f" % g.spin)
+	_pp_steps(g, 20)
+	check("paddles: ... and the ball curves", g.bvel.y > vy_hit + 25.0, "%.1f -> %.1f" % [vy_hit, g.bvel.y])
+	# Points.
+	g.me_y = 200.0
+	_pp_ball(g, Vector2(40, 40), Vector2(-250, 0))
+	_pp_steps(g, 60)
+	check("paddles: miss it and the rival scores", g.foe_pts == 1 and g.state == "point" and g.serve_dir < 0.0)
+	g.foe_y = g.BOT - 20.0
+	_pp_ball(g, Vector2(g.VW - 30.0, 40), Vector2(300, 0))
+	sc0 = g.score
+	_pp_steps(g, 60)
+	check("paddles: the rival misses: your point, 100", g.my_pts == 1 and g.score - sc0 == 100 and g.serve_dir > 0.0)
+	# Moving your paddle.
+	g.state = "serve"
+	g.state_t = 99.0
+	g.me_y = 128.0
+	var keys := ArcadeInput.new()
+	keys.dir = Vector2(0, -1)
+	for k in 12:
+		g.step(keys)
+	check("paddles: keys move the paddle (250 a second)", absf(g.me_y - (128.0 - 50.0)) < 0.5, "%.1f" % g.me_y)
+	for k in 120:
+		g.step(keys)
+	check("paddles: ... but not out of the court", is_equal_approx(g.me_y, g.TOP + g.PAD_H * 0.5))
+	var touch := ArcadeInput.new()
+	touch.pointer = Vector2(60, 180)
+	touch.pointer_down = true
+	touch.pointer_just = true
+	g.step(touch)
+	touch.pointer_just = false
+	for k in 30:
+		g.step(touch)
+	check("paddles: a finger (or the mouse) pulls the paddle to it", is_equal_approx(g.me_y, 180.0))
+	# The rival and the predictor.
+	var want: float = g.predict_y(Vector2(100, 60), Vector2(200, -150), 0.0, 290.0)
+	var sim := Vector2(100, 60)
+	var sv := Vector2(200, -150)
+	while sim.x < 290.0:
+		sim += sv / 60.0
+		if sim.y < g.TOP + g.BALL_R:
+			sim.y = 2.0 * (g.TOP + g.BALL_R) - sim.y
+			sv.y = absf(sv.y)
+	check("paddles: the rival reads bounces off the walls", absf(want - sim.y) < 0.5 and want > 60.0, "%.1f / %.1f" % [want, sim.y])
+	g.foe_y = 128.0
+	_pp_ball(g, Vector2(200, 128), Vector2(150, 80))
+	var gap0 := absf(g.foe_y - g.predict_y(g.ball, g.bvel, 0.0, g.VW - g.PAD_X - g.PAD_W * 0.5 - g.BALL_R))
+	_pp_steps(g, 20)
+	check("paddles: the rival goes to meet the ball", absf(g.foe_y - g.predict_y(g.ball, g.bvel, 0.0, g.VW - g.PAD_X - g.PAD_W * 0.5 - g.BALL_R)) < gap0 - 10.0)
+	# Matches.
+	g.my_pts = 6
+	g.foe_pts = 0
+	g.foe_y = g.BOT - 20.0
+	_pp_ball(g, Vector2(g.VW - 30.0, 40), Vector2(300, 0))
+	sc0 = g.score
+	_pp_steps(g, 60)
+	for k in 60:
+		g.step(ArcadeInput.new())
+	check("paddles: 7 wins the match: 1,000, and 2,000 more for 7-0", g.state == "match" and g.won and g.matches == 1 and g.score - sc0 == 100 + 1000 + 2000, "+%d" % (g.score - sc0))
+	for k in 180:
+		g.step(ArcadeInput.new())
+	check("paddles: next match: a new rival, 0-0", g.level == 2 and g.my_pts == 0 and g.foe_pts == 0 and g.rival_name() == "MAGNA" and g.state == "intro")
+	check("paddles: later rivals are quicker and surer", g.foe_speed() > 110.0 and g.foe_miss() < 0.22 and g.foe_h() < g.PAD_H)
+	g.level = 6
+	check("paddles: the line-up comes round again, stronger", g.rival_name() == "PIP-9 MK 2")
+	g.level = 2
+	g.state = "play"
+	g.foe_pts = 6
+	g.me_y = 200.0
+	_pp_ball(g, Vector2(40, 40), Vector2(-250, 0))
+	_pp_steps(g, 60)
+	for k in 250:
+		g.step(ArcadeInput.new())
+	check("paddles: lose a match and the game is over", g.over and not g.won)
+	g.free()
+	# Scripted play-through.
+	var g2: ArcadeGame = ArcadeCatalog.make("plasma_paddles")
+	g2.setup(5, false)
+	var bi := ArcadeInput.new()
+	while g2.steps < 60 * 150 and not g2.over and g2.matches < 1:
+		bi.clear()
+		g2.bot(bi)
+		g2.step(bi)
+	check("paddles: bot wins the first match", g2.matches == 1 and g2.score >= 1000, "matches %d score %d %d-%d" % [g2.matches, g2.score, g2.my_pts, g2.foe_pts])
+	g2.free()
+	var heard := [0]
+	var g3: ArcadeGame = ArcadeCatalog.make("plasma_paddles")
+	g3.sound.connect(func(_n: String, _p: float, _v: float) -> void: heard[0] += 1)
+	g3.setup(9, true)
+	for k in 1800:
+		g3.step(ArcadeInput.new())
+	check("paddles: attract mode plays itself, silently", g3.score > 0 and heard[0] == 0)
+	g3.free()
+
+
 # ---------------------------------------------------------------- the full-screen player
 func _screen_tests() -> void:
 	var id := "comet_tail"
