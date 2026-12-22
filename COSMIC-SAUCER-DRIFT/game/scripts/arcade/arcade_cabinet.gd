@@ -271,7 +271,15 @@ func _table_body() -> void:
 	screen_mi = MeshInstance3D.new()
 	var q := QuadMesh.new()
 	var tall := _view.y > _view.x
-	q.size = Vector2(W - 0.08, L - 0.1) if tall else Vector2(L - 0.1, W - 0.08)
+	# Fit the playfield to the game's shape (a tall table keeps its proportions).
+	var long_side := L - 0.1
+	var short_side := W - 0.08
+	var ratio := minf(_view.x, _view.y) / maxf(_view.x, _view.y)
+	if short_side / long_side < ratio:
+		long_side = short_side / ratio
+	else:
+		short_side = long_side * ratio
+	q.size = Vector2(short_side, long_side) if tall else Vector2(long_side, short_side)
 	screen_mi.mesh = q
 	screen_mi.material_override = _mat
 	screen_mi.transform = body_xf * Transform3D(Basis.from_euler(Vector3(-PI * 0.5, 0, 0 if tall else PI * 0.5)), Vector3(0, 0.102, 0))

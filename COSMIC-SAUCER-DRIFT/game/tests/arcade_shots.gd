@@ -1,7 +1,7 @@
 extends Node
 ## Pictures of the walk-in arcade (xvfb-run + opengl3):
 ##   xvfb-run -a godot --path . --rendering-driver opengl3 res://tests/arcade_shots.tscn -- \
-##     --out=<dir> [--game=comet_tail] [--what=intro,outside,inside,cabinet,screen] [--steps=900]
+##     --out=<dir> [--game=comet_tail] [--what=intro,outside,inside,cabinet,howto,screen,win] [--steps=900]
 ##     [--size=1280x720] [--handheld]
 ## intro: four moments of the landing and climb-out. outside / inside: the
 ## building and the hall. cabinet: standing at the game's cabinet. screen: the
@@ -74,17 +74,22 @@ func _ready() -> void:
 			cab = c
 	if cab and "cabinet" in what:
 		var sp := cab.stand_point()
-		hall.player.global_position = Vector3(sp.x, 0, sp.z) + (sp - cab.global_position).normalized() * 0.5
+		# A step back from an upright to see it whole; at a table, stand at its end and look down on it.
+		var back := 0.5 if String(cab.def.get("kind", "upright")) != "table" else 0.05
+		hall.player.global_position = Vector3(sp.x, 0, sp.z) + (sp - cab.global_position).normalized() * back
 		var to := cab.screen_center() - (hall.player.global_position + Vector3(0, ArcadeHall.EYE, 0))
 		hall.yaw = atan2(-to.x, -to.z)
 		hall.pitch = atan2(to.y, Vector2(to.x, to.z).length())
 		hall._place_cam()
 		await _wait(hall, 3.5)
 		await _save("cabinet_" + game_id)
-	if cab and "screen" in what:
+	if cab and ("screen" in what or "howto" in what):
 		hall.play_cabinet(cab)
 		await _frames(2)
 		var sc := hall.screen
+		if "howto" in what:
+			await _frames(3)
+			await _save("howto_" + game_id)
 		sc._close_card()
 		sc.autoplay = true
 		# Run the bot quickly (fixed steps), then draw.
@@ -96,6 +101,18 @@ func _ready() -> void:
 		sc.game.queue_redraw()
 		await _frames(4)
 		await _save("screen_" + game_id)
+	if cab and "win" in what and hall.screen and hall.screen.game and "won" in hall.screen.game:
+		# Pinball: play on until the 20,000 win, then catch the celebration.
+		var g := hall.screen.game
+		var n := 0
+		while not bool(g.get("won")) and not g.over and n < 60 * 60 * 20:
+			_bot_step(g)
+			n += 1
+		for k in 50:
+			_bot_step(g)
+		g.queue_redraw()
+		await _frames(4)
+		await _save("win_" + game_id)
 	if "bench" in what:
 		# Draw calls and frame time at three spots (a guide for phones: fewer is better).
 		hall.skip_intro()

@@ -156,6 +156,18 @@ unchanged. Briefing and guide text: `game/content/guide.json`.
   (`ArcadeMesh`); only `LIVE_SCREENS` cabinet screens redraw (20 Hz). `--what=bench` prints draw
   calls and frame time (llvmpipe, Low ~20 ms, Medium ~34 ms; a race is ~38 / ~75 ms).
 - `SaucerModel.canopy` (the cockpit glass) is new so the hall can open it.
+- Pinball (`games/galaxy_flip.gd`, catalog `"kind": "table"`, layout `flippers`, view 240x400):
+  its own 2D physics (segments, circles, flippers, a cell grid, sub-steps), table art in a
+  child drawn once (`TableArt`, `show_behind_parent`). Eddie's rule: 20,000 in one game wins,
+  points only from hits (`points_by`), at least 97 % of games won by an imperfect bot.
+  `tools/pinball_winrate.sh [games]` (last step of `run_tests.sh`) must print
+  `PINBALL WINRATE OK`; try tunings without editing with
+  `godot --headless --path . res://tests/pinball_winrate.tscn -- --games=200 --set=bumper_base:300`.
+  Re-run it after ANY change to the table. Numbers and history in `ARCADE.md`.
+- Bot runs for any game: `tests/arcade_sim.tscn -- --game=<id> --seeds=10 --steps=30000`.
+  More pictures: `--what=howto` (the how-to card) and `--what=win` (pinball's win moment).
+- A one-way wall is a `GATE` segment with the normal of the side it blocks; Godot's
+  `Vector2.orthogonal()` is (y, -x), so check which side you get.
 
 ## Art made with Meshy and Blender
 - Blender 4.0 is not preinstalled in cloud sessions: `apt-get install -y blender python3-numpy`.

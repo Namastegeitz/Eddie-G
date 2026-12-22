@@ -62,4 +62,29 @@ saucer > Fly home. Tested end to end in smoke group `arcade`.
 |---|------|--------|
 | 1 | Comet's Tail | done 22 Dec: rules, scoring and bot play-through tests; cabinet and full-screen pictures |
 | 2 | Crystal Crusher | done 22 Dec: 8 sector layouts, 6 capsules, steel; tests and pictures |
-| 3 | Galaxy Flip | next |
+| 3 | Galaxy Flip | done 22 Dec: pinball table, 20,000 win (99.8 % of 1,000 bot games), tests and pictures |
+| 4 | Gloop's Maze Munch | next |
+
+## Galaxy Flip: proving the 97 % win rate
+
+Eddie's rule: winning means 20,000 points in one game, points only from hitting things on the
+table, and the player should win at least 97 % of games.
+
+- **Points** come only from the planet bumpers and slingshot bumpers, the U-F-O, STAR and
+  Mothership targets, the Warp ramp and the Comet spinner. The game keeps `points_by`
+  (bumpers, targets, ramps, spinners) and a test checks that they add up to the score.
+- **Kind tuning:** a 25-second ball saver on every ball (15 more at multiball), one-way outlane
+  guides that steer balls coming down the side walls into the inlanes, tractor-beam kickbacks in
+  both outlanes, a shield post between the flippers after U-F-O, 250-point bumpers (+50 per
+  U-F-O), an extra ball at 6,000 points and at the 3rd and 7th ramp, and 3-ball multiball with
+  double points.
+- **The test player** (`bot()` in `galaxy_flip.gd`) only reacts to a ball coming down near a
+  flipper. For each approach it doesn't flip at all 5 % of the time, flips 0.1-0.25 s late 12 %
+  of the time, and otherwise flips up to 0.07 s late. It holds each flip 0.12-0.3 s, never aims
+  or cradles, and launches with a random pull.
+- **Result (22 Dec 2026):** `tools/pinball_winrate.sh 1000` → 998 of 1,000 games won (99.8 %),
+  about 100 s of play to win on average. A clumsier bot (10 % misses, 20 % late) still won 297
+  of 300 (99 %). Before the outlane guides the same bot won about 65 %.
+- The check runs as the last step of `tools/run_tests.sh` (about 30 s on 4 cores); the smoke
+  group `arcade` also plays a fixed 50-game sample.
+

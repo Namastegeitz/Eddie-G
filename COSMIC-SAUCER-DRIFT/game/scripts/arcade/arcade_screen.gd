@@ -435,7 +435,12 @@ func _buttons() -> Dictionary:
 	var right := size.x - float(ins.get("right", 0.0)) - BTN_R - 26.0
 	var bottom := size.y - float(ins.get("bottom", 0.0)) - BTN_R - 30.0
 	if String(def.get("layout", "")) == "flippers":
-		out["a"] = {"at": Vector2(size.x * 0.5, bottom), "text": String(labels[0])}
+		# Beside the plunger when there's room to the right of the table, else bottom centre.
+		var room := size.x - _game_rect.end.x
+		var at := Vector2(size.x * 0.5, bottom)
+		if room > BTN_R * 2.6:
+			at = Vector2(_game_rect.end.x + room * 0.5, bottom - 60.0)
+		out["a"] = {"at": at, "text": String(labels[0])}
 		return out
 	out["a"] = {"at": Vector2(right, bottom), "text": String(labels[0])}
 	if labels.size() > 1:

@@ -63,7 +63,13 @@ behaviour, and old saves load unchanged.
   Back parks the game, frozen, on its cabinet (press it again to resume); ✕ Quit (tap twice) ends
   it; game-over card with the score, best and NEW BEST. Sounds on the SFX bus; Reduce motion turns
   off shake and softens flashes; haptics follow the Vibration setting.
-- **Games so far:** 1. Comet's Tail (snake style). 2. Crystal Crusher (brick breaker style). The plan of 30 is in `ARCADE.md`.
+- **Games so far:** 1. Comet's Tail (snake style). 2. Crystal Crusher (brick breaker style).
+  3. Galaxy Flip (pinball, a table cabinet at the back of the hall). The plan of 30 is in `ARCADE.md`.
+- **Galaxy Flip:** an original space table (planet bumpers, U-F-O and STAR targets, the Comet
+  spinner, the Warp ramp, the Mothership lock and 3-ball multiball). 20,000 points in one game
+  wins, with a big win moment (gold rays, fireworks, "YOU WIN!"); then play goes on for a high
+  score. Tuned so an imperfect bot wins 99.8 % of 1,000 games (`tools/pinball_winrate.sh`, now
+  part of `tools/run_tests.sh`).
 - High scores are saved under a new `arcade` save key (default `{}`; not a format change). The
   arcade gives no credits or rewards (to be decided with Eddie).
 - Tests: smoke group `arcade` (framework, every game's rules/scoring/scripted play, the full-screen

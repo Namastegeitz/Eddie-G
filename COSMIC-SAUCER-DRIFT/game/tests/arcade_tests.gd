@@ -44,7 +44,10 @@ func _framework() -> void:
 		if g == null:
 			continue
 		var vs := g.view_size()
-		check("view size 4:3 or 3:4 " + id, is_equal_approx(vs.x / vs.y, 4.0 / 3.0) or is_equal_approx(vs.x / vs.y, 3.0 / 4.0), str(vs))
+		if String(d.get("kind", "upright")) == "table":
+			check("pinball table is tall " + id, vs.y > vs.x and vs.x / vs.y >= 0.5, str(vs))
+		else:
+			check("view size 4:3 or 3:4 " + id, is_equal_approx(vs.x / vs.y, 4.0 / 3.0) or is_equal_approx(vs.x / vs.y, 3.0 / 4.0), str(vs))
 		# Same seed, same game (the bot plays both).
 		var a := _bot_run(id, 77, 3000)
 		var b := _bot_run(id, 77, 3000)
@@ -281,6 +284,191 @@ func game_crystal_crusher() -> void:
 		g2.step(i2)
 	check("crusher: bot reached sector 2+", g2.level >= 2, str(g2.level))
 	g2.free()
+
+
+# ---------------------------------------------------------------- Galaxy Flip (pinball)
+## One ball in play at `at` moving with v, then n steps (no buttons unless given).
+func _gf_ball(g: ArcadeGame, at: Vector2, v: Vector2, n := 1, inp: ArcadeInput = null, keep := false) -> Dictionary:
+	var b := {"p": at, "v": v, "s": "play", "t": 0.0, "still": 0.0, "auto": -1.0}
+	if keep:
+		g.balls.append(b)
+	else:
+		g.balls = [b]
+	var i := inp if inp else ArcadeInput.new()
+	for k in n:
+		g.step(i)
+	return b
+
+
+func game_galaxy_flip() -> void:
+	var d := ArcadeCatalog.get_def("galaxy_flip")
+	check("pinball: a table cabinet with flippers and LAUNCH", String(d.get("kind", "")) == "table" and String(d.layout) == "flippers" and Array(d.buttons) == ["LAUNCH"])
+	var g: ArcadeGame = ArcadeCatalog.make("galaxy_flip")
+	g.setup(5, false)
+	check("pinball: 3 balls, ball 1 waits on the plunger", g.lives == 3 and g.ball_no == 1 and g.balls.size() == 1 and String(g.balls[0].s) == "plunger")
+	# Plunger: hold to pull back, let go to launch.
+	var inp := ArcadeInput.new()
+	inp.a = true
+	for k in 30:
+		g.step(inp)
+	check("pinball: holding LAUNCH pulls the plunger", g.plunge > 0.5, str(g.plunge))
+	g.step(ArcadeInput.new())
+	var b: Dictionary = g.balls[0]
+	check("pinball: letting go launches the ball", String(b.s) == "play" and Vector2(b.v).y < -700.0, str(b.v))
+	check("pinball: launching starts the ball saver", g.save_t > 20.0)
+	for k in 90:
+		g.step(ArcadeInput.new())
+	check("pinball: the launch reaches the playfield", Vector2(b.p).x < g.LANE_X - 4.0, str(b.p))
+	# The gate at the top of the lane is one-way.
+	var gb := _gf_ball(g, Vector2(208, 96), Vector2(260, 40), 12)
+	check("pinball: the lane gate turns back a ball from the playfield", Vector2(gb.p).x < g.LANE_X, str(gb.p))
+	# Flippers.
+	var fl := ArcadeInput.new()
+	fl.left = true
+	for k in 4:
+		g.step(fl)
+	check("pinball: left flipper swings up", is_equal_approx(float(g.flips[0].a), g.FLIP_UP) and is_equal_approx(float(g.flips[1].a), PI - g.FLIP_REST))
+	for k in 12:
+		g.step(ArcadeInput.new())
+	check("pinball: and falls back", is_equal_approx(float(g.flips[0].a), g.FLIP_REST))
+	var fb := _gf_ball(g, Vector2(92, 347), Vector2.ZERO, 6, fl)
+	check("pinball: a flip shoots the ball up the table", Vector2(fb.v).y < -250.0, str(fb.v))
+	# Bumpers.
+	var before := g.score
+	var bp: Vector2 = g.BUMPERS[0]
+	var bb := _gf_ball(g, bp + Vector2(0, -g.BUMPER_R - g.BALL_R + 1.0), Vector2(0, 80), 1)
+	check("pinball: a bumper hit scores 250", g.score - before == 250 and int(g.hits.bumper) == 1, str(g.score - before))
+	check("pinball: and kicks the ball away", Vector2(bb.v).y < -250.0, str(bb.v))
+	# Slingshot.
+	var face := Vector2(44, -24).normalized()
+	before = g.score
+	_gf_ball(g, Vector2(46, 298) + face * 5.5, -face * 220.0, 2)
+	check("pinball: slingshot bumper scores 50", g.score - before == 50 and int(g.hits.sling) == 1, str(g.score - before))
+	# STAR drop targets.
+	g.lock_lit = false
+	before = g.score
+	_gf_ball(g, Vector2(g.DROP_X - 8.0, g.DROP_Y0 + 5.0), Vector2(220, 0), 3)
+	check("pinball: a STAR target drops for 250", g.drops[0] == false and g.score - before == 250, str(g.score - before))
+	for i in range(1, 4):
+		_gf_ball(g, Vector2(g.DROP_X - 8.0, g.DROP_Y0 + 14.0 * i + 5.0), Vector2(220, 0), 3)
+	check("pinball: the whole bank scores 2,000 more and lights the lock", g.score - before == 3000 and g.lock_lit, str(g.score - before))
+	for k in 110:
+		g.step(ArcadeInput.new())
+	check("pinball: the bank comes back up", not g.drops.has(false))
+	# U-F-O targets.
+	var bv: int = g.bumper_value
+	before = g.score
+	for i in 3:
+		_gf_ball(g, Vector2(g.UFO_AT[i]) + Vector2(0, 9), Vector2(0, -220), 3)
+	check("pinball: U-F-O scores 3 x 300 + 1,500", g.score - before == 2400, str(g.score - before))
+	check("pinball: U-F-O raises the bumpers and puts the shield up", g.bumper_value == bv + 50 and g.shield_t > 20.0 and g.kick == [true, true])
+	# The shield post blocks the centre drain while it's up.
+	var sb := _gf_ball(g, g.CENTER_POST + Vector2(0, -12), Vector2(0, 150), 20)
+	check("pinball: the shield post stops a centre drain", Vector2(sb.p).y < g.VH, str(sb.p))
+	g.shield_t = 0.0
+	# Spinner.
+	before = int(g.points_by.spinners)
+	_gf_ball(g, Vector2(17, 158), Vector2(0, -420), 60)
+	check("pinball: the Comet spinner spins for points", int(g.points_by.spinners) - before >= 30 * 8, str(int(g.points_by.spinners) - before))
+	# Warp ramp.
+	var r0: int = g.ramps
+	before = g.score
+	var rb := _gf_ball(g, Vector2(53, 186), Vector2(0, -420), 1)
+	check("pinball: a fast shot rides the Warp ramp", String(rb.s) == "ramp" and g.ramps == r0 + 1 and g.score - before >= 1000)
+	for k in int(g.RAMP_SECS * 60.0) + 2:
+		g.step(ArcadeInput.new())
+	check("pinball: the ramp drops the ball in the right inlane", String(rb.s) == "play" and Vector2(rb.p).x > 190.0, str(rb.p))
+	var slow := _gf_ball(g, Vector2(53, 186), Vector2(0, -90), 20)
+	check("pinball: a slow shot falls back out of the ramp", String(slow.s) == "play" and g.ramps == r0 + 1)
+	# Mothership lock and multiball.
+	g.lock_lit = true
+	g.locks = 0
+	var lb := _gf_ball(g, g.SCOOP + Vector2(0, 4), Vector2(0, -40), 1)
+	check("pinball: a lit Mothership locks the ball", String(lb.s) == "lock" and g.locks == 1)
+	check("pinball: and serves a new ball", g.balls.size() == 2 and String(g.balls[1].s) == "plunger")
+	g.lock_lit = true
+	g.balls.remove_at(1)
+	_gf_ball(g, g.SCOOP + Vector2(0, 4), Vector2(0, -40), 1, null, true)
+	check("pinball: the second lock starts multiball", g.mult == 2 and g.locks == 0)
+	for k in 150:
+		g.step(ArcadeInput.new())
+	var live := 0
+	for x in g.balls:
+		if String(x.s) in ["play", "plunger", "ramp", "scoop"]:
+			live += 1
+	check("pinball: multiball has three balls", live == 3, str(live))
+	before = g.score
+	g.balls.append({"p": Vector2(53, 186), "v": Vector2(0, -420), "s": "play", "t": 0.0, "still": 0.0, "auto": -1.0})
+	g.step(ArcadeInput.new())
+	check("pinball: a multiball ramp is a 5,000 jackpot", g.score - before >= 5000, str(g.score - before))
+	g.free()
+	# Ball saver, then a real drain.
+	g = ArcadeCatalog.make("galaxy_flip")
+	g.setup(6, false)
+	g.save_t = 10.0
+	g.save_armed = false
+	_gf_ball(g, Vector2(113, 404), Vector2(0, 200), 3)
+	check("pinball: a drain during the ball saver gives the ball back", g.lives == 3 and g.ball_no == 1 and int(g.drains.saved) == 1 and String(g.balls[0].s) == "plunger")
+	g.save_t = 0.0
+	_gf_ball(g, Vector2(113, 404), Vector2(0, 200), 3)
+	check("pinball: a drain without it costs a ball", g.lives == 2 and g.ball_no == 2 and String(g.balls[0].s) == "plunger")
+	check("pinball: the next ball gets a fresh saver", g.save_armed)
+	# Tractor-beam kickback.
+	g.kick = [true, true]
+	var kb := _gf_ball(g, Vector2(13, 334), Vector2(0, 250), 2)
+	check("pinball: the kickback sends an outlane ball back up", Vector2(kb.v).y < -450.0 and g.kick[0] == false, str(kb.v))
+	# Extra ball from points (6,000) and from the ramp.
+	var lv: int = g.lives
+	g.score = 5900
+	_gf_ball(g, Vector2(g.BUMPERS[1]) + Vector2(0, -g.BUMPER_R - g.BALL_R + 1.0), Vector2(0, 80), 1)
+	check("pinball: an extra ball at 6,000", g.lives == lv + 1)
+	# Winning at 20,000.
+	g.score = 19900
+	var wb := _gf_ball(g, Vector2(g.BUMPERS[2]) + Vector2(0, -g.BUMPER_R - g.BALL_R + 1.0), Vector2(0, 80), 1)
+	check("pinball: 20,000 wins", g.won and g.celebrate > 3.0 and g.score >= 20000)
+	var held: Vector2 = wb.p
+	for k in 60:
+		g.step(ArcadeInput.new())
+	check("pinball: the table holds still for the win moment", Vector2(wb.p) == held and not g.over)
+	for k in 240:
+		g.step(ArcadeInput.new())
+	check("pinball: then play goes on for a high score", g.celebrate <= 0.0 and Vector2(wb.p) != held and not g.over)
+	check("pinball: hud says you won", "YOU WON!" in g.hud_lines())
+	g.free()
+	# A whole game by the bot: points only from things hit on the table.
+	g = ArcadeCatalog.make("galaxy_flip")
+	g.setup(3, false)
+	var bi := ArcadeInput.new()
+	var won_at := -1
+	while not g.over and g.steps < 60 * 60 * 30:
+		bi.clear()
+		g.bot(bi)
+		g.step(bi)
+		if g.won and won_at < 0:
+			won_at = g.steps
+	var sum := 0
+	for k: String in g.points_by:
+		sum += int(g.points_by[k])
+	check("pinball: bot play-through wins and plays on to game over", won_at > 0 and g.over and g.score > 20000, "score %d won at %d" % [g.score, won_at])
+	check("pinball: every point came from bumpers, targets, ramps or spinners", sum == g.score and g.points_by.keys() == ["bumpers", "targets", "ramps", "spinners"], "%d vs %d" % [sum, g.score])
+	check("pinball: every kind of feature got hit", int(g.points_by.bumpers) > 0 and int(g.points_by.targets) > 0 and int(g.points_by.ramps) > 0 and int(g.points_by.spinners) > 0, str(g.points_by))
+	g.free()
+	# Attract mode plays silently.
+	var heard := [0]
+	g = ArcadeCatalog.make("galaxy_flip")
+	g.sound.connect(func(_n: String, _p: float, _v: float) -> void: heard[0] += 1)
+	g.setup(9, true)
+	for k in 900:
+		g.step(ArcadeInput.new())
+	check("pinball: attract mode plays itself, silently", g.score > 0 and heard[0] == 0, "score %d sounds %d" % [g.score, heard[0]])
+	g.free()
+	# Win rate sample (the full 1,000-game check is tools/pinball_winrate.sh).
+	var W: GDScript = load("res://tests/pinball_winrate.gd")
+	var wins := 0
+	for sd in range(1, 51):
+		if bool(W.call("play", sd).won):
+			wins += 1
+	check("pinball: imperfect bot wins >= 97% (50-game sample)", wins >= 49, "%d of 50" % wins)
 
 
 # ---------------------------------------------------------------- the full-screen player
