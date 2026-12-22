@@ -3256,6 +3256,244 @@ func check_quiet_max(n: int) -> void:
 	_q_max = maxi(_q_max, n)
 
 
+# ---------------------------------------------------------------- Swarm Arena (twin-stick arena)
+## A robot that stays put (no wandering, firing or building), already beamed in.
+func _sa_bot(g: ArcadeGame, kind: String, p: Vector2) -> Dictionary:
+	var b: Dictionary = g._add_bot(kind, p)
+	b.think = 999.0
+	b.fire_t = 999.0
+	b.v = Vector2.ZERO
+	b.born = 1.0
+	return b
+
+
+## Playing, you in the middle, nothing about but one still drone in a corner (so the wave isn't over).
+func _sa_calm(g: ArcadeGame) -> Dictionary:
+	g.state = "play"
+	g.wave_intro = false
+	g.bots.clear()
+	g.pups.clear()
+	g.shots.clear()
+	g.sparks.clear()
+	g.me = g.ARENA.get_center()
+	g.fire_cool = 0.0
+	g.zapped = 0
+	g.walk_dir = Vector2.RIGHT
+	return _sa_bot(g, "drone", Vector2(300, 222))
+
+
+## One shot that way, then time for it to land.
+func _sa_shoot(g: ArcadeGame, d: Vector2, wait := 16) -> void:
+	var inp := ArcadeInput.new()
+	inp.aim = d
+	g.step(inp)
+	for k in wait:
+		g.step(ArcadeInput.new())
+
+
+func _sa_pup(g: ArcadeGame, p: Vector2) -> Dictionary:
+	var q := {"p": p, "v": Vector2.ZERO, "t": 0.0, "think": 999.0}
+	g.pups.append(q)
+	return q
+
+
+func game_swarm_arena() -> void:
+	var g: ArcadeGame = ArcadeCatalog.make("swarm_arena")
+	g.setup(3, false)
+	var c: Vector2 = g.ARENA.get_center()
+	var kinds := {}
+	var far := true
+	for b in g.bots:
+		kinds[b.kind] = int(kinds.get(b.kind, 0)) + 1
+		far = far and Vector2(b.p).distance_to(c) >= g.SAFE_R
+	check("arena: wave 1: 14 drones and 6 nodes, none near you; 3 pups; 3 lives", int(kinds.get("drone", 0)) == 14 and int(kinds.get("node", 0)) == 6 and kinds.size() == 2 and far and g.pups.size() == 3 and g.lives == 3 and g.me == c, str(kinds))
+	var w2: Dictionary = g.wave_counts(2)
+	var w3: Dictionary = g.wave_counts(3)
+	check("arena: zappers from wave 2, nests and ironhides from wave 3", int(w2.zapper) == 2 and int(w2.nest) == 0 and int(w3.nest) == 1 and int(w3.ironhide) == 1 and int(w3.drone) == 22)
+	var at: Array = []
+	for b in g.bots:
+		at.append(b.p)
+	for k in 60:
+		g.step(ArcadeInput.new())
+	var still := true
+	for i in g.bots.size():
+		still = still and Vector2(g.bots[i].p) == Vector2(at[i])
+	check("arena: the robots wait while the wave starts", g.state == "intro" and still)
+	for k in 90:
+		g.step(ArcadeInput.new())
+	var moved := false
+	for i in g.bots.size():
+		moved = moved or Vector2(g.bots[i].p) != Vector2(at[i])
+	check("arena: ... then come for you", g.state == "play" and moved)
+	# Moving and shooting.
+	_sa_calm(g)
+	var inp := ArcadeInput.new()
+	inp.dir = Vector2(1, 0)
+	for k in 60:
+		g.step(inp)
+	check("arena: the stick walks you, 92 a second", absf(g.me.x - (c.x + 92.0)) < 1.5)
+	for k in 60:
+		g.step(inp)
+	check("arena: ... up to the wall", is_equal_approx(g.me.x, g.ARENA.end.x - g.ME_R))
+	_sa_calm(g)
+	inp.clear()
+	inp.aim = Vector2(1, 0)
+	g.step(inp)
+	check("arena: the aim stick shoots that way", g.shots.size() == 1 and Vector2(g.shots[0].v).x > 300.0)
+	var fired := [0]
+	g.sound.connect(func(n: String, _p: float, _v: float) -> void: fired[0] += 1 if n == "laser" else 0)
+	g.attract = false
+	for k in 59:
+		g.step(inp)
+	check("arena: held, about 10 shots a second", fired[0] >= 9 and fired[0] <= 11, "%d" % fired[0])
+	inp.clear()
+	inp.pointer_down = true
+	inp.pointer = g.me + Vector2(0, -50)
+	check("arena: holding the mouse shoots at the cursor", g.shoot_dir(inp).is_equal_approx(Vector2(0, -1)))
+	inp.clear()
+	g.walk_dir = Vector2(-1, 0)
+	inp.a = true
+	check("arena: FIRE shoots the way you're moving", g.shoot_dir(inp) == Vector2(-1, 0))
+	inp.clear()
+	check("arena: nothing held, no shooting", g.shoot_dir(inp) == Vector2.ZERO)
+	# Robots.
+	_sa_calm(g)
+	var d := _sa_bot(g, "drone", g.me + Vector2(40, 0))
+	var sc0 := g.score
+	_sa_shoot(g, Vector2.RIGHT)
+	check("arena: a shot zaps a drone: 100", not g.bots.has(d) and g.score - sc0 == 100 and g.zapped == 1)
+	_sa_calm(g)
+	var nd := _sa_bot(g, "node", g.me + Vector2(0, 30))
+	sc0 = g.score
+	check("arena: electro nodes don't count towards the wave", g._left() == 1)
+	_sa_shoot(g, Vector2.DOWN)
+	check("arena: ... shot: 25", not g.bots.has(nd) and g.score - sc0 == 25 and g.zapped == 0)
+	_sa_calm(g)
+	_sa_bot(g, "node", g.me + Vector2(3, 0))
+	g.step(ArcadeInput.new())
+	check("arena: ... and deadly to touch", g.state == "dead")
+	_sa_calm(g)
+	var ns := _sa_bot(g, "nest", g.me + Vector2(50, 0))
+	sc0 = g.score
+	for k in 3:
+		_sa_shoot(g, Vector2.RIGHT)
+	check("arena: a nest takes 4 hits", g.bots.has(ns) and int(ns.hp) == 1 and g.score == sc0)
+	_sa_shoot(g, Vector2.RIGHT)
+	check("arena: ... 500", not g.bots.has(ns) and g.score - sc0 == 500)
+	_sa_calm(g)
+	ns = _sa_bot(g, "nest", g.me + Vector2(-80, -60))
+	ns.fire_t = 0.01
+	var n0: int = g.bots.size()
+	for k in 3:
+		g.step(ArcadeInput.new())
+	check("arena: nests build drones", g.bots.size() == n0 + 1 and int(ns.made) == 1 and String(g.bots[-1].kind) == "drone")
+	_sa_calm(g)
+	var ih := _sa_bot(g, "ironhide", g.me + Vector2(60, 0))
+	sc0 = g.score
+	var x0: float = Vector2(ih.p).x
+	inp.clear()
+	inp.aim = Vector2.RIGHT
+	g.step(inp)
+	var hit_at := -1.0
+	for k in 12:
+		var hp0: int = ih.hp
+		g.step(ArcadeInput.new())
+		if int(ih.hp) < hp0:
+			hit_at = Vector2(ih.p).x
+			break
+	check("arena: an ironhide is knocked back by a hit", int(ih.hp) == 6 and hit_at > x0, "%.1f -> %.1f" % [x0, hit_at])
+	for k in 6:
+		_sa_shoot(g, Vector2.RIGHT, 20)
+	check("arena: ... 7 hits: 300", not g.bots.has(ih) and g.score - sc0 == 300, "+%d" % (g.score - sc0))
+	_sa_calm(g)
+	var q := _sa_pup(g, Vector2(200, 60))
+	ih = _sa_bot(g, "ironhide", Vector2(200, 78))
+	sc0 = g.score
+	for k in 120:
+		g.step(ArcadeInput.new())
+	check("arena: ironhides squash pups", not g.pups.has(q) and g.score == sc0)
+	_sa_calm(g)
+	var z := _sa_bot(g, "zapper", g.me + Vector2(100, 0))
+	z.fire_t = 0.01
+	for k in 3:
+		g.step(ArcadeInput.new())
+	check("arena: zappers spit sparks at you", g.sparks.size() == 1 and Vector2(g.sparks[0].v).x < 0.0)
+	# Pups.
+	_sa_calm(g)
+	var gains: Array = []
+	for k in 6:
+		_sa_pup(g, g.me + Vector2(2, 0))
+		sc0 = g.score
+		g.step(ArcadeInput.new())
+		gains.append(g.score - sc0)
+	check("arena: pups: 1,000, 2,000, 3,000, 4,000, 5,000, 5,000", gains == [1000, 2000, 3000, 4000, 5000, 5000] and g.pups.is_empty(), str(gains))
+	g._start_wave()
+	check("arena: ... and from 1,000 again next wave", g.pup_n == 0)
+	# Losing a life.
+	_sa_calm(g)
+	var l0: int = g.lives
+	d = _sa_bot(g, "drone", g.me + Vector2(5, 0))
+	d.born = 0.0
+	g.step(ArcadeInput.new())
+	check("arena: a robot still beaming in can't hurt you", g.state == "play")
+	d.born = 1.0
+	g.step(ArcadeInput.new())
+	check("arena: touching a robot costs a life", g.state == "dead" and g.lives == l0 - 1)
+	for k in 112:
+		g.step(ArcadeInput.new())
+	check("arena: ... back in the middle with the robots pushed away", g.state == "intro" and g.me == c and Vector2(d.p).distance_to(c) >= g.SAFE_R)
+	_sa_calm(g)
+	g.sparks.append({"p": g.me + Vector2(10, 0), "v": Vector2(-100, 0), "t": 5.0})
+	for k in 10:
+		g.step(ArcadeInput.new())
+	check("arena: so does a spark", g.state == "dead")
+	# Waves.
+	_sa_calm(g)
+	g.bots.clear()
+	_sa_bot(g, "node", Vector2(300, 222))
+	var lv: int = g.level
+	g.step(ArcadeInput.new())
+	check("arena: only nodes left: the wave is clear", g.state == "clear")
+	for k in 170:
+		g.step(ArcadeInput.new())
+	kinds = {}
+	for b in g.bots:
+		kinds[b.kind] = int(kinds.get(b.kind, 0)) + 1
+	check("arena: ... next wave", g.level == lv + 1 and g.state == "intro" and int(kinds.get("drone", 0)) == int(g.wave_counts(g.level).drone))
+	_sa_calm(g)
+	g.score = 39950
+	g.next_extra = 40000
+	l0 = g.lives
+	_sa_bot(g, "drone", g.me + Vector2(40, 0))
+	_sa_shoot(g, Vector2.RIGHT)
+	check("arena: 40,000: an extra life", g.lives == l0 + 1 and g.next_extra == 80000)
+	_sa_calm(g)
+	g.lives = 1
+	_sa_bot(g, "drone", g.me)
+	for k in 120:
+		g.step(ArcadeInput.new())
+	check("arena: the last life lost ends the game", g.over)
+	g.free()
+	# Scripted play-through.
+	var g2: ArcadeGame = ArcadeCatalog.make("swarm_arena")
+	g2.setup(4, false)
+	var bi := ArcadeInput.new()
+	while g2.steps < 60 * 120 and not g2.over and g2.level < 4:
+		bi.clear()
+		g2.bot(bi)
+		g2.step(bi)
+	check("arena: bot clears three waves", g2.level >= 4 and g2.zapped >= 40, "wave %d zapped %d" % [g2.level, g2.zapped])
+	g2.free()
+	var heard := [0]
+	var g3: ArcadeGame = ArcadeCatalog.make("swarm_arena")
+	g3.sound.connect(func(_n: String, _p: float, _v: float) -> void: heard[0] += 1)
+	g3.setup(9, true)
+	for k in 1800:
+		g3.step(ArcadeInput.new())
+	check("arena: attract mode plays itself, silently", g3.score > 0 and heard[0] == 0)
+	g3.free()
+
+
 # ---------------------------------------------------------------- the full-screen player
 func _screen_tests() -> void:
 	var id := "comet_tail"

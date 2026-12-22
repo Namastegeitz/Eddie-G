@@ -219,6 +219,12 @@ unchanged. Briefing and guide text: `game/content/guide.json`.
   stretch the beam's head crossed (`_laser_hit`). Colonists have a `state` (walk, held, fall,
   ship, gone); Grabbers keep the index they target or carry. The bot only rechecks for danger
   every 0.2 s, which is what makes it lose ships at all.
+- Twin-stick arena (`games/swarm_arena.gd`, layout `twin`: left stick or WASD moves, right
+  stick, I J K L, the right half of a touch screen or a held mouse button aims; `shoot_dir()`
+  picks the one in use, A shoots the way you move). Robots are dicts with a `kind` (`KINDS`
+  holds size, hit points and points); `born` counts up from 0 as a robot beams in, and it
+  can't hurt you for its first 0.6 s. Electro nodes don't count towards clearing a wave
+  (`_left()`). Ironhides keep sliding away while hits keep coming, so tests give shots time.
 - A one-way wall is a `GATE` segment with the normal of the side it blocks; Godot's
   `Vector2.orthogonal()` is (y, -x), so check which side you get.
 

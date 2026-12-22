@@ -76,7 +76,8 @@ behaviour, and old saves load unchanged.
   13. Dome Defense (missile defense style).
   14. Soft Landing (lunar landing style).
   15. Plasma Paddles (paddle duel style).
-  16. Moon Guard (side-scrolling defender style). The plan of 30 is in `ARCADE.md`.
+  16. Moon Guard (side-scrolling defender style).
+  17. Swarm Arena (twin-stick arena style). The plan of 30 is in `ARCADE.md`.
 - **Galaxy Flip:** an original space table (planet bumpers, U-F-O and STAR targets, the Comet
   spinner, the Warp ramp, the Mothership lock and 3-ball multiball). 20,000 points in one game
   wins, with a big win moment (gold rays, fireworks, "YOU WIN!"); then play goes on for a high
@@ -160,6 +161,15 @@ behaviour, and old saves load unchanged.
   dropped from low down they land safely (250). Mine Layers from wave 2, a Hunter when a wave
   drags on, 3 smart bombs, an extra ship and bomb every 15,000, and a bonus for each colonist
   left after a wave (100, rising to 500 by wave 5). A new lot of colonists every fifth wave.
+- **Swarm Arena:** move one way and shoot another to clear waves of robots from a sealed arena:
+  drones that shuffle after you, Zappers that dart about spitting sparks (wave 2), Nests that
+  build drones and Ironhides that take 7 hits, get knocked back by each one and squash any pup
+  they reach (wave 3), and electro nodes that never move but are deadly to touch. Space pups
+  score 1,000 for the first in a wave, up to 5,000 each. An extra life every 40,000. On a phone
+  the left thumb moves and the right half of the screen aims; on a computer WASD moves and
+  I J K L or the mouse button shoots (at the cursor); on a pad, the two sticks.
+- The "twin" control layout now also takes the mouse: holding the button on the game aims at
+  the cursor (no earlier game uses this layout).
 - High scores are saved under a new `arcade` save key (default `{}`; not a format change). The
   arcade gives no credits or rewards (to be decided with Eddie).
 - Tests: smoke group `arcade` (framework, every game's rules/scoring/scripted play, the full-screen
