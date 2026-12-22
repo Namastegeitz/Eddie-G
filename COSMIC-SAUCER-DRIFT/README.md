@@ -20,7 +20,8 @@ Games so far: Comet's Tail (snake style), Crystal Crusher (brick breaker style),
 (pinball: reach 20,000 points to win), Gloop's Maze Munch (maze chase style), Hive Siege
 (fixed space shooter style), Swarm Dive (formation dive shooter style), Shard Storm
 (asteroid field style), Crystal Crawler (segmented-bug shooter style), Krell's Rig (ladder
-platformer style) and Orbit Hop (road-and-river crossing style).
+platformer style), Orbit Hop (road-and-river crossing style) and Light Lanes (light cycles
+style).
 
 ## Progress: 30 of 77 steps done
 

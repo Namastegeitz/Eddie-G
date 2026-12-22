@@ -70,7 +70,8 @@ behaviour, and old saves load unchanged.
   7. Shard Storm (asteroid field style).
   8. Crystal Crawler (segmented-bug shooter style).
   9. Krell's Rig (ladder platformer style).
-  10. Orbit Hop (road-and-river crossing style). The plan of 30 is in `ARCADE.md`.
+  10. Orbit Hop (road-and-river crossing style).
+  11. Light Lanes (light cycles style). The plan of 30 is in `ARCADE.md`.
 - **Galaxy Flip:** an original space table (planet bumpers, U-F-O and STAR targets, the Comet
   spinner, the Warp ramp, the Mothership lock and 3-ball multiball). 20,000 points in one game
   wins, with a big win moment (gold rays, fireworks, "YOU WIN!"); then play goes on for a high
@@ -117,6 +118,12 @@ behaviour, and old saves load unchanged.
   clock, a glimmer bug in the bay adds 200, and all five docked adds 1,000 and starts a faster
   orbit. From orbit 2 a snapper sometimes waits in an empty bay. On a phone, swipe to hop or
   tap to hop forward (taps are new to the swipe controls; other games ignore them).
+- **Light Lanes:** your light cycle leaves a solid wall of light, and so do the rival riders;
+  touching any wall, trail or the arena's edge ends a ride. Box the rivals in (500 each, 750 if
+  one hits your wall) and be the last rider left to clear the round (1,000 and up). EMBER hunts
+  you, MOTH hugs the walls and JADE wanders; each round adds a rival (up to three), speeds the
+  cycles up, sharpens the rivals and moves to the next of four arenas (Open Grid, Four Pylons,
+  Split Gate, The Ring). Hold BOOST for a burst of speed. 1 point a space; extra cycle every 15,000.
 - High scores are saved under a new `arcade` save key (default `{}`; not a format change). The
   arcade gives no credits or rewards (to be decided with Eddie).
 - Tests: smoke group `arcade` (framework, every game's rules/scoring/scripted play, the full-screen

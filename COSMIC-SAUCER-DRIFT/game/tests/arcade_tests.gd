@@ -1989,6 +1989,243 @@ func game_orbit_hop() -> void:
 	g3.free()
 
 
+# ---------------------------------------------------------------- Light Lanes (light cycles)
+## Clear the arena (blocks too) and mark the riders still in play.
+func _ll_open(g: ArcadeGame) -> void:
+	g.grid.fill(0)
+	g.state = "play"
+	g.state_t = 0.0
+	for r in g.riders:
+		if bool(r.alive):
+			g.grid[g._idx(r.c)] = int(r.id) + 1
+
+
+func _ll_put(g: ArcadeGame, i: int, c: Vector2i, d: Vector2i) -> void:
+	var r: Dictionary = g.riders[i]
+	if bool(r.alive) and g.grid[g._idx(r.c)] == i + 1:
+		g.grid[g._idx(r.c)] = 0
+	r.c = c
+	r.d = d
+	r.pts = [c]
+	r.q = []
+	r.acc = 0.0
+	r.alive = true
+	r.gone = false
+	r.boosting = false
+	g.grid[g._idx(c)] = i + 1
+
+
+## Take a rider out of play quietly (no points, its wall gone).
+func _ll_park(g: ArcadeGame, i: int) -> void:
+	var r: Dictionary = g.riders[i]
+	r.alive = false
+	g._clear_trail(r)
+
+
+func _ll_steps(g: ArcadeGame, n: int, inp: ArcadeInput = null) -> void:
+	for k in n:
+		g.step(inp if inp != null else ArcadeInput.new())
+
+
+func _ll_count(g: ArcadeGame, v: int) -> int:
+	var n := 0
+	for k in g.grid.size():
+		if g.grid[k] == v:
+			n += 1
+	return n
+
+
+func game_light_lanes() -> void:
+	var g: ArcadeGame = ArcadeCatalog.make("light_lanes")
+	g.setup(3, false)
+	check("lanes: round 1: you and one rival, 3 cycles, the open grid", g.riders.size() == 2 and g.lives == 3 and g.arena == 0 and g.state == "ready")
+	var p: Dictionary = g.riders[0]
+	var c0: Vector2i = p.c
+	_ll_steps(g, 60)
+	check("lanes: nobody moves during the countdown", Vector2i(p.c) == c0 and g.state == "ready")
+	_ll_steps(g, 60)
+	check("lanes: then the riders go", g.state == "play" and Vector2i(p.c) != c0)
+	# Riding, by hand, with the rival parked.
+	_ll_park(g, 1)
+	_ll_open(g)
+	_ll_put(g, 0, Vector2i(40, 40), Vector2i(0, -1))
+	var before := g.score
+	_ll_steps(g, 40)     # 15 spaces a second: 4 steps a space
+	check("lanes: a space every 4 steps, 1 point each", Vector2i(p.c) == Vector2i(40, 30) and g.score - before == 10, "at %s +%d" % [str(p.c), g.score - before])
+	check("lanes: the cycle leaves a wall", g.grid[g._idx(Vector2i(40, 35))] == 1 and _ll_count(g, 1) == 11)
+	var inp := ArcadeInput.new()
+	inp.turn = Vector2i(1, 0)
+	g.step(inp)
+	_ll_steps(g, 3)
+	check("lanes: a turn is taken at the next space", Vector2i(p.d) == Vector2i(1, 0) and Vector2i(p.c) == Vector2i(41, 30) and (p.pts as Array).has(Vector2i(40, 30)))
+	inp.turn = Vector2i(-1, 0)
+	g.step(inp)
+	_ll_steps(g, 3)
+	check("lanes: you can't turn back on yourself", Vector2i(p.d) == Vector2i(1, 0) and Vector2i(p.c) == Vector2i(42, 30))
+	inp.turn = Vector2i(0, -1)
+	g.step(inp)
+	inp.turn = Vector2i(-1, 0)
+	g.step(inp)
+	_ll_steps(g, 6)
+	check("lanes: two quick turns make a U-turn", Vector2i(p.d) == Vector2i(-1, 0) and Vector2i(p.c) == Vector2i(41, 29) and p.alive, str(p.c))
+	inp.clear()
+	inp.dir4 = Vector2i(0, -1)
+	inp.dir = Vector2(0, -1)
+	_ll_steps(g, 4, inp)
+	check("lanes: holding a direction turns too", Vector2i(p.d) == Vector2i(0, -1))
+	# Boost.
+	_ll_open(g)
+	_ll_put(g, 0, Vector2i(4, 50), Vector2i(1, 0))
+	_ll_steps(g, 60)
+	var plain: int = Vector2i(p.c).x - 4
+	_ll_put(g, 0, Vector2i(4, 40), Vector2i(1, 0))
+	p.boost = 1.0
+	inp.clear()
+	inp.a = true
+	inp.a_just = true
+	g.step(inp)
+	inp.a_just = false
+	_ll_steps(g, 59, inp)
+	var fast: int = Vector2i(p.c).x - 4
+	check("lanes: BOOST is faster", fast >= plain + 8 and float(p.boost) < 0.5, "plain %d boosted %d" % [plain, fast])
+	var low: float = p.boost
+	_ll_steps(g, 60)
+	check("lanes: ... and the bar refills when you let go", not p.boosting and float(p.boost) > low)
+	p.boost = 0.0
+	g.step(inp)
+	check("lanes: an empty bar won't boost", not p.boosting)
+	# Crashes.
+	_ll_put(g, 0, Vector2i(40, 1), Vector2i(0, -1))
+	var lv := g.lives
+	_ll_steps(g, 8)
+	check("lanes: the arena's edge costs a cycle", not p.alive and g.lives == lv - 1 and g.state == "crash")
+	_ll_steps(g, 125)
+	p = g.riders[0]
+	check("lanes: then the round starts again, the arena cleared", g.state == "ready" and p.alive and Vector2i(p.c) == c0 and _ll_count(g, 1) == 1 and _ll_count(g, 2) == 1 and g.riders.size() == 2)
+	_ll_steps(g, 110)
+	_ll_park(g, 1)
+	_ll_open(g)
+	_ll_put(g, 0, Vector2i(20, 20), Vector2i(1, 0))
+	g.grid[g._idx(Vector2i(23, 20))] = 1
+	lv = g.lives
+	_ll_steps(g, 12)
+	check("lanes: so does your own wall", not p.alive and g.lives == lv - 1)
+	_ll_steps(g, 125 + 110)
+	# Rivals.
+	p = g.riders[0]
+	var rv: Dictionary = g.riders[1]
+	_ll_open(g)
+	_ll_put(g, 0, Vector2i(40, 50), Vector2i(1, 0))
+	_ll_put(g, 1, Vector2i(0, 10), Vector2i(-1, 0))
+	g.grid[g._idx(Vector2i(0, 9))] = g.WALL
+	g.grid[g._idx(Vector2i(0, 11))] = g.WALL
+	before = g.score
+	var out0: int = g.rivals_out
+	_ll_steps(g, 4)
+	check("lanes: a rival out: 500, and the last one clears the round (+1,000)", not rv.alive and g.state == "clear" and g.score - before >= 500 + 1000 and g.rivals_out == out0 + 1,
+		"+%d" % (g.score - before))
+	var speed1: float = g.speed
+	_ll_steps(g, 160)
+	check("lanes: round 2: two rivals, faster, Four Pylons", g.level == 2 and g.riders.size() == 3 and g.speed > speed1 and g.arena == 1 and _ll_count(g, g.WALL) == 100)
+	_ll_steps(g, 110)
+	p = g.riders[0]
+	rv = g.riders[1]
+	_ll_open(g)
+	_ll_put(g, 0, Vector2i(10, 50), Vector2i(1, 0))
+	_ll_put(g, 2, Vector2i(70, 50), Vector2i(1, 0))
+	for x in range(30, 50):
+		g.grid[g._idx(Vector2i(x, 20))] = 1
+	_ll_put(g, 1, Vector2i(40, 19), Vector2i(0, 1))
+	g.grid[g._idx(Vector2i(39, 19))] = g.WALL
+	g.grid[g._idx(Vector2i(41, 19))] = g.WALL
+	before = g.score
+	g.step(ArcadeInput.new())
+	_ll_steps(g, 4)
+	check("lanes: a rival into your wall: CUT OFF, 750", not rv.alive and g.score - before >= 750 and g.state == "play", "+%d" % (g.score - before))
+	check("lanes: its wall flickers out, then frees the space", _ll_count(g, 2) > 0 or rv.gone)
+	_ll_steps(g, 60)
+	check("lanes: ... gone", rv.gone and _ll_count(g, 2) == 0)
+	# The riders' minds.
+	var r3: Dictionary = g.riders[2]
+	_ll_open(g)
+	_ll_put(g, 2, Vector2i(1, 30), Vector2i(-1, 0))
+	r3.skill = 0.25
+	g.step(ArcadeInput.new())
+	_ll_steps(g, 16)
+	check("lanes: a rival turns away from the edge", r3.alive and Vector2i(r3.d) != Vector2i(-1, 0))
+	_ll_open(g)
+	_ll_put(g, 2, Vector2i(40, 20), Vector2i(1, 0))
+	g.grid[g._idx(Vector2i(41, 20))] = g.WALL
+	for cc: Vector2i in [Vector2i(39, 17), Vector2i(39, 18), Vector2i(39, 19), Vector2i(41, 17), Vector2i(41, 18), Vector2i(41, 19), Vector2i(40, 16)]:
+		g.grid[g._idx(cc)] = g.WALL
+	r3.skill = 0.9
+	var down := 0
+	for k in 20:
+		if g.choose(r3) == Vector2i(0, 1):
+			down += 1
+	check("lanes: a skilled rival picks the open side over a pocket", down == 20, "%d of 20" % down)
+	# EMBER hunts: it heads in front of you when there's room.
+	_ll_open(g)
+	_ll_put(g, 0, Vector2i(10, 50), Vector2i(1, 0))
+	_ll_put(g, 1, Vector2i(70, 5), Vector2i(1, 0))
+	_ll_park(g, 2)
+	rv.skill = 0.9
+	var aim: Vector2i = g._aim_for(rv)
+	var d0 := Vector2(Vector2i(rv.c)).distance_to(Vector2(aim))
+	for k in 30:
+		g._advance(rv)
+	var d1 := Vector2(Vector2i(rv.c)).distance_to(Vector2(aim))
+	check("lanes: EMBER hunts you", rv.alive and d1 < d0 - 10.0, "%.0f -> %.0f" % [d0, d1])
+	# Every arena keeps the start lanes clear and joins up.
+	var ok := true
+	for ai in g.ARENAS.size():
+		g.level = ai + 1
+		g._start_round()
+		for i in g.riders.size():
+			var s: Array = g.STARTS[i]
+			if g._run(s[0], s[1], 8) < 8:
+				ok = false
+		if g.space(Vector2i(36, 49), 5000) < 3800:
+			ok = false
+	check("lanes: every arena: start lanes clear, all joined up", ok)
+	g.level = 3
+	g._start_round()
+	check("lanes: round 3 has three rivals", g.riders.size() == 4 and g.arena == 2)
+	# Extra cycle and game over.
+	_ll_steps(g, 110)
+	for i in [1, 2, 3]:
+		_ll_park(g, i)
+	_ll_open(g)
+	_ll_put(g, 0, Vector2i(10, 40), Vector2i(1, 0))
+	lv = g.lives
+	g.score = 14999
+	_ll_steps(g, 4)
+	check("lanes: extra cycle at 15,000", g.lives == lv + 1)
+	g.lives = 1
+	_ll_put(g, 0, Vector2i(79, 40), Vector2i(1, 0))
+	_ll_steps(g, 200)
+	check("lanes: game over after the last cycle", g.over)
+	g.free()
+	# Scripted play-through: the bot wins rounds.
+	var g2: ArcadeGame = ArcadeCatalog.make("light_lanes")
+	g2.setup(4, false)
+	var bi := ArcadeInput.new()
+	while g2.steps < 60 * 150 and not g2.over and g2.level < 3:
+		bi.clear()
+		g2.bot(bi)
+		g2.step(bi)
+	check("lanes: bot wins the first two rounds", g2.level >= 3, "round %d lives %d" % [g2.level, g2.lives])
+	g2.free()
+	var heard := [0]
+	var g3: ArcadeGame = ArcadeCatalog.make("light_lanes")
+	g3.sound.connect(func(_n: String, _p: float, _v: float) -> void: heard[0] += 1)
+	g3.setup(9, true)
+	for k in 900:
+		g3.step(ArcadeInput.new())
+	check("lanes: attract mode plays itself, silently", g3.score > 0 and heard[0] == 0)
+	g3.free()
+
+
 # ---------------------------------------------------------------- the full-screen player
 func _screen_tests() -> void:
 	var id := "comet_tail"

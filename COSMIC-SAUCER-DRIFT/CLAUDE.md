@@ -186,6 +186,11 @@ unchanged. Briefing and guide text: `game/content/guide.json`.
   any moment; the bot looks three hops ahead with it and keeps off rocks about to sink.
   `ArcadeInput.tap` (new with it) is a touch on the game that lifts without swiping; on the
   "dpad" layout such touches used to do nothing, and games that don't read `tap` still ignore them.
+- Light cycles (`games/light_lanes.gd`): an 80x56 byte grid (0 empty, `WALL`, else rider id + 1);
+  every rider, the bot for yours included, uses `choose()`: it weighs the room each way (a capped
+  flood fill, `space()`), its habit and the other riders' next moves. Rivals look again only when
+  the way ahead closes in (and their skill caps the count); your bot looks every space, counts
+  up to 600 and hugs the walls once sealed in. A rider that's out fades, then its wall is cleared.
 - A one-way wall is a `GATE` segment with the normal of the side it blocks; Godot's
   `Vector2.orthogonal()` is (y, -x), so check which side you get.
 
