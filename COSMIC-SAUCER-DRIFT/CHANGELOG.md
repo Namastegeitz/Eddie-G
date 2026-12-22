@@ -77,7 +77,8 @@ behaviour, and old saves load unchanged.
   14. Soft Landing (lunar landing style).
   15. Plasma Paddles (paddle duel style).
   16. Moon Guard (side-scrolling defender style).
-  17. Swarm Arena (twin-stick arena style). The plan of 30 is in `ARCADE.md`.
+  17. Swarm Arena (twin-stick arena style).
+  18. Prism Hop (pyramid hopper style). The plan of 30 is in `ARCADE.md`.
 - **Galaxy Flip:** an original space table (planet bumpers, U-F-O and STAR targets, the Comet
   spinner, the Warp ramp, the Mothership lock and 3-ball multiball). 20,000 points in one game
   wins, with a big win moment (gold rays, fireworks, "YOU WIN!"); then play goes on for a high
@@ -170,6 +171,14 @@ behaviour, and old saves load unchanged.
   I J K L or the mouse button shoots (at the cursor); on a pad, the two sticks.
 - The "twin" control layout now also takes the mouse: holding the button on the game aims at
   the cursor (no earlier game uses this layout).
+- **Prism Hop:** hop Bip, a one-eyed spring-bot, across a pyramid of 28 cubes, turning every
+  top to the target colour. Red Bouncers roll down, a violet egg hatches into the Springer who
+  chases you (lure it after you onto a lift disc and it falls: 500), a Frost orb stops
+  everything for 3 seconds and a Smudge undoes tops (catch it: 300). Every three boards the
+  rule changes: one hop a top, two hops, tops that turn back, finished tops that slip back.
+  Board bonus 1,000 rising 250 a board (to 5,000) plus 50 a disc left; an extra life every
+  12,000. Tap or click where to hop; arrows hop a quarter turn round (Up is up-right), or hold
+  two arrows for the diagonal between them.
 - High scores are saved under a new `arcade` save key (default `{}`; not a format change). The
   arcade gives no credits or rewards (to be decided with Eddie).
 - Tests: smoke group `arcade` (framework, every game's rules/scoring/scripted play, the full-screen

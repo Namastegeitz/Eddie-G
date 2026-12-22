@@ -3494,6 +3494,241 @@ func game_swarm_arena() -> void:
 	g3.free()
 
 
+# ---------------------------------------------------------------- Prism Hop (pyramid hopper)
+## Playing on a fresh board, Bip on the top cube, nobody else about and no discs.
+func _ph_calm(g: ArcadeGame) -> void:
+	g.state = "play"
+	g.foes.clear()
+	g.spawn_t = 999.0
+	g.egg_done = true
+	g.board_t = 10.0
+	g.hero = Vector2i(0, 0)
+	g.hero_from = g.hero
+	g.hero_u = 1.0
+	g.frozen = 0.0
+	g._buffer = -1
+	g.discs.clear()
+	g.tops.fill(0)
+
+
+func _ph_at(g: ArcadeGame, c: Vector2i) -> void:
+	g.hero = c
+	g.hero_from = c
+	g.hero_u = 1.0
+
+
+func _ph_go(g: ArcadeGame, d: int) -> void:
+	var inp := ArcadeInput.new()
+	inp.dir = Vector2.from_angle(deg_to_rad([-135.0, -45.0, 135.0, 45.0][d]))
+	g.step(inp)
+	for k in 20:
+		g.step(ArcadeInput.new())
+
+
+func _ph_foe(g: ArcadeGame, kind: String, c: Vector2i, wait := 999.0) -> Dictionary:
+	var f: Dictionary = g.drop_in(kind, c)
+	f.u = 1.0
+	f.prev = c
+	f.wait = wait
+	return f
+
+
+func _ph_wait(g: ArcadeGame, secs: float) -> void:
+	for k in int(secs * 60.0):
+		g.step(ArcadeInput.new())
+
+
+func game_prism_hop() -> void:
+	var g: ArcadeGame = ArcadeCatalog.make("prism_hop")
+	g.setup(3, false)
+	var edge := true
+	for dc in g.discs:
+		var c: Vector2i = dc
+		edge = edge and c.x >= 2 and c.x <= 5 and (c.y == -1 or c.y == c.x + 1)
+	check("hop: 28 cubes at the start colour, Bip on top, 2 discs at the edges, 3 lives", g.tops.size() == 28 and g.left_to_turn() == 28 and g.hero == Vector2i(0, 0) and g.discs.size() == 2 and edge and g.lives == 3)
+	_ph_wait(g, 2.1)
+	check("hop: then play", g.state == "play")
+	check("hop: hops between cubes", g._hops(Vector2i(0, 0), Vector2i(6, 0)) == 6 and g._hops(Vector2i(3, 1), Vector2i(3, 2)) == 2 and g._hops(Vector2i(2, 1), Vector2i(4, 2)) == 2)
+	check("hop: Up, Right, Down, Left hop up-right, down-right, down-left, up-left", g.dir_hop(Vector2.UP) == 1 and g.dir_hop(Vector2.RIGHT) == 3 and g.dir_hop(Vector2.DOWN) == 2 and g.dir_hop(Vector2.LEFT) == 0)
+	check("hop: ... two arrows give the diagonal between them", g.dir_hop(Vector2(-1, -1)) == 0 and g.dir_hop(Vector2(1, -1)) == 1 and g.dir_hop(Vector2(-1, 1)) == 2 and g.dir_hop(Vector2(1, 1)) == 3)
+	_ph_calm(g)
+	_ph_at(g, Vector2i(3, 1))
+	var bp: Vector2 = g.cell_pos(Vector2i(3, 1)) + Vector2(0, -6)
+	check("hop: a tap hops towards it", g.point_hop(bp + Vector2(20, -10)) == 1 and g.point_hop(bp + Vector2(-20, -10)) == 0 and g.point_hop(bp + Vector2(5, 30)) == 3 and g.point_hop(bp + Vector2(-5, 30)) == 2)
+	# Hopping and turning tops.
+	_ph_calm(g)
+	var sc0 := g.score
+	_ph_go(g, 3)
+	check("hop: a hop down-right lands on the next row and turns its top: 25", g.hero == Vector2i(1, 1) and g.tops[g.idx(Vector2i(1, 1))] == 1 and g.score - sc0 == 25)
+	g.tops[0] = 1
+	_ph_go(g, 0)
+	check("hop: ... back up-left; an already turned top scores nothing", g.hero == Vector2i(0, 0) and g.score - sc0 == 25)
+	_ph_calm(g)
+	var inp := ArcadeInput.new()
+	inp.dir = Vector2.DOWN
+	for k in 60:
+		g.step(inp)
+	check("hop: holding a direction keeps hopping", g.hero.x >= 3 and g.hero.y == 0)
+	_ph_calm(g)
+	inp.clear()
+	inp.dir = Vector2.RIGHT
+	g.step(inp)
+	inp.clear()
+	for k in 5:
+		g.step(inp)
+	inp.pointer_down = true
+	inp.pointer_just = true
+	inp.pointer = g.cell_pos(Vector2i(2, 1)) + Vector2(0, -10)
+	g.step(inp)
+	inp.clear()
+	_ph_wait(g, 0.6)
+	check("hop: a tap made mid-hop is kept for the landing", g.hero == Vector2i(2, 1), str(g.hero))
+	_ph_calm(g)
+	inp.clear()
+	inp.pointer_down = true
+	inp.pointer = g.cell_pos(Vector2i(4, 1)) + Vector2(0, -6)
+	inp.pointer_just = true
+	g.step(inp)
+	inp.pointer_just = false
+	for k in 150:
+		g.step(inp)
+	check("hop: a held finger walks Bip to it and stops there", g.hero == Vector2i(4, 1) and g.hero_u >= 1.0, str(g.hero))
+	# Edges and discs.
+	_ph_calm(g)
+	var l0: int = g.lives
+	_ph_go(g, 0)
+	check("hop: off the edge: Bip falls", g.state == "fall")
+	_ph_wait(g, 1.2)
+	check("hop: ... a life lost, back on top", g.lives == l0 - 1 and g.hero == Vector2i(0, 0) and g.state == "intro")
+	_ph_calm(g)
+	g.discs = [Vector2i(2, -1)]
+	_ph_at(g, Vector2i(3, 0))
+	_ph_go(g, 0)
+	check("hop: onto a disc: a ride", g.state == "ride" and g.discs.is_empty())
+	_ph_wait(g, 1.6)
+	check("hop: ... to the top", g.state == "play" and g.hero == Vector2i(0, 0) and g.tops[0] == 1)
+	_ph_calm(g)
+	g.discs = [Vector2i(2, -1)]
+	_ph_at(g, Vector2i(3, 0))
+	var sp := _ph_foe(g, "springer", Vector2i(4, 0), 0.0)
+	g.tops[0] = 1
+	sc0 = g.score
+	_ph_go(g, 0)
+	_ph_wait(g, 1.6)
+	check("hop: the Springer follows Bip off the edge: 500", not g.foes.has(sp) and g.score - sc0 == 500, "+%d" % (g.score - sc0))
+	# The others.
+	_ph_calm(g)
+	_ph_at(g, Vector2i(1, 0))
+	l0 = g.lives
+	g.drop_in("bouncer", Vector2i(1, 0))
+	_ph_wait(g, 0.6)
+	check("hop: a Bouncer landing on Bip costs a life", g.state == "caught")
+	_ph_wait(g, 1.4)
+	check("hop: ... Bip stays where he was", g.lives == l0 - 1 and g.hero == Vector2i(1, 0) and g.foes.is_empty())
+	_ph_calm(g)
+	var b := _ph_foe(g, "bouncer", Vector2i(2, 1), 0.0)
+	var seen := {}
+	for k in 300:
+		g.step(ArcadeInput.new())
+		if g.foes.has(b):
+			seen[Vector2i(b.cell).x] = true
+	check("hop: Bouncers roll down a row at a time and off the bottom", not g.foes.has(b) and seen.has(3) and seen.has(6))
+	_ph_calm(g)
+	var egg := _ph_foe(g, "egg", Vector2i(6, 2), 0.0)
+	_ph_wait(g, 0.2)
+	check("hop: the egg hatches at the bottom into the Springer", String(egg.kind) == "springer" and g.foes.has(egg))
+	_ph_calm(g)
+	_ph_at(g, Vector2i(2, 1))
+	sp = _ph_foe(g, "springer", Vector2i(6, 3), 0.0)
+	var d0: int = g._hops(Vector2i(sp.cell), g.hero)
+	_ph_wait(g, 0.5)
+	check("hop: the Springer comes after Bip", g._hops(Vector2i(sp.cell), g.hero) == d0 - 1)
+	_ph_calm(g)
+	_ph_at(g, Vector2i(2, 1))
+	b = _ph_foe(g, "bouncer", Vector2i(4, 1), 0.0)
+	var fr := _ph_foe(g, "frost", Vector2i(2, 1))
+	sc0 = g.score
+	g.step(ArcadeInput.new())
+	var bc: Vector2i = b.cell
+	_ph_wait(g, 2.5)
+	check("hop: the Frost orb stops everything: 100", not g.foes.has(fr) and g.frozen > 0.0 and Vector2i(b.cell) == bc and g.score - sc0 == 100)
+	_ph_wait(g, 1.0)
+	check("hop: ... for 3 seconds", g.frozen == 0.0)
+	_ph_calm(g)
+	g.tops[g.idx(Vector2i(3, 1))] = 1
+	g.tops[g.idx(Vector2i(3, 2))] = 1
+	var sm := _ph_foe(g, "smudge", Vector2i(2, 1), 0.0)
+	_ph_at(g, Vector2i(6, 0))
+	_ph_wait(g, 0.5)
+	check("hop: a Smudge undoes a top it lands on", Vector2i(sm.cell).x == 3 and g.tops[g.idx(Vector2i(3, 1))] + g.tops[g.idx(Vector2i(3, 2))] == 1)
+	_ph_calm(g)
+	_ph_at(g, Vector2i(2, 1))
+	sm = _ph_foe(g, "smudge", Vector2i(2, 1))
+	sc0 = g.score
+	g.step(ArcadeInput.new())
+	check("hop: ... catch it: 300", not g.foes.has(sm) and g.score - sc0 == 300 and g.state == "play")
+	# Boards and rules.
+	_ph_calm(g)
+	g.discs = [Vector2i(3, -1), Vector2i(4, 5)]
+	g.tops.fill(1)
+	g.tops[g.idx(Vector2i(1, 1))] = 0
+	var lv: int = g.level
+	sc0 = g.score
+	_ph_go(g, 3)
+	check("hop: the last top turned: the board's done, 1,000 + 50 a disc left", g.state == "clear" and g.score - sc0 == 25 + mini(1000 + 250 * (lv - 1), 5000) + 100)
+	_ph_wait(g, 2.7)
+	check("hop: ... the next board", g.level == lv + 1 and g.left_to_turn() == 28 and g.state == "intro")
+	g.level = 4
+	_ph_calm(g)
+	_ph_go(g, 3)
+	var one: int = g.tops[g.idx(Vector2i(1, 1))]
+	_ph_go(g, 0)
+	_ph_go(g, 3)
+	check("hop: boards 4 to 6: two hops a top", g.stages() == 3 and one == 1 and g.tops[g.idx(Vector2i(1, 1))] == 2)
+	g.level = 7
+	_ph_calm(g)
+	_ph_go(g, 3)
+	_ph_go(g, 0)
+	_ph_go(g, 3)
+	check("hop: boards 7 to 9: hop again and it turns back", g.stages() == 2 and g.tops[g.idx(Vector2i(1, 1))] == 0)
+	g.level = 10
+	_ph_calm(g)
+	g.tops[g.idx(Vector2i(1, 1))] = 2
+	_ph_go(g, 3)
+	check("hop: boards 10 to 12: a finished top slips back", g.stages() == 3 and g.tops[g.idx(Vector2i(1, 1))] == 1)
+	g.level = 1
+	_ph_calm(g)
+	g.score = 11990
+	g.next_extra = 12000
+	l0 = g.lives
+	_ph_go(g, 3)
+	check("hop: 12,000: an extra life", g.lives == l0 + 1 and g.next_extra == 24000)
+	_ph_calm(g)
+	g.lives = 1
+	_ph_go(g, 0)
+	_ph_wait(g, 1.2)
+	check("hop: the last life lost ends the game", g.over)
+	g.free()
+	# Scripted play-through.
+	var g2: ArcadeGame = ArcadeCatalog.make("prism_hop")
+	g2.setup(4, false)
+	var bi := ArcadeInput.new()
+	while g2.steps < 60 * 150 and not g2.over and g2.level < 3:
+		bi.clear()
+		g2.bot(bi)
+		g2.step(bi)
+	check("hop: bot turns two boards", g2.level >= 3, "board %d" % g2.level)
+	g2.free()
+	var heard := [0]
+	var g3: ArcadeGame = ArcadeCatalog.make("prism_hop")
+	g3.sound.connect(func(_n: String, _p: float, _v: float) -> void: heard[0] += 1)
+	g3.setup(9, true)
+	for k in 1800:
+		g3.step(ArcadeInput.new())
+	check("hop: attract mode plays itself, silently", g3.score > 0 and heard[0] == 0)
+	g3.free()
+
+
 # ---------------------------------------------------------------- the full-screen player
 func _screen_tests() -> void:
 	var id := "comet_tail"

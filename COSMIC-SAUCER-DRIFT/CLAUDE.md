@@ -225,6 +225,14 @@ unchanged. Briefing and guide text: `game/content/guide.json`.
   holds size, hit points and points); `born` counts up from 0 as a robot beams in, and it
   can't hurt you for its first 0.6 s. Electro nodes don't count towards clearing a wave
   (`_left()`). Ironhides keep sliding away while hits keep coming, so tests give shots time.
+- Pyramid hopper (`games/prism_hop.gd`, layout `paddle`): cells are (row, column) with
+  column 0..row; `cell_pos()` works off the board too (discs sit at column -1 or row + 1).
+  Every hop changes exactly one of (column, row - column) by one, so `_hops()` is their
+  Manhattan distance. `dir_hop()` turns a stick or arrows a quarter turn (Up = up-right) with
+  half a degree of slack, because `Vector2.UP.angle()` comes out a hair under -90 degrees.
+  Contact is by cell, each side counted on its new cell once past half its hop (`at_cell`).
+  Use the game's `rng` for any shuffle: `Array.shuffle()` uses the global generator and the
+  framework's determinism check catches it.
 - A one-way wall is a `GATE` segment with the normal of the side it blocks; Godot's
   `Vector2.orthogonal()` is (y, -x), so check which side you get.
 

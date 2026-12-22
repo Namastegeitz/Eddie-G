@@ -77,7 +77,8 @@ saucer > Fly home. Tested end to end in smoke group `arcade`.
 | 15 | Plasma Paddles | done 22 Dec: a ladder of five rivals (then back round as MK 2, MK 3), first to 7, a ball that speeds up every return, steep angles off the paddle ends and spin that curves the ball; each rival misjudges less and moves faster; tests and pictures |
 | 16 | Moon Guard | done 22 Dec: a moon that wraps round (four screens wide) with a radar of all of it; Grabbers come down for colonists, and one that reaches the sky turns Mutant; shoot a carrier and catch the faller, set them down for 500; Mine Layers from wave 2, a Hunter when a wave drags on, smart bombs; tests and pictures |
 | 17 | Swarm Arena | done 22 Dec: move with one stick and shoot with the other (I J K L or the mouse on a computer); drones, Zappers that spit sparks, Nests that build drones, Ironhides knocked back by every hit that squash pups, and deadly electro nodes; pups worth 1,000 up to 5,000 each a wave; tests and pictures |
-| 18 | Prism Hop | next |
+| 18 | Prism Hop | done 22 Dec: a 28-cube pyramid with a new palette each board; Bouncers, the Springer (hatched from an egg at the bottom, it chases and can be lured off onto a disc for 500), a Frost orb that stops everything, a Smudge that undoes tops; the rule changes every three boards (one hop, two hops, tops that turn back, tops that slip back); tap where to hop, or arrows rotated a quarter turn; tests and pictures |
+| 19 | Core Burrow | next |
 
 ## Galaxy Flip: proving the 97 % win rate
 
