@@ -1291,6 +1291,252 @@ func game_shard_storm() -> void:
 	g3.free()
 
 
+# ---------------------------------------------------------------- Crystal Crawler (segmented-bug shooter)
+func _cc_calm(g: ArcadeGame) -> void:
+	g.skitter = {}
+	g.seedpod = {}
+	g.sparkwing = {}
+	g.skitter_t = 999.0
+	g.spark_t = 999.0
+	g.zone_head_t = 999.0
+	g.shot = Vector2(-1, -1)
+	g.worm_t = 0.0
+
+
+## A worm lying along a row, head first, moving dx.
+func _cc_worm(g: ArcadeGame, c: int, r: int, n: int, dx: int) -> Array:
+	var w: Array = []
+	for k in n:
+		var cc := c - dx * k
+		w.append({"c": cc, "r": r, "pc": cc, "pr": r, "dx": dx, "dy": 1, "dive": false})
+	return w
+
+
+func _cc_fire_at(g: ArcadeGame, p: Vector2) -> void:
+	g.shot = p + Vector2(0, 8)
+	g.step(ArcadeInput.new())
+
+
+func game_crystal_crawler() -> void:
+	var g: ArcadeGame = ArcadeCatalog.make("crystal_crawler")
+	g.setup(5, false)
+	var zone := 0
+	for k: Vector2i in g.crystals:
+		if k.y >= g.ZONE_TOP:
+			zone += 1
+	check("crawler: a field of 46 crystals, thinner in your patch; a 12-segment worm; 3 Harvesters",
+		g.crystals.size() == 46 and zone < 12 and g.worms.size() == 1 and g.worms[0].size() == 12 and g.lives == 3)
+	var shown := 0
+	for k in 30:
+		g._advance(g.worms[0])
+	for sg: Dictionary in g.worms[0]:
+		if int(sg.r) >= 0:
+			shown += 1
+	check("crawler: the worm unrolls from the top as it moves", shown >= 10)
+	# Steering.
+	_cc_calm(g)
+	g.crystals.clear()
+	var w := _cc_worm(g, 10, 5, 3, 1)
+	g.worms = [w]
+	g.crystals[Vector2i(11, 5)] = {"hp": 4, "charged": false}
+	g._advance(w)
+	check("crawler: a crystal in the way turns it down a row and back", int(w[0].r) == 6 and int(w[0].c) == 10 and int(w[0].dx) == -1)
+	g._advance(w)
+	check("crawler: ... and the body follows the head's path", int(w[1].c) == 10 and int(w[1].r) == 6 and int(w[2].c) == 10 and int(w[2].r) == 5)
+	w = _cc_worm(g, g.COLS - 1, 3, 1, 1)
+	g.worms = [w]
+	g._advance(w)
+	check("crawler: the edge turns it too", int(w[0].r) == 4 and int(w[0].dx) == -1)
+	w = _cc_worm(g, 0, g.BOTTOM, 1, -1)
+	g.worms = [w]
+	g._advance(w)
+	check("crawler: at the bottom it heads back up", int(w[0].r) == g.BOTTOM - 1 and int(w[0].dy) == -1)
+	w[0].r = g.ZONE_TOP
+	w[0].c = g.COLS - 1
+	w[0].dx = 1
+	g._advance(w)
+	check("crawler: ... but only to the top of your patch, then down again", int(w[0].r) == g.ZONE_TOP + 1 and int(w[0].dy) == 1)
+	g.crystals[Vector2i(6, 8)] = {"hp": 4, "charged": true}
+	w = _cc_worm(g, 5, 8, 1, 1)
+	g.worms = [w]
+	for k in 4:
+		g._advance(w)
+	check("crawler: a charged crystal makes it dive straight down", int(w[0].r) == 12 and int(w[0].c) == 5)
+	# Shooting segments.
+	_cc_calm(g)
+	g.crystals.clear()
+	g.pp = g.cell_pos(Vector2i(2, g.BOTTOM))
+	w = _cc_worm(g, 10, 5, 5, 1)
+	g.worms = [w]
+	var before := g.score
+	_cc_fire_at(g, g.cell_pos(Vector2i(8, 5)))
+	var ok_split: bool = g.worms.size() == 2 and g.worms[0].size() == 2 and g.worms[1].size() == 2
+	check("crawler: a body segment is 10, leaves a crystal and splits the worm", g.score - before == 10 and g.crystals.has(Vector2i(8, 5)) and ok_split)
+	before = g.score
+	var hd: Dictionary = g.worms[1][0]
+	_cc_fire_at(g, g.seg_pos(hd))
+	check("crawler: a head is 100", g.score - before == 100 and g.worms.size() == 2 and g.worms[1].size() == 1)
+	# Crystals.
+	_cc_calm(g)
+	g.worms = [_cc_worm(g, 2, 1, 1, 1)]
+	g.crystals.clear()
+	var ck := Vector2i(12, 10)
+	g.crystals[ck] = {"hp": 4, "charged": false}
+	before = g.score
+	for k in 3:
+		_cc_fire_at(g, g.cell_pos(ck))
+	var left_hp: int = int(g.crystals[ck].hp) if g.crystals.has(ck) else -1
+	_cc_fire_at(g, g.cell_pos(ck))
+	check("crawler: a crystal takes four hits, then gives 1", left_hp == 1 and not g.crystals.has(ck) and g.score - before == 1)
+	g.crystals[ck] = {"hp": 1, "charged": true}
+	before = g.score
+	_cc_fire_at(g, g.cell_pos(ck))
+	check("crawler: a charged one gives 5", g.score - before == 5)
+	# Moving.
+	_cc_calm(g)
+	g.crystals.clear()
+	g.worms = [_cc_worm(g, 2, 1, 1, 1)]
+	g.pp = g.cell_pos(Vector2i(12, g.BOTTOM))
+	var inp := ArcadeInput.new()
+	inp.dir = Vector2(0, -1)
+	for k in 120:
+		g.step(inp)
+		_cc_calm(g)
+	check("crawler: the Harvester stays in its patch", g.cell_of(g.pp).y == g.ZONE_TOP)
+	g.pp = g.cell_pos(Vector2i(12, g.BOTTOM))
+	g.crystals[Vector2i(14, g.BOTTOM)] = {"hp": 4, "charged": false}
+	inp.dir = Vector2(1, 0)
+	for k in 60:
+		g.step(inp)
+		_cc_calm(g)
+	check("crawler: crystals block it", g.pp.x < g.cell_pos(Vector2i(14, 0)).x - 7.0 and g.pp.x > g.cell_pos(Vector2i(12, 0)).x + 2.0)
+	g.crystals.clear()
+	inp.clear()
+	inp.a = true
+	g.step(inp)
+	var first: Vector2 = g.shot
+	g.step(inp)
+	check("crawler: one shot at a time", first.x >= 0.0 and g.shot.y < first.y)
+	# Visitors.
+	_cc_calm(g)
+	g.pp = g.cell_pos(Vector2i(12, g.BOTTOM))
+	g.skitter = {"p": g.pp + Vector2(18, -6), "v": Vector2(1, 1), "dir_x": 1.0, "t": 9.0}
+	before = g.score
+	_cc_fire_at(g, Vector2(g.skitter.p))
+	check("crawler: a Skitterbot shot up close is 900", g.score - before == 900)
+	g.skitter = {"p": g.pp + Vector2(80, -40), "v": Vector2(1, 1), "dir_x": 1.0, "t": 9.0}
+	before = g.score
+	_cc_fire_at(g, Vector2(g.skitter.p))
+	check("crawler: ... and 300 from afar", g.score - before == 300)
+	_cc_calm(g)
+	g.seedpod = {"p": Vector2(60, 100), "hits": 0, "speed": 90.0, "last_r": -1}
+	before = g.score
+	_cc_fire_at(g, Vector2(g.seedpod.p))
+	var faster: bool = not g.seedpod.is_empty() and float(g.seedpod.speed) > 150.0
+	_cc_fire_at(g, Vector2(g.seedpod.p))
+	check("crawler: a Seedpod takes two hits (the first speeds it up) for 200", faster and g.seedpod.is_empty() and g.score - before == 200)
+	_cc_calm(g)
+	g.crystals.clear()
+	g.level = 2
+	g.pp = g.cell_pos(Vector2i(0, g.BOTTOM))
+	g.seedpod = {"p": Vector2(g.cell_pos(Vector2i(16, 0)).x, g.TOP), "hits": 0, "speed": 90.0, "last_r": -1}
+	for k in 300:
+		g.step(ArcadeInput.new())
+		if g.seedpod.is_empty():
+			break
+	var sown := 0
+	for k: Vector2i in g.crystals:
+		if k.x == 16:
+			sown += 1
+	check("crawler: Seedpods sow crystals as they fall", sown >= 2, "sown %d" % sown)
+	g.level = 1
+	_cc_calm(g)
+	g.crystals.clear()
+	g.crystals[Vector2i(10, 6)] = {"hp": 4, "charged": false}
+	g.sparkwing = {"p": Vector2(60, g.cell_pos(Vector2i(0, 6)).y), "dx": 1.0}
+	for k in 120:
+		g.step(ArcadeInput.new())
+	check("crawler: a Sparkwing charges the crystals it passes", bool(g.crystals[Vector2i(10, 6)].charged))
+	before = g.score
+	_cc_fire_at(g, Vector2(g.sparkwing.p))
+	check("crawler: a Sparkwing is 1,000", g.score - before == 1000)
+	# Heads from the sides while the worm is in your patch.
+	_cc_calm(g)
+	g.crystals.clear()
+	g.worms = [_cc_worm(g, 4, g.ZONE_TOP + 1, 3, 1)]
+	g.pp = g.cell_pos(Vector2i(20, g.ZONE_TOP))
+	g.zone_head_t = 0.01
+	g.step(ArcadeInput.new())
+	check("crawler: with the worm in your patch, a fresh head crawls in from a side", g.worms.size() == 2 and g.worms[1].size() == 1)
+	# Losing a Harvester.
+	_cc_calm(g)
+	g.crystals.clear()
+	g.crystals[Vector2i(3, 3)] = {"hp": 2, "charged": false}
+	g.crystals[Vector2i(5, 3)] = {"hp": 4, "charged": true}
+	g.crystals[Vector2i(7, 3)] = {"hp": 4, "charged": false}
+	g.pp = g.cell_pos(Vector2i(12, g.BOTTOM))
+	var lv: int = g.lives
+	g.worms = [_cc_worm(g, 12, g.BOTTOM, 2, 1)]
+	g.step(ArcadeInput.new())
+	check("crawler: touching the worm costs a Harvester", g.lives == lv - 1 and not g.alive)
+	before = g.score
+	for k in 200:
+		g.step(ArcadeInput.new())
+		if g.alive:
+			break
+	check("crawler: then chipped and charged crystals are mended, 5 each", g.score - before == 10 and int(g.crystals[Vector2i(3, 3)].hp) == 4 and not bool(g.crystals[Vector2i(5, 3)].charged))
+	check("crawler: ... and the wave starts again with a whole worm", g.alive and g.worms.size() == 1 and g.worms[0].size() == 12)
+	_cc_calm(g)
+	lv = g.lives
+	g.skitter = {"p": g.pp, "v": Vector2(1, 1), "dir_x": 1.0, "t": 9.0}
+	g.step(ArcadeInput.new())
+	check("crawler: so does a Skitterbot", g.lives == lv - 1)
+	for k in 200:
+		g.step(ArcadeInput.new())
+		if g.alive:
+			break
+	# Waves, extra Harvester, game over.
+	_cc_calm(g)
+	g.worms = []
+	var lvl: int = g.level
+	for k in 120:
+		g.step(ArcadeInput.new())
+	check("crawler: no worm left: next wave, one more loose head", g.level == lvl + 1 and g.worms.size() == lvl + 1 and g.worms[0].size() == 12 - lvl)
+	_cc_calm(g)
+	g.crystals.clear()
+	g.worms = [_cc_worm(g, 2, 1, 1, 1)]
+	g.crystals[ck] = {"hp": 1, "charged": false}
+	g.score = 11999
+	lv = g.lives
+	_cc_fire_at(g, g.cell_pos(ck))
+	check("crawler: extra Harvester at 12,000", g.lives == lv + 1)
+	g.lives = 1
+	_cc_calm(g)
+	g.worms = [_cc_worm(g, g.cell_of(g.pp).x, g.cell_of(g.pp).y, 1, 1)]
+	for k in 200:
+		g.step(ArcadeInput.new())
+	check("crawler: game over after the last Harvester", g.over)
+	g.free()
+	# Scripted play-through: the bot clears wave 1.
+	var g2: ArcadeGame = ArcadeCatalog.make("crystal_crawler")
+	g2.setup(4, false)
+	var bi := ArcadeInput.new()
+	while g2.steps < 60 * 90 and not g2.over and g2.level < 2:
+		bi.clear()
+		g2.bot(bi)
+		g2.step(bi)
+	check("crawler: bot clears wave 1", g2.level >= 2, "wave %d segments %d" % [g2.level, g2.segs_hit])
+	g2.free()
+	var heard := [0]
+	var g3: ArcadeGame = ArcadeCatalog.make("crystal_crawler")
+	g3.sound.connect(func(_n: String, _p: float, _v: float) -> void: heard[0] += 1)
+	g3.setup(9, true)
+	for k in 900:
+		g3.step(ArcadeInput.new())
+	check("crawler: attract mode plays itself, silently", g3.score > 0 and heard[0] == 0)
+	g3.free()
+
+
 # ---------------------------------------------------------------- the full-screen player
 func _screen_tests() -> void:
 	var id := "comet_tail"

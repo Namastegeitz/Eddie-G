@@ -18,8 +18,8 @@ Home > **Visit the Arcade** (or after a race): land at the Stardust Arcade, clim
 saucer and walk in to play original classic-style cabinet games. Plan and progress: [`ARCADE.md`](ARCADE.md).
 Games so far: Comet's Tail (snake style), Crystal Crusher (brick breaker style), Galaxy Flip
 (pinball: reach 20,000 points to win), Gloop's Maze Munch (maze chase style), Hive Siege
-(fixed space shooter style), Swarm Dive (formation dive shooter style) and Shard Storm
-(asteroid field style).
+(fixed space shooter style), Swarm Dive (formation dive shooter style), Shard Storm
+(asteroid field style) and Crystal Crawler (segmented-bug shooter style).
 
 ## Progress: 30 of 77 steps done
 
