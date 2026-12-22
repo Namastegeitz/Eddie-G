@@ -65,7 +65,7 @@ behaviour, and old saves load unchanged.
   off shake and softens flashes; haptics follow the Vibration setting.
 - **Games so far:** 1. Comet's Tail (snake style). 2. Crystal Crusher (brick breaker style).
   3. Galaxy Flip (pinball, a table cabinet at the back of the hall). 4. Gloop's Maze Munch (maze
-  chase style). The plan of 30 is in `ARCADE.md`.
+  chase style). 5. Hive Siege (fixed space shooter style). The plan of 30 is in `ARCADE.md`.
 - **Galaxy Flip:** an original space table (planet bumpers, U-F-O and STAR targets, the Comet
   spinner, the Warp ramp, the Mothership lock and 3-ball multiball). 20,000 points in one game
   wins, with a big win moment (gold rays, fireworks, "YOU WIN!"); then play goes on for a high
@@ -76,6 +76,12 @@ behaviour, and old saves load unchanged.
   about near him, Lurk guards the energy cores). Cores turn them pale for 200/400/800/1,600;
   their eyes fly home to the reactor. Treats below the reactor, an extra Gloop at 10,000, turns
   remembered at the next corner (swipe, joystick, keys or pad).
+- **Hive Siege:** five rows of Hive drones (royals, workers, grubs) march side to side above a
+  moon colony, stepping down at each edge and speeding up as they thin out. Bleep-0's hover
+  cannon shoots from behind four asteroid shields that crumble bite by bite; beams and stingers
+  cancel out. The Hive Queen crosses the top (100-500) and drops a honey pod: catch it for a Twin
+  Beam. If the Hive lands you lose a cannon and the swarm is pushed back up. Drag to move and
+  hold to fire on a phone.
 - High scores are saved under a new `arcade` save key (default `{}`; not a format change). The
   arcade gives no credits or rewards (to be decided with Eddie).
 - Tests: smoke group `arcade` (framework, every game's rules/scoring/scripted play, the full-screen

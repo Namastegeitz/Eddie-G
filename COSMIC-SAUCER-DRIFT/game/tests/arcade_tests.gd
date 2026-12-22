@@ -669,6 +669,178 @@ func game_gloop_maze() -> void:
 	g3.free()
 
 
+# ---------------------------------------------------------------- Hive Siege (fixed space shooter)
+## A quiet moment: no stingers, no queen, no march for a while.
+func _hs_calm(g: ArcadeGame) -> void:
+	g.ready_t = 0.0
+	g.stings.clear()
+	g.shots.clear()
+	g.sting_t = 999.0
+	g.queen = {}
+	g.queen_t = 999.0
+	g.march_t = -999.0
+
+
+func _hs_fire_until(g: ArcadeGame, cond: Callable, max_steps := 120) -> void:
+	var inp := ArcadeInput.new()
+	inp.a = true
+	for k in max_steps:
+		g.step(inp)
+		if cond.call():
+			return
+
+
+func game_hive_siege() -> void:
+	var g: ArcadeGame = ArcadeCatalog.make("hive_siege")
+	g.setup(3, false)
+	check("hive: 45 drones in 5 rows, 4 shields, 3 lives", g.alive_n == 45 and g.shields.size() == 4 and g.lives == 3)
+	var cells0: int = g.shield_cells(0)
+	check("hive: each shield is a rock with a notch underneath", cells0 > 60 and g.shields[0][(g.SH_H - 1) * g.SH_W + 6] == 0 and g.shields[0][3 * g.SH_W + 6] == 1)
+	# Marching.
+	g.ready_t = 0.0
+	g.sting_t = 999.0
+	g.queen_t = 999.0
+	var fx0: float = g.fx
+	var fy0: float = g.fy
+	for k in int(g.march_secs() * 60.0) + 3:
+		g.step(ArcadeInput.new())
+	check("hive: the swarm marches sideways", g.fx > fx0 and g.fy == fy0, "%.1f -> %.1f" % [fx0, g.fx])
+	g.fx = g.VW - g._form_w() - 3.5
+	g._march()
+	check("hive: at the edge it steps down and turns back", g.fy == fy0 + 8.0 and g.march_dir == -1)
+	var full_s: float = g.march_secs()
+	# Shooting: column 1 is clear of the shields.
+	_hs_calm(g)
+	g.px = g.drone_pos(4, 1).x
+	var before := g.score
+	_hs_fire_until(g, func() -> bool: return g.alive_n < 45)
+	check("hive: a beam zaps the lowest drone in the column (grub, 10)", not g.is_alive(4, 1) and g.is_alive(3, 1) and g.score - before == 10, str(g.score - before))
+	for r in [3, 2, 1]:
+		g.alive[r * g.COLS + 1] = 0
+		g.alive_n -= 1
+	_hs_calm(g)
+	before = g.score
+	_hs_fire_until(g, func() -> bool: return not g.is_alive(0, 1))
+	check("hive: a royal is 30", g.score - before == 30, str(g.score - before))
+	_hs_calm(g)
+	g.px = g.SHIELD_X[0]
+	_hs_fire_until(g, func() -> bool: return g.shield_cells(0) < cells0, 30)
+	check("hive: beams chip the shields", g.shield_cells(0) < cells0 and g.shots.is_empty())
+	var n_left: int = g.alive_n
+	for i in 30:
+		if g.alive[i] == 1:
+			g.alive[i] = 0
+			g.alive_n -= 1
+	check("hive: fewer drones march faster", g.march_secs() < full_s * 0.5, "%.3f vs %.3f" % [g.march_secs(), full_s])
+	# Stingers.
+	_hs_calm(g)
+	g.px = 60.0
+	g.stings.append({"p": Vector2(60.0, 200.0), "kind": "dart", "ph": 0.0})
+	before = g.score
+	_hs_fire_until(g, func() -> bool: return g.stings.is_empty(), 60)
+	check("hive: a beam and a stinger cancel out (5)", g.stings.is_empty() and g.score - before == 5 and g.lives == 3)
+	var sc1: int = g.shield_cells(1)
+	_hs_calm(g)
+	g.stings.append({"p": Vector2(g.SHIELD_X[1], 230.0), "kind": "zig", "ph": 0.0})
+	for k in 40:
+		g.step(ArcadeInput.new())
+	check("hive: stingers chip the shields too", g.shield_cells(1) < sc1 and g.stings.is_empty())
+	_hs_calm(g)
+	g.px = 60.0
+	g.stings.append({"p": Vector2(60.0, 280.0), "kind": "dart", "ph": 0.0})
+	for k in 20:
+		g.step(ArcadeInput.new())
+	check("hive: a stinger hits the cannon", g.lives == 2 and g.dying > 0.0 and g.stings.is_empty())
+	for k in 100:
+		g.step(ArcadeInput.new())
+	check("hive: then a new cannon in the middle", g.dying <= 0.0 and is_equal_approx(float(g.px), g.VW * 0.5))
+	# The queen and her honey pod.
+	_hs_calm(g)
+	g.queen = {"x": 60.0, "dir": 1}
+	g.shots.append({"p": Vector2(60.0, g.QUEEN_Y + 8.0)})
+	before = g.score
+	g.step(ArcadeInput.new())
+	check("hive: hitting the queen scores 100 to 500 and drops a honey pod", g.score - before in g.QUEEN_PTS and g.queen.is_empty() and not g.pod.is_empty() and g.queens_hit == 1, str(g.score - before))
+	g.pod.p = Vector2(g.px, g.PY - 4.0)
+	g.step(ArcadeInput.new())
+	check("hive: catching it gives the Twin Beam", g.twin_t > 10.0 and g.pod.is_empty())
+	_hs_calm(g)
+	g.px = 20.0
+	var most := 0
+	var fire := ArcadeInput.new()
+	fire.a = true
+	for k in 30:
+		g.step(fire)
+		most = maxi(most, g.shots.size())
+	check("hive: two beams in the air with the Twin Beam", most == 2)
+	_hs_calm(g)
+	g.queen_t = 0.01
+	g.step(ArcadeInput.new())
+	check("hive: the queen comes now and then", not g.queen.is_empty())
+	# Low drones grind the shields; landing costs a cannon.
+	g.fy = g.SHIELD_Y - 4.0 * g.DY
+	var all_cells := 0
+	for s in 4:
+		all_cells += g.shield_cells(s)
+	g._march()
+	var after_cells := 0
+	for s in 4:
+		after_cells += g.shield_cells(s)
+	check("hive: drones grind through the shields", after_cells < all_cells)
+	var lv: int = g.lives
+	_hs_calm(g)
+	g.fy = g.LAND_Y - 4.0 * g.DY - g.DRONE_H + 1.0
+	g.step(ArcadeInput.new())
+	check("hive: if the Hive lands you lose a cannon", g.lives == lv - 1 and g.land_t > 0.0)
+	for k in 130:
+		g.step(ArcadeInput.new())
+	check("hive: and the swarm is pushed back up", is_equal_approx(float(g.fy), g._start_y()) and g.land_t <= 0.0)
+	# Clearing the wave.
+	_hs_calm(g)
+	for i in g.alive.size():
+		g.alive[i] = 0
+	g.alive[4 * g.COLS + 1] = 1
+	g.alive_n = 1
+	g.px = g.drone_pos(4, 1).x
+	_hs_fire_until(g, func() -> bool: return g.clear_t > 0.0, 200)
+	check("hive: zapping the last drone clears the wave", g.clear_t > 0.0)
+	for k in 130:
+		g.step(ArcadeInput.new())
+	check("hive: wave 2 starts lower with fresh shields", g.level == 2 and g.alive_n == 45 and g.fy > fy0 and g.shield_cells(0) == cells0)
+	# Extra cannon, game over.
+	_hs_calm(g)
+	g.score = 4995
+	lv = g.lives
+	g.px = g.drone_pos(4, 1).x
+	_hs_fire_until(g, func() -> bool: return g.alive_n < 45)
+	check("hive: extra cannon at 5,000", g.lives == lv + 1)
+	g.lives = 1
+	_hs_calm(g)
+	g.stings.append({"p": Vector2(g.px, 285.0), "kind": "dart", "ph": 0.0})
+	for k in 140:
+		g.step(ArcadeInput.new())
+	check("hive: game over after the last cannon", g.over)
+	g.free()
+	# Scripted play-through: the bot clears the first wave.
+	var g2: ArcadeGame = ArcadeCatalog.make("hive_siege")
+	g2.setup(4, false)
+	var bi := ArcadeInput.new()
+	while g2.steps < 60 * 90 and not g2.over and g2.level < 2:
+		bi.clear()
+		g2.bot(bi)
+		g2.step(bi)
+	check("hive: bot clears wave 1", g2.level >= 2 and g2.zapped >= 45, "wave %d zapped %d" % [g2.level, g2.zapped])
+	g2.free()
+	var heard := [0]
+	var g3: ArcadeGame = ArcadeCatalog.make("hive_siege")
+	g3.sound.connect(func(_n: String, _p: float, _v: float) -> void: heard[0] += 1)
+	g3.setup(9, true)
+	for k in 900:
+		g3.step(ArcadeInput.new())
+	check("hive: attract mode plays itself, silently", g3.score > 0 and heard[0] == 0)
+	g3.free()
+
+
 # ---------------------------------------------------------------- the full-screen player
 func _screen_tests() -> void:
 	var id := "comet_tail"
