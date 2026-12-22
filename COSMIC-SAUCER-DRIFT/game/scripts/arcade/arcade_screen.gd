@@ -158,7 +158,7 @@ func _process(dt: float) -> void:
 		return
 	if size != _last_size and size.x > 1.0:
 		_layout()
-	if touch_mode and _overlay:
+	if (touch_mode or _side_panels()) and _overlay:
 		_overlay.queue_redraw()
 	if _quit_armed > 0.0:
 		_quit_armed -= dt
@@ -451,7 +451,36 @@ func _button_at(p: Vector2) -> String:
 	return ""
 
 
+## Wide margins beside a tall game (and no touch controls there): show the
+## game's numbers big in them.
+func _side_panels() -> bool:
+	return _game_rect.position.x > 230.0 and not (touch_mode and _side_controls())
+
+
+func _draw_side_panels() -> void:
+	var f := ArcadeGame.font()
+	var lx := _game_rect.position.x * 0.5
+	var rx := _game_rect.end.x + (size.x - _game_rect.end.x) * 0.5
+	var y := _game_rect.position.y + 60.0
+	var c: Color = def.get("color", UiKit.CYAN)
+	_ctext(f, "SCORE", Vector2(lx, y), 22, UiKit.DIM)
+	_ctext(f, UiKit.num(game.score), Vector2(lx, y + 44), 40, Color.WHITE)
+	_ctext(f, "BEST", Vector2(lx, y + 110), 22, UiKit.DIM)
+	_ctext(f, UiKit.num(maxi(game.score, ArcadeScores.best(String(def.id)))), Vector2(lx, y + 152), 34, UiKit.GOLD)
+	var k := 0
+	for line: String in game.hud_lines():
+		_ctext(f, line, Vector2(rx, y + 30.0 + 56.0 * k), 28, c.lightened(0.2))
+		k += 1
+
+
+func _ctext(f: Font, s: String, at: Vector2, sz: int, c: Color) -> void:
+	var w := f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x
+	_overlay.draw_string(f, Vector2(at.x - w * 0.5, at.y), s, HORIZONTAL_ALIGNMENT_LEFT, -1, sz, c)
+
+
 func _draw_touch() -> void:
+	if state == "play" and game and is_instance_valid(game) and _side_panels():
+		_draw_side_panels()
 	if not touch_mode or state != "play":
 		return
 	var f := ArcadeGame.font()

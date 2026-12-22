@@ -25,6 +25,15 @@ const GAMES := [
 		"touch": "Swipe anywhere, or use the joystick on the left.",
 		"keys": "Arrow keys or WASD.",
 		"pad": "D-pad or left stick."},
+	{"id": "crystal_crusher", "name": "Crystal Crusher", "style": "Brick breaker", "script": "res://scripts/arcade/games/crystal_crusher.gd",
+		"color": Color(0.72, 0.45, 1.0), "art": Color(0.3, 0.95, 1.0), "layout": "paddle", "buttons": [],
+		"how": ["Bounce the plasma orb off your saucer to shatter every crystal in the sector.",
+			"Blue crystals break in one hit, violet in two, gold in three. Steel never breaks.",
+			"Catch falling capsules: W wide saucer, T triple orb, C catch, L lasers, S slow orb, + extra saucer.",
+			"Where the orb meets your saucer sets its angle. Don't let it fall past you!"],
+		"touch": "Drag anywhere to slide the saucer. Tap to launch; hold to fire lasers.",
+		"keys": "Left/Right or A/D to move, Space to launch and fire. The mouse moves it too (click to launch).",
+		"pad": "Stick or D-pad to move, A to launch and fire."},
 ]
 
 

@@ -164,6 +164,125 @@ func game_comet_tail() -> void:
 	g.free()
 
 
+# ---------------------------------------------------------------- Crystal Crusher (brick breaker)
+func _cc_step(g: ArcadeGame, n := 1, inp: ArcadeInput = null) -> void:
+	var i := inp if inp else ArcadeInput.new()
+	for k in n:
+		g.step(i)
+
+
+func game_crystal_crusher() -> void:
+	var g: ArcadeGame = ArcadeCatalog.make("crystal_crusher")
+	g.setup(3, false)
+	check("crusher: 3 saucers", g.lives == 3)
+	check("crusher: sector 1 wall", g.bricks.size() == 50, str(g.bricks.size()))
+	check("crusher: orb waits on the saucer", g.balls.size() == 1 and g.balls[0].stuck)
+	var inp := ArcadeInput.new()
+	inp.a_just = true
+	g.step(inp)
+	check("crusher: launch sends the orb up", not g.balls[0].stuck and g.balls[0].v.y < 0.0)
+	# Side wall bounce.
+	g.balls[0].p = Vector2(5, 200)
+	g.balls[0].v = Vector2(-120, -60)
+	_cc_step(g, 3)
+	check("crusher: bounces off the side wall", g.balls[0].v.x > 0.0)
+	# The saucer: hitting its right side sends the orb right.
+	g.paddle_x = 120.0
+	g.balls[0].p = Vector2(130, g.PAD_Y - 8.0)
+	g.balls[0].v = Vector2(0, 150)
+	_cc_step(g, 6)
+	check("crusher: right of the saucer angles right", g.balls[0].v.x > 20.0 and g.balls[0].v.y < 0.0, str(g.balls[0].v))
+	# Crystals: a one-hit crystal breaks and scores by its row.
+	var target: Dictionary = {}
+	for br in g.bricks:
+		if int(br.row) == 5:
+			target = br
+	var before := g.score
+	var n_before: int = g.bricks.size()
+	g.balls[0].p = target.r.get_center() + Vector2(0, 9)
+	g.balls[0].v = Vector2(0, -150)
+	_cc_step(g, 4)
+	check("crusher: crystal breaks", g.bricks.size() == n_before - 1)
+	check("crusher: row 5 crystal worth 30", g.score - before == 30, str(g.score - before))
+	check("crusher: orb bounces back down", g.balls[0].v.y > 0.0)
+	# Tough crystals take two hits; steel never breaks.
+	var tough: Dictionary = {}
+	for br in g.bricks:
+		if int(br.max) == 2:
+			tough = br
+	var ti: int = g.bricks.find(tough)
+	g._damage(ti)
+	check("crusher: violet crystal survives one hit", g.bricks.has(tough) and int(tough.hp) == 1)
+	g._damage(g.bricks.find(tough))
+	check("crusher: and breaks on the second", not g.bricks.has(tough))
+	g.bricks.append({"r": Rect2(100, 120, 22, 9), "hp": 999, "max": 999, "steel": true, "c": Color.GRAY, "row": 7})
+	var steel_i: int = g.bricks.size() - 1
+	for k in 5:
+		g._damage(steel_i)
+	check("crusher: steel never breaks", g.bricks.size() == steel_i + 1)
+	g.bricks.remove_at(steel_i)
+	# Capsules.
+	g._collect("wide", Vector2(100, 290))
+	_cc_step(g, 30)
+	check("crusher: W widens the saucer", g.paddle_w > g.PAD_W * 1.4, str(g.paddle_w))
+	var lives_b := g.lives
+	g._collect("life", Vector2(100, 290))
+	check("crusher: + gives a saucer", g.lives == lives_b + 1)
+	g.balls = [{"p": Vector2(120, 200), "v": Vector2(0, -150), "stuck": false, "off": 0.0}]
+	g._collect("triple", Vector2(100, 290))
+	check("crusher: T makes three orbs", g.balls.size() == 3)
+	g._collect("laser", Vector2(100, 290))
+	inp = ArcadeInput.new()
+	inp.a = true
+	g.step(inp)
+	check("crusher: L fires lasers", g.bolts.size() == 2)
+	# A capsule falling onto the saucer is caught.
+	g.caps = [{"p": Vector2(g.paddle_x, g.PAD_Y - 10.0), "kind": "slow"}]
+	_cc_step(g, 20)
+	check("crusher: catching a capsule", g.caps.is_empty() and g.power.slow > 0.0)
+	# Losing the last orb costs a saucer; a new orb is served.
+	g.balls = [{"p": Vector2(20, 330), "v": Vector2(0, 150), "stuck": false, "off": 0.0}]
+	lives_b = g.lives
+	_cc_step(g, 3)
+	check("crusher: a lost orb costs a saucer", g.lives == lives_b - 1)
+	_cc_step(g, 100)
+	check("crusher: then a new orb waits", g.balls.size() == 1 and g.balls[0].stuck)
+	# Clearing the sector.
+	var keep: Dictionary = {}
+	for br in g.bricks.duplicate():
+		if not br.steel:
+			keep = br
+	g.bricks = [keep]
+	keep.hp = 1
+	var lv := g.level
+	before = g.score
+	g._damage(0)
+	check("crusher: sector bonus", g.score - before >= 500 * lv)
+	_cc_step(g, 130)
+	check("crusher: next sector", g.level == lv + 1 and g.bricks.size() > 20, "level %d bricks %d" % [g.level, g.bricks.size()])
+	# Game over when the last saucer's orb is lost.
+	g.lives = 1
+	inp = ArcadeInput.new()
+	inp.a_just = true
+	g.step(inp)
+	g.balls = [{"p": Vector2(20, 330), "v": Vector2(0, 150), "stuck": false, "off": 0.0}]
+	_cc_step(g, 120)
+	check("crusher: game over after the last saucer", g.over)
+	g.free()
+	# Scripted play-through: the bot clears sectors.
+	var r := _bot_run("crystal_crusher", 1000, 20000)
+	check("crusher: bot clears sector 1 and scores", int(r[0]) >= 3000, str(r))
+	var g2: ArcadeGame = ArcadeCatalog.make("crystal_crusher")
+	g2.setup(1000, false)
+	var i2 := ArcadeInput.new()
+	while g2.steps < 20000 and not g2.over:
+		i2.clear()
+		g2.bot(i2)
+		g2.step(i2)
+	check("crusher: bot reached sector 2+", g2.level >= 2, str(g2.level))
+	g2.free()
+
+
 # ---------------------------------------------------------------- the full-screen player
 func _screen_tests() -> void:
 	var id := "comet_tail"

@@ -61,4 +61,5 @@ saucer > Fly home. Tested end to end in smoke group `arcade`.
 | # | Game | Status |
 |---|------|--------|
 | 1 | Comet's Tail | done 22 Dec: rules, scoring and bot play-through tests; cabinet and full-screen pictures |
-| 2 | Crystal Crusher | next |
+| 2 | Crystal Crusher | done 22 Dec: 8 sector layouts, 6 capsules, steel; tests and pictures |
+| 3 | Galaxy Flip | next |

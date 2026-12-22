@@ -63,7 +63,7 @@ behaviour, and old saves load unchanged.
   Back parks the game, frozen, on its cabinet (press it again to resume); ✕ Quit (tap twice) ends
   it; game-over card with the score, best and NEW BEST. Sounds on the SFX bus; Reduce motion turns
   off shake and softens flashes; haptics follow the Vibration setting.
-- **Games so far:** 1. Comet's Tail (snake style). The plan of 30 is in `ARCADE.md`.
+- **Games so far:** 1. Comet's Tail (snake style). 2. Crystal Crusher (brick breaker style). The plan of 30 is in `ARCADE.md`.
 - High scores are saved under a new `arcade` save key (default `{}`; not a format change). The
   arcade gives no credits or rewards (to be decided with Eddie).
 - Tests: smoke group `arcade` (framework, every game's rules/scoring/scripted play, the full-screen
