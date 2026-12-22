@@ -841,6 +841,236 @@ func game_hive_siege() -> void:
 	g3.free()
 
 
+# ---------------------------------------------------------------- Swarm Dive (formation dive shooter)
+func _sd_calm(g: ArcadeGame) -> void:
+	g.stage_t = 0.0
+	g.ready_t = 0.0
+	g.bolts.clear()
+	g.shots.clear()
+	g.dive_t = 999.0
+
+
+func _sd_first(g: ArcadeGame, kind: String, st := "form") -> Dictionary:
+	for e in g.enemies:
+		if String(e.kind) == kind and String(e.st) == st:
+			return e
+	return {}
+
+
+## Puts a bolt right under this alien and steps once.
+func _sd_shoot(g: ArcadeGame, e: Dictionary) -> void:
+	g.shots.append({"p": Vector2(e.p) + Vector2(0, 4)})
+	g.step(ArcadeInput.new())
+
+
+func game_swarm_dive() -> void:
+	var g: ArcadeGame = ArcadeCatalog.make("swarm_dive")
+	g.setup(3, false)
+	var kinds := {}
+	var slots := {}
+	for q in g.queue:
+		kinds[String(q.kind)] = int(kinds.get(String(q.kind), 0)) + 1
+		slots[q.slot] = true
+	check("swarm: stage 1 brings 32 aliens (4 Snatchers, 8 Mantas, 20 Zippers), each to its own slot", g.queue.size() == 32 and slots.size() == 32 and int(kinds.get("snatch", 0)) == 4 and int(kinds.get("manta", 0)) == 8 and not g.bonus, str(kinds))
+	g.dive_t = 999.0
+	for k in 60 * 14:
+		g.step(ArcadeInput.new())
+	var formed := 0
+	for e in g.enemies:
+		if String(e.st) == "form":
+			formed += 1
+	check("swarm: they swoop in and form up", g.all_formed() and formed == 32 and g.lives == 3, "%d formed" % formed)
+	var a: Vector2 = g.slot_pos(Vector2i(3, 0))
+	for k in 30:
+		g.step(ArcadeInput.new())
+	check("swarm: the formation breathes in and out", a.distance_to(g.slot_pos(Vector2i(3, 0))) > 0.3)
+	# Scoring.
+	_sd_calm(g)
+	var before := g.score
+	_sd_shoot(g, _sd_first(g, "zip"))
+	check("swarm: a Zipper in formation is 50", g.score - before == 50 and g.enemies.size() == 31, str(g.score - before))
+	before = g.score
+	_sd_shoot(g, _sd_first(g, "manta"))
+	check("swarm: a Manta in formation is 80", g.score - before == 80, str(g.score - before))
+	var sn: Dictionary = _sd_first(g, "snatch")
+	before = g.score
+	_sd_shoot(g, sn)
+	check("swarm: a Snatcher takes two hits", g.score == before and int(sn.hp) == 1 and g.enemies.has(sn))
+	_sd_shoot(g, sn)
+	check("swarm: ... and is 150 in formation", g.score - before == 150 and not g.enemies.has(sn), str(g.score - before))
+	var z: Dictionary = _sd_first(g, "zip")
+	g._send_dive(z, Vector2.ZERO, PackedVector2Array())
+	for k in 20:
+		g.step(ArcadeInput.new())
+	check("swarm: aliens peel off and dive", String(z.st) == "dive" and float(z.p.y) > g.ROW_Y)
+	before = g.score
+	_sd_shoot(g, z)
+	check("swarm: a diving Zipper is 100", g.score - before == 100, str(g.score - before))
+	var m: Dictionary = _sd_first(g, "manta")
+	g._send_dive(m, Vector2.ZERO, PackedVector2Array())
+	g.step(ArcadeInput.new())
+	before = g.score
+	_sd_shoot(g, m)
+	check("swarm: a diving Manta is 160", g.score - before == 160, str(g.score - before))
+	g.dive_t = 0.01
+	g.step(ArcadeInput.new())
+	var divers := 0
+	for e in g.enemies:
+		if g.diving(e):
+			divers += 1
+	check("swarm: dives start on their own", divers >= 1)
+	for k in 400:
+		g.step(ArcadeInput.new())
+		if g.ship_st != "ok":
+			break
+	# Bolts and rams.
+	_sd_calm(g)
+	g.lives = 3
+	g.ship_st = "ok"
+	for e in g.enemies:
+		if g.diving(e):
+			e.st = "to_slot"
+	var lv: int = g.lives
+	g.bolts.append({"p": Vector2(g.px, g.PY - 12.0), "v": Vector2(0, 150)})
+	for k in 10:
+		g.step(ArcadeInput.new())
+	check("swarm: an alien bolt destroys the fighter", g.lives == lv - 1 and g.ship_st == "dead")
+	for k in 200:
+		g.step(ArcadeInput.new())
+		if g.ship_st == "ok":
+			break
+	check("swarm: then a new fighter", g.ship_st == "ok" and is_equal_approx(float(g.px), g.VW * 0.5))
+	_sd_calm(g)
+	z = _sd_first(g, "zip")
+	z.st = "dive"
+	z.p = Vector2(g.px, g.PY - 4.0)
+	z.path = PackedVector2Array([Vector2(g.px, g.PY - 2.0), Vector2(g.px, g.PY + 40.0)])
+	z.pi = 0
+	var n0: int = g.enemies.size()
+	g.step(ArcadeInput.new())
+	check("swarm: a diver that rams the fighter goes down with it", g.enemies.size() == n0 - 1 and g.ship_st == "dead")
+	for k in 200:
+		g.step(ArcadeInput.new())
+		if g.ship_st == "ok":
+			break
+	# Capture and rescue.
+	_sd_calm(g)
+	g.lives = 3
+	sn = _sd_first(g, "snatch")
+	g._send_web(sn)
+	for k in 300:
+		g.step(ArcadeInput.new())
+		if g.ship_st == "captured":
+			break
+	check("swarm: a Snatcher's net catches the fighter", g.ship_st == "captured" and String(sn.st) == "web")
+	for k in 120:
+		g.step(ArcadeInput.new())
+	check("swarm: it carries the fighter off (one fighter lost)", bool(sn.cocoon) and g.lives == 2 and g.ship_st == "gone")
+	for k in 400:
+		g.step(ArcadeInput.new())
+		if g.ship_st == "ok" and String(sn.st) == "form":
+			break
+	check("swarm: a new fighter comes; the captive waits in the formation", g.ship_st == "ok" and String(sn.st) == "form" and bool(sn.cocoon))
+	_sd_calm(g)
+	g._send_dive(sn, Vector2.ZERO, PackedVector2Array())
+	g.step(ArcadeInput.new())
+	sn.hp = 1
+	_sd_shoot(g, sn)
+	check("swarm: shooting it on a dive frees the fighter", not g.rescue.is_empty())
+	for k in 300:
+		g.step(ArcadeInput.new())
+		if g.twin:
+			break
+	check("swarm: the freed fighter docks: twin fighters", g.twin and g.rescued == 1 and g.lives == 2)
+	_sd_calm(g)
+	var fire := ArcadeInput.new()
+	fire.a = true
+	g.step(fire)
+	check("swarm: twin fighters fire two bolts at once", g.shots.size() == 2)
+	_sd_calm(g)
+	g.bolts.append({"p": Vector2(g.px, g.PY - 12.0), "v": Vector2(0, 150)})
+	for k in 10:
+		g.step(ArcadeInput.new())
+	check("swarm: a hit on a twin costs one fighter, not a life", not g.twin and g.lives == 2 and g.ship_st == "ok")
+	# Clearing stages; the Glimmer Run.
+	_sd_calm(g)
+	g.enemies.clear()
+	g.step(ArcadeInput.new())
+	check("swarm: no aliens left clears the stage", g.clear_t > 0.0)
+	for k in 110:
+		g.step(ArcadeInput.new())
+	check("swarm: stage 2", g.level == 2 and not g.bonus and g.queue.size() == 32)
+	g.queue.clear()
+	g.enemies.clear()
+	for k in 400:
+		g.step(ArcadeInput.new())
+		if g.level == 3:
+			break
+	check("swarm: stage 3 is a Glimmer Run with 40 fly-bys", g.level == 3 and g.bonus and g.queue.size() == 40)
+	g.clock = 999.0
+	g.step(ArcadeInput.new())
+	check("swarm: ... all 40 can be out at once", g.enemies.size() == 40)
+	before = g.score
+	while not g.enemies.is_empty():
+		g._hit(0)
+	var hits_pts: int = g.score - before
+	for k in 200:
+		g.step(ArcadeInput.new())
+		if g.clear_t > 0.0:
+			break
+	check("swarm: 100 a hit, 800 a whole group, 5,000 for all 40", hits_pts == 40 * 100 + 5 * 800 and g.score - before == hits_pts + 5000, "%d %d" % [hits_pts, g.score - before])
+	for k in 400:
+		g.step(ArcadeInput.new())
+		if g.level == 4:
+			break
+	check("swarm: then stage 4", g.level == 4 and not g.bonus)
+	g.level = 6
+	g._start_stage()
+	var shot_at := false
+	var flew := 0
+	for k in 60 * 9:
+		g.step(ArcadeInput.new())
+		flew = maxi(flew, g.enemies.size())
+		if not g.bolts.is_empty() or g.ship_st != "ok":
+			shot_at = true
+	check("swarm: nobody shoots or dives in a Glimmer Run (stage 6)", g.bonus and not shot_at and flew > 0)
+	g.level = 4
+	g._start_stage()
+	# Extra fighters, game over.
+	g.clock = 999.0
+	g.step(ArcadeInput.new())
+	_sd_calm(g)
+	lv = g.lives
+	g.score = 19990
+	_sd_shoot(g, g.enemies[0])
+	check("swarm: extra fighter at 20,000", g.lives == lv + 1)
+	g.lives = 1
+	_sd_calm(g)
+	g.bolts.append({"p": Vector2(g.px, g.PY - 12.0), "v": Vector2(0, 150)})
+	for k in 200:
+		g.step(ArcadeInput.new())
+	check("swarm: game over after the last fighter", g.over)
+	g.free()
+	# Scripted play-through: the bot clears stage 1.
+	var g2: ArcadeGame = ArcadeCatalog.make("swarm_dive")
+	g2.setup(4, false)
+	var bi := ArcadeInput.new()
+	while g2.steps < 60 * 90 and not g2.over and g2.level < 2:
+		bi.clear()
+		g2.bot(bi)
+		g2.step(bi)
+	check("swarm: bot clears stage 1", g2.level >= 2 and g2.shot_down >= 32, "stage %d down %d" % [g2.level, g2.shot_down])
+	g2.free()
+	var heard := [0]
+	var g3: ArcadeGame = ArcadeCatalog.make("swarm_dive")
+	g3.sound.connect(func(_n: String, _p: float, _v: float) -> void: heard[0] += 1)
+	g3.setup(9, true)
+	for k in 1200:
+		g3.step(ArcadeInput.new())
+	check("swarm: attract mode plays itself, silently", g3.score > 0 and heard[0] == 0)
+	g3.free()
+
+
 # ---------------------------------------------------------------- the full-screen player
 func _screen_tests() -> void:
 	var id := "comet_tail"

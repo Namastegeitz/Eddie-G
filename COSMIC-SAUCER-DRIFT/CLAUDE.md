@@ -170,7 +170,8 @@ unchanged. Briefing and guide text: `game/content/guide.json`.
   units, turns buffered to the next corner, mazes stored as left halves and mirrored (the tests
   check no dead ends and that every corridor is reachable).
 - Bot runs for any game: `tests/arcade_sim.tscn -- --game=<id> --seeds=10 --steps=30000`.
-  More pictures: `--what=howto` (the how-to card) and `--what=win` (pinball's win moment).
+  More pictures: `--what=howto` (the how-to card) and `--what=win` (pinball's win moment);
+  `--attract=<steps>` runs the cabinet's attract game ahead first (games that start empty).
 - A one-way wall is a `GATE` segment with the normal of the side it blocks; Godot's
   `Vector2.orthogonal()` is (y, -x), so check which side you get.
 

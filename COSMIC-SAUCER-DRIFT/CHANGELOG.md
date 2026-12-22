@@ -65,7 +65,8 @@ behaviour, and old saves load unchanged.
   off shake and softens flashes; haptics follow the Vibration setting.
 - **Games so far:** 1. Comet's Tail (snake style). 2. Crystal Crusher (brick breaker style).
   3. Galaxy Flip (pinball, a table cabinet at the back of the hall). 4. Gloop's Maze Munch (maze
-  chase style). 5. Hive Siege (fixed space shooter style). The plan of 30 is in `ARCADE.md`.
+  chase style). 5. Hive Siege (fixed space shooter style).
+  6. Swarm Dive (formation dive shooter style). The plan of 30 is in `ARCADE.md`.
 - **Galaxy Flip:** an original space table (planet bumpers, U-F-O and STAR targets, the Comet
   spinner, the Warp ramp, the Mothership lock and 3-ball multiball). 20,000 points in one game
   wins, with a big win moment (gold rays, fireworks, "YOU WIN!"); then play goes on for a high
@@ -82,6 +83,11 @@ behaviour, and old saves load unchanged.
   cancel out. The Hive Queen crosses the top (100-500) and drops a honey pod: catch it for a Twin
   Beam. If the Hive lands you lose a cannon and the swarm is pushed back up. Drag to move and
   hold to fire on a phone.
+- **Swarm Dive:** Zippers, Mantas and two-hit Snatchers swoop in along looping paths, form up
+  and breathe in and out, then peel off to dive (double points on a dive; Snatchers bring Manta
+  escorts). A Snatcher's glowing net can carry your Comet Wing off; shoot that Snatcher on a
+  later dive to free it and fly twin fighters (a hit then costs one fighter, not a life). Every
+  third stage is a Glimmer Run of 40 fly-bys: 100 a hit, 800 a whole group, 5,000 for all 40.
 - High scores are saved under a new `arcade` save key (default `{}`; not a format change). The
   arcade gives no credits or rewards (to be decided with Eddie).
 - Tests: smoke group `arcade` (framework, every game's rules/scoring/scripted play, the full-screen

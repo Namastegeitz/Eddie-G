@@ -2,7 +2,7 @@ extends Node
 ## Pictures of the walk-in arcade (xvfb-run + opengl3):
 ##   xvfb-run -a godot --path . --rendering-driver opengl3 res://tests/arcade_shots.tscn -- \
 ##     --out=<dir> [--game=comet_tail] [--what=intro,outside,inside,cabinet,howto,screen,win] [--steps=900]
-##     [--size=1280x720] [--handheld]
+##     [--size=1280x720] [--handheld] [--attract=0]
 ## intro: four moments of the landing and climb-out. outside / inside: the
 ## building and the hall. cabinet: standing at the game's cabinet. screen: the
 ## game full screen (its bot playing for --steps steps).
@@ -10,6 +10,7 @@ extends Node
 var out := "/tmp"
 var game_id := "comet_tail"
 var steps := 900
+var attract_steps := 0            # run the cabinet's attract game this far before its picture
 
 
 func _ready() -> void:
@@ -27,6 +28,8 @@ func _ready() -> void:
 			what = a.substr(7).split(",", false)
 		elif a.begins_with("--steps="):
 			steps = int(a.substr(8))
+		elif a.begins_with("--attract="):
+			attract_steps = int(a.substr(10))
 		elif a.begins_with("--size="):
 			var wh := a.substr(7).split("x")
 			win = Vector2i(int(wh[0]), int(wh[1]))
@@ -81,6 +84,8 @@ func _ready() -> void:
 		hall.yaw = atan2(-to.x, -to.z)
 		hall.pitch = atan2(to.y, Vector2(to.x, to.z).length())
 		hall._place_cam()
+		for k in attract_steps:
+			cab._attract.step(ArcadeInput.new())
 		await _wait(hall, 3.5)
 		await _save("cabinet_" + game_id)
 	if cab and ("screen" in what or "howto" in what):
