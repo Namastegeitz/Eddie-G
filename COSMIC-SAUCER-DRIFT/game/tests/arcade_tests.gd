@@ -1778,6 +1778,217 @@ func game_krells_rig() -> void:
 	g3.free()
 
 
+# ---------------------------------------------------------------- Orbit Hop (road-and-river crossing)
+func _oh_place(g: ArcadeGame, r: int, x: float) -> void:
+	g.row = r
+	g.bx = x
+	g.hop_t = 0.0
+	g.alive = true
+	g.life_t = g.LIFE_SECS
+
+
+## An x on row r where Bleep-0 would find `what` next step (-1 if none).
+func _oh_find(g: ArcadeGame, r: int, what: String, lo := 12.0, hi := 228.0) -> float:
+	var x := lo
+	while x <= hi:
+		if String(g.ground(r, x, g.clock + ArcadeGame.STEP).what) == what and String(g.ground(r, x, g.clock + ArcadeGame.STEP * 12.0).what) == what:
+			return x
+		x += 2.0
+	return -1.0
+
+
+func _oh_hop(g: ArcadeGame, d: Vector2i) -> void:
+	var inp := ArcadeInput.new()
+	inp.turn = d
+	g.step(inp)
+	for k in 12:
+		g.step(ArcadeInput.new())
+		if g.hop_t <= 0.0:
+			break
+
+
+func game_orbit_hop() -> void:
+	var g: ArcadeGame = ArcadeCatalog.make("orbit_hop")
+	g.setup(3, false)
+	check("hop: Bleep-0 starts on the pad, 3 robots, 30 seconds, five empty bays",
+		g.row == g.START and g.lives == 3 and is_equal_approx(g.life_t, 30.0) and not g.filled.has(true))
+	g.bug_t = 999.0
+	g.snap_t = 999.0
+	g.lives = 9
+	# Hopping on the safe ledge.
+	_oh_place(g, g.MEDIAN, 120.0)
+	g.best_row = g.MEDIAN
+	var before := g.score
+	_oh_place(g, g.START, 120.0)
+	g.best_row = g.START
+	var lane: Dictionary = g.lane_for(13)
+	# Wait for a gap on row 13 above us, then hop.
+	for k in 400:
+		if String(g.ground(13, 120.0, g.clock + ArcadeGame.STEP * 10.0).what) == "safe" and String(g.ground(13, 120.0, g.clock + ArcadeGame.STEP * 30.0).what) == "safe":
+			break
+		g.step(ArcadeInput.new())
+	_oh_hop(g, Vector2i(0, -1))
+	check("hop: a hop moves one row up and scores 10", g.row == 13 and g.alive and g.score - before == 10)
+	_oh_place(g, g.MEDIAN, 120.0)
+	g.best_row = g.MEDIAN
+	before = g.score
+	_oh_hop(g, Vector2i(1, 0))
+	check("hop: sideways hops move one space (no points)", is_equal_approx(g.bx, 136.0) and g.score == before)
+	_oh_place(g, g.MEDIAN, 230.0)
+	_oh_hop(g, Vector2i(1, 0))
+	check("hop: the edge stops it", g.bx <= g.VW - 8.0 and g.alive)
+	_oh_place(g, g.MEDIAN, 120.0)
+	var inp := ArcadeInput.new()
+	inp.dir4 = Vector2i(-1, 0)
+	inp.dir = Vector2(-1, 0)
+	for k in 60:
+		g.step(inp)
+	check("hop: holding a direction keeps hopping", g.bx < 90.0, "x %.1f" % g.bx)
+	_oh_place(g, g.START, 120.0)
+	g.best_row = g.START
+	inp.clear()
+	inp.tap = true
+	g.step(inp)
+	check("hop: a tap hops forward", g.hop_t > 0.0 and g.row == 13)
+	for k in 12:
+		g.step(ArcadeInput.new())
+	# Traffic.
+	_oh_place(g, g.START, 120.0)
+	var lv: int = g.lives
+	var hx := _oh_find(g, 11, "hit")
+	_oh_place(g, 11, hx)
+	g.step(ArcadeInput.new())
+	check("hop: traffic costs a robot", hx > 0.0 and not g.alive and g.lives == lv - 1 and g.dead_why == "hit")
+	for k in 120:
+		g.step(ArcadeInput.new())
+	check("hop: the next robot starts on the pad", g.alive and g.row == g.START)
+	# The stream.
+	lv = g.lives
+	var wx := _oh_find(g, 3, "stream")
+	_oh_place(g, 3, wx)
+	g.step(ArcadeInput.new())
+	check("hop: the stream itself costs a robot", wx > 0.0 and g.lives == lv - 1 and g.dead_why == "stream")
+	for k in 120:
+		g.step(ArcadeInput.new())
+	var rx := _oh_find(g, 4, "ride", 60.0, 180.0)
+	_oh_place(g, 4, rx)
+	for k in 30:
+		g.step(ArcadeInput.new())
+	check("hop: comets carry Bleep-0 along", rx > 0.0 and g.alive and g.bx > rx + 10.0)
+	lv = g.lives
+	var ex := _oh_find(g, 2, "ride", 200.0, 228.0)
+	_oh_place(g, 2, ex)
+	for k in 120:
+		g.step(ArcadeInput.new())
+		if not g.alive:
+			break
+	check("hop: riding off the edge costs a robot", ex > 0.0 and g.lives == lv - 1 and g.dead_why in ["away", "stream"])
+	for k in 120:
+		g.step(ArcadeInput.new())
+	var rock: Dictionary = g.lane_for(1)
+	var sunk := false
+	var seen := false
+	for k in 600:
+		var tt: float = float(k) * 0.02
+		sunk = sunk or g.phased(rock, 0, tt)
+		seen = seen or not g.phased(rock, 0, tt)
+	check("hop: gold-rimmed rocks sink now and then", sunk and seen and not g.phased(rock, 1, 4.9))
+	# Docking.
+	_oh_place(g, 1, g.BAYS[2])
+	g.life_t = 20.5
+	before = g.score
+	inp.clear()
+	inp.turn = Vector2i(0, -1)
+	g.step(inp)
+	for k in 12:
+		g.step(ArcadeInput.new())
+		if g.row == g.START:
+			break
+	check("hop: docking fills the bay for 50 + 10 a second left", bool(g.filled[2]) and g.docked == 1 and g.score - before == 250 and g.row == g.START,
+		"got %d" % (g.score - before))
+	lv = g.lives
+	_oh_place(g, 1, g.BAYS[2])
+	_oh_hop(g, Vector2i(0, -1))
+	check("hop: a filled bay is a wall", g.lives == lv - 1 and g.dead_why == "wall")
+	for k in 120:
+		g.step(ArcadeInput.new())
+	lv = g.lives
+	_oh_place(g, 1, 48.0)
+	_oh_hop(g, Vector2i(0, -1))
+	check("hop: so is the wall between bays", g.lives == lv - 1 and g.dead_why == "wall")
+	for k in 120:
+		g.step(ArcadeInput.new())
+	g.bug_bay = 0
+	g.bug_t = 999.0
+	_oh_place(g, 1, g.BAYS[0])
+	g.life_t = 10.2
+	before = g.score
+	_oh_hop(g, Vector2i(0, -1))
+	check("hop: a glimmer bug adds 200", bool(g.filled[0]) and g.score - before == 50 + 100 + 200)
+	g.level = 2
+	g.snap_bay = 4
+	g.snap_t = 999.0
+	lv = g.lives
+	_oh_place(g, 1, g.BAYS[4])
+	_oh_hop(g, Vector2i(0, -1))
+	check("hop: a snapper in a bay costs a robot", g.lives == lv - 1 and g.dead_why == "snapper" and not bool(g.filled[4]))
+	for k in 120:
+		g.step(ArcadeInput.new())
+	g.snap_bay = -1
+	g.level = 1
+	# The clock.
+	lv = g.lives
+	_oh_place(g, g.MEDIAN, 120.0)
+	g.life_t = 0.01
+	g.step(ArcadeInput.new())
+	check("hop: running out of time costs a robot", g.lives == lv - 1 and g.dead_why == "time")
+	for k in 120:
+		g.step(ArcadeInput.new())
+	# A full orbit.
+	g.lives = 5
+	var speed0: float = float(g.lane_for(10).speed)
+	before = g.score
+	for i in [1, 3, 4]:
+		_oh_place(g, 1, g.BAYS[i])
+		_oh_hop(g, Vector2i(0, -1))
+	check("hop: all five docked: +1,000", g.docked == 5 and g.score - before >= 1000 + 3 * 50)
+	for k in 200:
+		g.step(ArcadeInput.new())
+		if g.level == 2:
+			break
+	check("hop: ... and the next orbit is faster", g.level == 2 and not g.filled.has(true) and float(g.lane_for(10).speed) > speed0)
+	lv = g.lives
+	g.score = 19950
+	g.bug_bay = -1
+	_oh_place(g, 1, g.BAYS[2])
+	_oh_hop(g, Vector2i(0, -1))
+	check("hop: extra robot at 20,000", g.lives == lv + 1)
+	g.lives = 1
+	_oh_place(g, 11, _oh_find(g, 11, "hit"))
+	for k in 150:
+		g.step(ArcadeInput.new())
+	check("hop: game over after the last robot", g.over)
+	g.free()
+	# Scripted play-through: the bot fills all five bays.
+	var g2: ArcadeGame = ArcadeCatalog.make("orbit_hop")
+	g2.setup(4, false)
+	var bi := ArcadeInput.new()
+	while g2.steps < 60 * 90 and not g2.over and g2.level < 2:
+		bi.clear()
+		g2.bot(bi)
+		g2.step(bi)
+	check("hop: bot docks all five robots on the first orbit", g2.level >= 2, "docked %d lives %d" % [g2.docked, g2.lives])
+	g2.free()
+	var heard := [0]
+	var g3: ArcadeGame = ArcadeCatalog.make("orbit_hop")
+	g3.sound.connect(func(_n: String, _p: float, _v: float) -> void: heard[0] += 1)
+	g3.setup(9, true)
+	for k in 900:
+		g3.step(ArcadeInput.new())
+	check("hop: attract mode plays itself, silently", g3.score > 0 and heard[0] == 0)
+	g3.free()
+
+
 # ---------------------------------------------------------------- the full-screen player
 func _screen_tests() -> void:
 	var id := "comet_tail"
@@ -1816,6 +2027,15 @@ func _screen_tests() -> void:
 	sc._gather()
 	check("screen: swipe turns", sc._inp.turn == Vector2i(-1, 0), str(sc._inp.turn))
 	sc._touch_up(3)
+	sc._gather()
+	check("screen: a swipe is not a tap", not sc._inp.tap)
+	sc._swipe_turn = Vector2i.ZERO
+	sc._touch_down(5, Vector2(900, 400))
+	sc._touch_move(5, Vector2(905, 403))
+	sc._touch_up(5)
+	sc._gather()
+	check("screen: a short touch on the game is a tap", sc._inp.tap and sc._inp.turn == Vector2i.ZERO)
+	sc._tap = false
 	# Touch joystick on the left.
 	sc._touch_down(4, Vector2(150, 500))
 	sc._touch_move(4, Vector2(150, 430))

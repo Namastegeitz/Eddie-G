@@ -181,6 +181,11 @@ unchanged. Briefing and guide text: `game/content/guide.json`.
   two girders by index (broken ones are for drums only); layouts are const tables. Its bot
   plans the way up with a BFS over ladders and jumpable gaps (`_path_from`) and waits at a
   ladder's foot until no drum can reach it (`_ladder_clear`).
+- Road-and-river crossing (`games/orbit_hop.gd`): every lane is a const row of objects whose
+  positions are a pure function of time (`lane_lefts`), so `ground(row, x, t)` can answer for
+  any moment; the bot looks three hops ahead with it and keeps off rocks about to sink.
+  `ArcadeInput.tap` (new with it) is a touch on the game that lifts without swiping; on the
+  "dpad" layout such touches used to do nothing, and games that don't read `tap` still ignore them.
 - A one-way wall is a `GATE` segment with the normal of the side it blocks; Godot's
   `Vector2.orthogonal()` is (y, -x), so check which side you get.
 

@@ -56,6 +56,7 @@ var _btn_held := {"a": false, "b": false, "left": false, "right": false}
 var _ptr_id := -1
 var _ptr_pos := Vector2(-1, -1)
 var _ptr_just := false
+var _tap := false                 # a swipe-zone touch lifted without swiping
 var _ptr_up := false
 var _mouse_ptr := false
 
@@ -203,6 +204,7 @@ func _process(dt: float) -> void:
 			_inp.right_just = false
 			_inp.pointer_just = false
 			_inp.pointer_up = false
+			_inp.tap = false
 		if autoplay:
 			_inp.clear()
 			game.bot(_inp)
@@ -212,6 +214,7 @@ func _process(dt: float) -> void:
 		_swipe_turn = Vector2i.ZERO
 		_ptr_just = false
 		_ptr_up = false
+		_tap = false
 
 
 ## Keys, gamepads and touch, merged into _inp.
@@ -318,6 +321,7 @@ func _gather() -> void:
 			_inp.pointer = to_game(_ptr_pos)
 	_inp.pointer_just = _ptr_just
 	_inp.pointer_up = _ptr_up
+	_inp.tap = _tap
 	if layout == "paddle" and not touch_mode:
 		var mp := get_local_mouse_position()
 		if _game_rect.grow(40.0).has_point(mp):
@@ -411,6 +415,7 @@ func _touch_move(idx: int, p: Vector2) -> void:
 			if d.length() >= SWIPE:
 				_swipe_turn = ArcadeInput.four(d, 0.1)
 				tch.start = p
+				tch["swiped"] = true
 
 
 func _touch_up(idx: int) -> void:
@@ -425,6 +430,9 @@ func _touch_up(idx: int) -> void:
 		"ptr":
 			_ptr_id = -1
 			_ptr_up = true
+		"swipe":
+			if not tch.get("swiped", false):
+				_tap = true
 		"a", "b", "left", "right":
 			_btn_held[String(tch.role)] = false
 	_touches.erase(idx)
