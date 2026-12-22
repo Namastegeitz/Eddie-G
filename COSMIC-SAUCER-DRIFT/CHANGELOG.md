@@ -68,7 +68,8 @@ behaviour, and old saves load unchanged.
   chase style). 5. Hive Siege (fixed space shooter style).
   6. Swarm Dive (formation dive shooter style).
   7. Shard Storm (asteroid field style).
-  8. Crystal Crawler (segmented-bug shooter style). The plan of 30 is in `ARCADE.md`.
+  8. Crystal Crawler (segmented-bug shooter style).
+  9. Krell's Rig (ladder platformer style). The plan of 30 is in `ARCADE.md`.
 - **Galaxy Flip:** an original space table (planet bumpers, U-F-O and STAR targets, the Comet
   spinner, the Warp ramp, the Mothership lock and 3-ball multiball). 20,000 points in one game
   wins, with a big win moment (gold rays, fireworks, "YOU WIN!"); then play goes on for a high
@@ -102,6 +103,12 @@ behaviour, and old saves load unchanged.
   patch. Skitterbots zigzag through (300 to 900, more when close), Seedpods sow new crystals
   (two hits, 200) and Sparkwings charge crystals so the worm dives straight down (1,000).
   Crystals take four hits; after a lost Harvester the chipped ones are mended for 5 points each.
+- **Krell's Rig:** climb Captain Krell up the girders and ladders of a space-station rig to
+  rescue Comet, a robot pup, from the Bog Troll, who rolls fuel drums down (they roll downhill,
+  drop off the ends and sometimes take a ladder). Jump drums (100, more for two at once) or
+  grab a plasma wrench and smash them (300 or 800). Blue drums light Sparklings in the fuel
+  cell. Comet's scarf and bell are worth 300 to 800, and the bonus clock is yours if you reach
+  the top in time. The sloping Fuel Rig and the Pump Deck (conveyor belts and gaps) take turns.
 - High scores are saved under a new `arcade` save key (default `{}`; not a format change). The
   arcade gives no credits or rewards (to be decided with Eddie).
 - Tests: smoke group `arcade` (framework, every game's rules/scoring/scripted play, the full-screen

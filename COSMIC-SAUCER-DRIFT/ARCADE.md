@@ -68,7 +68,8 @@ saucer > Fly home. Tested end to end in smoke group `arcade`.
 | 6 | Swarm Dive | done 22 Dec: looping entries, a breathing formation, dives with escorts, the Snatcher net and twin fighters, Glimmer Run bonus stages; tests and pictures |
 | 7 | Shard Storm | done 22 Dec: drifting Prospector with turn, thrust and fire (or point the stick), crystal shards that split in three sizes, a wrapping field, Rustler saucers, warp jumps; tests and pictures |
 | 8 | Crystal Crawler | done 22 Dec: a Star Worm that splits into crystals where it's hit, heads from the sides, Skitterbots, Seedpods, Sparkwings and charged dives, mending after a lost Harvester; tests and pictures |
-| 9 | Krell's Rig | next |
+| 9 | Krell's Rig | done 22 Dec: two layouts that take turns (the sloping Fuel Rig, the Pump Deck with belts and gaps), drums that roll, fall and take ladders, the plasma wrench, Sparklings, Comet's items and the bonus clock; tests and pictures |
+| 10 | Orbit Hop | next |
 
 ## Galaxy Flip: proving the 97 % win rate
 

@@ -1537,6 +1537,247 @@ func game_crystal_crawler() -> void:
 	g3.free()
 
 
+# ---------------------------------------------------------------- Krell's Rig (ladder platformer)
+func _kr_calm(g: ArcadeGame) -> void:
+	g.drums.clear()
+	g.sparks.clear()
+	g.throw_t = 999.0
+	g.lift_t = 0.0
+	g.spark_t = 999.0
+	g.bonus_t = 999.0
+
+
+func _kr_place(g: ArcadeGame, gi: int, x: float) -> void:
+	g.pg = gi
+	g.px = x
+	g.py = g.y_at(gi, x)
+	g.pst = "walk"
+	g.wrench_t = 0.0
+
+
+func _kr_hold(g: ArcadeGame, inp: ArcadeInput, n: int) -> void:
+	for k in n:
+		g.step(inp)
+		inp.a_just = false
+
+
+func _kr_drum(g: ArcadeGame, gi: int, x: float, dir: float, blue := false) -> Dictionary:
+	var d := {"p": Vector2(x, g.y_at(gi, x) - g.DRUM_R), "mode": "roll", "g": gi, "lad": -1, "dir": dir, "vy": 0.0, "blue": blue, "rot": 0.0, "vx": 0.0}
+	g.drums.append(d)
+	return d
+
+
+func game_krells_rig() -> void:
+	var g: ArcadeGame = ArcadeCatalog.make("krells_rig")
+	g.setup(2, false)
+	check("rig: the Fuel Rig first, Krell at the bottom, 3 lives, 5,000 bonus",
+		g.stage == "rig" and g.girders.size() == 7 and g.pg == 0 and g.lives == 3 and g.bonus == 5000)
+	_kr_calm(g)
+	g.items.clear()
+	_kr_place(g, 0, 100.0)
+	var inp := ArcadeInput.new()
+	inp.dir = Vector2(1, 0)
+	_kr_hold(g, inp, 60)
+	check("rig: Krell walks, following the slope", g.px > 135.0 and absf(g.py - g.y_at(0, g.px)) < 0.01)
+	_kr_place(g, 0, 70.0)
+	inp.dir = Vector2(0, -1)
+	_kr_hold(g, inp, 60)
+	check("rig: broken ladders can't be climbed", g.pst == "walk" and g.pg == 0)
+	_kr_place(g, 0, 178.0)
+	_kr_hold(g, inp, 120)
+	check("rig: a whole ladder takes him up to the next girder", g.pg == 1 and g.pst == "walk" and absf(g.px - 180.0) < 0.1)
+	inp.dir = Vector2(0, 1)
+	_kr_hold(g, inp, 120)
+	check("rig: ... and back down", g.pg == 0)
+	inp.clear()
+	inp.a_just = true
+	g.step(inp)
+	var went_up: bool = g.pst == "jump"
+	inp.a_just = false
+	_kr_hold(g, inp, 60)
+	check("rig: JUMP hops and lands him back on his girder", went_up and g.pst == "walk" and g.pg == 0)
+	# Drums.
+	_kr_calm(g)
+	_kr_place(g, 0, 120.0)
+	var before := g.score
+	_kr_drum(g, 0, 140.0, -1.0)
+	inp.clear()
+	for k in 60:
+		var d: Dictionary = g.drums[0] if not g.drums.is_empty() else {}
+		inp.a_just = not d.is_empty() and Vector2(d.p).x - g.px <= 19.0 and Vector2(d.p).x > g.px and g.pst == "walk"
+		g.step(inp)
+	check("rig: jumping a drum is 100", g.score - before == 100 and g.pst == "walk")
+	_kr_calm(g)
+	_kr_place(g, 0, 120.0)
+	before = g.score
+	_kr_drum(g, 0, 132.0, -1.0)
+	_kr_drum(g, 0, 145.0, -1.0)
+	inp.clear()
+	inp.a_just = true
+	g.step(inp)
+	inp.a_just = false
+	_kr_hold(g, inp, 50)
+	check("rig: two in one jump is 300", g.score - before == 300, "got %d" % (g.score - before))
+	_kr_calm(g)
+	var dr := _kr_drum(g, 1, 100.0, 1.0)
+	_kr_place(g, 3, 100.0)
+	for k in 60:
+		g.step(ArcadeInput.new())
+	check("rig: drums roll downhill", Vector2(dr.p).x > 140.0)
+	for k in 200:
+		g.step(ArcadeInput.new())
+		if int(dr.g) == 0:
+			break
+	check("rig: ... fall off the end onto the girder below", int(dr.g) == 0 and String(dr.mode) == "roll")
+	_kr_calm(g)
+	_kr_place(g, 3, 100.0)
+	_kr_drum(g, 0, 40.0, -1.0, true)
+	for k in 60:
+		g.step(ArcadeInput.new())
+	check("rig: a blue drum in the fuel cell lets loose a Sparkling", g.drums.is_empty() and g.sparks.size() == 1 and g.cell_lit)
+	_kr_calm(g)
+	g.throw_t = 0.01
+	for k in 60:
+		g.step(ArcadeInput.new())
+	check("rig: the Troll rolls drums from the top", g.drums.size() == 1 and int(g.drums[0].g) == g.troll_g)
+	# The plasma wrench and items.
+	_kr_calm(g)
+	g._restart_stage()
+	_kr_calm(g)
+	var wr: Dictionary = g.items[0]
+	_kr_place(g, 1, Vector2(wr.p).x - 10.0)
+	inp.clear()
+	inp.dir = Vector2(1, 0)
+	_kr_hold(g, inp, 30)
+	check("rig: walking into the wrench picks it up", g.wrench_t > 8.0 and not g.items.has(wr))
+	inp.clear()
+	inp.a_just = true
+	g.step(inp)
+	check("rig: no jumping with the wrench", g.pst == "walk")
+	before = g.score
+	_kr_drum(g, 1, g.px - 30.0, 1.0)
+	inp.clear()
+	_kr_hold(g, inp, 60)
+	check("rig: the wrench smashes drums (300 or 800)", g.drums.is_empty() and (g.score - before == 300 or g.score - before == 800) and g.pst == "walk")
+	g.wrench_t = 0.0
+	var scarf: Dictionary = {}
+	for it in g.items:
+		if String(it.kind) == "scarf":
+			scarf = it
+	_kr_place(g, 3, Vector2(scarf.p).x)
+	before = g.score
+	g.step(ArcadeInput.new())
+	check("rig: Comet's scarf is 300 on the first rig", g.score - before == 300)
+	# Dangers.
+	g.lives = 9
+	_kr_calm(g)
+	_kr_place(g, 0, 120.0)
+	var lv: int = g.lives
+	_kr_drum(g, 0, 121.0, -1.0)
+	g.step(ArcadeInput.new())
+	check("rig: a drum costs a life", g.lives == lv - 1 and g.pst == "dead")
+	for k in 200:
+		g.step(ArcadeInput.new())
+		if g.pst == "walk":
+			break
+	check("rig: ... and the rig starts again from the bottom", g.pst == "walk" and g.pg == 0 and g.drums.is_empty())
+	_kr_calm(g)
+	_kr_place(g, 1, 215.0)
+	lv = g.lives
+	inp.clear()
+	inp.dir = Vector2(1, 0)
+	_kr_hold(g, inp, 120)
+	check("rig: walking off a girder is too far to fall", g.lives == lv - 1)
+	for k in 200:
+		g.step(ArcadeInput.new())
+		if g.pst == "walk":
+			break
+	_kr_calm(g)
+	g.bonus = 100
+	g.bonus_t = 0.01
+	lv = g.lives
+	g.step(ArcadeInput.new())
+	check("rig: the bonus counts down; at 0 Krell is out of time", g.bonus == 0 and g.lives == lv - 1)
+	for k in 200:
+		g.step(ArcadeInput.new())
+		if g.pst == "walk":
+			break
+	# The rescue and the Pump Deck.
+	_kr_calm(g)
+	_kr_place(g, 5, 138.0)
+	before = g.score
+	var bonus: int = g.bonus
+	inp.clear()
+	inp.dir = Vector2(0, -1)
+	_kr_hold(g, inp, 120)
+	check("rig: reaching Comet wins the bonus", g.rescues == 1 and g.score - before == bonus,
+		"rescues %d got %d bonus %d pst %s pg %d py %.1f px %.1f lives %d" % [g.rescues, g.score - before, bonus, g.pst, g.pg, g.py, g.px, g.lives])
+	for k in 200:
+		g.step(ArcadeInput.new())
+		if g.level == 2:
+			break
+	check("rig: next comes the Pump Deck", g.level == 2 and g.stage == "deck" and g.girders.size() == 9 and g.pg == 0)
+	_kr_calm(g)
+	_kr_place(g, 1, 40.0)
+	inp.clear()
+	_kr_hold(g, inp, 60)
+	check("rig: conveyor belts carry Krell along", g.px > 55.0)
+	_kr_place(g, 1, 97.0)
+	inp.dir = Vector2(1, 0)
+	inp.a_just = true
+	g.step(inp)
+	inp.a_just = false
+	inp.dir = Vector2.ZERO
+	_kr_hold(g, inp, 60)
+	check("rig: gaps can be jumped", g.pg == 2 and g.pst == "walk")
+	_kr_calm(g)
+	g.spark_t = 0.01
+	g.step(ArcadeInput.new())
+	check("rig: the pump lets out Sparklings on the deck", g.sparks.size() == 1)
+	_kr_calm(g)
+	_kr_place(g, 0, 120.0)
+	lv = g.lives
+	g.sparks.append({"p": Vector2(121.0, g.py - 5.0), "mode": "walk", "g": 0, "lad": -1, "dir": -1.0, "t": 1.0})
+	g.step(ArcadeInput.new())
+	check("rig: Sparklings are deadly too", g.lives == lv - 1)
+	for k in 200:
+		g.step(ArcadeInput.new())
+		if g.pst == "walk":
+			break
+	# Extra life and game over.
+	_kr_calm(g)
+	lv = g.lives
+	g.score = 9900
+	g.add_score(100)
+	g.step(ArcadeInput.new())
+	check("rig: extra life at 10,000", g.lives == lv + 1)
+	g.lives = 1
+	_kr_calm(g)
+	_kr_drum(g, g.pg, g.px, 1.0)
+	for k in 200:
+		g.step(ArcadeInput.new())
+	check("rig: game over after the last life", g.over)
+	g.free()
+	# Scripted play-through: the bot rescues Comet from the first rig.
+	var g2: ArcadeGame = ArcadeCatalog.make("krells_rig")
+	g2.setup(4, false)
+	var bi := ArcadeInput.new()
+	while g2.steps < 60 * 120 and not g2.over and g2.rescues < 1:
+		bi.clear()
+		g2.bot(bi)
+		g2.step(bi)
+	check("rig: bot climbs the Fuel Rig and rescues Comet", g2.rescues >= 1, "level %d lives %d" % [g2.level, g2.lives])
+	g2.free()
+	var heard := [0]
+	var g3: ArcadeGame = ArcadeCatalog.make("krells_rig")
+	g3.sound.connect(func(_n: String, _p: float, _v: float) -> void: heard[0] += 1)
+	g3.setup(9, true)
+	for k in 1200:
+		g3.step(ArcadeInput.new())
+	check("rig: attract mode plays itself, silently", g3.pg > 0 and heard[0] == 0)
+	g3.free()
+
+
 # ---------------------------------------------------------------- the full-screen player
 func _screen_tests() -> void:
 	var id := "comet_tail"

@@ -177,6 +177,10 @@ unchanged. Briefing and guide text: `game/content/guide.json`.
   is true when `dir` came from a touch joystick or an analog stick (point-to-steer controls);
   keys and the D-pad leave it false. Don't use `draw_set_transform` inside `draw_game`: resetting
   it drops the base class's screen-shake offset (turn the points by hand instead).
+- Ladder platformer (`games/krells_rig.gd`): girders are sloped segments (`y_at`), ladders join
+  two girders by index (broken ones are for drums only); layouts are const tables. Its bot
+  plans the way up with a BFS over ladders and jumpable gaps (`_path_from`) and waits at a
+  ladder's foot until no drum can reach it (`_ladder_clear`).
 - A one-way wall is a `GATE` segment with the normal of the side it blocks; Godot's
   `Vector2.orthogonal()` is (y, -x), so check which side you get.
 

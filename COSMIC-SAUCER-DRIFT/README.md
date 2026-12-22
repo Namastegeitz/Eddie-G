@@ -19,7 +19,8 @@ saucer and walk in to play original classic-style cabinet games. Plan and progre
 Games so far: Comet's Tail (snake style), Crystal Crusher (brick breaker style), Galaxy Flip
 (pinball: reach 20,000 points to win), Gloop's Maze Munch (maze chase style), Hive Siege
 (fixed space shooter style), Swarm Dive (formation dive shooter style), Shard Storm
-(asteroid field style) and Crystal Crawler (segmented-bug shooter style).
+(asteroid field style), Crystal Crawler (segmented-bug shooter style) and Krell's Rig (ladder
+platformer style).
 
 ## Progress: 30 of 77 steps done
 
