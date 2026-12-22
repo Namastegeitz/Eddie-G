@@ -198,6 +198,11 @@ unchanged. Briefing and guide text: `game/content/guide.json`.
   (barrel glows, `tell()` seconds) and then the shell: the fairness knob. The bot dodges shells
   and glowing barrels aimed at it (`_dodge_dir`). Arena layouts were checked with a script for
   size and that every enemy pad joins yours even with all rubble standing (`tests` re-check it).
+- Missile defense (`games/dome_defense.gd`, layout `paddle`: a touch or click fires at that
+  spot, keys and sticks move the crosshair; the crosshair follows the pointer only when it
+  moves, so a resting mouse doesn't fight the keys). Bursts and meteors are plain lists; a blasted
+  meteor adds a small chain burst. The bot picks the meteor that lands soonest and isn't covered
+  by a burst or a shot on its way (`_covered`), leads it (`_lead`) and glides its crosshair there.
 - A one-way wall is a `GATE` segment with the normal of the side it blocks; Godot's
   `Vector2.orthogonal()` is (y, -x), so check which side you get.
 

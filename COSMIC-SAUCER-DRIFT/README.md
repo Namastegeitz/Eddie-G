@@ -21,7 +21,7 @@ Games so far: Comet's Tail (snake style), Crystal Crusher (brick breaker style),
 (fixed space shooter style), Swarm Dive (formation dive shooter style), Shard Storm
 (asteroid field style), Crystal Crawler (segmented-bug shooter style), Krell's Rig (ladder
 platformer style), Orbit Hop (road-and-river crossing style), Light Lanes (light cycles
-style) and Crater Tanks (tank battle style).
+style), Crater Tanks (tank battle style) and Dome Defense (missile defense style).
 
 ## Progress: 30 of 77 steps done
 

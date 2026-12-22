@@ -2475,6 +2475,177 @@ func game_crater_tanks() -> void:
 	g3.free()
 
 
+# ---------------------------------------------------------------- Dome Defense (missile defense)
+## Playing, with nothing falling (one meteor kept back so the wave doesn't end).
+func _dd_calm(g: ArcadeGame) -> void:
+	g.state = "play"
+	g.to_come = 1
+	g.volley_t = 999.0
+	g.saucer_t = 999.0
+	g.meteors.clear()
+	g.shots.clear()
+	g.bursts.clear()
+	g.saucers.clear()
+
+
+## A meteor at p falling straight down onto the ground below it.
+func _dd_rock(g: ArcadeGame, p: Vector2, spd := 10.0, kind := "rock") -> Dictionary:
+	var m := {"p0": p, "p": p, "v": Vector2(0, spd), "target": Vector2(p.x, g.DOME_Y), "kind": kind, "split_y": -1.0, "id": 900 + g.meteors.size()}
+	g.meteors.append(m)
+	return m
+
+
+func _dd_tap(g: ArcadeGame, at: Vector2) -> void:
+	var inp := ArcadeInput.new()
+	inp.pointer = at
+	inp.pointer_just = true
+	inp.pointer_down = true
+	g.step(inp)
+
+
+func _dd_steps(g: ArcadeGame, n: int, inp: ArcadeInput = null) -> void:
+	for k in n:
+		g.step(inp if inp != null else ArcadeInput.new())
+
+
+func game_dome_defense() -> void:
+	var g: ArcadeGame = ArcadeCatalog.make("dome_defense")
+	g.setup(3, false)
+	check("domes: wave 1: six domes, three batteries of 10, points x1", g.domes_left() == 6 and g.ammo == [10, 10, 10] and g.mult() == 1 and g.state == "intro")
+	_dd_steps(g, 300)
+	check("domes: then the meteors start falling", g.state == "play" and not g.meteors.is_empty())
+	# Firing.
+	_dd_calm(g)
+	_dd_tap(g, Vector2(40, 100))
+	check("domes: a tap fires from the nearest battery", g.ammo == [9, 10, 10] and g.shots.size() == 1 and is_equal_approx(Vector2(g.shots[0].from).x, 22.0))
+	_dd_tap(g, Vector2(170, 100))
+	check("domes: the middle battery's interceptors are faster", g.ammo == [9, 9, 10] and is_equal_approx(Vector2(g.shots[1].v).length(), 290.0))
+	_dd_steps(g, 60)
+	var aimed := false
+	for b in g.bursts:
+		aimed = aimed or Vector2(b.p).distance_to(Vector2(40, 100)) < 0.5
+	check("domes: each bursts where it was aimed", g.shots.is_empty() and g.bursts.size() == 2 and aimed)
+	var grew := 0.0
+	for k in 10:
+		for b in g.bursts:
+			grew = maxf(grew, g.burst_r(b))
+		g.step(ArcadeInput.new())
+	_dd_steps(g, 60)
+	check("domes: a burst grows, holds and fades", is_equal_approx(grew, g.BURST_R) and g.bursts.is_empty())
+	# Blasting meteors, and chains.
+	_dd_calm(g)
+	_dd_rock(g, Vector2(114, 80), 4.0)    # inside the burst, near its edge
+	_dd_rock(g, Vector2(122, 80), 4.0)    # outside it, but close to the first
+	var before := g.score
+	var b0: int = g.blasted
+	_dd_tap(g, Vector2(100, 80))
+	_dd_steps(g, 120)
+	check("domes: a meteor in a burst is blasted (25)", g.blasted >= b0 + 1 and g.score - before >= 25)
+	check("domes: ... and its own burst can catch the next one", g.blasted == b0 + 2 and g.score - before == 50 and g.meteors.is_empty())
+	# Running low.
+	_dd_calm(g)
+	g.ammo = [0, 4, 3]
+	_dd_tap(g, Vector2(30, 100))
+	check("domes: an empty battery: the next nearest fires", g.ammo == [0, 3, 3])
+	g.ammo = [0, 0, 0]
+	g.shots.clear()
+	check("domes: no interceptors left: nothing fires", not g.fire_at(Vector2(100, 100)) and g.shots.is_empty())
+	g.ammo = [10, 10, 10]
+	# Keys and sticks.
+	_dd_calm(g)
+	g.cross = Vector2(100, 100)
+	g._last_ptr = Vector2(-1, -1)
+	var inp := ArcadeInput.new()
+	inp.dir = Vector2(1, 0)
+	_dd_steps(g, 30, inp)
+	check("domes: keys move the crosshair", g.cross.x > 200.0 and is_equal_approx(g.cross.y, 100.0), str(g.cross))
+	inp.clear()
+	inp.a = true
+	inp.a_just = true
+	g.step(inp)
+	check("domes: FIRE sends one to the crosshair", g.shots.size() == 1 and Vector2(g.shots[0].to).distance_to(g.cross) < 0.5 and g.ammo == [10, 9, 10])
+	# Impacts.
+	_dd_calm(g)
+	_dd_rock(g, Vector2(g.DOME_X[2], 200.0), 40.0)
+	_dd_steps(g, 60)
+	check("domes: a meteor that lands destroys its dome", not g.domes[2] and g.domes_left() == 5)
+	_dd_rock(g, Vector2(g.BATTERY_X[0], 190.0), 40.0).target = Vector2(g.BATTERY_X[0], g.BATTERY_Y)
+	_dd_steps(g, 60)
+	check("domes: a battery that's hit is out for the wave", g.knocked[0] and int(g.ammo[0]) == 0)
+	var mid: int = g.ammo[1]
+	_dd_tap(g, Vector2(10, 100))
+	check("domes: ... so the next battery fires instead", int(g.ammo[1]) == mid - 1)
+	# Splitters and saucers.
+	_dd_calm(g)
+	var sp := _dd_rock(g, Vector2(160, 50), 30.0, "splitter")
+	sp.split_y = 60.0
+	_dd_steps(g, 30)
+	check("domes: a splitter breaks in three", g.meteors.size() == 3)
+	_dd_calm(g)
+	g.level = 3
+	g.to_come = 5
+	g.saucer_t = 0.0
+	g.volley_t = 999.0
+	g.step(ArcadeInput.new())
+	check("domes: from wave 3, saucers cross", g.saucers.size() == 1)
+	var dropped := false
+	for k in 200:
+		g.step(ArcadeInput.new())
+		dropped = dropped or not g.meteors.is_empty()
+	check("domes: ... dropping meteors", dropped)
+	_dd_calm(g)
+	g.saucers.append({"p": Vector2(100, 70), "v": Vector2(0, 0), "drops": 0, "drop_t": 99.0})
+	before = g.score
+	_dd_tap(g, Vector2(100, 70))
+	_dd_steps(g, 60)
+	check("domes: a saucer is worth 100 (x2 from wave 3)", g.saucers.is_empty() and g.score - before == 200 and g.mult() == 2)
+	# The end of a wave.
+	g.level = 1
+	_dd_calm(g)
+	g.to_come = 0
+	g.ammo = [3, 0, 4]
+	before = g.score
+	g.step(ArcadeInput.new())
+	check("domes: wave over: 5 a spare interceptor, 100 a dome standing", g.state == "tally" and g.score - before == 7 * 5 + 5 * 100, "+%d" % (g.score - before))
+	_dd_steps(g, 170)
+	check("domes: next wave: batteries refilled and back in action", g.level == 2 and g.ammo == [10, 10, 10] and not g.knocked.has(true) and g.domes_left() == 5)
+	_dd_calm(g)
+	g.score = 9990
+	_dd_rock(g, Vector2(100, 80), 4.0)
+	_dd_tap(g, Vector2(100, 80))
+	_dd_steps(g, 60)
+	check("domes: 10,000 earns a dome", g.spare_domes == 1)
+	_dd_calm(g)
+	g.to_come = 0
+	_dd_steps(g, 2)
+	check("domes: ... rebuilt after the wave", g.domes_left() == 6 and g.spare_domes == 0)
+	_dd_steps(g, 300)
+	_dd_calm(g)
+	g.domes = [false, false, false, false, false, true]
+	_dd_rock(g, Vector2(g.DOME_X[5], 200.0), 40.0)
+	_dd_steps(g, 200)
+	check("domes: the game ends when the last dome falls", g.over)
+	g.free()
+	# Scripted play-through.
+	var g2: ArcadeGame = ArcadeCatalog.make("dome_defense")
+	g2.setup(4, false)
+	var bi := ArcadeInput.new()
+	while g2.steps < 60 * 120 and not g2.over and g2.level < 4:
+		bi.clear()
+		g2.bot(bi)
+		g2.step(bi)
+	check("domes: bot holds out for three waves", g2.level >= 4 and g2.domes_left() >= 5, "wave %d domes %d" % [g2.level, g2.domes_left()])
+	g2.free()
+	var heard := [0]
+	var g3: ArcadeGame = ArcadeCatalog.make("dome_defense")
+	g3.sound.connect(func(_n: String, _p: float, _v: float) -> void: heard[0] += 1)
+	g3.setup(9, true)
+	for k in 1200:
+		g3.step(ArcadeInput.new())
+	check("domes: attract mode plays itself, silently", g3.score > 0 and heard[0] == 0)
+	g3.free()
+
+
 # ---------------------------------------------------------------- the full-screen player
 func _screen_tests() -> void:
 	var id := "comet_tail"

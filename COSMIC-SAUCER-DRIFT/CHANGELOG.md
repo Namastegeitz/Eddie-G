@@ -72,7 +72,8 @@ behaviour, and old saves load unchanged.
   9. Krell's Rig (ladder platformer style).
   10. Orbit Hop (road-and-river crossing style).
   11. Light Lanes (light cycles style).
-  12. Crater Tanks (tank battle style). The plan of 30 is in `ARCADE.md`.
+  12. Crater Tanks (tank battle style).
+  13. Dome Defense (missile defense style). The plan of 30 is in `ARCADE.md`.
 - **Galaxy Flip:** an original space table (planet bumpers, U-F-O and STAR targets, the Comet
   spinner, the Warp ramp, the Mothership lock and 3-ball multiball). 20,000 points in one game
   wins, with a big win moment (gold rays, fireworks, "YOU WIN!"); then play goes on for a high
@@ -133,6 +134,12 @@ behaviour, and old saves load unchanged.
   crate (shield, rapid fire, extra tank). Four arenas take turns (Dust Bowl, Twin Craters, Rubble
   Maze, Rim Fort), each with more enemies and more at once; clearing one earns 500 plus 250 an
   arena. Extra tank every 10,000.
+- **Dome Defense:** meteors rain down on six colony domes. Tap (or move the crosshair and fire)
+  to send an interceptor from the nearest of three batteries (10 each a wave; the middle one's
+  are fastest); it bursts where you aimed, and anything caught sets off a smaller burst of its
+  own. Meteors 25, pink splitters (break in three) and blue comets 50, saucers that drop meteors
+  100; points x2 from wave 3, up to x6. After a wave, 100 a dome standing and 5 an interceptor
+  left. A bonus dome every 10,000, rebuilt after the wave; the game ends with the last dome.
 - High scores are saved under a new `arcade` save key (default `{}`; not a format change). The
   arcade gives no credits or rewards (to be decided with Eddie).
 - Tests: smoke group `arcade` (framework, every game's rules/scoring/scripted play, the full-screen
