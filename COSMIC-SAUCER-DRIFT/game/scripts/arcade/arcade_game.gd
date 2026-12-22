@@ -32,6 +32,7 @@ var t := 0.0                    # seconds of play (steps x STEP)
 var steps := 0
 var rng := RandomNumberGenerator.new()
 var reduced := false            # Settings > Reduce motion: no shake, softer flashes
+var clip_view := false          # full screen clips drawing to the view (games that wrap round the edges)
 var _shake := 0.0
 var _shake_amt := 0.0
 var _flash := 0.0

@@ -66,7 +66,8 @@ saucer > Fly home. Tested end to end in smoke group `arcade`.
 | 4 | Gloop's Maze Munch | done 22 Dec: 2 stations (checked: no dead ends), 4 wraiths with their own habits, 8 treats; tests and pictures |
 | 5 | Hive Siege | done 22 Dec: 45-drone swarm, crumbling shields, the Hive Queen and her Twin Beam pod; tests and pictures |
 | 6 | Swarm Dive | done 22 Dec: looping entries, a breathing formation, dives with escorts, the Snatcher net and twin fighters, Glimmer Run bonus stages; tests and pictures |
-| 7 | Shard Storm | next |
+| 7 | Shard Storm | done 22 Dec: drifting Prospector with turn, thrust and fire (or point the stick), crystal shards that split in three sizes, a wrapping field, Rustler saucers, warp jumps; tests and pictures |
+| 8 | Crystal Crawler | next |
 
 ## Galaxy Flip: proving the 97 % win rate
 

@@ -20,6 +20,7 @@ var pointer := Vector2(-1, -1) # touch or mouse position in the game's own units
 var pointer_down := false
 var pointer_just := false      # went down this step
 var pointer_up := false        # lifted this step (pointer keeps the last position)
+var analog := false            # dir came from a touch joystick or an analog stick (not keys / D-pad)
 
 
 func clear() -> void:
@@ -39,6 +40,7 @@ func clear() -> void:
 	pointer_down = false
 	pointer_just = false
 	pointer_up = false
+	analog = false
 
 
 func copy_from(o: ArcadeInput) -> void:
@@ -58,6 +60,7 @@ func copy_from(o: ArcadeInput) -> void:
 	pointer_down = o.pointer_down
 	pointer_just = o.pointer_just
 	pointer_up = o.pointer_up
+	analog = o.analog
 
 
 ## The 4-way direction a vector points (Vector2i.ZERO inside the dead zone).

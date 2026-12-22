@@ -1071,6 +1071,226 @@ func game_swarm_dive() -> void:
 	g3.free()
 
 
+# ---------------------------------------------------------------- Shard Storm (asteroid field)
+func _ss_calm(g: ArcadeGame) -> void:
+	g.hunter_t = 999.0
+	g.hunters.clear()
+	g.hbolts.clear()
+	g.shots.clear()
+	g.fire_cd = 0.0
+	for r in g.rocks:
+		r.v = Vector2.ZERO
+
+
+func _ss_ship(g: ArcadeGame, at := Vector2(160, 120)) -> void:
+	g.ship = {"p": at, "v": Vector2.ZERO, "a": 0.0, "alive": true, "inv": 0.0, "thrust": false}
+	g.warp_t = 0.0
+	g.warp_cool = 0.0
+
+
+func game_shard_storm() -> void:
+	var g: ArcadeGame = ArcadeCatalog.make("shard_storm")
+	g.setup(3, false)
+	var far := true
+	var big := true
+	for r in g.rocks:
+		far = far and g.wrap_delta(g.ship.p, r.p).length() > 60.0
+		big = big and int(r.size) == 3
+	check("storm: wave 1 has 4 big shards, away from the ship; 3 ships", g.rocks.size() == 4 and far and big and g.lives == 3)
+	check("storm: the full screen clips it to its view (it wraps round the edges)", g.clip_view)
+	_ss_calm(g)
+	_ss_ship(g)
+	var inp := ArcadeInput.new()
+	inp.dir = Vector2(1, 0)
+	for k in 30:
+		g.step(inp)
+	check("storm: Left/Right turn the ship", float(g.ship.a) > 2.0)
+	_ss_ship(g)
+	inp.dir = Vector2(0, -1)
+	for k in 30:
+		g.step(inp)
+	check("storm: Up thrusts the way it faces", float(g.ship.v.y) < -50.0 and float(g.ship.p.y) < 115.0 and absf(float(g.ship.v.x)) < 1.0)
+	var v0: float = Vector2(g.ship.v).length()
+	inp.clear()
+	for k in 120:
+		g.step(inp)
+	check("storm: it drifts and slowly loses speed", Vector2(g.ship.v).length() < v0 * 0.5 and Vector2(g.ship.v).length() > 1.0)
+	for r in g.rocks:
+		r.p = Vector2(160, 200)
+	_ss_ship(g, Vector2(318, 100))
+	g.ship.v = Vector2(100, 0)
+	for k in 5:
+		g.step(inp)
+	check("storm: the ship wraps round the edges", float(g.ship.p.x) < 10.0)
+	_ss_ship(g)
+	inp.dir = Vector2(1, 0)
+	inp.analog = true
+	for k in 60:
+		g.step(inp)
+	check("storm: a joystick points the ship and, pushed far, thrusts it", absf(wrapf(float(g.ship.a) - PI * 0.5, -PI, PI)) < 0.1 and float(g.ship.v.x) > 20.0)
+	_ss_ship(g)
+	inp.dir = Vector2(0.4, 0)
+	for k in 60:
+		g.step(inp)
+	check("storm: a gentle push only turns it", Vector2(g.ship.v).length() < 0.01 and float(g.ship.a) > 1.2)
+	# Firing.
+	_ss_ship(g)
+	_ss_calm(g)
+	for r in g.rocks:
+		r.p = Vector2(5, 5)
+	inp.clear()
+	inp.a = true
+	inp.a_just = true
+	g.step(inp)
+	var one: int = g.shots.size()
+	inp.a_just = false
+	var held := 0
+	for k in 45:
+		g.step(inp)
+		held = maxi(held, g.shots.size())
+	var most := 0
+	for k in 40:
+		inp.a = k % 4 == 0
+		inp.a_just = inp.a
+		g.step(inp)
+		most = maxi(most, g.shots.size())
+	check("storm: tap fires; holding keeps firing; quick taps reach 5 shots at most", one == 1 and held >= 4 and most == 5, "held %d most %d" % [held, most])
+	inp.clear()
+	for k in 60:
+		g.step(inp)
+	check("storm: shots fade after a moment", g.shots.is_empty())
+	# Splitting.
+	g.rocks.clear()
+	_ss_ship(g)
+	var rk: Dictionary = g.add_rock(Vector2(160, 60), 3)
+	rk.v = Vector2.ZERO
+	var before := g.score
+	inp.a = true
+	inp.a_just = true
+	for k in 30:
+		g.step(inp)
+		inp.a = false
+		inp.a_just = false
+		if g.rocks.size() != 1:
+			break
+	var sizes: Array = []
+	for r in g.rocks:
+		sizes.append(int(r.size))
+	check("storm: a big shard is 20 and splits into two", g.score - before == 20 and sizes == [2, 2], str(sizes))
+	_ss_calm(g)
+	var med: Dictionary = g.rocks[0]
+	before = g.score
+	g.shots.append({"p": Vector2(med.p), "v": Vector2(0, -300), "life": 0.5})
+	g.step(ArcadeInput.new())
+	check("storm: a middle one is 50 and splits too", g.score - before == 50 and g.rocks.size() == 3)
+	var small: Dictionary = {}
+	for r in g.rocks:
+		if int(r.size) == 1:
+			small = r
+	_ss_calm(g)
+	small.p = Vector2(260, 60)
+	before = g.score
+	var n_before: int = g.rocks.size()
+	g.shots.append({"p": Vector2(small.p), "v": Vector2(0, -300), "life": 0.5})
+	g.step(ArcadeInput.new())
+	check("storm: a small one is 100 and turns to dust", g.score - before == 100 and g.rocks.size() == n_before - 1)
+	# Crashes, safe respawn.
+	_ss_calm(g)
+	_ss_ship(g)
+	var lv: int = g.lives
+	var hit: Dictionary = g.rocks[0]
+	hit.p = Vector2(g.ship.p)
+	g.step(ArcadeInput.new())
+	check("storm: hitting a shard wrecks the ship", g.lives == lv - 1 and not bool(g.ship.alive))
+	var blocker: Dictionary = g.add_rock(Vector2(160, 120), 3)
+	blocker.v = Vector2.ZERO
+	for k in 200:
+		g.step(ArcadeInput.new())
+	check("storm: the next ship waits for a clear middle", not bool(g.ship.alive))
+	g.rocks.erase(blocker)
+	for r in g.rocks:
+		r.p = Vector2(10, 10)
+	g.step(ArcadeInput.new())
+	check("storm: ... then appears, shielded for a moment", bool(g.ship.alive) and float(g.ship.inv) > 1.5)
+	# Warp.
+	_ss_calm(g)
+	_ss_ship(g)
+	inp.clear()
+	inp.b_just = true
+	g.step(inp)
+	var after_warp: Vector2 = g.ship.p
+	check("storm: WARP jumps somewhere else", after_warp != Vector2(160, 120) and g.warps == 1 and g.warp_t > 0.0)
+	for k in 40:
+		g.step(ArcadeInput.new())
+	g.step(inp)
+	check("storm: ... and needs a moment to recharge", g.warps == 1)
+	# Rustlers.
+	_ss_calm(g)
+	_ss_ship(g)
+	g.hunter_t = 0.01
+	g.step(ArcadeInput.new())
+	check("storm: Rustler saucers fly in", g.hunters.size() == 1 and String(g.hunters[0].kind) == "big")
+	before = g.score
+	g.shots.append({"p": Vector2(g.hunters[0].p), "v": Vector2(0, -300), "life": 0.5})
+	g.step(ArcadeInput.new())
+	check("storm: a big Rustler is 200", g.score - before == 200 and g.hunters.is_empty())
+	g.hunters.append({"p": Vector2(100, 30), "v": Vector2(70, 0), "kind": "small", "fire_t": 99.0, "zig_t": 99.0})
+	before = g.score
+	g.shots.append({"p": Vector2(100, 30), "v": Vector2(0, -300), "life": 0.5})
+	g.step(ArcadeInput.new())
+	check("storm: a small one is 1,000", g.score - before == 1000)
+	_ss_calm(g)
+	_ss_ship(g)
+	lv = g.lives
+	g.hbolts.append({"p": Vector2(160, 110), "v": Vector2(0, 170), "life": 1.0})
+	for k in 10:
+		g.step(ArcadeInput.new())
+	check("storm: Rustler shots wreck the ship", g.lives == lv - 1)
+	# Waves, extra ship, game over.
+	g.rocks.clear()
+	_ss_ship(g)
+	for k in 200:
+		g.step(ArcadeInput.new())
+		if g.level == 2:
+			break
+	check("storm: no shards left: wave 2, with one more big shard", g.level == 2 and g.rocks.size() == 5)
+	_ss_calm(g)
+	_ss_ship(g)
+	lv = g.lives
+	g.score = 9990
+	g.shots.append({"p": Vector2(g.rocks[0].p), "v": Vector2(0, -300), "life": 0.5})
+	g.step(ArcadeInput.new())
+	check("storm: extra ship at 10,000", g.lives == lv + 1)
+	g.lives = 1
+	_ss_calm(g)
+	_ss_ship(g)
+	g.rocks[0].p = Vector2(g.ship.p)
+	for r in g.rocks.slice(1):
+		r.p = Vector2(10, 10)
+	for k in 150:
+		g.step(ArcadeInput.new())
+	check("storm: game over after the last ship", g.over)
+	g.free()
+	# Scripted play-through: the bot clears wave 1.
+	var g2: ArcadeGame = ArcadeCatalog.make("shard_storm")
+	g2.setup(4, false)
+	var bi := ArcadeInput.new()
+	while g2.steps < 60 * 60 and not g2.over and g2.level < 2:
+		bi.clear()
+		g2.bot(bi)
+		g2.step(bi)
+	check("storm: bot clears wave 1", g2.level >= 2, "wave %d smashed %d" % [g2.level, g2.smashed])
+	g2.free()
+	var heard := [0]
+	var g3: ArcadeGame = ArcadeCatalog.make("shard_storm")
+	g3.sound.connect(func(_n: String, _p: float, _v: float) -> void: heard[0] += 1)
+	g3.setup(9, true)
+	for k in 900:
+		g3.step(ArcadeInput.new())
+	check("storm: attract mode plays itself, silently", g3.score > 0 and heard[0] == 0)
+	g3.free()
+
+
 # ---------------------------------------------------------------- the full-screen player
 func _screen_tests() -> void:
 	var id := "comet_tail"

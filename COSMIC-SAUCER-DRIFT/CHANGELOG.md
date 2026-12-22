@@ -66,7 +66,8 @@ behaviour, and old saves load unchanged.
 - **Games so far:** 1. Comet's Tail (snake style). 2. Crystal Crusher (brick breaker style).
   3. Galaxy Flip (pinball, a table cabinet at the back of the hall). 4. Gloop's Maze Munch (maze
   chase style). 5. Hive Siege (fixed space shooter style).
-  6. Swarm Dive (formation dive shooter style). The plan of 30 is in `ARCADE.md`.
+  6. Swarm Dive (formation dive shooter style).
+  7. Shard Storm (asteroid field style). The plan of 30 is in `ARCADE.md`.
 - **Galaxy Flip:** an original space table (planet bumpers, U-F-O and STAR targets, the Comet
   spinner, the Warp ramp, the Mothership lock and 3-ball multiball). 20,000 points in one game
   wins, with a big win moment (gold rays, fireworks, "YOU WIN!"); then play goes on for a high
@@ -88,6 +89,12 @@ behaviour, and old saves load unchanged.
   escorts). A Snatcher's glowing net can carry your Comet Wing off; shoot that Snatcher on a
   later dive to free it and fly twin fighters (a hit then costs one fighter, not a life). Every
   third stage is a Glimmer Run of 40 fly-bys: 100 a hit, 800 a whole group, 5,000 for all 40.
+- **Shard Storm:** fly the Prospector, a little mining ship that drifts as it thrusts, through
+  a storm of crystal shards. Big shards split into two middle ones and those into two small
+  ones (20, 50, 100); the field wraps round every edge. Rustler saucers fly through and shoot
+  back (200 big, 1,000 small, and the small ones aim better as your score climbs). WARP jumps
+  you somewhere random. On a phone or a stick, point where you want to fly and push further to
+  thrust; keys and the D-pad turn and thrust. Extra ship every 10,000.
 - High scores are saved under a new `arcade` save key (default `{}`; not a format change). The
   arcade gives no credits or rewards (to be decided with Eddie).
 - Tests: smoke group `arcade` (framework, every game's rules/scoring/scripted play, the full-screen

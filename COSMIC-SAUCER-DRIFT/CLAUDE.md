@@ -172,6 +172,11 @@ unchanged. Briefing and guide text: `game/content/guide.json`.
 - Bot runs for any game: `tests/arcade_sim.tscn -- --game=<id> --seeds=10 --steps=30000`.
   More pictures: `--what=howto` (the how-to card) and `--what=win` (pinball's win moment);
   `--attract=<steps>` runs the cabinet's attract game ahead first (games that start empty).
+- Games that wrap round the edges set `clip_view = true` (in `reset`): the full screen then puts
+  the game in a clipping Control (the cabinet's SubViewport clips anyway). `ArcadeInput.analog`
+  is true when `dir` came from a touch joystick or an analog stick (point-to-steer controls);
+  keys and the D-pad leave it false. Don't use `draw_set_transform` inside `draw_game`: resetting
+  it drops the base class's screen-shake offset (turn the points by hand instead).
 - A one-way wall is a `GATE` segment with the normal of the side it blocks; Godot's
   `Vector2.orthogonal()` is (y, -x), so check which side you get.
 

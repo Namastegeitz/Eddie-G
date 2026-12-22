@@ -24,6 +24,7 @@ var state := "play"               # howto | play | over
 var touch_mode := false           # touch controls drawn and read
 var autoplay := false             # tests and screenshots: the game's own bot plays (with sound)
 var _stage: Control
+var _clip: Control                # holds the game when it asks for clip_view
 var _overlay: Control             # touch controls are drawn here
 var _bar: HBoxContainer
 var _title: Label
@@ -96,7 +97,15 @@ func _build() -> void:
 	add_child(_stage)
 	if game.get_parent():
 		game.get_parent().remove_child(game)
-	_stage.add_child(game)
+	_clip = null
+	if game.clip_view:
+		_clip = Control.new()
+		_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_clip.clip_contents = true
+		_stage.add_child(_clip)
+		_clip.add_child(game)
+	else:
+		_stage.add_child(game)
 	if not game.sound.is_connected(_on_sound):
 		game.sound.connect(_on_sound)
 	if not game.finished.is_connected(_on_finished):
@@ -142,7 +151,12 @@ func _layout() -> void:
 	_scale = minf(area.size.x / gv.x, area.size.y / gv.y)
 	var used := gv * _scale
 	_game_rect = Rect2(area.position + (area.size - used) * 0.5, used)
-	game.position = _game_rect.position
+	if _clip:
+		_clip.position = _game_rect.position
+		_clip.size = _game_rect.size
+		game.position = Vector2.ZERO
+	else:
+		game.position = _game_rect.position
 	game.scale = Vector2.ONE * _scale
 	if _overlay:
 		_overlay.queue_redraw()
@@ -225,6 +239,7 @@ func _gather() -> void:
 		aim = Vector2(float(Input.is_physical_key_pressed(KEY_L)) - float(Input.is_physical_key_pressed(KEY_J)),
 			float(Input.is_physical_key_pressed(KEY_K)) - float(Input.is_physical_key_pressed(KEY_I)))
 	var pad_dir := Vector2i.ZERO
+	var analog := false
 	for dev in InputRouter.pads():
 		var stick := Vector2(InputRouter.pad_axis(dev, JOY_AXIS_LEFT_X), InputRouter.pad_axis(dev, JOY_AXIS_LEFT_Y))
 		if stick.length() < InputRouter.DEAD:
@@ -234,6 +249,7 @@ func _gather() -> void:
 		var v := stick + dp
 		if v.length() > dir.length():
 			dir = v.limit_length(1.0)
+			analog = dp == Vector2.ZERO
 		var pd := ArcadeInput.four(v, 0.5)
 		if pd != Vector2i.ZERO:
 			pad_dir = pd
@@ -252,6 +268,7 @@ func _gather() -> void:
 		var sv := (_stick_knob - _stick_base) / STICK_R
 		if sv.length() > dir.length():
 			dir = sv.limit_length(1.0)
+			analog = true
 	if _aim_id >= 0:
 		var av := (_aim_knob - _aim_base) / STICK_R
 		if av.length() > 0.25:
@@ -275,6 +292,7 @@ func _gather() -> void:
 	_prev_pad_dir = pad_dir
 	_prev["stick"] = dir if _stick_id >= 0 else Vector2.ZERO
 	_inp.dir = dir
+	_inp.analog = analog
 	_inp.dir4 = ArcadeInput.four(dir, 0.5)
 	_inp.turn = turn
 	_inp.a_just = a and not bool(_prev.get("a", false))
@@ -566,8 +584,8 @@ func pause_game() -> void:
 	if state != "play" or game == null or game.over:
 		return
 	_release_all()
-	if game.get_parent() == _stage:
-		_stage.remove_child(game)
+	if game.get_parent() == _stage or (_clip != null and game.get_parent() == _clip):
+		game.get_parent().remove_child(game)
 	paused.emit(game)
 
 
