@@ -471,6 +471,204 @@ func game_galaxy_flip() -> void:
 	check("pinball: imperfect bot wins >= 97% (50-game sample)", wins >= 49, "%d of 50" % wins)
 
 
+# ---------------------------------------------------------------- Gloop's Maze Munch (maze chase)
+func _gm_steps(g: ArcadeGame, n: int, dir := Vector2i.ZERO) -> void:
+	var inp := ArcadeInput.new()
+	inp.dir4 = dir
+	for k in n:
+		g.step(inp)
+
+
+## Gloop at p heading d (and wanting d), the wraiths parked far away in the reactor.
+func _gm_place(g: ArcadeGame, p: Vector2, d: Vector2i) -> void:
+	g.ready_t = 0.0
+	g.gloop.p = p
+	g.gloop.d = d
+	g.gloop.want = d
+	for w in g.wraiths:
+		w.st = "home"
+		w.release = 999.0
+
+
+func game_gloop_maze() -> void:
+	var g: ArcadeGame = ArcadeCatalog.make("gloop_maze")
+	g.setup(4, false)
+	# Both stations: no dead ends, every speck reachable, one wrap tunnel, the reactor door.
+	for m in g.MAZES.size():
+		g.level = m + 1
+		g._load_maze()
+		var open := 0
+		var dead := 0
+		for y in g.H:
+			for x in g.W:
+				var c := Vector2i(x, y)
+				if not g.gloop_open(c):
+					continue
+				open += 1
+				var n := 0
+				for dir: Vector2i in g.DIRS:
+					if g.gloop_open(Vector2i(posmod(x + dir.x, g.W), y + dir.y)):
+						n += 1
+				if n < 2:
+					dead += 1
+		var seen := {Vector2i(g.START): true}
+		var q: Array = [Vector2i(g.START)]
+		while not q.is_empty():
+			var c: Vector2i = q.pop_back()
+			for dir: Vector2i in g.DIRS:
+				var nb := Vector2i(posmod(c.x + dir.x, g.W), c.y + dir.y)
+				if g.gloop_open(nb) and not seen.has(nb):
+					seen[nb] = true
+					q.append(nb)
+		var cores := 0
+		for v in g.dots:
+			if v == 2:
+				cores += 1
+		check("maze %d: %d x %d, no dead ends" % [m + 1, g.W, g.H], g.grid.size() == g.H and String(g.grid[0]).length() == g.W and dead == 0, str(dead))
+		check("maze %d: every corridor reachable" % (m + 1), seen.size() == open, "%d of %d" % [seen.size(), open])
+		check("maze %d: 4 energy cores, 200+ specks, door and tunnel" % (m + 1), cores == 4 and g.dots_total > 200 and g.tile(g.DOOR) == "-" and g.gloop_open(Vector2i(0, g.TUNNEL_ROW)) and g.gloop_open(Vector2i(g.W - 1, g.TUNNEL_ROW)))
+	g.level = 1
+	g._load_maze()
+	check("maze: 3 lives, Gloop at the start, four wraiths", g.lives == 3 and Vector2(g.gloop.p) == g.START and g.wraiths.size() == 4)
+	check("maze: Drift starts out, the rest wait in the reactor", String(g.wraiths[0].st) == "out" and String(g.wraiths[1].st) == "home")
+	var p0: Vector2 = g.gloop.p
+	_gm_steps(g, 60, Vector2i(-1, 0))
+	check("maze: everyone waits for READY", Vector2(g.gloop.p) == p0)
+	# Moving and walls.
+	_gm_place(g, Vector2(10, 12), Vector2i(-1, 0))
+	_gm_steps(g, 30, Vector2i(-1, 0))
+	check("maze: Gloop runs along a corridor", absf(float(g.gloop.p.x) - 6.5) < 0.3 and is_equal_approx(float(g.gloop.p.y), 12.0), str(g.gloop.p))
+	_gm_place(g, Vector2(10, 12), Vector2i(0, -1))
+	_gm_steps(g, 20, Vector2i(0, -1))
+	check("maze: walls stop him", Vector2(g.gloop.p) == Vector2(10, 12))
+	# A turn pressed early is taken at the next corner.
+	_gm_place(g, Vector2(6.3, 12), Vector2i(-1, 0))
+	g.gloop.want = Vector2i(0, -1)
+	_gm_steps(g, 25)
+	check("maze: an early turn is taken at the corner", is_equal_approx(float(g.gloop.p.x), 4.0) and float(g.gloop.p.y) < 11.5, str(g.gloop.p))
+	_gm_place(g, Vector2(6.5, 12), Vector2i(-1, 0))
+	var inp := ArcadeInput.new()
+	inp.turn = Vector2i(1, 0)
+	g.step(inp)
+	check("maze: he can turn back at once", float(g.gloop.p.x) > 6.5, str(g.gloop.p))
+	# The wrap tunnel.
+	_gm_place(g, Vector2(2, g.TUNNEL_ROW), Vector2i(-1, 0))
+	_gm_steps(g, 30, Vector2i(-1, 0))
+	check("maze: the tunnel wraps to the other side", float(g.gloop.p.x) > 15.0, str(g.gloop.p))
+	# Stardust and cores.
+	g._load_maze()
+	_gm_place(g, Vector2(3, 3), Vector2i(0, 1))
+	var before := g.score
+	var left: int = g.dots_left
+	_gm_steps(g, 9, Vector2i(0, 1))
+	check("maze: stardust is 10 a speck", g.score - before >= 10 and (g.score - before) % 10 == 0 and g.dots_left < left)
+	g.wraiths[0].st = "out"
+	g.wraiths[0].p = Vector2(19, 21)
+	g.wraiths[0].d = Vector2i(0, 1)
+	_gm_place(g, Vector2(1, 2), Vector2i(0, -1))
+	g.wraiths[0].st = "out"
+	before = g.score
+	_gm_steps(g, 10, Vector2i(0, -1))
+	check("maze: an energy core is 50 and turns the wraiths pale", g.score - before >= 50 and g.fright_t > 5.0 and g.wraiths[0].fright)
+	# Gobbling pale wraiths: 200, then 400.
+	var gp: Vector2 = g.gloop.p
+	g.wraiths[0].p = gp
+	before = g.score
+	g.step(ArcadeInput.new())
+	check("maze: a pale wraith is 200", g.score - before >= 200 and String(g.wraiths[0].st) == "eaten")
+	g.wraiths[1].st = "out"
+	g.wraiths[1].fright = true
+	g.wraiths[1].p = Vector2(g.gloop.p)
+	for k in 30:
+		g.step(ArcadeInput.new())
+		if String(g.wraiths[1].st) == "eaten":
+			break
+	check("maze: the next one is 400", g.chain == 2 and String(g.wraiths[1].st) == "eaten")
+	var back := false
+	for k in 600:
+		g.step(ArcadeInput.new())
+		if String(g.wraiths[0].st) in ["enter", "leave"]:
+			back = true
+			break
+	check("maze: gobbled eyes fly home to the reactor", back)
+	# Caught by a wraith.
+	g.fright_t = 0.0
+	_gm_place(g, Vector2(10, 12), Vector2i(-1, 0))
+	g.wraiths[2].st = "out"
+	g.wraiths[2].fright = false
+	g.wraiths[2].p = Vector2(10, 12)
+	g.step(ArcadeInput.new())
+	check("maze: a wraith catches Gloop", g.lives == 2 and g.dying > 0.0)
+	_gm_steps(g, 120)
+	check("maze: then everyone starts again (the stardust stays eaten)", Vector2(g.gloop.p) == g.START and g.ready_t > 0.0 and g.dots_left < g.dots_total)
+	# Each wraith's habit.
+	_gm_place(g, Vector2(4, 12), Vector2i(1, 0))
+	g.mode = "chase"
+	for w in g.wraiths:
+		w.st = "out"
+		w.p = Vector2(1, 23)
+	check("maze: Drift heads straight for Gloop", g._target(g.wraiths[0]) == Vector2i(4, 12))
+	check("maze: Snare heads him off", g._target(g.wraiths[1]) == Vector2i(7, 12))
+	var lt: Vector2i = g._target(g.wraiths[3])
+	check("maze: Lurk guards the core nearest Gloop", g.dot_at(lt) == 2, str(lt))
+	g.mode = "scatter"
+	check("maze: in scatter they go to their corners", g._target(g.wraiths[0]) == Vector2i(g.wraiths[0].corner))
+	# The bonus treat after 70 specks.
+	g._load_maze()
+	_gm_place(g, Vector2(3, 3), Vector2i(0, 1))
+	g.dots_left = g.dots_total - 69
+	_gm_steps(g, 9, Vector2i(0, 1))
+	check("maze: a treat appears after 70 specks", g.bonus_t > 5.0)
+	_gm_place(g, g.START, Vector2i(-1, 0))
+	g.dots[int(g.START.y) * g.W + int(g.START.x)] = 0
+	before = g.score
+	g.step(ArcadeInput.new())
+	check("maze: the Comet Cookie is 100", g.score - before == 100, str(g.score - before))
+	# Clearing a sector.
+	for i in g.dots.size():
+		g.dots[i] = 0
+	g.dots[3 * g.W + 3] = 1
+	g.dots_left = 1
+	_gm_place(g, Vector2(3, 2), Vector2i(0, 1))
+	_gm_steps(g, 12, Vector2i(0, 1))
+	check("maze: the last speck clears the sector", g.clear_t > 0.0)
+	var row1: String = g.grid[1]
+	_gm_steps(g, 150)
+	check("maze: sector 2 is the other station, full of stardust", g.level == 2 and String(g.grid[1]) != row1 and g.dots_left == g.dots_total)
+	# Extra Gloop at 10,000; game over after the last.
+	g.score = 9995
+	var lv: int = g.lives
+	_gm_place(g, Vector2(3, 3), Vector2i(0, 1))
+	_gm_steps(g, 9, Vector2i(0, 1))
+	check("maze: extra Gloop at 10,000", g.lives == lv + 1)
+	g.lives = 1
+	_gm_place(g, Vector2(10, 12), Vector2i(-1, 0))
+	g.wraiths[0].st = "out"
+	g.wraiths[0].fright = false
+	g.wraiths[0].p = Vector2(10, 12)
+	_gm_steps(g, 130)
+	check("maze: game over after the last Gloop", g.over)
+	g.free()
+	# Scripted play-through: the bot clears the first station.
+	var g2: ArcadeGame = ArcadeCatalog.make("gloop_maze")
+	g2.setup(4, false)
+	var bi := ArcadeInput.new()
+	while g2.steps < 60 * 150 and not g2.over and g2.level < 2:
+		bi.clear()
+		g2.bot(bi)
+		g2.step(bi)
+	check("maze: bot clears sector 1", g2.level >= 2 and g2.score >= 2400, "level %d score %d" % [g2.level, g2.score])
+	g2.free()
+	var heard := [0]
+	var g3: ArcadeGame = ArcadeCatalog.make("gloop_maze")
+	g3.sound.connect(func(_n: String, _p: float, _v: float) -> void: heard[0] += 1)
+	g3.setup(9, true)
+	for k in 900:
+		g3.step(ArcadeInput.new())
+	check("maze: attract mode plays itself, silently", g3.score > 0 and heard[0] == 0)
+	g3.free()
+
+
 # ---------------------------------------------------------------- the full-screen player
 func _screen_tests() -> void:
 	var id := "comet_tail"

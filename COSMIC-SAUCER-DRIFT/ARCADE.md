@@ -63,7 +63,8 @@ saucer > Fly home. Tested end to end in smoke group `arcade`.
 | 1 | Comet's Tail | done 22 Dec: rules, scoring and bot play-through tests; cabinet and full-screen pictures |
 | 2 | Crystal Crusher | done 22 Dec: 8 sector layouts, 6 capsules, steel; tests and pictures |
 | 3 | Galaxy Flip | done 22 Dec: pinball table, 20,000 win (99.8 % of 1,000 bot games), tests and pictures |
-| 4 | Gloop's Maze Munch | next |
+| 4 | Gloop's Maze Munch | done 22 Dec: 2 stations (checked: no dead ends), 4 wraiths with their own habits, 8 treats; tests and pictures |
+| 5 | Hive Siege | next |
 
 ## Galaxy Flip: proving the 97 % win rate
 

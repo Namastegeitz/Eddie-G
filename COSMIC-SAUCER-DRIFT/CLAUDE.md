@@ -164,6 +164,11 @@ unchanged. Briefing and guide text: `game/content/guide.json`.
   `PINBALL WINRATE OK`; try tunings without editing with
   `godot --headless --path . res://tests/pinball_winrate.tscn -- --games=200 --set=bumper_base:300`.
   Re-run it after ANY change to the table. Numbers and history in `ARCADE.md`.
+- Art that never changes (a maze's walls, a table) goes in a child drawn once with
+  `show_behind_parent` (`MazeArt`, `TableArt`); the game's `background()` must then be
+  transparent or it covers the child. Maze chase (`games/gloop_maze.gd`): positions in tile
+  units, turns buffered to the next corner, mazes stored as left halves and mirrored (the tests
+  check no dead ends and that every corridor is reachable).
 - Bot runs for any game: `tests/arcade_sim.tscn -- --game=<id> --seeds=10 --steps=30000`.
   More pictures: `--what=howto` (the how-to card) and `--what=win` (pinball's win moment).
 - A one-way wall is a `GATE` segment with the normal of the side it blocks; Godot's

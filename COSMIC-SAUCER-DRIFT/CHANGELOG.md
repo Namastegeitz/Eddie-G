@@ -64,12 +64,18 @@ behaviour, and old saves load unchanged.
   it; game-over card with the score, best and NEW BEST. Sounds on the SFX bus; Reduce motion turns
   off shake and softens flashes; haptics follow the Vibration setting.
 - **Games so far:** 1. Comet's Tail (snake style). 2. Crystal Crusher (brick breaker style).
-  3. Galaxy Flip (pinball, a table cabinet at the back of the hall). The plan of 30 is in `ARCADE.md`.
+  3. Galaxy Flip (pinball, a table cabinet at the back of the hall). 4. Gloop's Maze Munch (maze
+  chase style). The plan of 30 is in `ARCADE.md`.
 - **Galaxy Flip:** an original space table (planet bumpers, U-F-O and STAR targets, the Comet
   spinner, the Warp ramp, the Mothership lock and 3-ball multiball). 20,000 points in one game
   wins, with a big win moment (gold rays, fireworks, "YOU WIN!"); then play goes on for a high
   score. Tuned so an imperfect bot wins 99.8 % of 1,000 games (`tools/pinball_winrate.sh`, now
   part of `tools/run_tests.sh`).
+- **Gloop's Maze Munch:** Gloop the blob slurps stardust round two original space stations while
+  four Void Wraiths hunt him, each its own way (Drift chases, Snare heads him off, Flit dodges
+  about near him, Lurk guards the energy cores). Cores turn them pale for 200/400/800/1,600;
+  their eyes fly home to the reactor. Treats below the reactor, an extra Gloop at 10,000, turns
+  remembered at the next corner (swipe, joystick, keys or pad).
 - High scores are saved under a new `arcade` save key (default `{}`; not a format change). The
   arcade gives no credits or rewards (to be decided with Eddie).
 - Tests: smoke group `arcade` (framework, every game's rules/scoring/scripted play, the full-screen
