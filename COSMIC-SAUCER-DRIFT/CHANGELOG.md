@@ -87,7 +87,8 @@ behaviour, and old saves load unchanged.
   24. Bubble Burst (bubble shooter style).
   25. Station Sweep (maze shooter style).
   26. Canyon Run (terrain scroller style).
-  27. Crater Rover (moon buggy style). The plan of 30 is in `ARCADE.md`.
+  27. Crater Rover (moon buggy style).
+  28. Sky Strafe (vertical scroller style). The plan of 30 is in `ARCADE.md`.
 - **Galaxy Flip:** an original space table (planet bumpers, U-F-O and STAR targets, the Comet
   spinner, the Warp ramp, the Mothership lock and 3-ball multiball). 20,000 points in one game
   wins, with a big win moment (gold rays, fireworks, "YOU WIN!"); then play goes on for a high
@@ -250,6 +251,11 @@ behaviour, and old saves load unchanged.
   straight up at once (rocks, rollers, two-hit boulders, saucers and their bombs). Saucer bombs
   fall straight down, so shoot them or drive out from under. Each beacon pays 500 plus 20 a
   second under the clock; a crash restarts that leg from its beacon.
+- **Sky Strafe:** a strafer flies up over four alien worlds (Green Reach, Frost Sea, Rust
+  Dunes, Glass City). FIRE is for what flies (darts, spinners, swoopers, risers from behind,
+  gunships, carriers); BOMB lands on the spot under the sight, for turrets, tanks, domes,
+  depots and the radar. Power-ups: more guns, big bombs, a shield. Each stage ends with the
+  Warden: shoot out its two gun pods, then its core. Stick, keys, pad, or drag on the game.
 - Arcade full screen: a game's catalog entry can ask for mouse clicks on the game
   (`"click": true`); the paddle, aim and twin layouts had them already, so no other game changes.
 - High scores are saved under a new `arcade` save key (default `{}`; not a format change). The

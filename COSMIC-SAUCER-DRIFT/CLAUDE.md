@@ -295,6 +295,12 @@ unchanged. Briefing and guide text: `game/content/guide.json`.
   and `camx = rx - me_sx`. Craters are `[x0, x1]` pairs; rocks and saucers are dicts. Bombs
   live in screen space (they fall straight down the screen). `bomb_risk(h)` plays the rover's
   speed ahead for a push of -1, 0 or 1: use it before any bot move that changes speed.
+- Vertical scroller (`games/sky_strafe.gd`, layout `stick` with FIRE and BOMB, a drag on the
+  game moves the craft too): air foes, shots and bullets are in screen space; ground targets
+  keep a world y (`wy`, up the stage) and are drawn at `gsy(wy)`; `gwy(y)` goes back. A bomb
+  stores the world point under the sight when dropped and blasts there. Terrain is drawn
+  every frame from hashes of world rows (`_h`), so keep per-row work small. Bullets carry an
+  `age`: the bot ignores ones younger than `REACT`, which is its reaction time.
 - A one-way wall is a `GATE` segment with the normal of the side it blocks; Godot's
   `Vector2.orthogonal()` is (y, -x), so check which side you get.
 

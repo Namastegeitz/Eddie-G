@@ -5930,6 +5930,255 @@ func game_crater_rover() -> void:
 	g3.free()
 
 
+# ---------------------------------------------------------------- Sky Strafe (vertical scroller)
+## The first stage 300 px in, nothing about, the craft low in the middle.
+func _sk_calm(g: ArcadeGame) -> void:
+	g.level = 1
+	g.foes.clear()
+	g.ground.clear()
+	g.ebul.clear()
+	g.items.clear()
+	g.events.clear()
+	g.shots.clear()
+	g.bombs.clear()
+	g.blasts.clear()
+	g.boss = {}
+	g.state = "play"
+	g.sy = 300.0
+	g.me = Vector2(120, 260)
+	g.inv = 0.0
+	g.gun = 1
+	g.big = false
+	g.shield = false
+	g.shot_t = 0.0
+	g.bomb_t = 0.0
+	g.lives = 3
+
+
+func _sk_steps(g: ArcadeGame, n: int, inp: ArcadeInput = null) -> void:
+	for k in n:
+		g.step(inp if inp != null else ArcadeInput.new())
+
+
+## A ground target at a screen spot (it scrolls down from there).
+func _sk_ground(g: ArcadeGame, kind: String, at: Vector2) -> Dictionary:
+	var gt := {"k": kind, "x": at.x, "wy": g.gwy(at.y), "hp": int(g.GROUND[kind][0]), "cool": 99.0, "vx": 0.0}
+	g.ground.append(gt)
+	return gt
+
+
+func _sk_foe(g: ArcadeGame, kind: String, at: Vector2) -> Dictionary:
+	var f := {"k": kind, "p": at, "hp": int(g.FOES[kind][1]), "a": 0.5, "v": Vector2.ZERO, "fired": true, "cool": 99.0, "turn": 0.0, "ty": 999.0, "x0": at.x, "dir": 0.0, "y0": at.y}
+	g.foes.append(f)
+	return f
+
+
+func _sk_bomb() -> ArcadeInput:
+	var inp := ArcadeInput.new()
+	inp.b = true
+	inp.b_just = true
+	return inp
+
+
+func game_sky_strafe() -> void:
+	var g: ArcadeGame = ArcadeCatalog.make("sky_strafe")
+	g.setup(3, false)
+	check("strafe: stage 1 is the Green Reach; 3 lives, a twin gun, low on the screen", g.level == 1 and String(g.STAGES[g.stage()].name) == "GREEN REACH" and g.lives == 3 and g.gun == 1 and g.state == "play" and g.me.y > 250.0)
+	var sorted := true
+	var kinds_ok := true
+	for k in range(1, g.events.size()):
+		sorted = sorted and float(g.events[k].d) >= float(g.events[k - 1].d)
+	for ev in g.events:
+		kinds_ok = kinds_ok and g.FOES.has(String(ev.k))
+	var depots := 0
+	var radars := 0
+	var dry := true
+	for gt in g.ground:
+		if gt.k == "depot":
+			depots += 1
+		if gt.k == "radar":
+			radars += 1
+		dry = dry and absf(float(gt.x) - g.river_x(float(gt.wy))) >= g.river_w(float(gt.wy)) * 0.5
+	check("strafe: a stage has waves in order, ground targets (depots, one radar) and none in the river", sorted and kinds_ok and g.events.size() >= 15 and g.ground.size() >= 20 and depots >= 4 and radars == 1 and dry)
+	var e1 := str(g.events)
+	g._build()
+	check("strafe: a stage is the same every time", str(g.events) == e1)
+	# Flying.
+	_sk_calm(g)
+	_sk_steps(g, 60)
+	check("strafe: the ground scrolls by on its own", absf(g.sy - 340.0) < 0.1)
+	_sk_calm(g)
+	var inp := ArcadeInput.new()
+	inp.dir = Vector2(1, 0)
+	_sk_steps(g, 30, inp)
+	var moved: bool = absf(g.me.x - 170.0) < 0.5
+	inp.dir = Vector2(0, -1)
+	_sk_steps(g, 200, inp)
+	check("strafe: you fly round the lower part of the screen", moved and g.me.y == 110.0)
+	_sk_calm(g)
+	inp = ArcadeInput.new()
+	inp.pointer = Vector2(100, 200)
+	inp.pointer_down = true
+	inp.pointer_just = true
+	g.step(inp)
+	inp = ArcadeInput.new()
+	inp.pointer = Vector2(130, 200)
+	inp.pointer_down = true
+	_sk_steps(g, 30, inp)
+	check("strafe: a drag on the game moves the craft with the finger, and fires", absf(g.me.x - 156.0) < 0.5 and not g.shots.is_empty())
+	# Guns.
+	_sk_calm(g)
+	inp = ArcadeInput.new()
+	inp.a = true
+	g.step(inp)
+	var n1: int = g.shots.size()
+	_sk_calm(g)
+	g.gun = 2
+	g.step(inp)
+	var n2: int = g.shots.size()
+	_sk_calm(g)
+	g.gun = 3
+	g.step(inp)
+	check("strafe: FIRE shoots 2, 4 or 6 at gun levels 1 to 3", n1 == 2 and n2 == 4 and g.shots.size() == 6)
+	_sk_calm(g)
+	_sk_foe(g, "dart", Vector2(120, 150))
+	var sc0: int = g.score
+	_sk_steps(g, 30, inp)
+	var dart: bool = g.foes.is_empty() and g.score - sc0 == 100
+	_sk_calm(g)
+	var sp := _sk_foe(g, "spinner", Vector2(116, 150))
+	g.shots.append({"p": (sp.p as Vector2) + Vector2(0, 4), "v": Vector2(0, -330)})
+	g.shots.append({"p": (sp.p as Vector2) + Vector2(1, 4), "v": Vector2(0, -330)})
+	g.step(ArcadeInput.new())
+	var two: bool = int(sp.hp) == 0 and g.foes.is_empty() and g.score - sc0 == 220
+	check("strafe: shots down a dart (100); a spinner takes two hits (120)", dart and two)
+	# Bombs.
+	_sk_calm(g)
+	var tur := _sk_ground(g, "turret", Vector2(120, 150))
+	_sk_steps(g, 40, inp)
+	var shots_pass: bool = g.ground.size() == 1
+	_sk_calm(g)
+	_sk_ground(g, "turret", g.sight())
+	sc0 = g.score
+	g.step(_sk_bomb())
+	var flying: bool = g.bombs.size() == 1
+	_sk_steps(g, 30)
+	check("strafe: guns fly over ground targets; BOMB hits the spot under the sight: 200", tur.hp == 1 and shots_pass and flying and g.ground.is_empty() and g.score - sc0 == 200)
+	_sk_calm(g)
+	var rad := _sk_ground(g, "radar", g.sight())
+	g.step(_sk_bomb())
+	_sk_steps(g, 40)
+	var half: bool = int(rad.hp) == 2
+	rad.wy = g.gwy(g.sight().y)
+	g.step(_sk_bomb())
+	_sk_steps(g, 30)
+	check("strafe: the radar takes two bombs", half and g.ground.is_empty())
+	_sk_calm(g)
+	_sk_ground(g, "depot", g.sight())
+	g.step(_sk_bomb())
+	_sk_steps(g, 30)
+	check("strafe: a bombed depot leaves a power-up", g.items.size() == 1)
+	# Power-ups.
+	_sk_calm(g)
+	g.items.append({"k": "P", "p": g.me, "a": 0.0})
+	g.step(ArcadeInput.new())
+	var gun_up: bool = g.gun == 2
+	var r0: float = g.bomb_r()
+	g.items.append({"k": "B", "p": g.me, "a": 0.0})
+	g.step(ArcadeInput.new())
+	var bigger: bool = g.big and g.bomb_r() > r0
+	g.items.append({"k": "S", "p": g.me, "a": 0.0})
+	g.step(ArcadeInput.new())
+	g.ebul.append({"p": g.me + Vector2(0, -8), "v": Vector2(0, 100), "age": 0.0})
+	_sk_steps(g, 10)
+	check("strafe: P is more guns, B big bombs, S a shield that takes one hit", gun_up and bigger and not g.shield and g.state == "play" and g.lives == 3)
+	# Being hit.
+	_sk_calm(g)
+	g.gun = 2
+	g.ebul.append({"p": g.me + Vector2(0, -8), "v": Vector2(0, 100), "age": 0.0})
+	_sk_steps(g, 10)
+	var shot: bool = g.state == "dead" and g.why == "shot" and g.lives == 2 and g.gun == 1
+	g.ebul.append({"p": Vector2(10, 10), "v": Vector2(0, 1), "age": 0.0})
+	_sk_steps(g, 110)
+	check("strafe: a bullet costs a life and a gun level; you come back blinking, bullets gone", shot and g.state == "play" and g.inv > 0.0 and g.ebul.is_empty() and g.me == Vector2(120, 285))
+	_sk_calm(g)
+	_sk_foe(g, "dart", g.me + Vector2(0, -3))
+	g.step(ArcadeInput.new())
+	check("strafe: fly into a foe and you crash", g.state == "dead" and g.why == "crash")
+	# Foes.
+	_sk_calm(g)
+	var tt := _sk_ground(g, "turret", Vector2(120, 100))
+	tt.cool = 0.0
+	g.step(ArcadeInput.new())
+	check("strafe: turrets fire at you", g.ebul.size() == 1 and (g.ebul[0].v as Vector2).y > 0.0)
+	_sk_calm(g)
+	g.me = Vector2(30, 260)
+	g.events = [{"d": g.sy, "k": "riser", "n": 2, "x": 120.0, "side": 1.0}]
+	g.step(ArcadeInput.new())
+	var below: bool = g.foes.size() == 2 and (g.foes[0].p as Vector2).y > g.VH
+	_sk_steps(g, 90)
+	check("strafe: risers come up from behind (after a warning)", below and not g.foes.is_empty() and (g.foes[0].p as Vector2).y < g.VH - 20.0)
+	# The Warden.
+	_sk_calm(g)
+	g.sy = g.LEN - 0.1
+	g.step(ArcadeInput.new())
+	var came: bool = g.state == "boss" and not g.boss.is_empty()
+	g.boss.p = Vector2(120, 72)
+	g.boss.a = 3.0
+	g.boss.l = 1
+	g.boss.r = 1
+	g.boss.core = 1
+	g.boss.cool = 99.0
+	sc0 = g.score
+	g.shots.append({"p": g.core_pos() + Vector2(0, 3), "v": Vector2(0, -330)})
+	g.step(ArcadeInput.new())
+	var shut: bool = int(g.boss.core) == 1 and g.shots.is_empty()
+	g.shots.append({"p": g.pod_pos(-1.0) + Vector2(0, 3), "v": Vector2(0, -330)})
+	g.step(ArcadeInput.new())
+	g.shots.append({"p": g.pod_pos(1.0) + Vector2(0, 3), "v": Vector2(0, -330)})
+	g.step(ArcadeInput.new())
+	var pods: bool = g.core_open() and g.score - sc0 == 2000
+	check("strafe: the Warden comes at the end; its core is shut until both pods are out (1,000 each)", came and shut and pods)
+	var bs: float = g.bullet_speed()
+	g.boss.ring = 99.0
+	g.shots.append({"p": g.core_pos() + Vector2(0, 3), "v": Vector2(0, -330)})
+	g.step(ArcadeInput.new())
+	var won: bool = g.state == "clear" and g.boss.is_empty() and g.score - sc0 == 5000 and g.cleared == 1
+	_sk_steps(g, 230)
+	check("strafe: its core: 3,000, STAGE CLEAR, then the next world, harder", won and g.level == 2 and String(g.STAGES[g.stage()].name) == "FROST SEA" and g.state == "play" and g.sy < 20.0 and g.bullet_speed() > bs)
+	# Lives.
+	_sk_calm(g)
+	g.score = 39990
+	g.next_extra = 40000
+	_sk_foe(g, "dart", Vector2(120, 150))
+	_sk_steps(g, 30, inp)
+	check("strafe: 40,000: an extra life", g.lives == 4 and g.next_extra == 80000)
+	_sk_calm(g)
+	g.lives = 1
+	g.ebul.append({"p": g.me + Vector2(0, -8), "v": Vector2(0, 100), "age": 0.0})
+	_sk_steps(g, 130)
+	check("strafe: the last life lost ends the game", g.over)
+	g.free()
+	# Scripted play-through.
+	var g2: ArcadeGame = ArcadeCatalog.make("sky_strafe")
+	g2.setup(4, false)
+	var bi := ArcadeInput.new()
+	while g2.steps < 60 * 150 and not g2.over and g2.cleared < 1:
+		bi.clear()
+		g2.bot(bi)
+		g2.step(bi)
+	check("strafe: bot flies the first stage and downs the Warden", g2.cleared >= 1, "stage %d lives %d sy %d" % [g2.level, g2.lives, int(g2.sy)])
+	g2.free()
+	var heard := [0]
+	var g3: ArcadeGame = ArcadeCatalog.make("sky_strafe")
+	g3.sound.connect(func(_n: String, _p: float, _v: float) -> void: heard[0] += 1)
+	g3.setup(9, true)
+	for k in 1800:
+		g3.step(ArcadeInput.new())
+	check("strafe: attract mode plays itself, silently", g3.score > 0 and heard[0] == 0)
+	g3.free()
+
+
 # ---------------------------------------------------------------- the full-screen player
 func _screen_tests() -> void:
 	var id := "comet_tail"
