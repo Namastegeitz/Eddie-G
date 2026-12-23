@@ -86,7 +86,8 @@ behaviour, and old saves load unchanged.
   23. Gem Fall (falling-block puzzle style).
   24. Bubble Burst (bubble shooter style).
   25. Station Sweep (maze shooter style).
-  26. Canyon Run (terrain scroller style). The plan of 30 is in `ARCADE.md`.
+  26. Canyon Run (terrain scroller style).
+  27. Crater Rover (moon buggy style). The plan of 30 is in `ARCADE.md`.
 - **Galaxy Flip:** an original space table (planet bumpers, U-F-O and STAR targets, the Comet
   spinner, the Warp ramp, the Mothership lock and 3-ball multiball). 20,000 points in one game
   wins, with a big win moment (gold rays, fireworks, "YOU WIN!"); then play goes on for a high
@@ -244,6 +245,11 @@ behaviour, and old saves load unchanged.
   at you, meteors take a hit or two. Fuel runs down: bomb or shoot fuel tanks to top it up.
   Bomb the Core at the end for 1,000 a loop and go round again, faster; miss it and fly that
   stretch again. A crash restarts the stretch with a full tank.
+- **Crater Rover:** a six-wheeled rover drives across the moon to five beacons a course.
+  Push right to speed up, left to slow down; JUMP craters and rocks; FIRE shoots ahead and
+  straight up at once (rocks, rollers, two-hit boulders, saucers and their bombs). Saucer bombs
+  fall straight down, so shoot them or drive out from under. Each beacon pays 500 plus 20 a
+  second under the clock; a crash restarts that leg from its beacon.
 - Arcade full screen: a game's catalog entry can ask for mouse clicks on the game
   (`"click": true`); the paddle, aim and twin layouts had them already, so no other game changes.
 - High scores are saved under a new `arcade` save key (default `{}`; not a format change). The

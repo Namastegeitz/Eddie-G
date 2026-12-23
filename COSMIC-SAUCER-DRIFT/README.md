@@ -26,8 +26,8 @@ landing style), Plasma Paddles (paddle duel style), Moon Guard (side-scrolling d
 style), Swarm Arena (twin-stick arena style), Prism Hop (pyramid hopper style), Core
 Burrow (digger style), Moth Riders (flap jouster style), Vortex Rim (tube shooter
 style), Nebula Claim (territory claim style), Gem Fall (falling-block puzzle style),
-Bubble Burst (bubble shooter style), Station Sweep (maze shooter style) and Canyon Run
-(terrain scroller style).
+Bubble Burst (bubble shooter style), Station Sweep (maze shooter style), Canyon Run
+(terrain scroller style) and Crater Rover (moon buggy style).
 
 ## Progress: 30 of 77 steps done
 

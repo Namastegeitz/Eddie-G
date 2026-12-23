@@ -5685,6 +5685,251 @@ func game_canyon_run() -> void:
 	g3.free()
 
 
+# ---------------------------------------------------------------- Crater Rover (moon buggy)
+## Flat ground and nothing about, 400 px into the first leg, cruising.
+func _rv_calm(g: ArcadeGame) -> void:
+	g.level = 1
+	g.leg = 0
+	g.leg_t = 0.0
+	g.craters.clear()
+	g.obs.clear()
+	g.waves.clear()
+	g.saucers.clear()
+	g.bombs.clear()
+	g.shells.clear()
+	g.flak.clear()
+	g.state = "drive"
+	g.hop = 0.0
+	g.vy = 0.0
+	g.spd = g.CRUISE
+	g.me_sx = 82.0
+	g.rx = 400.0
+	g.camx = g.rx - g.me_sx
+	g.fire_t = 0.0
+	g.lives = 3
+
+
+func _rv_rock(g: ArcadeGame, kind: String, x: float) -> Dictionary:
+	var o := {"k": kind, "x": x, "hp": 2 if kind == "boulder" else 1, "w": 16.0 if kind == "boulder" else 10.0, "h": 15.0 if kind == "boulder" else 8.0, "spin": 0.0}
+	if kind == "roller":
+		o.w = 11.0
+		o.h = 11.0
+	g.obs.append(o)
+	return o
+
+
+func _rv_steps(g: ArcadeGame, n: int, inp: ArcadeInput = null) -> void:
+	for k in n:
+		g.step(inp if inp != null else ArcadeInput.new())
+
+
+func _rv_jump() -> ArcadeInput:
+	var inp := ArcadeInput.new()
+	inp.a = true
+	inp.a_just = true
+	return inp
+
+
+func _rv_fire() -> ArcadeInput:
+	var inp := ArcadeInput.new()
+	inp.b = true
+	return inp
+
+
+func game_crater_rover() -> void:
+	var g: ArcadeGame = ArcadeCatalog.make("crater_rover")
+	g.setup(3, false)
+	check("rover: five beacons a course, 3 lives, cruising on the ground", g.LEGS == 5 and g.leg == 0 and g.lives == 3 and g.state == "drive" and g.spd == g.CRUISE and g.hop == 0.0)
+	# The course.
+	var fair := true
+	var clear := true
+	for lv in [1, 2, 4, 8]:
+		g.level = lv
+		g._new_course()
+		var reach: float = g.CRUISE * 2.0 * g.JUMP_V / g.GRAVITY
+		for c in g.craters:
+			var w: float = float(c[1]) - float(c[0])
+			fair = fair and w - 8.0 < reach - 10.0 and w >= 14.0
+			for o in g.obs:
+				if String(o.k) != "roller":
+					clear = clear and (float(o.x) + float(o.w) * 0.5 < float(c[0]) or float(o.x) - float(o.w) * 0.5 > float(c[1]))
+		fair = fair and g.craters.size() >= 10
+	check("rover: every course has craters, each one jumpable at cruising speed with room to spare, and no rock sits in one", fair and clear)
+	g.level = 1
+	g._new_course()
+	var c1: Array = g.craters.duplicate(true)
+	g._start_leg(2)
+	g._start_leg(0)
+	check("rover: a course is the same every time you drive it", str(g.craters) == str(c1))
+	# Driving.
+	_rv_calm(g)
+	_rv_steps(g, 60)
+	check("rover: the rover rolls on by itself at cruising speed", absf(g.rx - 460.0) < 0.1)
+	_rv_calm(g)
+	var inp := ArcadeInput.new()
+	inp.dir = Vector2(1, 0)
+	_rv_steps(g, 90, inp)
+	var fast: bool = g.spd == g.FAST and g.me_sx > 120.0
+	inp.dir = Vector2(-1, 0)
+	_rv_steps(g, 180, inp)
+	check("rover: push right to speed up (the rover moves up the screen), left to slow down", fast and g.spd == g.SLOW and g.me_sx < 60.0)
+	_rv_calm(g)
+	g.step(_rv_jump())
+	var up: bool = g.hop > 0.0
+	inp = ArcadeInput.new()
+	inp.dir = Vector2(1, 0)
+	_rv_steps(g, 20, inp)
+	var held: bool = g.spd == g.CRUISE and g.hop > 20.0
+	g.step(_rv_jump())
+	var no_double: bool = g.vy < g.JUMP_V - 1.0
+	_rv_steps(g, 40)
+	check("rover: JUMP leaves the ground for under a second; no second jump and no speed change in the air", up and held and no_double and g.hop == 0.0 and g.vy == 0.0)
+	_rv_calm(g)
+	inp = ArcadeInput.new()
+	inp.turn = Vector2i(0, -1)
+	g.step(inp)
+	check("rover: pushing up jumps too", g.hop > 0.0)
+	# Craters and rocks.
+	_rv_calm(g)
+	g.craters.append([g.rx + 30.0, g.rx + 52.0])
+	_rv_steps(g, 60)
+	check("rover: roll into a crater and you lose a rover", g.state == "dead" and g.why == "crater" and g.lives == 2)
+	_rv_calm(g)
+	g.craters.append([g.rx + 30.0, g.rx + 52.0])
+	_rv_steps(g, 20)
+	g.step(_rv_jump())
+	_rv_steps(g, 80)
+	check("rover: jump it and you're over", g.state == "drive" and g.rx > g.craters[0][1] + 30.0)
+	_rv_calm(g)
+	_rv_rock(g, "rock", g.rx + 60.0)
+	_rv_steps(g, 90)
+	var hit_rock: bool = g.state == "dead" and g.why == "rock"
+	_rv_calm(g)
+	_rv_rock(g, "rock", g.rx + 40.0)
+	_rv_steps(g, 6)
+	g.step(_rv_jump())
+	_rv_steps(g, 80)
+	check("rover: drive into a rock and you crash; jump it and you're past", hit_rock and g.state == "drive" and g.rx > 460.0)
+	_rv_calm(g)
+	var r := _rv_rock(g, "roller", g.rx + 250.0)
+	var x0: float = r.x
+	_rv_steps(g, 30)
+	check("rover: rollers roll towards you", float(r.x) < x0 - 10.0)
+	# Guns.
+	_rv_calm(g)
+	_rv_rock(g, "rock", g.rx + 80.0)
+	var sc0: int = g.score
+	g.step(_rv_fire())
+	var both: bool = g.shells.size() == 1 and g.flak.size() == 1
+	_rv_steps(g, 20)
+	check("rover: FIRE shoots ahead and straight up at once; a rock shot: 50", both and g.obs.is_empty() and g.score - sc0 == 50)
+	_rv_calm(g)
+	var bo := _rv_rock(g, "boulder", g.rx + 100.0)
+	sc0 = g.score
+	g.step(_rv_fire())
+	_rv_steps(g, 15)
+	var cracked: bool = int(bo.hp) == 1 and g.obs.size() == 1
+	_rv_steps(g, 20, _rv_fire())
+	check("rover: a boulder takes two hits: 100", cracked and g.obs.is_empty() and g.score - sc0 == 100)
+	_rv_calm(g)
+	_rv_rock(g, "rock", g.rx + 200.0)
+	g.step(_rv_fire())
+	_rv_steps(g, 30)
+	check("rover: the front gun only reaches so far", g.obs.size() == 1 and g.shells.is_empty())
+	_rv_calm(g)
+	# Caught at the end of its weave (it hardly drifts while the shot climbs).
+	g.saucers.append({"p": Vector2(g.me_sx - 4.0, 60.0), "base": 60.0, "ph": 1.745, "drop": 99.0, "hp": 1, "home": g.me_sx - 44.0, "life": 14.0})
+	sc0 = g.score
+	g.step(_rv_fire())
+	_rv_steps(g, 40)
+	check("rover: the roof gun downs a saucer overhead: 150", g.saucers.is_empty() and g.score - sc0 == 150)
+	# Saucers and bombs.
+	_rv_calm(g)
+	g.waves = [g.rx + 400.0]
+	_rv_steps(g, 200)
+	var came: bool = g.saucers.size() >= 2
+	for sc in g.saucers:
+		sc.p = Vector2(g.me_sx, 60.0)
+		sc.home = g.me_sx
+		sc.drop = 0.0
+	g.step(ArcadeInput.new())
+	check("rover: saucers come in waves and bomb you from above", came and not g.bombs.is_empty())
+	_rv_calm(g)
+	g.bombs.append({"p": Vector2(g.me_sx, 120.0), "v": Vector2(0, 40.0)})
+	_rv_steps(g, 120)
+	var bombed: bool = g.state == "dead" and g.why == "bomb"
+	_rv_calm(g)
+	g.bombs.append({"p": Vector2(g.me_sx - 4.0, 60.0), "v": Vector2(0, 30.0)})
+	sc0 = g.score
+	g.step(_rv_fire())
+	_rv_steps(g, 30)
+	check("rover: a bomb that lands on you is a crash; shoot it first: 20", bombed and g.bombs.is_empty() and g.score - sc0 == 20 and g.state == "drive")
+	_rv_calm(g)
+	g.bombs.append({"p": Vector2(g.me_sx, 100.0), "v": Vector2(0, 40.0)})
+	inp = ArcadeInput.new()
+	inp.dir = Vector2(1, 0)
+	_rv_steps(g, 150, inp)
+	check("rover: bombs fall straight down the screen, so you can drive out from under", g.state == "drive" and g.bombs.is_empty())
+	# Beacons and courses.
+	_rv_calm(g)
+	g.rx = g.LEG - 1.0
+	g.camx = g.rx - g.me_sx
+	g.leg_t = 10.0
+	sc0 = g.score
+	g.step(ArcadeInput.new())
+	var bonus: int = 500 + int(g.par_secs() - 10.0) * 20
+	check("rover: a beacon: 500 plus 20 a second under the clock", g.leg == 1 and g.beacons == 1 and g.score - sc0 == bonus and g.leg_t == 0.0)
+	_rv_calm(g)
+	g.leg = 4
+	g.rx = g.LEG * 5.0 - 1.0
+	g.camx = g.rx - g.me_sx
+	g.step(ArcadeInput.new())
+	var cleared: bool = g.state == "clear"
+	_rv_steps(g, 200)
+	check("rover: the fifth beacon clears the course; the next one is harder", cleared and g.level == 2 and g.leg == 0 and g.state == "drive" and g.pressure() == 5.0)
+	# Lives.
+	_rv_calm(g)
+	g.score = 9990
+	g.next_extra = 10000
+	_rv_rock(g, "rock", g.rx + 80.0)
+	g.step(_rv_fire())
+	_rv_steps(g, 20)
+	check("rover: 10,000: an extra rover", g.lives == 4 and g.next_extra == 20000)
+	g.level = 1
+	g._new_course()
+	g._start_leg(2)
+	g.rx += 500.0
+	g.camx = g.rx - g.me_sx
+	g.craters = [[g.rx + 20.0, g.rx + 40.0]]
+	g.lives = 3
+	_rv_steps(g, 200)
+	check("rover: after a crash you start that leg again from its beacon", g.state == "drive" and g.leg == 2 and g.lives == 2 and g.rx > g.LEG * 2.0 and g.rx < g.LEG * 2.0 + 100.0)
+	_rv_calm(g)
+	g.lives = 1
+	g.craters.append([g.rx + 10.0, g.rx + 40.0])
+	_rv_steps(g, 200)
+	check("rover: the last rover lost ends the game", g.over)
+	g.free()
+	# Scripted play-through.
+	var g2: ArcadeGame = ArcadeCatalog.make("crater_rover")
+	g2.setup(4, false)
+	var bi := ArcadeInput.new()
+	while g2.steps < 60 * 150 and not g2.over and g2.beacons < 5:
+		bi.clear()
+		g2.bot(bi)
+		g2.step(bi)
+	check("rover: bot drives a whole course", g2.beacons >= 5, "beacons %d lives %d" % [g2.beacons, g2.lives])
+	g2.free()
+	var heard := [0]
+	var g3: ArcadeGame = ArcadeCatalog.make("crater_rover")
+	g3.sound.connect(func(_n: String, _p: float, _v: float) -> void: heard[0] += 1)
+	g3.setup(9, true)
+	for k in 1800:
+		g3.step(ArcadeInput.new())
+	check("rover: attract mode plays itself, silently", g3.score > 0 and heard[0] == 0)
+	g3.free()
+
+
 # ---------------------------------------------------------------- the full-screen player
 func _screen_tests() -> void:
 	var id := "comet_tail"

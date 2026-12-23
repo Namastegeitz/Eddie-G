@@ -290,6 +290,11 @@ unchanged. Briefing and guide text: `game/content/guide.json`.
   between, so the true highest and lowest over a stretch are at the samples. Every stretch
   starts and ends flat with open sky, so switching stretch at `LEN` doesn't show. Things are
   dicts with a kind `k`; drone waves are `wave` markers that spawn when they scroll on.
+- Moon buggy (`games/crater_rover.gd`, layout `stick` with JUMP and FIRE): `rx` is the rover's
+  course x and moves at exactly `spd`; `me_sx` (its screen x) eases towards a spot set by speed,
+  and `camx = rx - me_sx`. Craters are `[x0, x1]` pairs; rocks and saucers are dicts. Bombs
+  live in screen space (they fall straight down the screen). `bomb_risk(h)` plays the rover's
+  speed ahead for a push of -1, 0 or 1: use it before any bot move that changes speed.
 - A one-way wall is a `GATE` segment with the normal of the side it blocks; Godot's
   `Vector2.orthogonal()` is (y, -x), so check which side you get.
 
