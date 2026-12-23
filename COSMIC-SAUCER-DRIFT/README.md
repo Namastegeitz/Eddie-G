@@ -25,8 +25,8 @@ style), Crater Tanks (tank battle style), Dome Defense (missile defense style), 
 landing style), Plasma Paddles (paddle duel style), Moon Guard (side-scrolling defender
 style), Swarm Arena (twin-stick arena style), Prism Hop (pyramid hopper style), Core
 Burrow (digger style), Moth Riders (flap jouster style), Vortex Rim (tube shooter
-style), Nebula Claim (territory claim style), Gem Fall (falling-block puzzle style) and
-Bubble Burst (bubble shooter style).
+style), Nebula Claim (territory claim style), Gem Fall (falling-block puzzle style),
+Bubble Burst (bubble shooter style) and Station Sweep (maze shooter style).
 
 ## Progress: 30 of 77 steps done
 

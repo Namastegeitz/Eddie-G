@@ -355,7 +355,7 @@ func _input(e: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif e is InputEventMouseButton and not touch_mode and (e as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
 		var mb := e as InputEventMouseButton
-		if String(def.get("layout", "")) in ["paddle", "aim", "twin"] and _game_rect.has_point(mb.position):
+		if (String(def.get("layout", "")) in ["paddle", "aim", "twin"] or bool(def.get("click", false))) and _game_rect.has_point(mb.position):
 			_mouse_ptr = mb.pressed
 			_ptr_pos = mb.position
 			if mb.pressed:

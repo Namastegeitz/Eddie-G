@@ -279,6 +279,11 @@ unchanged. Briefing and guide text: `game/content/guide.json`.
   a shot to where it would settle (and fills the guide's corner points): use it for anything
   that needs to know where a shot lands. A touch or click fires on release (`pointer_up`),
   unless it's let go below the launcher; the mouse aims only when it moves.
+- Maze shooter (`games/station_sweep.gd`, layout `stick` with FIRE and `"click": true`, which
+  lets a mouse click reach a non-paddle game as the pointer): walls are `Rect2`s (the sealed
+  door too), touching one is death for you and for drones. `_build_nav()` rasterises them,
+  grown by your size, into a 5 px byte map; room generation re-rolls until `_all_reachable()`
+  and the bot walks `nav_field()` distance fields over it. Hold FIRE to stand and aim.
 - A one-way wall is a `GATE` segment with the normal of the side it blocks; Godot's
   `Vector2.orthogonal()` is (y, -x), so check which side you get.
 

@@ -84,7 +84,8 @@ behaviour, and old saves load unchanged.
   21. Vortex Rim (tube shooter style).
   22. Nebula Claim (territory claim style).
   23. Gem Fall (falling-block puzzle style).
-  24. Bubble Burst (bubble shooter style). The plan of 30 is in `ARCADE.md`.
+  24. Bubble Burst (bubble shooter style).
+  25. Station Sweep (maze shooter style). The plan of 30 is in `ARCADE.md`.
 - **Galaxy Flip:** an original space table (planet bumpers, U-F-O and STAR targets, the Comet
   spinner, the Warp ramp, the Mothership lock and 3-ball multiball). 20,000 points in one game
   wins, with a big win moment (gold rays, fireworks, "YOU WIN!"); then play goes on for a high
@@ -229,6 +230,15 @@ behaviour, and old saves load unchanged.
   and grey rocks (drop-only) as the levels go; you're only dealt colours still on the board.
   Drag on the game to aim and lift to fire (or FIRE), mouse aim and click, keys or the stick;
   SWAP trades for the next bubble. Each colour has its own mark.
+- **Station Sweep:** walk a space station room by room. The walls are electrified; sentry
+  drones walk your way and fire when you line up with them (across, up and down or
+  slanting). 50 a drone, 10 more each for downing a whole room; drones also blunder into
+  walls and each other. Leave by any open door (yours seals behind you). Stay too long and
+  the Sweeper, which nothing stops, comes in through the walls after you. Every room is new
+  and checked so each part and door can be reached. Stick or keys walk; hold FIRE and push
+  a way to shoot that way; a tap or click on the room shoots towards it.
+- Arcade full screen: a game's catalog entry can ask for mouse clicks on the game
+  (`"click": true`); the paddle, aim and twin layouts had them already, so no other game changes.
 - High scores are saved under a new `arcade` save key (default `{}`; not a format change). The
   arcade gives no credits or rewards (to be decided with Eddie).
 - Tests: smoke group `arcade` (framework, every game's rules/scoring/scripted play, the full-screen

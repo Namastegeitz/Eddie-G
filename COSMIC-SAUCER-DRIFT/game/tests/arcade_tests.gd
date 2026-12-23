@@ -5149,6 +5149,270 @@ func game_bubble_burst() -> void:
 	g3.free()
 
 
+# ---------------------------------------------------------------- Station Sweep (maze shooter)
+## An empty room (outer walls only) entered from the west, you at (60, 127)
+## facing right, no drones, level 1, drones awake.
+func _sw_calm(g: ArcadeGame) -> void:
+	g.level = 1
+	g.entry = "W"
+	g.walls = g._outer_walls()
+	g._build_nav()
+	g.me = Vector2(60, 127)
+	g.face = Vector2.RIGHT
+	g.drones.clear()
+	g.shots.clear()
+	g.bolts.clear()
+	g.bits.clear()
+	g.hunter = {}
+	g.room_t = 1.0
+	g.room_n = 0
+	g.swept = false
+	g.state = "play"
+	g.fire_t = 0.0
+	g.lives = 3
+
+
+## A drone that stands still and holds its fire until a test says otherwise.
+func _sw_drone(g: ArcadeGame, p: Vector2) -> Dictionary:
+	var d := {"p": p, "v": Vector2.ZERO, "think": 99.0, "cool": 99.0, "look": Vector2.ZERO}
+	g.drones.append(d)
+	g.room_n = g.drones.size()
+	return d
+
+
+func _sw_steps(g: ArcadeGame, n: int) -> void:
+	for k in n:
+		g.step(ArcadeInput.new())
+
+
+func _sw_fire() -> ArcadeInput:
+	var inp := ArcadeInput.new()
+	inp.a = true
+	inp.a_just = true
+	return inp
+
+
+func game_station_sweep() -> void:
+	var g: ArcadeGame = ArcadeCatalog.make("station_sweep")
+	g.setup(3, false)
+	var drones_ok := true
+	for d in g.drones:
+		var dp: Vector2 = d.p
+		drones_ok = drones_ok and not g.hits_wall(dp, g.BOT_HALF) and dp.distance_to(g.me) > 50.0
+	check("station: a room of electrified walls (eight inside), you by the west door, five drones off to the sides", g.walls.size() - 9 == 8 and g.drones.size() == 5 and drones_ok and g.me.x < 30.0 and g.entry == "W" and g.lives == 3)
+	var all_ok := true
+	for k in 30:
+		var side: String = ["W", "E", "N", "S"][k % 4]
+		g._new_room(side)
+		var sealed_ok: bool = g.walls.has(g.seal) and g.seal.get_center().distance_to(g.door_spot(side, 0.0)) < 3.0
+		all_ok = all_ok and g._all_reachable() and sealed_ok
+	check("station: every room can be crossed: each part and each open door, with yours sealed", all_ok)
+	g._new_room("W")
+	var start: Array = []
+	for d in g.drones:
+		start.append(d.p)
+	_sw_steps(g, 50)
+	var still := true
+	for i in g.drones.size():
+		still = still and (g.drones[i].p as Vector2) == start[i]
+	check("station: the drones hold still a moment as you come in", still and g.bolts.is_empty())
+	# Walking, the walls.
+	_sw_calm(g)
+	var inp := ArcadeInput.new()
+	inp.dir = Vector2(1, 0)
+	for k in 30:
+		g.step(inp)
+	check("station: you walk", absf(g.me.x - 85.0) < 0.6 and g.face == Vector2.RIGHT and g.state == "play")
+	_sw_calm(g)
+	g.walls.append(g.wall(Vector2(100, 60), Vector2(100, 200)))
+	for k in 60:
+		g.step(inp)
+	check("station: touch a wall and it zaps you", g.state == "dead" and g.why == "wall" and g.lives == 2)
+	_sw_calm(g)
+	g.me = Vector2(30, 127)
+	inp.dir = Vector2(-1, 0)
+	for k in 60:
+		g.step(inp)
+	check("station: the door you came in by is sealed (and live)", g.state == "dead" and g.why == "wall")
+	# Shooting.
+	_sw_calm(g)
+	inp = _sw_fire()
+	g.step(inp)
+	var one: bool = g.shots.size() == 1 and (g.shots[0].v as Vector2).x > 0.0
+	inp.a_just = false
+	for k in 30:
+		g.step(inp)
+	check("station: FIRE shoots the way you face; held, it keeps firing, two shots at a time", one and g.shots.size() == 2 and g.me == Vector2(60, 127))
+	_sw_calm(g)
+	inp = ArcadeInput.new()
+	inp.a = true
+	inp.dir = Vector2(0, -1)
+	for k in 10:
+		g.step(inp)
+	check("station: hold FIRE and push a way to shoot that way without moving", g.me == Vector2(60, 127) and g.face.distance_to(Vector2.UP) < 0.01 and g.shots.size() == 1 and (g.shots[0].v as Vector2).y < 0.0)
+	_sw_calm(g)
+	inp = ArcadeInput.new()
+	inp.pointer = Vector2(60, 60)
+	inp.pointer_just = true
+	inp.pointer_down = true
+	g.step(inp)
+	check("station: a tap or click on the room fires towards it", g.shots.size() == 1 and (g.shots[0].v as Vector2).normalized().distance_to(Vector2.UP) < 0.01 and g.me == Vector2(60, 127))
+	_sw_calm(g)
+	_sw_drone(g, Vector2(150, 127))
+	_sw_drone(g, Vector2(250, 60))
+	var sc0: int = g.score
+	g.step(_sw_fire())
+	_sw_steps(g, 40)
+	check("station: a shot downs a drone: 50", g.drones.size() == 1 and g.score - sc0 == 50)
+	_sw_calm(g)
+	g.walls.append(g.wall(Vector2(100, 60), Vector2(100, 200)))
+	_sw_drone(g, Vector2(150, 127))
+	g.step(_sw_fire())
+	_sw_steps(g, 40)
+	check("station: walls stop shots", g.drones.size() == 1 and g.shots.is_empty())
+	# The drones.
+	_sw_calm(g)
+	var d1 := _sw_drone(g, Vector2(200, 127))
+	d1.think = 0.0
+	d1.cool = 0.0
+	g.step(ArcadeInput.new())
+	var fired: bool = g.bolts.size() == 1 and (g.bolts[0].v as Vector2).x < 0.0
+	_sw_steps(g, 150)
+	check("station: a drone in line fires; its bolt zaps you", fired and g.state == "dead" and g.why == "bolt")
+	_sw_calm(g)
+	g.walls.append(g.wall(Vector2(100, 60), Vector2(100, 200)))
+	var d2 := _sw_drone(g, Vector2(200, 127))
+	d2.think = 0.0
+	d2.cool = 0.0
+	g.step(ArcadeInput.new())
+	var walled: bool = g.bolts.is_empty()
+	_sw_calm(g)
+	var d3 := _sw_drone(g, Vector2(200, 90))
+	d3.think = 0.0
+	d3.cool = 0.0
+	g.step(ArcadeInput.new())
+	check("station: ... never through a wall, nor when you're out of line", walled and g.bolts.is_empty() and (d3.v as Vector2).x < 0.0)
+	_sw_calm(g)
+	g.bolts.append({"p": Vector2(200, 125), "v": Vector2(-70, 0), "from": {}})
+	g.step(_sw_fire())
+	_sw_steps(g, 40)
+	check("station: your shot knocks a bolt out of the air", g.bolts.is_empty() and g.shots.is_empty() and g.state == "play")
+	_sw_calm(g)
+	g.walls.append(g.wall(Vector2(150, 60), Vector2(150, 200)))
+	var d4 := _sw_drone(g, Vector2(170, 127))
+	_sw_drone(g, Vector2(280, 40))
+	d4.v = Vector2(-30, 0)
+	sc0 = g.score
+	_sw_steps(g, 60)
+	check("station: a drone that walks into a wall blows up (your points)", g.drones.size() == 1 and g.score - sc0 == 50)
+	_sw_calm(g)
+	var d5 := _sw_drone(g, Vector2(200, 60))
+	var d6 := _sw_drone(g, Vector2(240, 60))
+	_sw_drone(g, Vector2(280, 200))
+	d5.v = Vector2(20, 0)
+	d6.v = Vector2(-20, 0)
+	sc0 = g.score
+	_sw_steps(g, 60)
+	check("station: drones that bump into each other both blow up", g.drones.size() == 1 and g.score - sc0 == 100)
+	_sw_calm(g)
+	var d7 := _sw_drone(g, Vector2(80, 127))
+	d7.v = Vector2(-20, 0)
+	_sw_steps(g, 60)
+	check("station: a drone walking into you is the end of you (and it)", g.state == "dead" and g.why == "drone" and g.drones.is_empty())
+	# Rooms.
+	_sw_calm(g)
+	_sw_drone(g, Vector2(150, 127))
+	var rs0: int = g.rooms_swept
+	sc0 = g.score
+	g.step(_sw_fire())
+	_sw_steps(g, 40)
+	check("station: down the last drone: 10 more for each the room had", g.swept and g.score - sc0 == 50 + 10 and g.rooms_swept == rs0 + 1)
+	_sw_calm(g)
+	g.me = Vector2(300, 127)
+	inp = ArcadeInput.new()
+	inp.dir = Vector2(1, 0)
+	for k in 30:
+		g.step(inp)
+	var leaving: bool = g.state == "exit"
+	_sw_steps(g, 60)
+	check("station: out through an open door to the next room, which seals that side behind you", leaving and g.level == 2 and g.entry == "W" and g.state == "enter" and g.me.x < 30.0 and g.drones.size() >= 5)
+	_sw_calm(g)
+	g.me = Vector2(160, 30)
+	inp.dir = Vector2(0, -1)
+	for k in 30:
+		g.step(inp)
+	_sw_steps(g, 60)
+	check("station: ... any open door (north leads in from the south)", g.level == 2 and g.entry == "S" and g.me.y > 200.0)
+	# The Sweeper.
+	_sw_calm(g)
+	g.room_t = g.hunter_secs() - 0.05
+	_sw_steps(g, 5)
+	var came: bool = not g.hunter.is_empty() and (g.hunter.p as Vector2).x < 20.0
+	g.hunter.p = Vector2(110, 127)
+	g.step(_sw_fire())
+	_sw_steps(g, 20)
+	check("station: stay too long and the Sweeper comes in by your door; shots fizzle on it", came and g.shots.is_empty() and not g.hunter.is_empty() and g.state == "play")
+	_sw_calm(g)
+	g.walls.append(g.wall(Vector2(35, 60), Vector2(35, 200)))
+	g.room_t = g.hunter_secs()
+	_sw_steps(g, 200)
+	check("station: ... it comes straight through walls until it catches you", g.state == "dead" and g.why == "sweeper")
+	g.hunter = {"p": Vector2.ZERO, "since": 0.0}
+	var hs0: float = g.hunter_speed()
+	g.hunter.since = 10.0
+	var hs10: float = g.hunter_speed()
+	g.hunter = {}
+	g.level = 1
+	var a1: Array = [g.max_bolts(), g.hunter_secs(), g.drone_count()]
+	g.level = 9
+	var a9: Array = [g.max_bolts(), g.hunter_secs(), g.drone_count()]
+	g.level = 1
+	check("station: the Sweeper speeds up; later rooms have more drones, more bolts in the air and less time", hs10 > hs0 * 1.8 and hs10 < 60.0 and a1 == [1, 16.0, 5] and a9[0] == 5 and float(a9[1]) < 12.0 and a9[2] == 12)
+	# Lives.
+	_sw_calm(g)
+	_sw_drone(g, Vector2(150, 127))
+	_sw_drone(g, Vector2(280, 40))
+	g.score = 4990
+	g.next_extra = 5000
+	g.step(_sw_fire())
+	_sw_steps(g, 40)
+	check("station: 5,000: an extra life", g.lives == 4 and g.next_extra == 10000)
+	_sw_calm(g)
+	g.walls.append(g.wall(Vector2(70, 60), Vector2(70, 200)))
+	inp = ArcadeInput.new()
+	inp.dir = Vector2(1, 0)
+	for k in 30:
+		g.step(inp)
+	_sw_steps(g, 120)
+	check("station: after a zap, a fresh room on the same level", g.state == "enter" and g.level == 1 and g.lives == 2 and g.drones.size() >= 4)
+	_sw_calm(g)
+	g.lives = 1
+	g.walls.append(g.wall(Vector2(70, 60), Vector2(70, 200)))
+	for k in 30:
+		g.step(inp)
+	_sw_steps(g, 120)
+	check("station: the last life lost ends the game", g.over)
+	g.free()
+	# Scripted play-through.
+	var g2: ArcadeGame = ArcadeCatalog.make("station_sweep")
+	g2.setup(4, false)
+	var bi := ArcadeInput.new()
+	while g2.steps < 60 * 120 and not g2.over and g2.level < 3:
+		bi.clear()
+		g2.bot(bi)
+		g2.step(bi)
+	check("station: bot sweeps its way into the third room", g2.level >= 3 and g2.rooms_swept >= 1, "room %d swept %d" % [g2.level, g2.rooms_swept])
+	g2.free()
+	var heard := [0]
+	var g3: ArcadeGame = ArcadeCatalog.make("station_sweep")
+	g3.sound.connect(func(_n: String, _p: float, _v: float) -> void: heard[0] += 1)
+	g3.setup(9, true)
+	for k in 1800:
+		g3.step(ArcadeInput.new())
+	check("station: attract mode plays itself, silently", g3.score > 0 and heard[0] == 0)
+	g3.free()
+
+
 # ---------------------------------------------------------------- the full-screen player
 func _screen_tests() -> void:
 	var id := "comet_tail"
