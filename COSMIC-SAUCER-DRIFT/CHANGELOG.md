@@ -85,7 +85,8 @@ behaviour, and old saves load unchanged.
   22. Nebula Claim (territory claim style).
   23. Gem Fall (falling-block puzzle style).
   24. Bubble Burst (bubble shooter style).
-  25. Station Sweep (maze shooter style). The plan of 30 is in `ARCADE.md`.
+  25. Station Sweep (maze shooter style).
+  26. Canyon Run (terrain scroller style). The plan of 30 is in `ARCADE.md`.
 - **Galaxy Flip:** an original space table (planet bumpers, U-F-O and STAR targets, the Comet
   spinner, the Warp ramp, the Mothership lock and 3-ball multiball). 20,000 points in one game
   wins, with a big win moment (gold rays, fireworks, "YOU WIN!"); then play goes on for a high
@@ -237,6 +238,12 @@ behaviour, and old saves load unchanged.
   the Sweeper, which nothing stops, comes in through the walls after you. Every room is new
   and checked so each part and door can be reached. Stick or keys walk; hold FIRE and push
   a way to shoot that way; a tap or click on the room shoots towards it.
+- **Canyon Run:** a fighter flies through five stretches of a scrolling alien canyon (Red
+  Ridges, Drone Gorge, Meteor Flats, Crystal Spires, The Core). FIRE shoots ahead, BOMB drops
+  bombs that fall forward. Pods lift off as you near them, drones come in fours, turrets fire
+  at you, meteors take a hit or two. Fuel runs down: bomb or shoot fuel tanks to top it up.
+  Bomb the Core at the end for 1,000 a loop and go round again, faster; miss it and fly that
+  stretch again. A crash restarts the stretch with a full tank.
 - Arcade full screen: a game's catalog entry can ask for mouse clicks on the game
   (`"click": true`); the paddle, aim and twin layouts had them already, so no other game changes.
 - High scores are saved under a new `arcade` save key (default `{}`; not a format change). The

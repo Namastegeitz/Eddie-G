@@ -5413,6 +5413,278 @@ func game_station_sweep() -> void:
 	g3.free()
 
 
+# ---------------------------------------------------------------- Canyon Run (terrain scroller)
+## Flat ground, open sky, nothing about, 400 px into the first stretch, the
+## fighter at (60, 110) with a full tank.
+func _cr_calm(g: ArcadeGame) -> void:
+	g.level = 1
+	g.stretch = 0
+	g.gnd.fill(g.FLAT_Y)
+	g.cei.fill(0.0)
+	g.things.clear()
+	g.rocks.clear()
+	g.ebul.clear()
+	g.lasers.clear()
+	g.bombs.clear()
+	g.camx = 400.0
+	g.me = Vector2(60, 110)
+	g.fuel = g.FUEL_MAX
+	g.state = "fly"
+	g.laser_t = 0.0
+	g.bomb_t = 0.0
+	g.lives = 3
+
+
+## Something on the ground (or, with y, in the air) at world x; pods don't
+## lift off unless the test says so.
+func _cr_thing(g: ArcadeGame, kind: String, wx: float, y := -1.0) -> Dictionary:
+	var th := {"k": kind, "x": wx, "y": g.gy(wx) if y < 0.0 else y, "air": y >= 0.0, "vy": 0.0, "cool": 99.0, "wait": -200.0}
+	g.things.append(th)
+	return th
+
+
+func _cr_steps(g: ArcadeGame, n: int, inp: ArcadeInput = null) -> void:
+	for k in n:
+		g.step(inp if inp != null else ArcadeInput.new())
+
+
+func game_canyon_run() -> void:
+	var g: ArcadeGame = ArcadeCatalog.make("canyon_run")
+	g.setup(3, false)
+	check("canyon: five stretches, the first is the Red Ridges, full fuel, 3 lives", g.STRETCHES.size() == 5 and g.stretch == 0 and g.fuel == g.FUEL_MAX and g.lives == 3 and g.camx == 0.0)
+	var tanks_ok := true
+	var ends_ok := true
+	var gap_ok := true
+	var core_ok := false
+	for i in 5:
+		g._start(i)
+		var tanks := 0
+		for th in g.things:
+			if th.k == "tank":
+				tanks += 1
+			if th.k == "core":
+				core_ok = i == 4
+		tanks_ok = tanks_ok and tanks >= 6
+		ends_ok = ends_ok and absf(g.gy(0.0) - g.FLAT_Y) < 0.01 and absf(g.gy(g.LEN + 100.0) - g.FLAT_Y) < 0.01 and g.cy(0.0) == 0.0 and g.cy(g.LEN + 100.0) == 0.0
+		var x := 0.0
+		while x < g.LEN:
+			var c: float = g.cy(x)
+			gap_ok = gap_ok and (c == 0.0 or g.gy(x) - c >= 60.0)
+			x += 2.0
+	check("canyon: every stretch has fuel tanks, starts and ends flat (so they join up) and leaves room to fly; the last has the Core", tanks_ok and ends_ok and gap_ok and core_ok)
+	g._start(0)
+	g._start(0)
+	var a1: float = g.gy(500.0)
+	g._start(1)
+	g._start(0)
+	check("canyon: a stretch is the same canyon every time you fly it this loop", g.gy(500.0) == a1)
+	# Flying.
+	_cr_calm(g)
+	_cr_steps(g, 60)
+	check("canyon: the canyon scrolls by on its own", absf(g.camx - 446.0) < 0.1)
+	_cr_calm(g)
+	var inp := ArcadeInput.new()
+	inp.dir = Vector2(1, 0)
+	_cr_steps(g, 30, inp)
+	var moved: bool = absf(g.me.x - 101.0) < 0.5
+	_cr_steps(g, 200, inp)
+	check("canyon: you steer, round the left two-thirds of the screen", moved and absf(g.me.x - 210.0) < 0.01)
+	_cr_calm(g)
+	_cr_steps(g, 60)
+	var drained: bool = absf(g.fuel - (g.FUEL_MAX - g.drain())) < 0.05
+	g.fuel = 0.0
+	var y0: float = g.me.y
+	inp = ArcadeInput.new()
+	inp.a = true
+	inp.dir = Vector2(0, -1)
+	_cr_steps(g, 30, inp)
+	check("canyon: fuel runs down; run dry and you sink, guns dead", drained and g.me.y > y0 + 15.0 and g.lasers.is_empty())
+	# Weapons.
+	_cr_calm(g)
+	inp = ArcadeInput.new()
+	inp.a = true
+	g.step(inp)
+	var one: bool = g.lasers.size() == 1
+	_cr_steps(g, 60, inp)
+	check("canyon: FIRE shoots straight ahead; held, it keeps firing, four shots at a time", one and g.lasers.size() == 4)
+	_cr_calm(g)
+	_cr_thing(g, "pod", g.camx + 160.0, 116.0)
+	var sc0: int = g.score
+	g.step(inp)
+	_cr_steps(g, 40)
+	check("canyon: a shot downs a pod in the air: 80", g.things.is_empty() and g.score - sc0 == 80)
+	_cr_calm(g)
+	for k in g.gnd.size():
+		var x: float = float(k) * g.SEG
+		if x > g.camx + 140.0 and x < g.camx + 170.0:
+			g.gnd[k] = 100.0
+	_cr_thing(g, "pod", g.camx + 200.0, 116.0)
+	g.step(inp)
+	_cr_steps(g, 40)
+	check("canyon: shots stop at rock", g.things.size() == 1 and g.lasers.is_empty())
+	_cr_calm(g)
+	var land: float = g._bomb_lands()
+	_cr_thing(g, "tank", land)
+	g.fuel = 50.0
+	inp = ArcadeInput.new()
+	inp.b = true
+	inp.b_just = true
+	sc0 = g.score
+	g.step(inp)
+	var falling: bool = g.bombs.size() == 1
+	_cr_steps(g, 90)
+	check("canyon: BOMB falls forward onto a fuel tank: 150 and fuel", falling and g.things.is_empty() and g.score - sc0 == 150 and g.fuel > 65.0)
+	_cr_calm(g)
+	land = g._bomb_lands()
+	_cr_thing(g, "pod", land)
+	sc0 = g.score
+	g.step(inp)
+	_cr_steps(g, 90)
+	check("canyon: a pod bombed on the ground: 50", g.things.is_empty() and g.score - sc0 == 50)
+	_cr_calm(g)
+	g.step(inp)
+	g.bomb_t = 0.0
+	g.step(inp)
+	g.bomb_t = 0.0
+	g.step(inp)
+	check("canyon: two bombs at a time", g.bombs.size() == 2)
+	# The enemies.
+	_cr_calm(g)
+	var pod := _cr_thing(g, "pod", g.camx + g.me.x + 150.0)
+	pod.wait = 0.0
+	_cr_steps(g, 100)
+	var waited: bool = not bool(pod.air)
+	_cr_steps(g, 60)
+	check("canyon: pods lift off as you come near", waited and bool(pod.air) and float(pod.y) < g.FLAT_Y - 15.0)
+	_cr_calm(g)
+	var tur := _cr_thing(g, "turret", g.camx + 200.0)
+	tur.cool = 0.0
+	g.step(ArcadeInput.new())
+	check("canyon: turrets fire at you", g.ebul.size() == 1 and (g.ebul[0].v as Vector2).x < 0.0 and (g.ebul[0].v as Vector2).y < 0.0)
+	g._start(1)
+	var wave: Dictionary = {}
+	for th in g.things:
+		if th.k == "wave":
+			wave = th
+			break
+	g.camx = float(wave.x) - g.VW + 5.0
+	g.step(ArcadeInput.new())
+	var drones := 0
+	for th in g.things:
+		if th.k == "drone":
+			drones += 1
+	check("canyon: in the Drone Gorge, drones come in fours", drones == 4)
+	g._start(2)
+	g.camx = 400.0
+	_cr_steps(g, 120)
+	var came: bool = not g.rocks.is_empty()
+	g.rocks.clear()
+	g.rocks.append({"p": Vector2(g.camx + g.me.x + 60.0, g.me.y), "v": Vector2.ZERO, "r": 6.5, "hp": 2, "size": 2, "spin": 0.0})
+	g.meteor_t = 99.0
+	sc0 = g.score
+	inp = ArcadeInput.new()
+	inp.a = true
+	_cr_steps(g, 40, inp)
+	check("canyon: meteors fall across the Meteor Flats; a big one takes two hits: 60", came and g.rocks.is_empty() and g.score - sc0 == 60)
+	# Crashes.
+	_cr_calm(g)
+	g.me.y = 200.0
+	inp = ArcadeInput.new()
+	inp.dir = Vector2(0, 1)
+	_cr_steps(g, 10, inp)
+	var ground: bool = g.state == "dead" and g.why == "ground" and g.lives == 2
+	_cr_calm(g)
+	g.cei.fill(40.0)
+	g.me.y = 48.0
+	inp.dir = Vector2(0, -1)
+	_cr_steps(g, 10, inp)
+	check("canyon: touch the ground or the rock above and you crash", ground and g.state == "dead" and g.why == "rock")
+	_cr_calm(g)
+	_cr_thing(g, "pod", g.camx + g.me.x + 4.0, g.me.y + 6.0)
+	g.step(ArcadeInput.new())
+	var hit_pod: bool = g.state == "dead" and g.why == "pod"
+	_cr_calm(g)
+	g.ebul.append({"p": Vector2(g.camx + g.me.x + 2.0, g.me.y), "v": Vector2.ZERO})
+	g.step(ArcadeInput.new())
+	var shot: bool = g.state == "dead" and g.why == "shot"
+	_cr_calm(g)
+	g.rocks.append({"p": Vector2(g.camx + g.me.x + 4.0, g.me.y), "v": Vector2.ZERO, "r": 5.0, "hp": 1, "size": 1, "spin": 0.0})
+	g.step(ArcadeInput.new())
+	check("canyon: ... or meet anything flying: pods, turret shots, meteors", hit_pod and shot and g.state == "dead" and g.why == "meteor")
+	# Stretches, the Core, loops.
+	_cr_calm(g)
+	g._start(0)
+	g.camx = g.LEN - 0.1
+	g.fuel = 50.0
+	g.step(ArcadeInput.new())
+	check("canyon: the end of a stretch leads into the next; the fuel carries over", g.stretch == 1 and g.camx == 0.0 and absf(g.fuel - 50.0) < 0.2)
+	g.state = "fly"
+	g._start(4)
+	var core: Dictionary = {}
+	for th in g.things:
+		if th.k == "core":
+			core = th
+	check("canyon: shots can't touch the Core", g._thing_at(g.thing_pos(core), 5.0, false).is_empty())
+	g.camx = float(core.x) - g.me.x - 80.0
+	for k in 3:
+		g.camx += float(core.x) - g._bomb_lands()
+	g.things = [core]
+	sc0 = g.score
+	inp = ArcadeInput.new()
+	inp.b = true
+	inp.b_just = true
+	g.step(inp)
+	_cr_steps(g, 100)
+	var cleared: bool = g.state == "clear" and g.score - sc0 == 1000 and g.cores == 1
+	_cr_steps(g, 200)
+	check("canyon: bomb the Core: 1,000 a loop, then round again, faster", cleared and g.level == 2 and g.stretch == 0 and g.state == "fly" and g.speed() > 46.0)
+	g.level = 1
+	g._start(4)
+	g.camx = g.LEN - 0.1
+	g.fuel = 30.0
+	g.step(ArcadeInput.new())
+	var missed: bool = g.state == "missed"
+	_cr_steps(g, 120)
+	check("canyon: miss it and you fly the last stretch again", missed and g.stretch == 4 and g.state == "fly" and g.camx < 100.0 and g.fuel > 95.0)
+	# Lives.
+	_cr_calm(g)
+	g.score = 9990
+	g.next_extra = 10000
+	g._destroy(_cr_thing(g, "tank", g.camx + 100.0))
+	check("canyon: 10,000: an extra life", g.lives == 4 and g.next_extra == 20000)
+	_cr_calm(g)
+	g._start(2)
+	g.camx = 900.0
+	g.fuel = 40.0
+	g.me.y = 230.0
+	_cr_steps(g, 140)
+	check("canyon: after a crash you fly that stretch again from its start, tank full", g.state == "fly" and g.stretch == 2 and g.lives == 2 and g.camx < 60.0 and g.fuel > 95.0)
+	_cr_calm(g)
+	g.lives = 1
+	g.me.y = 230.0
+	_cr_steps(g, 140)
+	check("canyon: the last life lost ends the game", g.over)
+	g.free()
+	# Scripted play-through.
+	var g2: ArcadeGame = ArcadeCatalog.make("canyon_run")
+	g2.setup(4, false)
+	var bi := ArcadeInput.new()
+	while g2.steps < 60 * 120 and not g2.over and g2.stretch < 2:
+		bi.clear()
+		g2.bot(bi)
+		g2.step(bi)
+	check("canyon: bot flies through the first two stretches", g2.stretch >= 2, "stretch %d lives %d" % [g2.stretch, g2.lives])
+	g2.free()
+	var heard := [0]
+	var g3: ArcadeGame = ArcadeCatalog.make("canyon_run")
+	g3.sound.connect(func(_n: String, _p: float, _v: float) -> void: heard[0] += 1)
+	g3.setup(9, true)
+	for k in 1800:
+		g3.step(ArcadeInput.new())
+	check("canyon: attract mode plays itself, silently", g3.score > 0 and heard[0] == 0)
+	g3.free()
+
+
 # ---------------------------------------------------------------- the full-screen player
 func _screen_tests() -> void:
 	var id := "comet_tail"
