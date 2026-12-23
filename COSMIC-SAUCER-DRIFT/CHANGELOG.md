@@ -82,7 +82,8 @@ behaviour, and old saves load unchanged.
   19. Core Burrow (digger style).
   20. Moth Riders (flap jouster style).
   21. Vortex Rim (tube shooter style).
-  22. Nebula Claim (territory claim style). The plan of 30 is in `ARCADE.md`.
+  22. Nebula Claim (territory claim style).
+  23. Gem Fall (falling-block puzzle style). The plan of 30 is in `ARCADE.md`.
 - **Galaxy Flip:** an original space table (planet bumpers, U-F-O and STAR targets, the Comet
   spinner, the Warp ramp, the Mothership lock and 3-ball multiball). 20,000 points in one game
   wins, with a big win moment (gold rays, fireworks, "YOU WIN!"); then play goes on for a high
@@ -214,6 +215,12 @@ behaviour, and old saves load unchanged.
   sparks run the edges (more each level, a second storm from level 3) but can't reach you
   while you draw; stop mid-line and a fuse burns towards you. An extra life every 40,000.
   Stick, swipes (you keep going), arrows or D-pad move.
+- **Gem Fall:** columns of three crystals fall into a well six wide; slide them, cycle their
+  order and set them down. Three or more alike in a line (across, down or slanting) shatter
+  for 10 each times the level; crystals above fall, and lines that makes are chains (x2, x3...).
+  Every 50 crystals a Nova column shatters every crystal of the kind it lands on. A level
+  every 40 crystals, with faster falls and, from level 3, a sixth kind. Each kind has its own
+  cut as well as its colour. Faint boxes show where the column will land.
 - High scores are saved under a new `arcade` save key (default `{}`; not a format change). The
   arcade gives no credits or rewards (to be decided with Eddie).
 - Tests: smoke group `arcade` (framework, every game's rules/scoring/scripted play, the full-screen

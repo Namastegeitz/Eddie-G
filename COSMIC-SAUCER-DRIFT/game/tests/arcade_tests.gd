@@ -4649,6 +4649,272 @@ func game_nebula_claim() -> void:
 	g3.free()
 
 
+# ---------------------------------------------------------------- Gem Fall (falling-block puzzle)
+## Falling, an empty well, level 1, the column [1, 2, 3] at the top middle.
+func _gf_calm(g: ArcadeGame) -> void:
+	g.grid.fill(0)
+	g.marked.fill(0)
+	g.state = "fall"
+	g.level = 1
+	g.gems = 0
+	g.to_nova = g.NOVA_EVERY
+	g.piece = [1, 2, 3]
+	g.next_piece = [4, 5, 1]
+	g.pcol = g.SPAWN_COL
+	g.prow = g.HID - 1
+	g.fall_t = 0.0
+	g.lock_t = 0.0
+	g.lock_moves = 0
+	g.chain = 0
+	g._hold_dir = 0
+	g._hold_t = 0.0
+
+
+func _gf_set(g: ArcadeGame, c: int, r: int, k: int) -> void:
+	g.grid[r * g.COLS + c] = k
+
+
+func _gf_at(g: ArcadeGame, c: int, r: int) -> int:
+	return g.grid[r * g.COLS + c]
+
+
+func _gf_steps(g: ArcadeGame, n: int) -> void:
+	for k in n:
+		g.step(ArcadeInput.new())
+
+
+func game_gem_fall() -> void:
+	var g: ArcadeGame = ArcadeCatalog.make("gem_fall")
+	g.setup(3, false)
+	var BOT: int = g.ROWS - 1
+	check("gems: an empty well six wide and 13 deep (3 more hidden on top), a column of three at the top middle, the next one shown", g.COLS == 6 and g.ROWS - g.HID == 13 and g.grid.count(0) == g.grid.size() and g.pcol == 2 and g.prow == g.HID - 1 and g.piece.size() == 3 and g.next_piece.size() == 3 and g.level == 1)
+	var p0: int = g.prow
+	_gf_steps(g, 60)
+	check("gems: nothing falls while READY shows", g.state == "intro" and g.prow == p0)
+	_gf_calm(g)
+	_gf_steps(g, int(g.fall_secs() * 60.0) + 2)
+	check("gems: the column falls a row at a time", g.prow == g.HID)
+	# Sliding.
+	_gf_calm(g)
+	var inp := ArcadeInput.new()
+	inp.turn = Vector2i(1, 0)
+	inp.dir4 = Vector2i(1, 0)
+	g.step(inp)
+	check("gems: a press slides one column", g.pcol == 3)
+	_gf_calm(g)
+	g.pcol = 0
+	for k in 30:
+		inp.turn = Vector2i(1, 0) if k == 0 else Vector2i.ZERO
+		g.step(inp)
+	check("gems: held, it keeps sliding, up to the wall", g.pcol == 5)
+	_gf_calm(g)
+	g.prow = 12
+	for r in range(10, 16):
+		_gf_set(g, 3, r, 1 + r % 2)
+	inp = ArcadeInput.new()
+	inp.turn = Vector2i(1, 0)
+	g.step(inp)
+	check("gems: ... not into a taller stack", g.pcol == 2)
+	# Cycling.
+	_gf_calm(g)
+	inp = ArcadeInput.new()
+	inp.a_just = true
+	g.step(inp)
+	var c1: Array = g.piece.duplicate()
+	inp = ArcadeInput.new()
+	inp.turn = Vector2i(0, -1)
+	g.step(inp)
+	var c2: Array = g.piece.duplicate()
+	inp = ArcadeInput.new()
+	inp.tap = true
+	g.step(inp)
+	check("gems: A, Up or a tap cycles the order (the bottom crystal goes to the top)", c1 == [3, 1, 2] and c2 == [2, 3, 1] and g.piece == [1, 2, 3])
+	# Falling faster, dropping.
+	_gf_calm(g)
+	var sc0: int = g.score
+	inp = ArcadeInput.new()
+	inp.dir4 = Vector2i(0, 1)
+	for k in 15:
+		g.step(inp)
+	check("gems: Down held falls faster, a point a row", g.prow - (g.HID - 1) >= 4 and g.score - sc0 == g.prow - (g.HID - 1))
+	_gf_calm(g)
+	sc0 = g.score
+	var n0: int = g.pieces
+	inp = ArcadeInput.new()
+	inp.b_just = true
+	g.step(inp)
+	check("gems: DROP sets it straight down, 2 points a row", _gf_at(g, 2, BOT) == 3 and _gf_at(g, 2, BOT - 2) == 1 and g.score - sc0 == 2 * (BOT - g.HID + 1) and g.pieces == n0 + 1)
+	_gf_calm(g)
+	inp = ArcadeInput.new()
+	inp.turn = Vector2i(0, 1)
+	g.step(inp)
+	check("gems: a swipe down drops it too", _gf_at(g, 2, BOT) == 3)
+	_gf_calm(g)
+	inp = ArcadeInput.new()
+	inp.turn = Vector2i(0, 1)
+	inp.dir4 = Vector2i(0, 1)
+	g.step(inp)
+	check("gems: ... but pressing Down only speeds it up", _gf_at(g, 2, BOT) == 0 and g.prow < g.HID + 1)
+	_gf_calm(g)
+	g.prow = BOT
+	n0 = g.pieces
+	_gf_steps(g, 20)
+	var resting: bool = g.pieces == n0
+	inp = ArcadeInput.new()
+	inp.turn = Vector2i(-1, 0)
+	g.step(inp)
+	_gf_steps(g, 20)
+	var moved_wait: bool = g.pieces == n0
+	_gf_steps(g, 15)
+	check("gems: a resting column sets after a moment; a move restarts the wait", resting and moved_wait and g.pieces == n0 + 1 and _gf_at(g, 1, BOT) == 3)
+	# Lines.
+	var gr := PackedByteArray()
+	gr.resize(g.COLS * g.ROWS)
+	var mk := PackedByteArray()
+	mk.resize(gr.size())
+	for c in 4:
+		gr[BOT * g.COLS + c] = 2
+	check("gems: four alike in a row: all four marked", g.lines(gr, mk) == 4)
+	gr[(BOT - 1) * g.COLS] = 2
+	gr[(BOT - 2) * g.COLS] = 2
+	check("gems: lines that cross share their corner", g.lines(gr, mk) == 6)
+	gr.fill(0)
+	gr[BOT * g.COLS] = 1
+	gr[BOT * g.COLS + 1] = 1
+	gr[(BOT - 1) * g.COLS + 2] = 1
+	check("gems: two alike and a gap make no line", g.lines(gr, mk) == 0)
+	# Shattering and scoring.
+	_gf_calm(g)
+	_gf_set(g, 0, BOT, 1)
+	_gf_set(g, 1, BOT, 1)
+	g.piece = [2, 3, 1]
+	g.prow = BOT
+	sc0 = g.score
+	g._lock()
+	check("gems: three across shatter: 10 each", g.state == "clear" and g.score - sc0 == 30 and g.chain == 1)
+	_gf_steps(g, 40)
+	check("gems: ... and what was above falls", _gf_at(g, 0, BOT) == 0 and _gf_at(g, 2, BOT) == 3 and _gf_at(g, 2, BOT - 1) == 2 and g.state == "fall")
+	_gf_calm(g)
+	g.piece = [4, 4, 4]
+	g.prow = BOT
+	sc0 = g.score
+	g._lock()
+	check("gems: three down shatter", g.state == "clear" and g.score - sc0 == 30)
+	_gf_calm(g)
+	_gf_set(g, 0, BOT, 3)
+	_gf_set(g, 1, BOT, 5)
+	_gf_set(g, 1, BOT - 1, 3)
+	_gf_set(g, 2, BOT, 1)
+	_gf_set(g, 2, BOT - 1, 2)
+	g.piece = [4, 5, 3]
+	g.prow = BOT - 2
+	g._lock()
+	check("gems: three slanting shatter", g.state == "clear" and g.marked.count(1) == 3)
+	_gf_calm(g)
+	for c in 4:
+		_gf_set(g, c, BOT, [2, 2, 4, 4][c])
+	_gf_set(g, 2, BOT - 1, 2)
+	g.piece = [5, 3, 4]
+	g.pcol = 4
+	g.prow = BOT
+	sc0 = g.score
+	g._lock()
+	var first: int = g.score - sc0
+	_gf_steps(g, int((g.CLEAR_SECS + g.DROP_SECS) * 60.0) + 5)
+	check("gems: a line made by falling crystals is a chain, worth double", first == 30 and g.chain == 2 and g.score - sc0 == 90 and g.best_chain == 2)
+	_gf_steps(g, 60)
+	check("gems: ... then the next column comes", g.state == "fall" and _gf_at(g, 0, BOT) == 0 and _gf_at(g, 4, BOT) == 3)
+	_gf_calm(g)
+	g.level = 3
+	g.piece = [4, 4, 4]
+	g.prow = BOT
+	sc0 = g.score
+	g._lock()
+	check("gems: points times the level", g.score - sc0 == 90)
+	# Levels and the Nova.
+	_gf_calm(g)
+	var slow: float = g.fall_secs()
+	g.gems = 38
+	g.piece = [4, 4, 4]
+	g.prow = BOT
+	g._lock()
+	check("gems: every 40 crystals a level, and faster falls", g.level == 2 and g.fall_secs() < slow)
+	var top_kind := 0
+	g.level = 1
+	for k in 300:
+		for v in g._deal():
+			top_kind = maxi(top_kind, int(v))
+	g.level = 3
+	var top3 := 0
+	for k in 300:
+		for v in g._deal():
+			top3 = maxi(top3, int(v))
+	check("gems: five kinds on the first two levels, six after", top_kind == 5 and top3 == 6)
+	_gf_calm(g)
+	g.to_nova = 3
+	g.piece = [4, 4, 4]
+	g.prow = BOT
+	g._lock()
+	_gf_steps(g, 60)
+	check("gems: after 50 crystals the next column is a Nova", g.next_piece == [g.NOVA, g.NOVA, g.NOVA] and g.to_nova == g.NOVA_EVERY)
+	_gf_calm(g)
+	_gf_set(g, 0, BOT, 2)
+	_gf_set(g, 1, BOT, 1)
+	_gf_set(g, 3, BOT, 2)
+	_gf_set(g, 5, BOT, 2)
+	g.piece = [g.NOVA, g.NOVA, g.NOVA]
+	g.pcol = 0
+	g.prow = BOT - 1
+	sc0 = g.score
+	g._lock()
+	check("gems: a Nova shatters every crystal of the kind it lands on, 20 each", g.state == "clear" and g.marked.count(1) == 6 and g.score - sc0 == 60)
+	_gf_steps(g, 60)
+	check("gems: ... leaving the rest", _gf_at(g, 1, BOT) == 1 and g.grid.count(0) == g.grid.size() - 1)
+	_gf_calm(g)
+	g.piece = [g.NOVA, g.NOVA, g.NOVA]
+	g.prow = BOT
+	sc0 = g.score
+	g._lock()
+	_gf_steps(g, 60)
+	check("gems: a Nova on the floor just goes", g.score == sc0 and g.grid.count(0) == g.grid.size())
+	# The end.
+	_gf_calm(g)
+	for r in range(g.HID, g.ROWS):
+		_gf_set(g, 2, r, 1 + r % 2)
+	g.piece = [3, 4, 5]
+	g.prow = g.HID - 1
+	g._lock()
+	check("gems: crystals left above the well end the game", g.state == "end" and not g.over)
+	_gf_steps(g, 120)
+	check("gems: ... after a moment", g.over)
+	g.free()
+	g = ArcadeCatalog.make("gem_fall")
+	g.setup(5, false)
+	_gf_calm(g)
+	_gf_set(g, 2, g.HID - 1, 1)
+	g._spawn()
+	check("gems: so does a column with no room to come in", g.state == "end")
+	g.free()
+	# Scripted play-through.
+	var g2: ArcadeGame = ArcadeCatalog.make("gem_fall")
+	g2.setup(4, false)
+	var bi := ArcadeInput.new()
+	while g2.steps < 60 * 150 and not g2.over and g2.level < 3:
+		bi.clear()
+		g2.bot(bi)
+		g2.step(bi)
+	check("gems: bot reaches level 3", g2.level >= 3 and not g2.over, "level %d crystals %d" % [g2.level, g2.gems])
+	g2.free()
+	var heard := [0]
+	var g3: ArcadeGame = ArcadeCatalog.make("gem_fall")
+	g3.sound.connect(func(_n: String, _p: float, _v: float) -> void: heard[0] += 1)
+	g3.setup(9, true)
+	for k in 1800:
+		g3.step(ArcadeInput.new())
+	check("gems: attract mode plays itself, silently", g3.score > 0 and heard[0] == 0)
+	g3.free()
+
+
 # ---------------------------------------------------------------- the full-screen player
 func _screen_tests() -> void:
 	var id := "comet_tail"

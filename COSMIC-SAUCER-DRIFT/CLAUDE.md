@@ -267,6 +267,12 @@ unchanged. Briefing and guide text: `game/content/guide.json`.
   only round the change. Keep the field code free of Dictionaries and array literals in
   per-cell loops: that's what made claims cost 40 ms. The nebula comes from
   `FastNoiseLite.get_image` through a colour table.
+- Falling-block puzzle (`games/gem_fall.gd`, layout `dpad` with CYCLE and DROP): a byte grid
+  `COLS` x `ROWS` with `HID` hidden rows on top (crystals left there end the game). `lines()`
+  and `collapse()` are static and take any grid, so the bot plays placements out on copies.
+  A swipe down drops (`turn.y > 0` with no held `dir4.y`); a held Down only speeds the fall.
+  The lock-wait restarts are capped (`LOCK_MOVES`): unlimited restarts let the bot (and a
+  player) slide forever on the floor at any speed.
 - A one-way wall is a `GATE` segment with the normal of the side it blocks; Godot's
   `Vector2.orthogonal()` is (y, -x), so check which side you get.
 
