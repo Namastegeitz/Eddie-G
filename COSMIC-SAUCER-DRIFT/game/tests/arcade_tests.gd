@@ -6443,6 +6443,170 @@ func game_frost_push() -> void:
 	g3.free()
 
 
+# ---------------------------------------------------------------- Cosmic Cantina
+## Empty bars, you at the tap of the top bar, one alien still to come
+## (held back) so the round doesn't end.
+func _cn_calm(g: ArcadeGame) -> void:
+	g._clear_bars()
+	g.shards.clear()
+	g.to_come = 1
+	g.spawn_t = 999.0
+	g.state = "play"
+	g.level = 1
+
+
+func _cn_steps(g: ArcadeGame, n: int, inp: ArcadeInput = null) -> void:
+	for k in n:
+		g.step(inp if inp != null else ArcadeInput.new())
+
+
+func _cn_alien(g: ArcadeGame, b: int, x: float, kind := "blorb", st := "walk") -> Dictionary:
+	var p := {"bar": b, "x": x, "k": kind, "st": st, "t": 99.0, "ph": 0.7, "to": 0.0}
+	g.patrons.append(p)
+	return p
+
+
+func _cn_pour(g: ArcadeGame) -> void:
+	var inp := ArcadeInput.new()
+	inp.a = true
+	inp.a_just = true
+	g.step(inp)
+
+
+func _cn_hop(g: ArcadeGame, dy: int) -> void:
+	var inp := ArcadeInput.new()
+	inp.turn = Vector2i(0, dy)
+	g.step(inp)
+
+
+func game_cosmic_cantina() -> void:
+	var g: ArcadeGame = ArcadeCatalog.make("cosmic_cantina")
+	g.setup(3, false)
+	check("cantina: round 1, 3 lives, 8 aliens to come; you at the tap of the top bar", g.level == 1 and g.lives == 3 and g.to_come == 8 and g.bar == 0 and g.me_x == g.TAP_X and g.patrons.is_empty())
+	_cn_steps(g, 90)
+	check("cantina: aliens come in through the airlocks at the far end", g.patrons.size() >= 1 and float(g.patrons[0].x) > 250.0 and g.to_come <= 7)
+	# Moving.
+	_cn_calm(g)
+	_cn_hop(g, 1)
+	var down: bool = g.bar == 1
+	_cn_hop(g, -1)
+	_cn_hop(g, -1)
+	check("cantina: up and down hop between bars (round from the top to the bottom)", down and g.bar == 3)
+	_cn_calm(g)
+	var inp := ArcadeInput.new()
+	inp.dir = Vector2(1, 0)
+	_cn_steps(g, 30, inp)
+	var walked: bool = absf(g.me_x - (g.TAP_X + 55.0)) < 0.5
+	_cn_pour(g)
+	check("cantina: you walk along a bar; FIZZ away from the tap takes you back to it (no drink)", walked and g.me_x == g.TAP_X and g.pour_t == 0.0 and g.drinks.is_empty())
+	# Pouring and serving.
+	_cn_calm(g)
+	var al := _cn_alien(g, 0, 200.0)
+	_cn_pour(g)
+	var pouring: bool = g.pour_t > 0.0 and g.drinks.is_empty()
+	_cn_hop(g, 1)
+	var stuck: bool = g.bar == 0
+	_cn_steps(g, 14)
+	var slid: bool = g.drinks.size() == 1 and int(g.drinks[0].bar) == 0
+	var sc0: int = g.score
+	_cn_steps(g, 60)
+	check("cantina: FIZZ pours (you can't move meanwhile), then the drink slides down the bar", pouring and stuck and slid)
+	check("cantina: the alien catches it (50) and is pushed back", g.drinks.is_empty() and String(al.st) in ["back", "drink"] and g.score - sc0 == 50 and float(al.x) > 190.0)
+	_cn_steps(g, 120)
+	var e_ok: bool = g.empties.size() == 1 and String(al.st) == "walk"
+	sc0 = g.score
+	_cn_steps(g, 300)
+	check("cantina: it drinks, slides the empty back and you catch it at the tap (100)", e_ok and g.empties.is_empty() and g.score - sc0 == 100 and g.lives == 3)
+	_cn_calm(g)
+	_cn_alien(g, 1, 276.0, "zapper")
+	g.bar = 1
+	sc0 = g.score
+	_cn_pour(g)
+	_cn_steps(g, 160)
+	check("cantina: one pushed out of the airlock is served (50 + 200 for a Zapper)", g.patrons.is_empty() and g.served == 1 and g.score - sc0 == 250 and g.empties.is_empty())
+	_cn_calm(g)
+	var busy := _cn_alien(g, 0, 120.0, "blorb", "drink")
+	var thirsty := _cn_alien(g, 0, 220.0)
+	_cn_pour(g)
+	_cn_steps(g, 100)
+	check("cantina: an alien busy drinking lets a drink pass to the one behind", String(busy.st) == "drink" and String(thirsty.st) in ["back", "drink"])
+	# Losing a life.
+	_cn_calm(g)
+	g.empties.append({"bar": 2, "x": 100.0})
+	_cn_steps(g, 70)
+	var smash1: bool = g.lives == 2 and g.state == "oops" and g.why == "empty"
+	_cn_calm(g)
+	g.drinks.append({"bar": 2, "x": 280.0})
+	_cn_steps(g, 20)
+	var smash2: bool = g.lives == 1 and g.why == "drink"
+	check("cantina: an empty nobody catches, or a drink nobody catches, smashes: a life", smash1 and smash2)
+	_cn_calm(g)
+	g.lives = 3
+	_cn_alien(g, 3, g.GRAB_X + 1.0)
+	_cn_alien(g, 1, 200.0)
+	g.to_come = 2
+	_cn_steps(g, 30)
+	var grabbed: bool = g.lives == 2 and g.why == "grab" and g.state == "oops"
+	_cn_steps(g, 130)
+	check("cantina: an alien reaching your end grabs you: a life; then the bars are cleared and they come back later", grabbed and g.state == "play" and g.patrons.is_empty() and g.to_come == 4)
+	# Tips and the band.
+	_cn_calm(g)
+	g.tips.append({"bar": 0, "x": 100.0, "t": 6.0})
+	var dancer := _cn_alien(g, 2, 200.0)
+	sc0 = g.score
+	inp = ArcadeInput.new()
+	inp.dir = Vector2(1, 0)
+	_cn_steps(g, 40, inp)
+	var x0: float = float(dancer.x)
+	_cn_steps(g, 120)
+	check("cantina: pick up a tip (1,000) and the band plays: nobody comes on for a while", g.score - sc0 == 1000 and g.tips.is_empty() and g.band_t > 0.0 and float(dancer.x) == x0)
+	# Rounds.
+	_cn_calm(g)
+	g.to_come = 0
+	var spd: float = g.walk_speed()
+	sc0 = g.score
+	g.step(ArcadeInput.new())
+	var clear: bool = g.state == "clear" and g.score - sc0 == 1000
+	_cn_steps(g, 160)
+	check("cantina: the last alien served clears the round (1,000); the next has more, faster aliens", clear and g.level == 2 and g.state == "play" and g.to_come == 11 and g.walk_speed() > spd)
+	g.level = 1
+	var k1: Array = g.kinds_now()
+	g.level = 4
+	check("cantina: new kinds of alien join in rounds 2 to 4", k1 == ["blorb"] and g.kinds_now().size() == 4)
+	# Lives.
+	_cn_calm(g)
+	g.score = 24990
+	g.next_extra = 25000
+	var lv: int = g.lives
+	g.tips.append({"bar": 0, "x": g.TAP_X, "t": 6.0})
+	g.step(ArcadeInput.new())
+	check("cantina: 25,000: an extra life", g.lives == lv + 1 and g.next_extra == 50000)
+	_cn_calm(g)
+	g.lives = 1
+	_cn_alien(g, 0, g.GRAB_X + 1.0)
+	_cn_steps(g, 160)
+	check("cantina: the last life lost ends the game", g.over)
+	g.free()
+	# Scripted play-through.
+	var g2: ArcadeGame = ArcadeCatalog.make("cosmic_cantina")
+	g2.setup(4, false)
+	var bi := ArcadeInput.new()
+	while g2.steps < 60 * 90 and not g2.over and g2.level < 2:
+		bi.clear()
+		g2.bot(bi)
+		g2.step(bi)
+	check("cantina: bot serves the whole first round", g2.level >= 2 and g2.served >= 8, "round %d lives %d served %d" % [g2.level, g2.lives, g2.served])
+	g2.free()
+	var heard := [0]
+	var g3: ArcadeGame = ArcadeCatalog.make("cosmic_cantina")
+	g3.sound.connect(func(_n: String, _p: float, _v: float) -> void: heard[0] += 1)
+	g3.setup(9, true)
+	for k in 1800:
+		g3.step(ArcadeInput.new())
+	check("cantina: attract mode plays itself, silently", g3.score > 0 and heard[0] == 0)
+	g3.free()
+
+
 # ---------------------------------------------------------------- the full-screen player
 func _screen_tests() -> void:
 	var id := "comet_tail"

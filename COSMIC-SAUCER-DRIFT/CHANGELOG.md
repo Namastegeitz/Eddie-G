@@ -63,7 +63,7 @@ behaviour, and old saves load unchanged.
   Back parks the game, frozen, on its cabinet (press it again to resume); ✕ Quit (tap twice) ends
   it; game-over card with the score, best and NEW BEST. Sounds on the SFX bus; Reduce motion turns
   off shake and softens flashes; haptics follow the Vibration setting.
-- **Games so far:** 1. Comet's Tail (snake style). 2. Crystal Crusher (brick breaker style).
+- **Games (all 30):** 1. Comet's Tail (snake style). 2. Crystal Crusher (brick breaker style).
   3. Galaxy Flip (pinball, a table cabinet at the back of the hall). 4. Gloop's Maze Munch (maze
   chase style). 5. Hive Siege (fixed space shooter style).
   6. Swarm Dive (formation dive shooter style).
@@ -89,7 +89,8 @@ behaviour, and old saves load unchanged.
   26. Canyon Run (terrain scroller style).
   27. Crater Rover (moon buggy style).
   28. Sky Strafe (vertical scroller style).
-  29. Frost Push (block pusher style). The plan of 30 is in `ARCADE.md`.
+  29. Frost Push (block pusher style).
+  30. Cosmic Cantina (bar serving style). The plan of 30 is in `ARCADE.md`; all 30 are done.
 - **Galaxy Flip:** an original space table (planet bumpers, U-F-O and STAR targets, the Comet
   spinner, the Warp ramp, the Mothership lock and 3-ball multiball). 20,000 points in one game
   wins, with a big win moment (gold rays, fireworks, "YOU WIN!"); then play goes on for a high
@@ -262,6 +263,11 @@ behaviour, and old saves load unchanged.
   move. Grubs hatch from eggs hidden in the ice. PUSH the electric fence to stun the grubs
   along it, then walk over them. Line up the three crystal blocks for 10,000. Slow grubs get
   angry and chew through ice. Stick or swipes, keys, pad; a tap on the game pushes.
+- **Cosmic Cantina:** keep the bar at a space-port cantina. FIZZ pours a drink and slides it
+  down one of four bars to the aliens coming in through the airlocks; it pushes them back (out
+  of the airlock if close), then they slide the empty back for you to catch. A drink or an
+  empty nobody catches, or an alien reaching you, costs a life. Tips start the band (nobody
+  comes on for a while). Up and down hop bars, left and right walk; a tap on the game pours.
 - Arcade full screen: a game's catalog entry can ask for mouse clicks on the game
   (`"click": true`); the paddle, aim and twin layouts had them already, so no other game changes.
 - High scores are saved under a new `arcade` save key (default `{}`; not a format change). The

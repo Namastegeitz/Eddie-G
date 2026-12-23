@@ -309,6 +309,13 @@ unchanged. Briefing and guide text: `game/content/guide.json`.
   for anything that walks. A swipe is kept for 0.35 s (`queued`) and used at the next cell
   centre. The bot walks only through cells it reaches well before any grub (`_safe_walk`,
   against `_grub_field`), which is what keeps it out of dead ends.
+- Bar serving (`games/cosmic_cantina.gd`, layout `dpad` with FIZZ): aliens, drinks, empties
+  and tips are dicts with a `bar` (0 to 3) and an `x` along it (`TAP_X` your end, `END_X` the
+  airlock). An alien's `st` is walk, back (pushed by a drink) or drink; only walkers catch
+  drinks, so a drink passes a busy one. A lost life freezes everything (`oops`) for two
+  seconds; then the aliens still on the bars go back into `to_come`. Characters are drawn 25 %
+  larger than their numbers through `_c`, `_r`, `_l` and `_tri` (no transforms in
+  `draw_game`), and all of them before the counters, so tall heads tuck behind the bar above.
 - A one-way wall is a `GATE` segment with the normal of the side it blocks; Godot's
   `Vector2.orthogonal()` is (y, -x), so check which side you get.
 

@@ -16,7 +16,7 @@ and the launch checklist. Store rules researched **2026-11-17**.
 ## New: the walk-in arcade (branch `arcade/walk-in`, 22 Dec 2026)
 Home > **Visit the Arcade** (or after a race): land at the Stardust Arcade, climb out of your
 saucer and walk in to play original classic-style cabinet games. Plan and progress: [`ARCADE.md`](ARCADE.md).
-Games so far: Comet's Tail (snake style), Crystal Crusher (brick breaker style), Galaxy Flip
+The 30 games: Comet's Tail (snake style), Crystal Crusher (brick breaker style), Galaxy Flip
 (pinball: reach 20,000 points to win), Gloop's Maze Munch (maze chase style), Hive Siege
 (fixed space shooter style), Swarm Dive (formation dive shooter style), Shard Storm
 (asteroid field style), Crystal Crawler (segmented-bug shooter style), Krell's Rig (ladder
@@ -28,7 +28,7 @@ Burrow (digger style), Moth Riders (flap jouster style), Vortex Rim (tube shoote
 style), Nebula Claim (territory claim style), Gem Fall (falling-block puzzle style),
 Bubble Burst (bubble shooter style), Station Sweep (maze shooter style), Canyon Run
 (terrain scroller style), Crater Rover (moon buggy style), Sky Strafe (vertical scroller
-style) and Frost Push (block pusher style).
+style), Frost Push (block pusher style) and Cosmic Cantina (bar serving style).
 
 ## Progress: 30 of 77 steps done
 
