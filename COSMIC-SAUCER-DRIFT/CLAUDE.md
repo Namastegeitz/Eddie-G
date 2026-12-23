@@ -258,6 +258,15 @@ unchanged. Briefing and guide text: `game/content/guide.json`.
   `GRAB_SECS` minus the hop's unhittable part longer than `FIRE_COOL`, or a held FIRE can
   miss it. The arrows slide towards the neighbour lane lying most in the pressed direction
   (`_key_step`), so they feel right on every side of the shape.
+- Territory claim (`games/nebula_claim.gd`, layout `dpad` with a SLOW button): a byte grid
+  (OPEN, CLAIMED, TRAIL; the frame starts claimed, so an open cell's four neighbours are always
+  on the grid and `_flood` skips bounds checks). Edges are claimed cells with an unclaimed
+  cell among their eight neighbours. `_close()` floods each storm's area first, then claims
+  every other area next to the line; `_refresh(lo, hi)` redoes edges and the picture (an
+  RGBA byte array into one texture, drawn by `FieldArt` behind a transparent `background()`)
+  only round the change. Keep the field code free of Dictionaries and array literals in
+  per-cell loops: that's what made claims cost 40 ms. The nebula comes from
+  `FastNoiseLite.get_image` through a colour table.
 - A one-way wall is a `GATE` segment with the normal of the side it blocks; Godot's
   `Vector2.orthogonal()` is (y, -x), so check which side you get.
 

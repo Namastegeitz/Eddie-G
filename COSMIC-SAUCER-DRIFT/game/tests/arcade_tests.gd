@@ -4463,6 +4463,192 @@ func game_vortex_rim() -> void:
 	g3.free()
 
 
+# ---------------------------------------------------------------- Nebula Claim (territory claim)
+## Playing, a fresh field, you at the bottom middle, the storm parked up at the
+## top right, no sparks.
+func _nc_calm(g: ArcadeGame) -> void:
+	g.level = 1
+	g._new_level()
+	g.state = "play"
+	g.sparks.clear()
+	g.spark_t = -999.0
+	g.lives = 3
+	_nc_storm(g, 0, Vector2(110, 15))
+
+
+func _nc_storm(g: ArcadeGame, k: int, at: Vector2) -> void:
+	g.storms[k].pos = at
+	for i in g.storms[k].hist.size():
+		g.storms[k].hist[i] = at
+
+
+func _nc_hold(g: ArcadeGame, d: Vector2i, n: int, slow := false) -> void:
+	var inp := ArcadeInput.new()
+	inp.dir4 = d
+	inp.dir = Vector2(d)
+	inp.a = slow
+	for k in n:
+		g.storms[0].ang = 0.0
+		g.step(inp)
+
+
+func _nc_line(g: ArcadeGame, legs: Array, slow := false) -> void:
+	for leg in legs:
+		for k in int(leg[1]):
+			g._step(leg[0], slow)
+
+
+func game_nebula_claim() -> void:
+	var g: ArcadeGame = ArcadeCatalog.make("nebula_claim")
+	g.setup(3, false)
+	var B: int = g.H - 1
+	var p := Vector2.ZERO
+	check("nebula: a dark field in a lit frame, you on the bottom edge, 3 lives, 0 %, one storm, two sparks far off", g.cell(Vector2i(0, 0)) == g.CLAIMED and g.cell(Vector2i(5, 5)) == g.OPEN and g.me == Vector2i(g.W / 2, B) and g.is_edge(g.me) and g.lives == 3 and g.claimed == 0 and g.storms.size() == 1 and g.sparks.size() == 2 and Vector2(g.sparks[0].cell).distance_to(Vector2(g.me)) > 60.0)
+	_nc_calm(g)
+	_nc_hold(g, Vector2i.LEFT, 30)
+	check("nebula: arrows walk you along the edge", g.me.y == B and g.me.x < g.W / 2 - 15 and not g.drawing)
+	_nc_hold(g, Vector2i.DOWN, 10)
+	check("nebula: ... not off the field", g.me.y == B)
+	_nc_calm(g)
+	_nc_hold(g, Vector2i.UP, 12)
+	check("nebula: heading into the dark draws a line", g.drawing and g.trail.size() >= 4 and g.cell(g.me) == g.TRAIL and g.cell(Vector2i(g.W / 2, B - 1)) == g.TRAIL)
+	# Claiming.
+	_nc_calm(g)
+	var sc0: int = g.score
+	_nc_line(g, [[Vector2i.UP, 10], [Vector2i.RIGHT, 10], [Vector2i.DOWN, 10]])
+	check("nebula: back on an edge, the fenced-off box is yours (its 110 spots, 1 each)", not g.drawing and g.claimed == 110 and g.score - sc0 == 110 and g.cell(Vector2i(70, 90)) == g.CLAIMED and g.cell(Vector2i(80, 90)) == g.OPEN and g.cell(Vector2i(110, 15)) == g.OPEN)
+	check("nebula: the claim meter counts it", absf(g.pct() - 110.0 / float(g.interior())) < 0.0001)
+	var at: Vector2i = g.me
+	_nc_hold(g, Vector2i.LEFT, 20)
+	check("nebula: claimed land isn't walkable: you keep to the edges", g.me == at)
+	_nc_hold(g, Vector2i.UP, 6)
+	check("nebula: ... up the box's side is", g.me.x == at.x and g.me.y < at.y and not g.drawing)
+	_nc_calm(g)
+	sc0 = g.score
+	_nc_line(g, [[Vector2i.UP, 10], [Vector2i.RIGHT, 10], [Vector2i.DOWN, 10]], true)
+	check("nebula: a line drawn all the way on SLOW scores double", g.claimed == 110 and g.score - sc0 == 220)
+	_nc_calm(g)
+	_nc_hold(g, Vector2i.UP, 20, true)
+	var slow_n: int = g.trail.size()
+	_nc_calm(g)
+	_nc_hold(g, Vector2i.UP, 20)
+	check("nebula: SLOW draws at half speed", slow_n * 2 >= g.trail.size() - 1 and slow_n * 2 <= g.trail.size() + 1 and slow_n >= 4)
+	_nc_calm(g)
+	g.me = Vector2i(20, B)
+	_nc_line(g, [[Vector2i.UP, g.H - 1]])
+	check("nebula: a line across the field claims the side without the storm", not g.drawing and g.cell(Vector2i(10, 50)) == g.CLAIMED and g.cell(Vector2i(60, 50)) == g.OPEN and g.claimed == (g.H - 2) * 19 + (g.H - 2))
+	_nc_calm(g)
+	g.storms.append(g._storm(Vector2(10, 50)))
+	g.me = Vector2i(20, B)
+	_nc_line(g, [[Vector2i.UP, g.H - 1]])
+	check("nebula: with a storm on each side, only the line is claimed", g.claimed == g.H - 2 and g.cell(Vector2i(10, 50)) == g.OPEN)
+	_nc_calm(g)
+	g.me = Vector2i(20, B)
+	_nc_line(g, [[Vector2i.UP, 30]])
+	_nc_storm(g, 0, Vector2(20, 80))
+	_nc_line(g, [[Vector2i.UP, g.H - 31]])
+	p = g.storms[0].pos
+	check("nebula: a storm sitting on the line takes the bigger area beside it", g.pct() < 0.5 and g.pct() > 0.0 and g.cell(Vector2i(roundi(p.x), roundi(p.y))) == g.OPEN and p.x > 20.0)
+	_nc_calm(g)
+	_nc_line(g, [[Vector2i.UP, 5], [Vector2i.RIGHT, 3], [Vector2i.DOWN, 3], [Vector2i.LEFT, 2]])
+	check("nebula: you can't cross your own line", not g._step(Vector2i.LEFT, false) and g.drawing)
+	# The fuse.
+	_nc_calm(g)
+	_nc_line(g, [[Vector2i.UP, 8]])
+	var l0: int = g.lives
+	_nc_hold(g, Vector2i.ZERO, 50)
+	check("nebula: stop while drawing and a fuse lights", g.fuse > 0.0 and g.state == "play")
+	_nc_hold(g, Vector2i.UP, 4)
+	check("nebula: ... moving on puts it out", g.fuse < 0.0)
+	_nc_hold(g, Vector2i.ZERO, 90)
+	check("nebula: ... stay put and it reaches you: a life, and the line is gone", g.state == "dead" and g.why == "fuse" and g.lives == l0 - 1 and not g.drawing and g.me == Vector2i(g.W / 2, B) and g.cell(Vector2i(g.W / 2, B - 3)) == g.OPEN)
+	_nc_hold(g, Vector2i.ZERO, 180)
+	check("nebula: ... and play goes on from the line's start", g.state == "play" and g.me == Vector2i(g.W / 2, B))
+	# The storm.
+	_nc_calm(g)
+	_nc_line(g, [[Vector2i.UP, 8], [Vector2i.LEFT, 6]])
+	_nc_storm(g, 0, Vector2(g.W / 2, B - 4))
+	g._hits()
+	check("nebula: the storm touching your line costs a life", g.state == "dead" and g.why == "storm line")
+	_nc_calm(g)
+	_nc_storm(g, 0, Vector2(g.W / 2, B - 1))
+	g._hits()
+	check("nebula: ... it can't get you on the edge", g.state == "play")
+	_nc_calm(g)
+	for k in 600:
+		g._move_storms(g.STEP)
+	p = g.storms[0].pos
+	check("nebula: the storm roams the dark only", g.cell(Vector2i(roundi(p.x), roundi(p.y))) == g.OPEN)
+	# Sparks.
+	_nc_calm(g)
+	g.sparks = [{"cell": Vector2i(g.W / 2 + 6, B), "dir": Vector2i.LEFT, "hand": 1, "acc": 0.0, "wait": 0.0}]
+	_nc_hold(g, Vector2i.ZERO, 40)
+	check("nebula: a spark along the edge catches you there", g.state == "dead" and g.why == "spark")
+	_nc_calm(g)
+	g.sparks = [{"cell": Vector2i(g.W / 2 + 4, B), "dir": Vector2i.LEFT, "hand": 1, "acc": 0.0, "wait": 0.0}]
+	_nc_line(g, [[Vector2i.UP, 1]])
+	_nc_hold(g, Vector2i.UP, 40)
+	check("nebula: ... but not while you're out drawing", g.state == "play" and g.sparks[0].cell.x < g.W / 2 - 4)
+	_nc_calm(g)
+	g._reset_sparks()
+	var on_edge: bool = true
+	for k in 900:
+		g._move_sparks(g.STEP)
+		for sp in g.sparks:
+			on_edge = on_edge and g.is_edge(sp.cell)
+	check("nebula: sparks keep to the edges", on_edge)
+	_nc_calm(g)
+	g.sparks = [{"cell": Vector2i(70, B), "dir": Vector2i.LEFT, "hand": 1, "acc": 0.0, "wait": 0.0}]
+	_nc_line(g, [[Vector2i.UP, 10], [Vector2i.RIGHT, 10], [Vector2i.DOWN, 10]])
+	var sp0: Dictionary = g.sparks[0]
+	check("nebula: a spark fenced in comes back on the far side, after a wait", g.is_edge(sp0.cell) and float(sp0.wait) > 1.0 and Vector2(sp0.cell).distance_to(Vector2(g.me)) > 50.0)
+	# Levels, lives, the end.
+	_nc_calm(g)
+	g.claimed = int(0.78 * float(g.interior())) - 105
+	sc0 = g.score
+	_nc_line(g, [[Vector2i.UP, 10], [Vector2i.RIGHT, 10], [Vector2i.DOWN, 10]])
+	check("nebula: 75 % clears the level, 1,000 for each percent over", g.state == "clear" and g.score - sc0 == 110 + 3000)
+	_nc_hold(g, Vector2i.ZERO, 170)
+	check("nebula: next level: a fresh field, a new nebula", g.level == 2 and g.claimed == 0 and g.state == "intro" and g.cell(Vector2i(70, 90)) == g.OPEN)
+	g.level = 3
+	g._new_level()
+	check("nebula: more sparks as you go, and two storms from level 3", g.sparks.size() == 3 and g.storms.size() == 2)
+	_nc_calm(g)
+	g.score = 39950
+	l0 = g.lives
+	_nc_line(g, [[Vector2i.UP, 10], [Vector2i.RIGHT, 10], [Vector2i.DOWN, 10]])
+	check("nebula: 40,000: an extra life", g.lives == l0 + 1 and g.next_extra == 80000)
+	_nc_calm(g)
+	g.lives = 1
+	_nc_line(g, [[Vector2i.UP, 5]])
+	_nc_hold(g, Vector2i.ZERO, 200)
+	check("nebula: the last life lost ends the game", g.over)
+	g.free()
+	# Scripted play-through.
+	var g2: ArcadeGame = ArcadeCatalog.make("nebula_claim")
+	g2.setup(4, false)
+	var bi := ArcadeInput.new()
+	var claims := 0
+	var last := 0
+	while g2.steps < 60 * 120 and not g2.over and g2.level < 2 and g2.pct() < 0.4:
+		bi.clear()
+		g2.bot(bi)
+		g2.step(bi)
+		if g2.claimed != last:
+			claims += 1
+			last = g2.claimed
+	check("nebula: bot claims 40 % in two minutes", g2.pct() >= 0.4 or g2.level >= 2, "%.2f claims %d" % [g2.pct(), claims])
+	g2.free()
+	var heard := [0]
+	var g3: ArcadeGame = ArcadeCatalog.make("nebula_claim")
+	g3.sound.connect(func(_n: String, _p: float, _v: float) -> void: heard[0] += 1)
+	g3.setup(9, true)
+	for k in 1800:
+		g3.step(ArcadeInput.new())
+	check("nebula: attract mode plays itself, silently", g3.score > 0 and heard[0] == 0)
+	g3.free()
+
+
 # ---------------------------------------------------------------- the full-screen player
 func _screen_tests() -> void:
 	var id := "comet_tail"
