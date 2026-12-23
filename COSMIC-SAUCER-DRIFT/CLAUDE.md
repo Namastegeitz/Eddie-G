@@ -273,6 +273,12 @@ unchanged. Briefing and guide text: `game/content/guide.json`.
   A swipe down drops (`turn.y > 0` with no held `dir4.y`); a held Down only speeds the fall.
   The lock-wait restarts are capped (`LOCK_MOVES`): unlimited restarts let the bot (and a
   player) slide forever on the floor at any speed.
+- Bubble shooter (`games/bubble_burst.gd`, layout `paddle` with FIRE and SWAP): an offset-row
+  hex grid (odd rows sit half a bubble right and hold one fewer; `neighbours()` knows the
+  parity), drawn from `top`, which moves down a row at each press. `trace(angle, path)` runs
+  a shot to where it would settle (and fills the guide's corner points): use it for anything
+  that needs to know where a shot lands. A touch or click fires on release (`pointer_up`),
+  unless it's let go below the launcher; the mouse aims only when it moves.
 - A one-way wall is a `GATE` segment with the normal of the side it blocks; Godot's
   `Vector2.orthogonal()` is (y, -x), so check which side you get.
 

@@ -83,7 +83,8 @@ behaviour, and old saves load unchanged.
   20. Moth Riders (flap jouster style).
   21. Vortex Rim (tube shooter style).
   22. Nebula Claim (territory claim style).
-  23. Gem Fall (falling-block puzzle style). The plan of 30 is in `ARCADE.md`.
+  23. Gem Fall (falling-block puzzle style).
+  24. Bubble Burst (bubble shooter style). The plan of 30 is in `ARCADE.md`.
 - **Galaxy Flip:** an original space table (planet bumpers, U-F-O and STAR targets, the Comet
   spinner, the Warp ramp, the Mothership lock and 3-ball multiball). 20,000 points in one game
   wins, with a big win moment (gold rays, fireworks, "YOU WIN!"); then play goes on for a high
@@ -221,6 +222,13 @@ behaviour, and old saves load unchanged.
   Every 50 crystals a Nova column shatters every crystal of the kind it lands on. A level
   every 40 crystals, with faster falls and, from level 3, a sixth kind. Each kind has its own
   cut as well as its colour. Faint boxes show where the column will land.
+- **Bubble Burst:** aim a launcher and fire bubbles (they bounce off the walls) at a cluster
+  hanging from the ceiling. Three or more of a colour joined pop (10 each) and anything left
+  hanging drops (20, 40, 60... each). Every few shots that pop nothing, the ceiling presses
+  down a row; the cluster crossing the red line costs a life. Four board shapes, more colours
+  and grey rocks (drop-only) as the levels go; you're only dealt colours still on the board.
+  Drag on the game to aim and lift to fire (or FIRE), mouse aim and click, keys or the stick;
+  SWAP trades for the next bubble. Each colour has its own mark.
 - High scores are saved under a new `arcade` save key (default `{}`; not a format change). The
   arcade gives no credits or rewards (to be decided with Eddie).
 - Tests: smoke group `arcade` (framework, every game's rules/scoring/scripted play, the full-screen

@@ -4915,6 +4915,240 @@ func game_gem_fall() -> void:
 	g3.free()
 
 
+# ---------------------------------------------------------------- Bubble Burst (bubble shooter)
+## Aiming straight up at an empty board, level 1, colours 1 then 2 to come.
+func _bb_calm(g: ArcadeGame) -> void:
+	g.level = 1
+	g.grid.fill(0)
+	g.top = g.CEIL0
+	g.shots_left = g.press_every()
+	g.state = "aim"
+	g.aim = 0.0
+	g.cur = 1
+	g.nxt = 2
+	g.shot = {}
+	g.falling.clear()
+	g.idle_t = 0.0
+	g.lives = 3
+
+
+func _bb_set(g: ArcadeGame, r: int, c: int, v: int) -> void:
+	g.grid[r * g.COLS + c] = v
+
+
+func _bb_at(g: ArcadeGame, r: int, c: int) -> int:
+	return g.grid[r * g.COLS + c]
+
+
+func _bb_steps(g: ArcadeGame, n: int) -> void:
+	for k in n:
+		g.step(ArcadeInput.new())
+
+
+func game_bubble_burst() -> void:
+	var g: ArcadeGame = ArcadeCatalog.make("bubble_burst")
+	g.setup(3, false)
+	var cols_seen := {}
+	var hanging: bool = g._count_loose() == 0
+	for v in g.grid:
+		if v != 0:
+			cols_seen[int(v)] = true
+	check("bubble: a cluster hangs from the ceiling in four colours, the launcher points up, 3 lives", g.grid.count(0) < g.grid.size() - 20 and cols_seen.size() == 4 and hanging and g.aim == 0.0 and g.lives == 3 and cols_seen.has(g.cur) and cols_seen.has(g.nxt))
+	_bb_steps(g, 60)
+	check("bubble: nothing fires while the level comes in", g.state == "intro" and g.shot.is_empty())
+	# Aiming.
+	_bb_calm(g)
+	var inp := ArcadeInput.new()
+	inp.dir = Vector2(1, 0)
+	for k in 30:
+		g.step(inp)
+	var turned: float = g.aim
+	check("bubble: Left and Right turn the launcher", turned > 0.6 and turned < 0.9)
+	for k in 120:
+		g.step(inp)
+	check("bubble: ... only so far", absf(g.aim - g.MAX_ANGLE) < 0.001)
+	_bb_calm(g)
+	inp = ArcadeInput.new()
+	inp.dir = Vector2(1, 0.8)
+	for k in 30:
+		g.step(inp)
+	check("bubble: holding Down as well turns it slowly", g.aim > 0.2 and g.aim < turned * 0.6)
+	_bb_calm(g)
+	inp = ArcadeInput.new()
+	inp.pointer = Vector2(60, 200)
+	inp.pointer_down = true
+	g.step(inp)
+	check("bubble: a finger or the mouse points it", absf(g.aim - atan2(-60.0, 94.0)) < 0.01)
+	inp.pointer_down = false
+	inp.dir = Vector2(1, 0)
+	for k in 20:
+		g.step(inp)
+	check("bubble: ... and a mouse left still doesn't fight the keys", g.aim > atan2(-60.0, 94.0) + 0.3)
+	_bb_calm(g)
+	inp = ArcadeInput.new()
+	inp.analog = true
+	inp.dir = Vector2(0.7, -0.7)
+	g.step(inp)
+	check("bubble: the stick points it", absf(g.aim - PI * 0.25) < 0.01)
+	# Firing.
+	_bb_calm(g)
+	inp = ArcadeInput.new()
+	inp.a_just = true
+	g.step(inp)
+	check("bubble: FIRE sends the bubble up, the next one loads", g.state == "fly" and int(g.shot.c) == 1 and g.cur == 2)
+	_bb_steps(g, 60)
+	check("bubble: it sticks to the ceiling", g.state == "aim" and (_bb_at(g, 0, 3) == 1 or _bb_at(g, 0, 4) == 1))
+	_bb_calm(g)
+	inp = ArcadeInput.new()
+	inp.pointer = Vector2(120, 100)
+	inp.pointer_up = true
+	g.step(inp)
+	var lifted: bool = g.state == "fly"
+	_bb_calm(g)
+	inp.pointer = Vector2(120, 300)
+	g.step(inp)
+	check("bubble: lifting the finger fires; lifting it below the launcher doesn't", lifted and g.state == "aim")
+	_bb_calm(g)
+	g.aim = -1.2
+	inp = ArcadeInput.new()
+	inp.a_just = true
+	g.step(inp)
+	_bb_steps(g, 20)
+	check("bubble: shots bounce off the walls", g.state == "fly" and (g.shot.v as Vector2).x > 0.0)
+	var path: Array = []
+	g.trace(-1.2, path)
+	check("bubble: the aiming guide follows the bounce", path.size() >= 3)
+	_bb_calm(g)
+	_bb_steps(g, int(g.AUTO_SECS * 60.0) + 70)
+	check("bubble: wait too long and it fires by itself", g.grid.count(0) == g.grid.size() - 1)
+	_bb_calm(g)
+	inp = ArcadeInput.new()
+	inp.b_just = true
+	g.step(inp)
+	check("bubble: SWAP trades the loaded bubble for the next", g.cur == 2 and g.nxt == 1)
+	# Popping and dropping.
+	_bb_calm(g)
+	_bb_set(g, 0, 3, 1)
+	_bb_set(g, 0, 4, 1)
+	_bb_set(g, 0, 0, 2)
+	var sc0: int = g.score
+	inp = ArcadeInput.new()
+	inp.a_just = true
+	g.step(inp)
+	_bb_steps(g, 60)
+	check("bubble: three of a colour joined pop, 10 each", _bb_at(g, 0, 3) == 0 and _bb_at(g, 0, 4) == 0 and g.score - sc0 == 30 and g.popped == 3)
+	_bb_calm(g)
+	_bb_set(g, 0, 3, 1)
+	_bb_set(g, 0, 0, 2)
+	g.shots_left = 3
+	g._stick(g.centre(0, 4), 1)
+	check("bubble: two don't, and that shot counts towards the press", _bb_at(g, 0, 3) == 1 and _bb_at(g, 0, 4) == 1 and g.shots_left == 2)
+	_bb_calm(g)
+	_bb_set(g, 0, 3, 1)
+	_bb_set(g, 0, 4, 1)
+	_bb_set(g, 1, 3, 2)
+	_bb_set(g, 2, 3, 3)
+	_bb_set(g, 0, 0, 2)
+	sc0 = g.score
+	g._stick(g.centre(0, 5), 1)
+	check("bubble: what hung from them drops: 20, then 40", _bb_at(g, 1, 3) == 0 and _bb_at(g, 2, 3) == 0 and g.score - sc0 == 30 + 60 and g.falling.size() >= 5)
+	_bb_calm(g)
+	_bb_set(g, 0, 3, 1)
+	_bb_set(g, 0, 4, 1)
+	_bb_set(g, 1, 3, g.ROCK)
+	_bb_set(g, 1, 4, g.ROCK)
+	_bb_set(g, 0, 0, 2)
+	g._stick(g.centre(1, 2), g.ROCK)
+	var rocks_stay: bool = _bb_at(g, 1, 3) == g.ROCK and _bb_at(g, 1, 2) == g.ROCK
+	g._stick(g.centre(0, 5), 1)
+	check("bubble: rocks never pop, but they drop", rocks_stay and _bb_at(g, 1, 3) == 0 and _bb_at(g, 1, 2) == 0)
+	# The ceiling.
+	_bb_calm(g)
+	_bb_set(g, 0, 0, 2)
+	g.shots_left = 1
+	g._stick(g.centre(0, 7), 1)
+	check("bubble: shots that pop nothing make the ceiling press down a row", absf(g.top - (g.CEIL0 + g.RH)) < 0.01 and g.shots_left == g.press_every() and g.centre(0, 0).y > g.CEIL0 + g.R + 20.0)
+	_bb_calm(g)
+	_bb_set(g, 0, 3, 1)
+	_bb_set(g, 0, 4, 1)
+	_bb_set(g, 0, 0, 2)
+	g.shots_left = 1
+	g._stick(g.centre(0, 5), 1)
+	check("bubble: ... shots that pop don't count", g.shots_left == 1 and g.top == g.CEIL0)
+	var p1: int = g.press_every()
+	g.level = 9
+	var p9: int = g.press_every()
+	g.level = 1
+	check("bubble: fewer shots between presses later on", p1 == 9 and p9 == 5)
+	_bb_calm(g)
+	for r in 10:
+		_bb_set(g, r, 3, 1 + r % 2)
+	var l0: int = g.lives
+	g._stick(g.centre(10, 3), 3)
+	check("bubble: the cluster crossing the red line costs a life", g.state == "dead" and g.lives == l0 - 1)
+	_bb_steps(g, 130)
+	check("bubble: ... and the level starts again on a new board", g.state == "intro" and g.level == 1 and g.grid.count(0) < g.grid.size() and g.top == g.CEIL0)
+	# Clearing, levels, lives.
+	_bb_calm(g)
+	_bb_set(g, 0, 3, 1)
+	_bb_set(g, 0, 4, 1)
+	sc0 = g.score
+	g._stick(g.centre(0, 5), 1)
+	check("bubble: a clear board: 1,000 times the level", g.state == "clear" and g.score - sc0 == 30 + 1000)
+	_bb_steps(g, 150)
+	check("bubble: ... then the next level", g.level == 2 and g.state == "intro" and g.grid.count(0) < g.grid.size())
+	var ncol: Array = []
+	for lv in [1, 3, 5]:
+		g.level = lv
+		ncol.append(g.colours())
+	check("bubble: four colours, five from level 3, six from level 5", ncol == [4, 5, 6])
+	g.level = 9
+	g._new_board()
+	check("bubble: grey rocks from level 4", g.grid.count(g.ROCK) >= 3 and g._count_loose() == 0)
+	_bb_calm(g)
+	_bb_set(g, 0, 2, 3)
+	_bb_set(g, 0, 6, 3)
+	var dealt_ok := true
+	for k in 30:
+		dealt_ok = dealt_ok and g._deal() == 3
+	check("bubble: you're only dealt colours still on the board", dealt_ok)
+	_bb_calm(g)
+	_bb_set(g, 0, 3, 1)
+	_bb_set(g, 0, 4, 1)
+	_bb_set(g, 0, 0, 2)
+	g.score = 49990
+	g.next_extra = 50000
+	l0 = g.lives
+	g._stick(g.centre(0, 5), 1)
+	check("bubble: 50,000: an extra life", g.lives == l0 + 1 and g.next_extra == 100000)
+	_bb_calm(g)
+	g.lives = 1
+	for r in 10:
+		_bb_set(g, r, 3, 1 + r % 2)
+	g._stick(g.centre(10, 3), 3)
+	_bb_steps(g, 130)
+	check("bubble: the last life lost ends the game", g.over)
+	g.free()
+	# Scripted play-through.
+	var g2: ArcadeGame = ArcadeCatalog.make("bubble_burst")
+	g2.setup(4, false)
+	var bi := ArcadeInput.new()
+	while g2.steps < 60 * 150 and not g2.over and g2.level < 2:
+		bi.clear()
+		g2.bot(bi)
+		g2.step(bi)
+	check("bubble: bot clears the first board", g2.level >= 2 and g2.lives == 3, "level %d popped %d" % [g2.level, g2.popped])
+	g2.free()
+	var heard := [0]
+	var g3: ArcadeGame = ArcadeCatalog.make("bubble_burst")
+	g3.sound.connect(func(_n: String, _p: float, _v: float) -> void: heard[0] += 1)
+	g3.setup(9, true)
+	for k in 1800:
+		g3.step(ArcadeInput.new())
+	check("bubble: attract mode plays itself, silently", g3.score > 0 and heard[0] == 0)
+	g3.free()
+
+
 # ---------------------------------------------------------------- the full-screen player
 func _screen_tests() -> void:
 	var id := "comet_tail"
