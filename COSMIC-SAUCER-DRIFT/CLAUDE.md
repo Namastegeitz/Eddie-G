@@ -301,6 +301,14 @@ unchanged. Briefing and guide text: `game/content/guide.json`.
   stores the world point under the sight when dropped and blasts there. Terrain is drawn
   every frame from hashes of world rows (`_h`), so keep per-row work small. Bullets carry an
   `age`: the bot ignores ones younger than `REACT`, which is its reaction time.
+- Block pusher (`games/frost_push.gd`, layout `dpad` with PUSH): a byte grid (EMPTY, ICE,
+  CRYSTAL) with positions in cell units, centres on whole numbers; `eggs` maps a cell index to
+  a hidden grub. A pushed block leaves the grid while it slides (`slides`, stopping on a cell
+  centre when the next cell isn't free) and grubs it meets ride in front of it (`carried`)
+  until it stops. `free_cell()` counts sliding and hatching blocks too: use it, not `at()`,
+  for anything that walks. A swipe is kept for 0.35 s (`queued`) and used at the next cell
+  centre. The bot walks only through cells it reaches well before any grub (`_safe_walk`,
+  against `_grub_field`), which is what keeps it out of dead ends.
 - A one-way wall is a `GATE` segment with the normal of the side it blocks; Godot's
   `Vector2.orthogonal()` is (y, -x), so check which side you get.
 

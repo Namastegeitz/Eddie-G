@@ -6179,6 +6179,270 @@ func game_sky_strafe() -> void:
 	g3.free()
 
 
+# ---------------------------------------------------------------- Frost Push
+## An empty field (one egg kept in a far corner so the maze isn't cleared),
+## you on the start cell facing down, nothing moving.
+func _fp_calm(g: ArcadeGame) -> void:
+	g.cells.fill(g.EMPTY)
+	g.eggs.clear()
+	g.grubs.clear()
+	g.slides.clear()
+	g.cracking.clear()
+	g.crumbles.clear()
+	g.cells[g.idx(Vector2i(14, 12))] = g.ICE
+	g.eggs[g.idx(Vector2i(14, 12))] = true
+	g.state = "play"
+	g.me = Vector2(6, 6)
+	g.me_to = Vector2i(6, 6)
+	g.face = Vector2i(0, 1)
+	g.queued_t = 0.0
+	g.inv = 0.0
+	g.hatch_t = 999.0
+	g.level_t = 0.0
+	g.lined = false
+	g.shake_t = 0.0
+	g.reveal_t = 0.0
+
+
+func _fp_steps(g: ArcadeGame, n: int, inp: ArcadeInput = null) -> void:
+	for k in n:
+		g.step(inp if inp != null else ArcadeInput.new())
+
+
+func _fp_grub(g: ArcadeGame, c: Vector2i, stun := 0.0) -> Dictionary:
+	var gr := {"p": Vector2(c), "to": c, "d": Vector2i.ZERO, "stun": stun, "chew": 0.0, "carried": false, "dead": false}
+	g.grubs.append(gr)
+	return gr
+
+
+## An awake grub half a cell from you, heading your way.
+func _fp_near(g: ArcadeGame) -> void:
+	var gr := _fp_grub(g, Vector2i(6, 6))
+	gr.p = Vector2(6.5, 6)
+	gr.d = Vector2i(-1, 0)
+
+
+## Face d (without moving: the cell that way holds a block) and PUSH.
+func _fp_push(g: ArcadeGame, d: Vector2i) -> void:
+	g.face = d
+	var inp := ArcadeInput.new()
+	inp.a = true
+	inp.a_just = true
+	g.step(inp)
+
+
+func game_frost_push() -> void:
+	var g: ArcadeGame = ArcadeCatalog.make("frost_push")
+	g.setup(3, false)
+	var crystals := 0
+	var far := true
+	for y in g.ROWS:
+		for x in g.COLS:
+			if g.cells[g.idx(Vector2i(x, y))] == g.CRYSTAL:
+				crystals += 1
+	for key in g.eggs.keys():
+		var e := Vector2i(int(key) % g.COLS, int(key) / g.COLS)
+		far = far and g.cells[int(key)] == g.ICE and absi(e.x - 6) + absi(e.y - 6) >= 5
+	check("frost: maze 1, 3 lives, you on the start cell; 3 crystals and 6 eggs (in ice, away from you)", g.level == 1 and g.lives == 3 and g.me == Vector2(6, 6) and g.at(Vector2i(6, 6)) == g.EMPTY and crystals == 3 and g.eggs.size() == 6 and far)
+	var dist: PackedInt32Array = g.walk_field(Vector2i(6, 6))
+	var open := 0
+	var reach := 0
+	for k in g.cells.size():
+		if g.cells[k] == g.EMPTY:
+			open += 1
+			if dist[k] >= 0:
+				reach += 1
+	check("frost: every open cell of the maze can be walked to", open > 40 and reach == open, "%d of %d" % [reach, open])
+	var g1: ArcadeGame = ArcadeCatalog.make("frost_push")
+	g1.setup(3, false)
+	check("frost: a seed always makes the same maze", g1.cells == g.cells and str(g1.eggs) == str(g.eggs))
+	g1.free()
+	# Walking.
+	_fp_calm(g)
+	var inp := ArcadeInput.new()
+	inp.dir4 = Vector2i(1, 0)
+	inp.dir = Vector2(1, 0)
+	_fp_steps(g, 6, inp)
+	var mid: bool = g.me.x > 6.3 and g.me.x < 6.7
+	_fp_steps(g, 30)
+	check("frost: a short press walks one whole cell", mid and g.me.distance_to(Vector2(7, 6)) < 0.001)
+	_fp_calm(g)
+	var sw := ArcadeInput.new()
+	sw.turn = Vector2i(0, -1)
+	g.step(sw)
+	_fp_steps(g, 30)
+	check("frost: a swipe walks one cell too", g.me.distance_to(Vector2(6, 5)) < 0.001 and g.face == Vector2i(0, -1))
+	_fp_calm(g)
+	g.cells[g.idx(Vector2i(7, 6))] = g.ICE
+	_fp_steps(g, 30, inp)
+	check("frost: ice stops you (you turn to face it)", g.me == Vector2(6, 6) and g.face == Vector2i(1, 0))
+	# Pushing.
+	_fp_push(g, Vector2i(1, 0))
+	var going: bool = g.slides.size() == 1 and g.at(Vector2i(7, 6)) == g.EMPTY
+	_fp_steps(g, 40)
+	check("frost: PUSH slides the block until it hits something (here the fence)", going and g.slides.is_empty() and g.at(Vector2i(14, 6)) == g.ICE and g.at(Vector2i(7, 6)) == g.EMPTY)
+	_fp_calm(g)
+	g.cells[g.idx(Vector2i(7, 6))] = g.ICE
+	g.cells[g.idx(Vector2i(8, 6))] = g.ICE
+	var sc0: int = g.score
+	_fp_push(g, Vector2i(1, 0))
+	var broke: bool = g.at(Vector2i(7, 6)) == g.EMPTY and g.at(Vector2i(8, 6)) == g.ICE and g.score - sc0 == 30
+	g.cells[g.idx(Vector2i(7, 6))] = g.ICE
+	g.eggs[g.idx(Vector2i(7, 6))] = true
+	sc0 = g.score
+	_fp_push(g, Vector2i(1, 0))
+	check("frost: a block that can't move breaks (30; 500 more with an egg in it)", broke and g.at(Vector2i(7, 6)) == g.EMPTY and g.score - sc0 == 530 and g.eggs.size() == 1)
+	_fp_calm(g)
+	g.cells[g.idx(Vector2i(7, 6))] = g.CRYSTAL
+	g.cells[g.idx(Vector2i(8, 6))] = g.ICE
+	sc0 = g.score
+	_fp_push(g, Vector2i(1, 0))
+	check("frost: crystal blocks never break", g.at(Vector2i(7, 6)) == g.CRYSTAL and g.score == sc0)
+	# Crushing.
+	_fp_calm(g)
+	for x in range(8, 15):
+		g.cells[g.idx(Vector2i(x, 5))] = g.ICE
+		g.cells[g.idx(Vector2i(x, 7))] = g.ICE
+	g.cells[g.idx(Vector2i(7, 6))] = g.ICE
+	var gr := _fp_grub(g, Vector2i(11, 6))
+	sc0 = g.score
+	_fp_push(g, Vector2i(1, 0))
+	_fp_steps(g, 40)
+	check("frost: a sliding block sweeps a grub along and crushes it (400)", bool(gr.dead) and g.score - sc0 == 400 and g.crushed == 1 and g.grubs.is_empty())
+	_fp_calm(g)
+	for x in range(8, 15):
+		g.cells[g.idx(Vector2i(x, 5))] = g.ICE
+		g.cells[g.idx(Vector2i(x, 7))] = g.ICE
+	g.cells[g.idx(Vector2i(7, 6))] = g.ICE
+	_fp_grub(g, Vector2i(10, 6), 9.0)
+	_fp_grub(g, Vector2i(12, 6), 9.0)
+	_fp_grub(g, Vector2i(13, 6), 9.0)
+	sc0 = g.score
+	_fp_push(g, Vector2i(1, 0))
+	_fp_steps(g, 40)
+	check("frost: more grubs in one push pay more (three: 3,200)", g.score - sc0 == 3200 and g.grubs.is_empty())
+	# The fence.
+	_fp_calm(g)
+	g.me = Vector2(0, 6)
+	g.me_to = Vector2i(0, 6)
+	var on := _fp_grub(g, Vector2i(0, 2))
+	var off := _fp_grub(g, Vector2i(3, 2))
+	_fp_push(g, Vector2i(-1, 0))
+	check("frost: PUSH at the fence stuns the grubs along that side only", float(on.stun) > 3.0 and float(off.stun) == 0.0 and g.shake_t > 0.0)
+	_fp_calm(g)
+	_fp_grub(g, Vector2i(7, 6), 3.0)
+	sc0 = g.score
+	_fp_steps(g, 20, inp)
+	check("frost: walk over a stunned grub to squash it (100)", g.score - sc0 == 100 and g.grubs.is_empty() and g.lives == 3)
+	# Crystals.
+	_fp_calm(g)
+	g.cells[g.idx(Vector2i(5, 3))] = g.CRYSTAL
+	g.cells[g.idx(Vector2i(6, 3))] = g.CRYSTAL
+	g.cells[g.idx(Vector2i(9, 3))] = g.CRYSTAL
+	g.me = Vector2(10, 3)
+	g.me_to = Vector2i(10, 3)
+	var sleepy := _fp_grub(g, Vector2i(12, 10))
+	sc0 = g.score
+	_fp_push(g, Vector2i(-1, 0))
+	_fp_steps(g, 30)
+	check("frost: three crystals in a line: 10,000, and every grub is stunned", g.lined and g.at(Vector2i(7, 3)) == g.CRYSTAL and g.score - sc0 == 10000 and float(sleepy.stun) > 5.0)
+	_fp_calm(g)
+	g.cells[g.idx(Vector2i(0, 3))] = g.CRYSTAL
+	g.cells[g.idx(Vector2i(1, 3))] = g.CRYSTAL
+	g.cells[g.idx(Vector2i(3, 3))] = g.CRYSTAL
+	g.me = Vector2(4, 3)
+	g.me_to = Vector2i(4, 3)
+	sc0 = g.score
+	_fp_push(g, Vector2i(-1, 0))
+	_fp_steps(g, 30)
+	var edge: bool = g.lined and g.score - sc0 == 5000
+	g.cells[g.idx(Vector2i(2, 3))] = g.EMPTY
+	g.cells[g.idx(Vector2i(2, 4))] = g.CRYSTAL
+	g.lined = false
+	g._check_line()
+	check("frost: against the fence it pays 5,000; crystals out of line pay nothing", edge and not g.lined)
+	# Eggs hatch.
+	_fp_calm(g)
+	g.eggs.clear()
+	g.cells[g.idx(Vector2i(14, 12))] = g.EMPTY
+	g.cells[g.idx(Vector2i(12, 12))] = g.ICE
+	g.eggs[g.idx(Vector2i(12, 12))] = true
+	g.cells[g.idx(Vector2i(4, 6))] = g.ICE
+	g.eggs[g.idx(Vector2i(4, 6))] = true
+	g.hatch_t = 0.0
+	g.step(ArcadeInput.new())
+	var cracking: bool = g.cracking.size() == 1 and (g.cracking[0].c as Vector2i) == Vector2i(12, 12)
+	_fp_steps(g, 50)
+	check("frost: an egg cracks (one far from you first) and a grub comes out", cracking and g.grubs.size() == 1 and g.at(Vector2i(12, 12)) == g.EMPTY and g.eggs.size() + g.cracking.size() == 1)
+	# Angry grubs.
+	_fp_calm(g)
+	for d in g.DIRS:
+		g.cells[g.idx(Vector2i(10, 10) + d)] = g.ICE
+	var boxed := _fp_grub(g, Vector2i(10, 10))
+	_fp_steps(g, 120)
+	var stayed: bool = g.cell_of(boxed.p) == Vector2i(10, 10)
+	g.level_t = 99.0
+	_fp_steps(g, 240)
+	var chewed := 0
+	for d in g.DIRS:
+		if g.at(Vector2i(10, 10) + d) == g.EMPTY:
+			chewed += 1
+	check("frost: after a while grubs get angry and chew through ice", stayed and chewed >= 1 and g.angry(boxed))
+	# Getting caught.
+	_fp_calm(g)
+	_fp_near(g)
+	_fp_steps(g, 15)
+	var caught: bool = g.lives == 2 and g.state == "dead"
+	_fp_steps(g, 100)
+	check("frost: an awake grub costs a life; you start again on the start cell, flashing", caught and g.state == "play" and g.me == Vector2(6, 6) and g.inv > 1.0)
+	# Clearing a maze.
+	_fp_calm(g)
+	g.eggs.clear()
+	g.cells[g.idx(Vector2i(14, 12))] = g.EMPTY
+	var spd: float = g.grub_speed()
+	var n1: int = g.grubs_total()
+	sc0 = g.score
+	g.level_t = 10.0
+	g.step(ArcadeInput.new())
+	var bonus: bool = g.state == "clear" and g.score - sc0 == 5000
+	_fp_steps(g, 160)
+	check("frost: the last grub gone clears the maze (a quick clear: 5,000); the next is harder", bonus and g.level == 2 and g.state == "play" and g.grub_speed() > spd and g.grubs_total() == n1 + 1 and g.eggs.size() == n1 + 1)
+	# Lives.
+	_fp_calm(g)
+	g.score = 29900
+	g.next_extra = 30000
+	g.cells[g.idx(Vector2i(7, 6))] = g.ICE
+	g.cells[g.idx(Vector2i(8, 6))] = g.ICE
+	g.eggs[g.idx(Vector2i(7, 6))] = true
+	var lv: int = g.lives
+	_fp_push(g, Vector2i(1, 0))
+	check("frost: 30,000: an extra life", g.lives == lv + 1 and g.next_extra == 60000)
+	_fp_calm(g)
+	g.lives = 1
+	_fp_near(g)
+	_fp_steps(g, 130)
+	check("frost: the last life lost ends the game", g.over)
+	g.free()
+	# Scripted play-through.
+	var g2: ArcadeGame = ArcadeCatalog.make("frost_push")
+	g2.setup(4, false)
+	var bi := ArcadeInput.new()
+	while g2.steps < 60 * 120 and not g2.over and g2.level < 2:
+		bi.clear()
+		g2.bot(bi)
+		g2.step(bi)
+	check("frost: bot clears the first maze", g2.level >= 2 and g2.crushed >= 3, "maze %d lives %d crushed %d" % [g2.level, g2.lives, g2.crushed])
+	g2.free()
+	var heard := [0]
+	var g3: ArcadeGame = ArcadeCatalog.make("frost_push")
+	g3.sound.connect(func(_n: String, _p: float, _v: float) -> void: heard[0] += 1)
+	g3.setup(9, true)
+	for k in 1800:
+		g3.step(ArcadeInput.new())
+	check("frost: attract mode plays itself, silently", g3.score > 0 and heard[0] == 0)
+	g3.free()
+
+
 # ---------------------------------------------------------------- the full-screen player
 func _screen_tests() -> void:
 	var id := "comet_tail"

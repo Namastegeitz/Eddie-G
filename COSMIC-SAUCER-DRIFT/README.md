@@ -27,8 +27,8 @@ style), Swarm Arena (twin-stick arena style), Prism Hop (pyramid hopper style), 
 Burrow (digger style), Moth Riders (flap jouster style), Vortex Rim (tube shooter
 style), Nebula Claim (territory claim style), Gem Fall (falling-block puzzle style),
 Bubble Burst (bubble shooter style), Station Sweep (maze shooter style), Canyon Run
-(terrain scroller style), Crater Rover (moon buggy style) and Sky Strafe (vertical scroller
-style).
+(terrain scroller style), Crater Rover (moon buggy style), Sky Strafe (vertical scroller
+style) and Frost Push (block pusher style).
 
 ## Progress: 30 of 77 steps done
 
