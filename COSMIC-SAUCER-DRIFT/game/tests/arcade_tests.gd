@@ -4247,6 +4247,222 @@ func game_moth_riders() -> void:
 	g3.free()
 
 
+# ---------------------------------------------------------------- Vortex Rim (tube shooter)
+## Playing on tube 1, nothing about (one climber held back so the tube isn't
+## clear), you on lane 0 with the zap ready.
+func _vr_calm(g: ArcadeGame) -> void:
+	g.state = "play"
+	g.foes.clear()
+	g.sparks.clear()
+	g.shots.clear()
+	g.queue = ["crawler"]
+	g.spawn_t = 999.0
+	g.me = 0.0
+	g.target = -1.0
+	g.fire_t = 0.0
+	g.zap_ready = true
+	g.lives = 3
+
+
+func _vr_steps(g: ArcadeGame, n: int, fire := false) -> void:
+	var inp := ArcadeInput.new()
+	for k in n:
+		inp.a = fire
+		inp.a_just = fire and k == 0
+		g.step(inp)
+
+
+func game_vortex_rim() -> void:
+	var g: ArcadeGame = ArcadeCatalog.make("vortex_rim")
+	g.setup(3, false)
+	check("vortex: tube 1 is a ring of 16 lanes, ten Crawlers to come, you at the bottom, 3 saucers, zap ready", g.lanes == 16 and g.closed and g.queue == g.tube_kinds(1) and g.queue.size() == 10 and not g.queue.has("hopper") and g.at(g.me, 1.0).y > g.C.y + 80.0 and g.lives == 3 and g.zap_ready)
+	check("vortex: Hoppers from tube 2, Splitters from 3, Sparkers from 4; more each tube, up to 36", g.tube_kinds(2).has("hopper") and not g.tube_kinds(2).has("splitter") and g.tube_kinds(3).has("splitter") and not g.tube_kinds(3).has("sparker") and g.tube_kinds(4).has("sparker") and g.tube_kinds(5).size() > g.tube_kinds(4).size() and g.tube_kinds(40).size() == 36)
+	var shapes_ok: bool = true
+	for lv in range(1, 9):
+		g.level = lv
+		g._build_tube()
+		var want: int = g.lanes if g.closed else g.lanes + 1
+		shapes_ok = shapes_ok and g.rim.size() == want and g.inner.size() == want
+		for k in g.rim.size():
+			shapes_ok = shapes_ok and Rect2(0, 20, 320, 220).has_point(g.rim[k])
+	check("vortex: eight tube shapes (three open at the ends), each cut into its lanes, all on screen", shapes_ok)
+	g.level = 1
+	g._build_tube()
+	_vr_steps(g, 60)
+	check("vortex: nothing climbs while the tube starts", g.state == "intro" and g.foes.is_empty())
+	_vr_steps(g, 100)
+	var deep: bool = not g.foes.is_empty()
+	for f in g.foes:
+		deep = deep and float(f.z) < 0.6
+	check("vortex: ... then climbers come up from the far end", g.state == "play" and deep)
+	# Moving and shooting.
+	_vr_calm(g)
+	var x0: float = g.at(g.me, 1.0).x
+	var inp := ArcadeInput.new()
+	inp.dir = Vector2(1, 0)
+	for k in 20:
+		g.step(inp)
+	check("vortex: arrows slide you along the rim the way you press", g.at(g.me, 1.0).x > x0 + 20.0)
+	_vr_steps(g, 30)
+	check("vortex: ... and you settle on a lane", absf(g.me - roundf(g.me)) < 0.001)
+	_vr_calm(g)
+	inp = ArcadeInput.new()
+	inp.pointer = g.at(4.0, 1.0)
+	inp.pointer_down = true
+	inp.pointer_just = true
+	for k in 40:
+		g.step(inp)
+		inp.pointer_just = false
+	check("vortex: a finger on the game: you slide to the nearest lane and fire", g.me_lane() == 4 and g.shots.size() > 0)
+	_vr_calm(g)
+	inp = ArcadeInput.new()
+	inp.dir = Vector2(1, 0)
+	inp.analog = true
+	for k in 60:
+		g.step(inp)
+	check("vortex: the stick points to a lane", g.me_lane() == g._lane_toward(Vector2(1, 0)) and g.at(g.me, 1.0).x > g.C.x + 80.0)
+	g.level = 4
+	g._build_tube()
+	_vr_calm(g)
+	inp = ArcadeInput.new()
+	inp.dir = Vector2(-1, 0)
+	for k in 30:
+		g.step(inp)
+	var stuck: bool = g.me == 0.0
+	inp = ArcadeInput.new()
+	inp.pointer = g.rim[g.lanes] + Vector2(20, 0)
+	inp.pointer_down = true
+	for k in 120:
+		g.step(inp)
+	check("vortex: an open tube has ends", not g.closed and stuck and g.me_lane() == g.lanes - 1)
+	g.level = 1
+	g._build_tube()
+	_vr_calm(g)
+	_vr_steps(g, 1, true)
+	check("vortex: FIRE sends a shot down your lane", g.shots.size() == 1 and int(g.shots[0].lane) == g.me_lane() and float(g.shots[0].z) < 1.0)
+	_vr_steps(g, 30, true)
+	check("vortex: four shots at most", g.shots.size() <= g.MAX_SHOTS and g.shots.size() >= 2)
+	_vr_calm(g)
+	var f: Dictionary = g._add_foe("crawler", 0, 0.5)
+	var sc0: int = g.score
+	_vr_steps(g, 30, true)
+	check("vortex: a Crawler shot: 150", not g.foes.has(f) and g.score - sc0 == 150)
+	_vr_calm(g)
+	f = g._add_foe("hopper", 0, 0.9)
+	f.from = 1
+	f.flip = 0.0
+	g.shots.append({"lane": 0, "z": 0.93, "pz": 0.93})
+	g._move_shots(g.STEP)
+	check("vortex: a Hopper mid-jump can't be hit", g.foes.has(f))
+	_vr_calm(g)
+	f = g._add_foe("splitter", 5, 0.6)
+	g.shots.append({"lane": 5, "z": 0.65, "pz": 0.65})
+	sc0 = g.score
+	g._move_shots(g.STEP)
+	var lanes_now: Array = []
+	for h in g.foes:
+		lanes_now.append(int(h.lane))
+		check("vortex: ... (a Hopper from the split, at its depth)", String(h.kind) == "hopper" and absf(float(h.z) - 0.6) < 0.001)
+	lanes_now.sort()
+	check("vortex: a Splitter shot: 100, and it bursts into two Hoppers either side", not g.foes.has(f) and g.score - sc0 == 100 and lanes_now == [4, 6])
+	_vr_calm(g)
+	f = g._add_foe("sparker", 3, 0.5)
+	_vr_steps(g, 150)
+	check("vortex: a Sparker stops partway and sends sparks up its lane", not g.sparks.is_empty() and float(f.z) < 0.6 and int(g.sparks[0].lane) == 3)
+	_vr_calm(g)
+	g.sparks.append({"lane": 0, "z": 0.4})
+	g.shots.append({"lane": 0, "z": 0.45, "pz": 0.45})
+	sc0 = g.score
+	g._move_shots(g.STEP)
+	check("vortex: a spark shot: 25", g.sparks.is_empty() and g.score - sc0 == 25)
+	_vr_calm(g)
+	g.sparks.append({"lane": 3, "z": 0.99})
+	g.step(ArcadeInput.new())
+	check("vortex: a spark reaching the rim elsewhere fizzles", g.sparks.is_empty() and g.state == "play")
+	var l0: int = g.lives
+	g.sparks.append({"lane": 0, "z": 0.99})
+	g.step(ArcadeInput.new())
+	check("vortex: one reaching the rim in your lane costs a saucer", g.state == "dead" and g.lives == l0 - 1)
+	# The rim.
+	_vr_calm(g)
+	f = g._add_foe("crawler", 3, 0.99)
+	_vr_steps(g, 40)
+	var nearer: bool = bool(f.rim) and absi(g.lane_gap(int(f.lane), 0)) < 3
+	l0 = g.lives
+	_vr_steps(g, 120)
+	check("vortex: a climber on the rim scuttles towards you", nearer)
+	check("vortex: ... and grabs you if it stays in your lane", g.state == "dead" and g.lives == l0 - 1)
+	_vr_calm(g)
+	f = g._add_foe("crawler", 1, 1.0)
+	f.rim = true
+	f.walk_t = 0.0
+	sc0 = g.score
+	_vr_steps(g, 60, true)
+	check("vortex: shoot it as it arrives: 150", not g.foes.has(f) and g.state == "play" and g.score - sc0 == 150)
+	_vr_calm(g)
+	var hi: Dictionary = g._add_foe("crawler", 5, 0.8)
+	var lo: Dictionary = g._add_foe("crawler", 7, 0.2)
+	g.sparks.append({"lane": 2, "z": 0.5})
+	g._lose()
+	check("vortex: after a lost saucer, climbers near the top go back down", float(hi.z) == 0.0 and float(lo.z) == 0.2 and g.sparks.is_empty())
+	_vr_steps(g, 200)
+	check("vortex: ... and play goes on", g.state == "play")
+	# The zap.
+	_vr_calm(g)
+	g._add_foe("crawler", 3, 0.3)
+	g._add_foe("crawler", 8, 0.7)
+	g._add_foe("hopper", 12, 0.5)
+	g.sparks.append({"lane": 2, "z": 0.5})
+	sc0 = g.score
+	inp = ArcadeInput.new()
+	inp.b = true
+	inp.b_just = true
+	g.step(inp)
+	check("vortex: ZAP clears every climber and spark (475)", g.foes.is_empty() and g.sparks.is_empty() and not g.zap_ready and g.score - sc0 == 475)
+	f = g._add_foe("crawler", 3, 0.3)
+	inp.b_just = true
+	g.step(inp)
+	check("vortex: ... once a tube", g.foes.has(f))
+	# Tubes, saucers, the end.
+	_vr_calm(g)
+	g.queue = []
+	sc0 = g.score
+	g.step(ArcadeInput.new())
+	check("vortex: tube clear: 500 and a warp", g.state == "warp" and g.score - sc0 == 500)
+	_vr_steps(g, 130)
+	check("vortex: next tube: a new shape, more climbers, the zap back", g.level == 2 and g.state == "intro" and g.queue == g.tube_kinds(2) and g.zap_ready and g.tube_col != Color(0.3, 0.6, 1.0))
+	_vr_calm(g)
+	g.score = 29900
+	g.next_extra = 30000
+	l0 = g.lives
+	g._kill(g._add_foe("crawler", 4, 0.5), true)
+	check("vortex: 30,000: an extra saucer", g.lives == l0 + 1 and g.next_extra == 60000)
+	_vr_calm(g)
+	g.lives = 1
+	g.sparks.append({"lane": 0, "z": 0.99})
+	_vr_steps(g, 120)
+	check("vortex: the last saucer lost ends the game", g.over)
+	g.free()
+	# Scripted play-through.
+	var g2: ArcadeGame = ArcadeCatalog.make("vortex_rim")
+	g2.setup(4, false)
+	var bi := ArcadeInput.new()
+	while g2.steps < 60 * 90 and not g2.over and g2.level < 3:
+		bi.clear()
+		g2.bot(bi)
+		g2.step(bi)
+	check("vortex: bot clears two tubes", g2.level >= 3 and g2.destroyed >= 20, "tube %d destroyed %d" % [g2.level, g2.destroyed])
+	g2.free()
+	var heard := [0]
+	var g3: ArcadeGame = ArcadeCatalog.make("vortex_rim")
+	g3.sound.connect(func(_n: String, _p: float, _v: float) -> void: heard[0] += 1)
+	g3.setup(9, true)
+	for k in 1800:
+		g3.step(ArcadeInput.new())
+	check("vortex: attract mode plays itself, silently", g3.score > 0 and heard[0] == 0)
+	g3.free()
+
+
 # ---------------------------------------------------------------- the full-screen player
 func _screen_tests() -> void:
 	var id := "comet_tail"

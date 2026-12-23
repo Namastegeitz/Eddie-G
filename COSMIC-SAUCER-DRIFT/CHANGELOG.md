@@ -80,7 +80,8 @@ behaviour, and old saves load unchanged.
   17. Swarm Arena (twin-stick arena style).
   18. Prism Hop (pyramid hopper style).
   19. Core Burrow (digger style).
-  20. Moth Riders (flap jouster style). The plan of 30 is in `ARCADE.md`.
+  20. Moth Riders (flap jouster style).
+  21. Vortex Rim (tube shooter style). The plan of 30 is in `ARCADE.md`.
 - **Galaxy Flip:** an original space table (planet bumpers, U-F-O and STAR targets, the Comet
   spinner, the Warp ramp, the Mothership lock and 3-ball multiball). 20,000 points in one game
   wins, with a big win moment (gold rays, fireworks, "YOU WIN!"); then play goes on for a high
@@ -197,6 +198,14 @@ behaviour, and old saves load unchanged.
   every fifth wave is a cocoon wave; 2,000 for a wave without losing a moth; an extra moth
   every 30,000. FLAP, Space, Up, A or a tap flaps (hold to keep flapping); the stick, arrows
   or A and D steer.
+- **Vortex Rim:** your saucer rides the rim of a neon tube (eight shapes: ring, box, clover,
+  valley, delta, star, zigzag, hex; the valley and zigzag are open at the ends) and shoots
+  down its lanes. Crawlers climb straight (150), Hoppers jump lanes and can't be hit mid-jump
+  (150), Splitters burst into two Hoppers (100), Sparkers stop partway and send sparks up
+  their lane (250, sparks 25). Anything that reaches the rim walks towards you and grabs you
+  if it stays in your lane. One ZAP a tube clears every climber. Tube bonus 500 rising 250 a
+  tube; an extra saucer every 30,000. Hold a finger or the mouse on the game to slide to that
+  lane and fire; arrows slide the way you press; the stick points to a lane.
 - High scores are saved under a new `arcade` save key (default `{}`; not a format change). The
   arcade gives no credits or rewards (to be decided with Eddie).
 - Tests: smoke group `arcade` (framework, every game's rules/scoring/scripted play, the full-screen

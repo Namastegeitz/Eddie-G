@@ -249,6 +249,15 @@ unchanged. Briefing and guide text: `game/content/guide.json`.
   `_steer()` on copies (no random timing) to see where riders will be, then tries nine
   moves 0.6 s ahead (`_bot_try`). A cocoon can't be caught for its first 0.45 s (`fresh`),
   or the one an unseated rider drops would be picked up in the same step.
+- Tube shooter (`games/vortex_rim.gd`, layout `paddle` with FIRE and ZAP buttons). A tube
+  is an outline cut into lanes of equal arc length (`cut()`): `rim` and `inner` hold the lane
+  edges (N points round a closed tube, N + 1 along an open one); `at(lane, z, u)` gives any
+  point (depth z: 0 far end, 1 rim, through `persp()`). Your position `me` is a float lane
+  (whole numbers are lane middles). Shots and climbers meet only while a shot passes a
+  climber's depth, so a climber sitting on the rim is hit by a shot just fired; keep
+  `GRAB_SECS` minus the hop's unhittable part longer than `FIRE_COOL`, or a held FIRE can
+  miss it. The arrows slide towards the neighbour lane lying most in the pressed direction
+  (`_key_step`), so they feel right on every side of the shape.
 - A one-way wall is a `GATE` segment with the normal of the side it blocks; Godot's
   `Vector2.orthogonal()` is (y, -x), so check which side you get.
 

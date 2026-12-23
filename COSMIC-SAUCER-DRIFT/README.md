@@ -24,7 +24,8 @@ platformer style), Orbit Hop (road-and-river crossing style), Light Lanes (light
 style), Crater Tanks (tank battle style), Dome Defense (missile defense style), Soft Landing (lunar
 landing style), Plasma Paddles (paddle duel style), Moon Guard (side-scrolling defender
 style), Swarm Arena (twin-stick arena style), Prism Hop (pyramid hopper style), Core
-Burrow (digger style) and Moth Riders (flap jouster style).
+Burrow (digger style), Moth Riders (flap jouster style) and Vortex Rim (tube shooter
+style).
 
 ## Progress: 30 of 77 steps done
 
