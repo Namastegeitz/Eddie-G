@@ -10,6 +10,12 @@
    ]
   },
   {
+   "title": "Handwritten lettering",
+   "lines": [
+    "Permanent Marker font. Copyright (c) 2010 by Font Diner, Inc. Licensed under the Apache License, Version 2.0 (https://www.apache.org/licenses/LICENSE-2.0; the full text is under 'Show full licence texts')."
+   ]
+  },
+  {
    "title": "Store-build add-ons (included only in phone store builds)",
    "lines": [
     "Sentry SDK for Godot © 2024 Sentry. MIT License. Includes sentry-native, sentry-cocoa and sentry-java (MIT) and Crashpad (Apache License 2.0).",

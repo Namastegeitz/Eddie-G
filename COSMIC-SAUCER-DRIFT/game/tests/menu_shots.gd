@@ -40,6 +40,14 @@ func _ready() -> void:
 			Save.data.settings.colorblind = a.substr(3)
 		elif a.begins_with("tag="):
 			tag = "_" + a.substr(4)
+		elif a.begins_with("words="):
+			Save.data.settings.title_words = a.substr(6)
+		elif a.begins_with("style="):
+			Save.data.settings.title_words_style = a.substr(6)
+		elif a.begins_with("quality="):
+			Save.data.settings.quality = a.substr(8)
+		elif a == "nowords":
+			Save.data.settings.title_words_on = false
 		elif a == "handheld":   # phone/tablet menus (short briefing, Game Guide)
 			Game.force_handheld = 1
 			InputRouter.touch_seen = true
@@ -78,6 +86,23 @@ func _ready() -> void:
 					var b := menu.content.find_child("Topic_" + id, true, false) as Button
 					if b:
 						b.pressed.emit()
+		if s == "title" and menu.stage.words_on():   # words=..., style=block, rise=1.2 (mid-show), keys (the keyboard)
+			var rise_at := -1.0
+			for a in args:
+				if a.begins_with("rise="):
+					rise_at = float(a.substr(5))
+			await get_tree().create_timer(0.8).timeout   # the camera eases to its place
+			if rise_at >= 0.0:
+				menu.stage.words.clear()
+				menu.stage.words.raise(menu.stage.title_text(), String(Save.setting("title_words_style")), menu.stage.words_place())
+				while menu.stage.words._state != "rise" or menu.stage.words._t < rise_at:
+					await get_tree().process_frame
+				await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_png("%s/menu_%s%s%s.png" % [out, s, "_portrait" if portrait else "", tag])
+				continue
+			menu.stage.words.finish()
+			if "keys" in args:
+				menu.words_bar.open_keys()
 		if "noui" in args:   # key art: only the 3D backdrop (store capsules)
 			for c in menu.get_children():
 				if c is CanvasItem and not (c is SubViewportContainer):

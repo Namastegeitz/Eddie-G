@@ -13,6 +13,11 @@ and the launch checklist. Store rules researched **2026-11-17**.
 | ✅ [`checklist/`](checklist/) | The checklist data and the page it builds |
 | 📝 [`prompts/`](prompts/) | The original game brief and the next-feature prompts |
 
+## New: stiffer controls and rising words (branch `feature/stiff-controls-rising-words`, 27 Dec 2026)
+Races steer tighter and more planted, with driving assists (Off, Light, Full) that light a lamp when
+they help. On the front screen a question breaks out of the ground in 3D letters; type your own
+words into the bar, press RISE, and they come up instead. All of it can be switched off in Settings.
+
 ## New: the walk-in arcade (branch `arcade/walk-in`, 22 Dec 2026)
 Home > **Visit the Arcade** (or after a race): land at the Stardust Arcade, climb out of your
 saucer and walk in to play original classic-style cabinet games. Plan and progress: [`ARCADE.md`](ARCADE.md).

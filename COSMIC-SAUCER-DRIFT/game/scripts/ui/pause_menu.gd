@@ -51,6 +51,20 @@ static func make(race: Node) -> Control:
 			race.toggle_cockpit(me)
 			view.text = "Cockpit: %s" % ("on" if race.cockpit_on(me) else "off"))
 		opts.add_child(view)
+	# Handling and driving assists, to try right there in the race.
+	var opts2 := UiKit.hbox(10)
+	opts2.name = "DriveOptions"
+	opts2.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_child(opts2)
+	for o: Array in [["Handling: %s", "handling", ["stiff", "classic"]], ["Assists: %s", "assists", ["off", "light", "full"]]]:
+		var key: String = o[1]
+		var b := UiKit.button(String(o[0]) % Save.setting(key), func() -> void: pass, 20, 267)
+		b.name = "Opt_" + key
+		b.pressed.connect(func() -> void:
+			var vals: Array = o[2]
+			Save.set_setting(key, vals[(vals.find(Save.setting(key)) + 1) % vals.size()])
+			b.text = String(o[0]) % Save.setting(key))
+		opts2.add_child(b)
 	var help := UiKit.label(_help_text(), 18, UiKit.DIM, HORIZONTAL_ALIGNMENT_CENTER)
 	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	help.custom_minimum_size = Vector2(560, 0)

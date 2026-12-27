@@ -159,6 +159,20 @@ it stays where you leave it, like a real stick. Left button drifts, right
 button fires your item, middle button looks back. Click to capture the
 pointer during a race (Esc frees it). Both can be turned off in Settings.
 
+## Handling and driving assists
+
+Settings (or the pause menu) > **Handling**: Stiff (default: turns in fast, slides less, planted
+landings) or Classic (as before). **Driving assists**: Off, Light (default) or Full. The lamps above
+the energy bar show which one is helping: LINE (nose along the road), EDGE (off the wall), DRIFT
+(holds the slide), GAS (Full only: slows for tight bends). They never add speed.
+Numbers: `tools/handling_bench.sh`.
+
+## Words on the front screen
+
+A question rises out of the ground in 3D letters when the game opens. Type your own (up to 40
+letters) in the text bar and press RISE; "Aa" switches handwriting and block letters; an empty bar
+brings the questions back. Settings > Front screen words turns it off.
+
 ## Phone held upright (portrait)
 
 The Android app always plays in landscape, but a browser can't lock the

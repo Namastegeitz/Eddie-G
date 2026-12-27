@@ -165,7 +165,8 @@ func _process(dt: float) -> void:
 	var hv := target.heading
 	var ratio := clampf(target.fwd_speed / maxf(target.max_speed, 1.0), 0.0, 1.4)
 	# Faster cars feel faster: tighter follow, a bit more distance.
-	_vel_dir = _vel_dir.lerp(hv, 1.0 - exp(-(6.0 + ratio * 2.0) * dt)).normalized()
+	var firm := target.stiff   # stiff handling: the camera stays closer behind the nose
+	_vel_dir = _vel_dir.lerp(hv, 1.0 - exp(-((9.0 + ratio * 3.0) if firm else (6.0 + ratio * 2.0)) * dt)).normalized()
 	_up = _up.lerp(target.up, 1.0 - exp(-4.0 * dt)).normalized()
 	_stretch = lerpf(_stretch, clampf(ratio - 0.5, 0.0, 0.8) + (0.35 if target.boost_time > 0.0 else 0.0), 1.0 - exp(-2.5 * dt))
 	# Drift swing: slide out to the outside of the turn, look toward the inside.
@@ -220,7 +221,7 @@ func _process(dt: float) -> void:
 		h_offset = 0.0
 		v_offset = 0.0
 		return
-	global_position = global_position.lerp(want, 1.0 - exp(-11.0 * dt))
+	global_position = global_position.lerp(want, 1.0 - exp(-(16.0 if firm else 11.0) * dt))
 	var look_dir := target.heading if not target.in_look_back else -target.heading
 	var side_v := _vel_dir.cross(_up).normalized()
 	var look_pt := _tp + look_dir * (7.0 + ratio * 2.0) + _up * 1.0 + side_v * _look_side

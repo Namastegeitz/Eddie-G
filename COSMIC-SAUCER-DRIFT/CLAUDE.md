@@ -135,6 +135,27 @@ unchanged. Briefing and guide text: `game/content/guide.json`.
   HUD: `ItemIcon.power` / `.drop`, `Hud._item_pow`. Smoke group `comeback`.
 - Shots from the back: `tests/shots.tscn -- --slow=0.7` (the player's craft slower).
 
+## Stiff handling, assists, rising words (27 Dec 2026, branch `feature/stiff-controls-rising-words`)
+- Eddie: "spice up the games controlling dynamics a bit more stiffer with assisted features" and "as
+  main menu loads a question arises ... comes out of the ground with all the letters spelling out
+  what you custom hand written ... a bar to insert text". Defaults: `handling` stiff (classic = the
+  old numbers), `assists` light (off|light|full), `title_words_on` true, `title_words` "" (a question).
+- `PlayerDriver.steer_with()` sets `Racer.stiff` (tuning `stiff_*` in `tuning.gd`) and runs
+  `DriveAssist` (`LEVELS` holds the strengths; `lamps`/`used` per assist). AI and autopilot racers never
+  get either, so the race sim is untouched. Classic + off must stay identical to the old driver
+  (smoke group `drive` checks it). Tune with `tools/handling_bench.sh --seeds=3` (45 s: four settings
+  side by side; add `--why` to the scene for where each wall hit happens). Lamps: `assist_lamps.gd`.
+- Rising words: `scripts/ui/rising_words.gd` (ground, letters, stones; `raise`, `refit`, `finish`,
+  `spelled`), owned by `MenuStage` (`words_place()` fits them between menu and screen edge,
+  `set_words_floor()` tips the camera so the ground sits just above the text bar), bar
+  `words_bar.gd`, keyboard `word_keys.gd` (the web export has no phone keyboard). Block letters use
+  DejaVu Bold: `UiKit.bold()` is thickened in code and TextMesh then drops the front of b, d, p, q...
+- Look: `tests/menu_shots.tscn -- <dir> title x "words=Hello" [style=block] [rise=0.9] [keys]
+  [quality=low] [nowords]`; races with lamps `tests/shots.tscn -- --player=light [--pause]`.
+  Smoke groups `drive` and `words` (`tests/drive_words_tests.gd`). Sounds: `tools/gen_menu_audio.py`.
+- Skyway bridge walls start at the deck (`TrackBuilder.BRIDGE_WALL_LOW`): lower ones caught craft on
+  the road below.
+
 ## Walk-in arcade (22 Dec 2026, branch `arcade/walk-in`)
 - Eddie: "Add a walk-in arcade". Up to 30 original classic-style cabinet games, built one at a
   time, each committed on its own; the plan and progress are in `ARCADE.md`. Don't merge into

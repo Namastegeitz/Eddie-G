@@ -6,6 +6,9 @@ extends Node
 ## each shot. --biome=eerie|divine|off forces the scenery. --craft=<id>
 ## flies that craft (e.g. an HD one); --cockpit shoots from the seat.
 ## --size=WxH renders at an exact store size; --notch fakes a phone notch.
+## --player=light|full: the player's craft goes through PlayerDriver (a clumsy
+## keyboard bot at the wheel) with that much driving assist, so the lamps show.
+## --pause also saves the pause menu.
 ## --tech=0..5 [--set=helios]: Hangar upgrades and a mod set on the flown craft.
 
 func _ready() -> void:
@@ -66,6 +69,9 @@ func _ready() -> void:
 			await get_tree().process_frame
 		if args.has("slow"):   # --slow=0.7: the player's craft is slower, so it races at the back
 			race.racers[0].speed_mult = float(args.slow)
+		if args.has("player"):
+			Save.data.settings.assists = String(args.player)
+			race.racers[0].controller = load("res://tests/handling_bench.gd").Clumsy.new(0)
 		if args.has("cockpit"):
 			race._set_cockpit(race.racers[0], true)
 		if args.has("hints"):
@@ -96,6 +102,12 @@ func _ready() -> void:
 			var path := "%s/%s%s%s_v%d_f%s%s%s%s%s%s.png" % [out, (String(args.size) + "_") if args.has("size") else "", t, ("_" + str(args.wonder)) if args.has("wonder") else (("_" + str(args.craft)) if args.has("craft") else ""), variant, target, ("_" + str(args.quality)) if args.has("quality") else "", "_ck" if args.has("cockpit") else "", "_portrait" if args.has("portrait") else "", "_touch" if args.has("touch") else "", ("_mouse" if args.has("mouse") else "_keys") if args.has("hints") else ""]
 			img.save_png(ProjectSettings.globalize_path("res://" + path) if not path.begins_with("/") else path)
 			print("saved ", path)
+		if args.has("pause"):
+			race.ui_layer.add_child(PauseMenu.make(race))
+			for i in 5:
+				await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_png("%s/%s_pause.png" % [out, t])
 		if args.has("results"):
 			Engine.time_scale = 4.0
 			var guard := 0

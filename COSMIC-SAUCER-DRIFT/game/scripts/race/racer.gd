@@ -87,6 +87,11 @@ var in_wonder := false         # R / pad right stick / touch WONDER
 var _prev_wonder := false
 # The drift in progress, for Stardust ("clean" = no wall, hit or long jump).
 var grimace_t := 0.0             # pilot grimaces after a hit or a hard scrape
+## Stiff handling (setting "handling"; PlayerDriver sets it on players' craft
+## only, so computer racers drive as they always did).
+var stiff := false
+var assist: DriveAssist = null    # the player's driving assists (HUD lamps read it)
+var _plant_t := 0.0               # extra grip just after a landing (stiff)
 var _drift_t := 0.0
 var _drift_m := 0.0
 var _drift_clean := true
@@ -398,6 +403,7 @@ func _timers(dt: float) -> void:
 	slow_time = maxf(0.0, slow_time - dt)
 	slick_time = maxf(0.0, slick_time - dt)
 	flare_time = maxf(0.0, flare_time - dt)
+	_plant_t = maxf(0.0, _plant_t - dt)
 	cloak_time = maxf(0.0, cloak_time - dt)
 	stall_time = maxf(0.0, stall_time - dt)
 	wobble_time = maxf(0.0, wobble_time - dt)
@@ -463,6 +469,7 @@ func _land() -> void:
 	# own air time (it used to inherit the previous jump's and allow a
 	# trick right on landing, which then landed sloppy).
 	air_time = 0.0
+	_plant_t = T.stiff_plant_time
 	var impact := -velocity.dot(ground_n)
 	# Remove the into-ground part of the velocity.
 	velocity -= ground_n * minf(0.0, velocity.dot(ground_n))
@@ -495,7 +502,7 @@ func _steer_and_drift(dt: float) -> void:
 	var fwd := velocity.dot(heading)
 	fwd_speed = fwd
 	var ratio := clampf(absf(fwd) / max_speed, 0.0, 1.2)
-	var authority := clampf(absf(fwd) / 6.0, 0.0, 1.0) * (1.0 - T.high_speed_steer_loss * minf(ratio, 1.0))
+	var authority := clampf(absf(fwd) / 6.0, 0.0, 1.0) * (1.0 - (T.stiff_steer_loss if stiff else T.high_speed_steer_loss) * minf(ratio, 1.0))
 	# Drift start / end.
 	if drift_dir == 0:
 		if in_drift and grounded and absf(steer) > 0.25 and fwd > T.drift_min_speed and spin_time <= 0.0:
@@ -659,7 +666,7 @@ func _integrate(dt: float) -> void:
 			# kept holding it do you start to reverse.
 			if fwd > 0.5:
 				_stop_t = 0.0
-				fwd = move_toward(fwd, 0.0, T.brake_decel * in_brake * dt)
+				fwd = move_toward(fwd, 0.0, T.brake_decel * (T.stiff_brake if stiff else 1.0) * in_brake * dt)
 			else:
 				_stop_t += dt
 				if _stop_t > 0.4:
@@ -680,6 +687,10 @@ func _integrate(dt: float) -> void:
 			if low_grip_mult > 1.0 and shows_kit:
 				perk_used("low_grip_pct", dt, false)
 		var g_eff: float = grip * surf_grip * float(race.mod_grip) * (T.drift_grip if drift_dir != 0 else 1.0)
+		if stiff:
+			g_eff *= T.stiff_drift_grip if drift_dir != 0 else T.stiff_grip
+			if _plant_t > 0.0:
+				g_eff *= T.stiff_plant
 		if wobble_time > 0.0:
 			g_eff *= 0.5
 		if slick_time > 0.0:
@@ -1148,8 +1159,9 @@ func _visuals(dt: float) -> void:
 	var pv := model.pivot
 	var t := Time.get_ticks_msec() * 0.001
 	var target_yaw := -0.42 * float(drift_dir)
-	var yaw := lerp_angle(pv.rotation.y, target_yaw, 1.0 - exp(-8.0 * dt))
-	var roll := lerpf(pv.rotation.z, -in_steer * 0.22 - float(drift_dir) * 0.12, 1.0 - exp(-8.0 * dt))
+	var settle := 1.0 - exp(-(13.0 if stiff else 8.0) * dt)   # stiff: the hull follows the stick at once
+	var yaw := lerp_angle(pv.rotation.y, target_yaw, settle)
+	var roll := lerpf(pv.rotation.z, -in_steer * 0.22 - float(drift_dir) * 0.12, settle)
 	var pitch := lerpf(pv.rotation.x, 0.0, 1.0 - exp(-8.0 * dt))
 	if spin_time > 0.0:
 		yaw = pv.rotation.y + 15.0 * dt

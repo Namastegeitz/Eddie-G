@@ -30,6 +30,11 @@ const DEFAULT_SETTINGS := {
 	"tech_parts": true,              # upgrades and mods show as parts on the craft (21 Dec 2026)
 	"perk_feed": true,               # in races, show each perk and upgrade when it works (21 Dec 2026)
 	"comeback_items": "boosted",     # stronger items in 5th-8th: boosted (players) | everyone (AI too) | classic (as before)
+	"handling": "stiff",             # players' craft: stiff (tight, planted; 27 Dec 2026) | classic (looser, as before)
+	"assists": "light",              # driving assists for players: off | light | full (DriveAssist)
+	"title_words": "",               # front screen: the player's own words that rise from the ground ("" = a built-in question)
+	"title_words_on": true,          # show the ground, the rising letters and the text bar on the front screen (27 Dec 2026)
+	"title_words_style": "hand",     # letters: hand (marker handwriting) | block
 }
 
 var data := {}

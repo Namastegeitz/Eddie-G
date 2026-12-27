@@ -46,6 +46,34 @@ behaviour, and old saves load unchanged.
 - Store art: all Steam capsules and library art (`stores/steam/art/`) and the itch.io cover and
   page text (`stores/itch-io/`), made from a 4K render of the title scene.
 
+### Added (27 Dec 2026): stiffer controls with driving assists, words that rise from the ground
+(branch `feature/stiff-controls-rising-words`)
+- **Stiff handling** (Settings > Handling, also in the pause menu): full lock in 0.08 s instead of
+  0.13 s, 38 degrees of turn in half a second instead of 31, less skating, the nose settles in
+  0.17 s instead of 0.27 s, firmer brakes, planted landings and a camera that follows closer. Only
+  players' craft; rivals drive as before. "Classic" is the old handling, unchanged.
+- **Driving assists** (Settings > Driving assists, also in the pause menu): Off, Light (default) or
+  Full. LINE keeps the nose along the road with your hands off, lines you up for jumps and adds what's missing in a
+  bend; EDGE eases you off a wall before you hit it (never at shortcut openings); DRIFT holds a slide on the bend; GAS
+  (Full only) slows you for bends that are too tight. They never add speed. Lamps on the HUD
+  light up while each one helps.
+- Measured with a clumsy keyboard bot on five tracks (`tools/handling_bench.sh`), wall hits a lap:
+  classic 2.5, stiff 1.9, stiff + Light 0.8, stiff + Full 0.7; laps 1 to 3 seconds quicker.
+- **The front screen's ground and rising words:** the hangar pad now sits on a slab of moon rock.
+  As the front screen opens a question breaks through the rock in 3D letters, one after another,
+  with stones, dust, a rumble and a thud per letter.
+- **Write your own:** type up to 40 letters into the text bar and press RISE. The old words sink,
+  yours come up, and they come up again each time the game opens. "Aa" switches between
+  handwriting (Permanent Marker, Apache licence) and block letters; an empty bar brings the
+  questions back. Phones, tablets and gamepads get the game's own keyboard.
+- Settings > Front screen words turns it all off (the front screen is then exactly as before);
+  Reduce motion gives a calm version without stones.
+
+### Fixed (27 Dec 2026)
+- The side walls of the skyway bridges on Mars, Io and Kepler-16b hung down through the bridge and
+  caught craft on the road below ("hit something solid" where the skyway comes back). They now
+  start at the bridge's deck.
+
 ### Added (22 Dec 2026): the walk-in arcade (branch `arcade/walk-in`)
 - **Visit the Arcade** on the home screen and on the results screen after a race (not in the
   middle of a cup). Your saucer lands on Pad 7 outside the Stardust Arcade; you see the landing

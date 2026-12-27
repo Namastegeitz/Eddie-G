@@ -12,6 +12,8 @@
 		{"id": "controls", "title": "Steering, gas and brake",
 		 "touch": "Your saucer flies forward by itself. Put your thumb down anywhere on the lower left and slide to steer. Push the stick up (or hold GAS) for full power and pull it down (or hold BRAKE) to slow down. Brake into a tight corner to turn sharper; keep holding BRAKE when stopped to back up. Prefer buttons or tilting the phone? Change Steering in Settings.",
 		 "keys": "Keyboard: A/D or the arrow keys steer, W/Up is gas, S/Down brakes, Space drifts, E uses your item and Q looks back. Mouse: it works like a flight stick and throttle; slide left/right to steer, forward for power, back to brake. Left button drifts, right button fires your item. Gamepad: left stick, RT gas, LT brake."},
+		{"id": "assists", "title": "Handling and driving assists",
+		 "text": "Your saucer steers stiff and planted: it turns in fast and slides less. Driving assists help on top and light a lamp when they do. LINE keeps the nose along the road while your hands are off the stick, EDGE eases you away from a wall before you hit it, and DRIFT holds a slide on the bend. Full assists add GAS, which slows you for bends that are too tight. They never add speed, and you can still take every shortcut. Change Handling (Stiff or Classic) and Driving assists (Off, Light or Full) in Settings or the pause menu."},
 		{"id": "drift", "title": "Drifting and boosts",
 		 "text": "Hold DRIFT while steering into a corner. The sparks under your saucer turn blue, then orange, then purple. Let go and you get a Plasma Boost: the longer the drift, the bigger the boost. Press GAS just as the countdown says GO for a rocket start; too early and the engine stalls."},
 		{"id": "items", "title": "Crates and power-ups",
@@ -31,6 +33,8 @@
 		 "text": "Long, clean drifts (no walls, no hits) earn Stardust ✦, and every finish adds a little. Spend it in Super Upgrades on each premium craft's Technical Wonder (a special move on the WONDER button) and on mods that any craft can fit. Three mods from one set give a set bonus."},
 		{"id": "modes", "title": "Game modes",
 		 "text": "RACE NOW repeats your last race in one tap. Galactic Cups: 4 races for points and stars. Quick Race: any unlocked track against 7 rivals. Time Trial: race your own ghost for medals. Boss Races: one-on-one against a pilot. Daily Challenge: a new twist every day. 2 Players: split screen with gamepads or a keyboard."},
+		{"id": "words", "title": "Your words on the front screen",
+		 "text": "A question rises out of the ground when the game opens. Tap the text bar, write your own words (up to 40 letters) and press RISE: they break through the rock in 3D letters, and come up again every time you start the game. Aa switches between handwriting and block letters. Clear the bar and press RISE to bring the questions back. Settings > Front screen words turns it off."},
 		{"id": "comfort", "title": "Make it easier to see and play",
 		 "text": "In Settings: Interface size makes all text and buttons bigger; Colour-blind filter helps with red-green or blue-yellow colour blindness; Reduce motion turns off camera shake, zoom and speed lines; Auto-drive keeps you moving so you only steer; Frame cap 30 saves battery."}
 	]
