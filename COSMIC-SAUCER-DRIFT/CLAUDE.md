@@ -151,7 +151,8 @@ unchanged. Briefing and guide text: `game/content/guide.json`.
   `words_bar.gd`, keyboard `word_keys.gd` (the web export has no phone keyboard). Block letters use
   DejaVu Bold: `UiKit.bold()` is thickened in code and TextMesh then drops the front of b, d, p, q...
 - Look: `tests/menu_shots.tscn -- <dir> title x "words=Hello" [style=block] [rise=0.9] [keys]
-  [quality=low] [nowords]`; races with lamps `tests/shots.tscn -- --player=light [--pause]`.
+  [quality=low] [nowords] [bench]` (bench prints ms a frame; a movie: `--write-movie x.avi --fixed-fps 24`
+  and `type=Hello`); real phone taps on a web export: `tools/web_words_test.js`. Races with lamps `tests/shots.tscn -- --player=light [--pause]`.
   Smoke groups `drive` and `words` (`tests/drive_words_tests.gd`). Sounds: `tools/gen_menu_audio.py`.
 - Skyway bridge walls start at the deck (`TrackBuilder.BRIDGE_WALL_LOW`): lower ones caught craft on
   the road below.

@@ -302,7 +302,7 @@ func words_place() -> Dictionary:
 		var cx: float = vs.x * 0.5 - v.cam.x / v.cam.z * float(v.focal)   # the craft's place on the screen
 		var half: float = minf(cx - 410.0, vs.x - 24.0 - cx)
 		return {"span": maxf(2.0, half * 2.0 / float(v.unit)), "tall": 1.5, "facing": v.facing}
-	return {"span": maxf(1.2, (vs.x - 70.0) / float(v.unit)), "tall": 1.7, "facing": v.facing}
+	return {"span": maxf(1.2, (vs.x - 110.0) / float(v.unit)), "tall": 1.7, "facing": v.facing}
 
 
 ## Where the ground under the words should show: this far above the screen's

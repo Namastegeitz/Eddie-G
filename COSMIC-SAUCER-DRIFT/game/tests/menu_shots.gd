@@ -86,6 +86,33 @@ func _ready() -> void:
 					var b := menu.content.find_child("Topic_" + id, true, false) as Button
 					if b:
 						b.pressed.emit()
+		for a in args:
+			if a.begins_with("type=") and s == "title":   # for a movie (--write-movie x.avi --fixed-fps 30): the question, then these words typed in
+				var wd: RisingWords = menu.stage.words
+				while not wd.standing():
+					await get_tree().process_frame
+				await get_tree().create_timer(1.6).timeout
+				var bar: WordsBar = menu.words_bar
+				bar.edit.grab_focus()
+				bar.edit.edit()
+				for ch in a.substr(5):
+					bar.edit.insert_text_at_caret(ch)
+					await get_tree().create_timer(0.07).timeout
+				await get_tree().create_timer(0.3).timeout
+				bar.edit.text_submitted.emit(bar.edit.text)
+				await get_tree().create_timer(0.6).timeout
+				while not wd.standing():
+					await get_tree().process_frame
+				await get_tree().create_timer(2.6).timeout
+			elif a == "bench":   # frame time of the front screen, words standing (compare with "nowords")
+				if menu.stage.words_on():
+					menu.stage.words.finish()
+				await get_tree().create_timer(1.0).timeout
+				var t0 := Time.get_ticks_usec()
+				for i in 120:
+					await get_tree().process_frame
+				print("TITLE BENCH %s words=%s  %.1f ms a frame  draw calls %d" % [Game.quality(), menu.stage.words_on(), (Time.get_ticks_usec() - t0) / 120000.0,
+					RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)])
 		if s == "title" and menu.stage.words_on():   # words=..., style=block, rise=1.2 (mid-show), keys (the keyboard)
 			var rise_at := -1.0
 			for a in args:
