@@ -8,6 +8,7 @@ extends TestBase
 ## --headless (e.g. under xvfb) to include rendering.
 ## Args: --out=FILE  --frames=N (default 600)  --rooms=kitchen,backyard
 ##       --quality=low|medium|high|ultra (default medium)
+##       --creatures=off (run 4 creature flags off: today's bodies and motion)
 
 var out := ""
 var n_frames := 600
@@ -35,6 +36,8 @@ func _ready() -> void:
 			warmup = false
 		elif a.begins_with("--scene="):
 			scene = a.substr(8)
+		elif a == "--creatures=off":
+			BugRig.motor_v2 = false
 	GameManager.auto_quality_enabled = false
 	GameManager.guides_enabled = false  # the how-to card pauses the game
 	SaveSystem.save_path = "user://bench_save.json"
@@ -42,7 +45,7 @@ func _ready() -> void:
 	SaveSystem.set_setting("quality", quality)
 	GameManager.apply_quality()
 	var result := {"godot": Engine.get_version_info().string, "headless": DisplayServer.get_name() == "headless",
-		"quality": quality, "frames": n_frames, "warmup": warmup, "rooms": {}}
+		"quality": quality, "frames": n_frames, "warmup": warmup, "creatures": BugRig.motor_v2, "rooms": {}}
 	if scene == "menu":
 		result["menu"] = await _bench_menu()
 	else:

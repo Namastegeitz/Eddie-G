@@ -2,6 +2,20 @@
 
 Written for players. Newest first.
 
+## Living creatures, part 1: the cockroach - 28 Dec 2026 (in testing)
+- **A cockroach that walks like one:** its feet now grip the floor and stay
+  put while the body moves over them - three legs down, three swinging, in
+  the alternating tripod real cockroaches use - with jointed, spiny legs,
+  layered belly plates, faceted eyes, twitching mouthparts and long antennae
+  that sweep and lag behind when it turns.
+- **Weight and nerves:** it dips when it starts, rocks when it stops, squashes
+  on landing, skids out of a dash, flinches when something lands near it,
+  cleans its antennae with a front leg when it's left alone, and at top speed
+  rears up and runs on its back legs.
+- **The Squeeze, now visible:** hold to squeeze and it drops flat, legs
+  splayed out and rippling, antennae swept back.
+- Medium quality and up; Low keeps the old look and cost.
+
 ## Muddy bugs and flying trash - 19 Dec 2026
 - **Bugs that look like they've been somewhere:** every bug now carries
   cakes of mud - dark and wet in the middle, drying lighter at the edges -
