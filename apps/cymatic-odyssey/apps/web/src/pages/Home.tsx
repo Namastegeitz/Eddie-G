@@ -89,7 +89,7 @@ export function Home() {
             <Icon name="device" size={28} />
           </span>
           <b>Your chamber</b>
-          <span>Connect the controller by USB or Bluetooth, test the drive and LED ring, or try a simulated one.</span>
+          <span>Connect the controller by USB or Bluetooth (also from the phone app), test the drive and LED ring, or try a simulated one.</span>
         </a>
         <a className="tile" href={href("studio")}>
           <span className="tile-n">
@@ -97,6 +97,13 @@ export function Home() {
           </span>
           <b>Tone Studio</b>
           <span>Layer tones, beats and chords for your headphones or the water.</span>
+        </a>
+        <a className="tile" href={href("tuner")}>
+          <span className="tile-n">
+            <Icon name="tuner" size={28} />
+          </span>
+          <b>Tuner</b>
+          <span>Read a bowl or voice to 0.1 Hz, keep your own frequency lists, play a drone, send any note to the water.</span>
         </a>
         <a className="tile" href={href("shows")}>
           <span className="tile-n">{shows.length}</span>

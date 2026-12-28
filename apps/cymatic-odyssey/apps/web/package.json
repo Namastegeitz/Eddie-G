@@ -10,6 +10,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@capacitor-community/bluetooth-le": "8.4.0",
+    "@capacitor/core": "8.6.3",
     "@clc/content": "workspace:*",
     "@clc/core-audio": "workspace:*",
     "@clc/core-geometry": "workspace:*",

@@ -12,7 +12,7 @@ Plain answers to: what this does, what it doesn't, what's real vs simulated, wha
 
 | Label | Meaning | Example |
 |---|---|---|
-| **Measured** | came from a sensor or camera on *your* chamber | the Bowl Fingerprint's ring spacing at 41.75 Hz |
+| **Measured** | came from a sensor, microphone or camera on *your* device or chamber | the Tuner's reading of your bowl; the Bowl Fingerprint's ring spacing at 41.75 Hz |
 | **Simulated** | computed from a physics model; every simulated image carries a visible **SIMULATION** watermark | the simulator, the style previews, the marketing videos |
 | **Estimated** | a calculation with stated assumptions | predicted wavelength for 5 mm of 20 °C water |
 | **Tradition (not science)** | a cultural practice or belief, offered as such | the solfeggio preset bank |
@@ -58,7 +58,7 @@ Claims not yet graded (e.g. `C-MIND-01`, mindfulness/relaxation, awaiting a curr
 - **Local-first.** Everything works offline with no account. Settings, atlases and journals live on your device (IndexedDB) when those features arrive.
 - **Heart-rate / HRV data stays on the device** unless you explicitly opt in. In the EU this is health data (GDPR special category): explicit consent, minimisation, one-tap export and delete.
 - **Studios** see anonymous aggregate counts only, with participant opt-in.
-- **Today:** the app stores on the device: that you accepted the safety notice, the console's pattern atlas if you log patterns, your Tone Studio settings (`localStorage`), and for the current session whether the Headphone Check passed (`sessionStorage`). Nothing is sent anywhere; there are no accounts, ads or analytics. The public privacy policy is at `/privacy/` on the app's site (source `apps/web/public/privacy/index.html`); have it reviewed before store submission. Big files (manual, zips, videos, APK) are served by GitHub Pages, which may log IP addresses under GitHub's own privacy statement.
+- **Today:** the app stores on the device: that you accepted the safety notice, the console's pattern atlas if you log patterns, your Tone Studio settings and your Tuner lists and session log (`localStorage`), and for the current session whether the Headphone Check passed (`sessionStorage`). The **Tuner's microphone** sound is analysed in memory for its pitch and thrown away; it is never recorded, stored or sent. **Bluetooth** only connects to the chamber you pick and is never used for location. Nothing is sent anywhere; there are no accounts, ads or analytics. The public privacy policy is at `/privacy/` on the app's site (source `apps/web/public/privacy/index.html`); have it reviewed before store submission. Big files (manual, zips, videos, APK) are served by GitHub Pages, which may log IP addresses under GitHub's own privacy statement.
 
 ## 6. Where AI is used
 

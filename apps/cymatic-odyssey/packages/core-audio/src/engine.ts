@@ -41,6 +41,9 @@ export class AudioEngine {
   /** second engine that plays only the DRIVE bus on its own output device (a USB audio interface) */
   private driveEng: AudioEngine | null = null;
   private listeners = new Set<(s: EngineState) => void>();
+  private limiter: AudioWorkletNode | null = null;
+  /** screen-off playback: the guarded output goes to a media element instead of straight to the speakers */
+  private bg: { dest: MediaStreamAudioDestinationNode; el: HTMLAudioElement } | null = null;
   analyserL: AnalyserNode | null = null;
   analyserR: AnalyserNode | null = null;
   state: EngineState = { ready: false, status: null, warnings: [] };
@@ -127,6 +130,7 @@ export class AudioEngine {
     split.connect(this.analyserR, 1);
     this.node = node;
     this.panner = panner;
+    this.limiter = limiter;
     this.gains = { listenOut, driveOut, splitOut };
     this.applyRouting(0);
   }
@@ -285,6 +289,43 @@ export class AudioEngine {
     this.rotTimer = setInterval(step, 80);
   }
 
+  /**
+   * Keep playing with the screen off (opt-in). The same guarded output (after the master level and the
+   * limiter) is sent through an <audio> element, which browsers such as Chrome on Android treat as media:
+   * it keeps playing when the screen locks and shows lock-screen controls. Nothing else changes; the sound
+   * never plays twice. Must be called from a tap. Returns false where the browser can't do it.
+   */
+  async setScreenOffPlayback(on: boolean): Promise<boolean> {
+    const ctx = this.ctx, lim = this.limiter;
+    if (!ctx || !lim) return false;
+    if (on && !this.bg) {
+      if (typeof ctx.createMediaStreamDestination !== "function" || typeof Audio === "undefined") return false;
+      const dest = ctx.createMediaStreamDestination();
+      const el = new Audio();
+      el.srcObject = dest.stream;
+      lim.connect(dest);
+      try {
+        await el.play();
+      } catch {
+        lim.disconnect(dest);
+        return false;
+      }
+      lim.disconnect(ctx.destination);
+      this.bg = { dest, el };
+    } else if (!on && this.bg) {
+      lim.connect(ctx.destination);
+      lim.disconnect(this.bg.dest);
+      this.bg.el.pause();
+      this.bg.el.srcObject = null;
+      this.bg = null;
+    }
+    return true;
+  }
+
+  get screenOffPlayback() {
+    return !!this.bg;
+  }
+
   /** Choose the output device, where the browser allows it (feature-detected, spec 2.3). */
   static canChooseOutput(): boolean {
     return typeof AudioContext !== "undefined" && "setSinkId" in AudioContext.prototype;
@@ -297,6 +338,7 @@ export class AudioEngine {
 
   async close() {
     if (this.rotTimer) clearInterval(this.rotTimer);
+    await this.setScreenOffPlayback(false);
     await this.ctx?.close();
     this.ctx = null;
     this.node = null;

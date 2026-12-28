@@ -8,7 +8,8 @@ export function ConsoleFrame({ visible, query }: { visible: boolean; query: URLS
   const ref = useRef<HTMLIFrameElement>(null);
   const style = query.get("style");
   const show = query.get("show");
-  const hash = style && styleById.has(style) ? `#style=${style}` : show && showById.has(show) ? `#show=${show}` : "";
+  const f = query.get("f");
+  const hash = style && styleById.has(style) ? `#style=${style}` : show && showById.has(show) ? `#show=${show}` : f && /^\d+(\.\d+)?$/.test(f) ? `#f=${f}` : "";
 
   // FADE ALL -> the console fades its audio to silence over 2 s
   useEffect(() => {

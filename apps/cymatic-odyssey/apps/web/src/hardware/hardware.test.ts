@@ -136,3 +136,85 @@ describe("drive range (5-1440 Hz)", () => {
     expect(hello.limits.driveHz).toEqual([5, 1440]);
   });
 });
+
+describe("native Bluetooth link (phone app)", () => {
+  type Write = { svc: string; ch: string; text: string };
+  function fakeBle(opts: { mtu?: number; enabled?: boolean } = {}) {
+    const writes: Write[] = [];
+    let notify: ((v: DataView) => void) | null = null;
+    let dropped: ((id: string) => void) | undefined;
+    const calls: string[] = [];
+    const ble = {
+      initialize: vi.fn(async (o?: { androidNeverForLocation?: boolean }) => { calls.push(`init:${o?.androidNeverForLocation}`); }),
+      isEnabled: vi.fn(async () => opts.enabled ?? true),
+      requestDevice: vi.fn(async (o: { services?: string[] }) => { calls.push(`request:${o.services?.join(",")}`); return { deviceId: "AA:BB", name: "LightChamber-1A2B" }; }),
+      connect: vi.fn(async (_id: string, onDisconnect?: (id: string) => void) => { dropped = onDisconnect; }),
+      getMtu: vi.fn(async () => opts.mtu ?? 247),
+      startNotifications: vi.fn(async (_id: string, svc: string, ch: string, cb: (v: DataView) => void) => { calls.push(`notify:${svc}:${ch}`); notify = cb; }),
+      write: vi.fn(async (_id: string, svc: string, ch: string, v: DataView) => { writes.push({ svc, ch, text: new TextDecoder().decode(v) }); }),
+      disconnect: vi.fn(async () => {}),
+    };
+    const push = (t: string) => notify!(new DataView(new TextEncoder().encode(t).buffer));
+    return { ble, writes, calls, push, drop: () => dropped?.("AA:BB") };
+  }
+
+  it("uses the chamber's service and characteristics, without asking for location", async () => {
+    const { BLE } = await import("@clc/core-protocol");
+    const { openNativeBluetooth } = await import("./links");
+    const f = fakeBle();
+    const link = await openNativeBluetooth(f.ble);
+    expect(link.kind).toBe("ble");
+    expect(link.label).toBe("Bluetooth (LightChamber-1A2B)");
+    expect(f.calls).toEqual(["init:true", `request:${BLE.service}`, `notify:${BLE.service}:${BLE.tx}`]);
+    await link.send('{"v":1,"type":"heartbeat","t":1}\n');
+    expect(f.writes).toEqual([{ svc: BLE.service, ch: BLE.rx, text: '{"v":1,"type":"heartbeat","t":1}\n' }]);
+  });
+
+  it("splits long messages into 180-byte pieces in order, or smaller if the phone's MTU is small", async () => {
+    const { openNativeBluetooth } = await import("./links");
+    const msg = `${JSON.stringify({ v: 1, type: "light", scene: { mode: "palette", colors: ["#ffd9a8", "#7fd4ff", "#b48cff"], fade_ms: 1500, brightness: 0.8, n: 6, hz: 40 }, pad: "x".repeat(300) })}\n`;
+    const big = fakeBle();
+    const a = await openNativeBluetooth(big.ble);
+    await Promise.all([a.send(msg), a.send("second\n")]);
+    expect(big.writes.map((w) => w.text.length)).toEqual([180, 180, msg.length - 360, 7]);
+    expect(big.writes.map((w) => w.text).join("")).toBe(`${msg}second\n`);
+    const small = fakeBle({ mtu: 23 });
+    const b = await openNativeBluetooth(small.ble);
+    await b.send(msg);
+    expect(Math.max(...small.writes.map((w) => w.text.length))).toBe(20);
+    expect(small.writes.map((w) => w.text).join("")).toBe(msg);
+  });
+
+  it("joins notification pieces into lines and reports a dropped connection once", async () => {
+    const { openNativeBluetooth } = await import("./links");
+    const f = fakeBle();
+    const link = await openNativeBluetooth(f.ble);
+    const lines: string[] = [];
+    let closed = 0;
+    link.onLine((l) => lines.push(l));
+    link.onClose(() => closed++);
+    f.push('{"v":1,"type":"hel');
+    f.push('lo_ok"}\n{"v":1,"type":"status"');
+    f.push("}\n");
+    expect(lines).toEqual(['{"v":1,"type":"hello_ok"}', '{"v":1,"type":"status"}']);
+    f.drop();
+    await link.close();
+    expect(closed).toBe(1);
+  });
+
+  it("explains when Bluetooth is switched off", async () => {
+    const { openNativeBluetooth } = await import("./links");
+    await expect(openNativeBluetooth(fakeBle({ enabled: false }).ble)).rejects.toThrow(/turned off/);
+  });
+
+  it("only offers native Bluetooth inside the app when the plugin is there", async () => {
+    const { canUseNativeBle } = await import("./links");
+    const g = globalThis as { Capacitor?: unknown };
+    expect(canUseNativeBle()).toBe(false);
+    g.Capacitor = { isNativePlatform: () => true, isPluginAvailable: (n: string) => n === "BluetoothLe" };
+    expect(canUseNativeBle()).toBe(true);
+    g.Capacitor = { isNativePlatform: () => true, isPluginAvailable: () => false };
+    expect(canUseNativeBle()).toBe(false);
+    delete g.Capacitor;
+  });
+});

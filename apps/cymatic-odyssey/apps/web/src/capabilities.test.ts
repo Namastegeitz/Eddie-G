@@ -35,6 +35,10 @@ describe("runtime capability check", () => {
     expect(get(caps, "webBluetooth")).toBe("unknown");
     expect(deviceRole(caps).controller).toBe(true);
   });
+  it("the phone app with the Bluetooth plugin can reach the chamber by Bluetooth", () => {
+    const caps = detectCapabilities({ Capacitor: { isNativePlatform: () => true, isPluginAvailable: (n) => n === "BluetoothLe" }, navigator: {} });
+    expect(get(caps, "webBluetooth")).toBe("yes");
+  });
   it("never reads the user-agent string", () => {
     const caps = detectCapabilities({ navigator: { userAgent: "iPhone Chrome Android Safari" } as never });
     expect(get(caps, "webAudio")).toBe("no");

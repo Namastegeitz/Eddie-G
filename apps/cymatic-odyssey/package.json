@@ -22,7 +22,8 @@
     "learn:check": "node tests/learn_browser.cjs",
     "chamber:check": "node tests/chamber_browser.cjs",
     "hardware:pages": "node apps/web/scripts/hardware-pages.mjs",
-    "firmware:test": "cd firmware/chamber-esp32 && pio test -e native"
+    "firmware:test": "cd firmware/chamber-esp32 && pio test -e native",
+    "tuner:check": "node tests/tuner_browser.cjs"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

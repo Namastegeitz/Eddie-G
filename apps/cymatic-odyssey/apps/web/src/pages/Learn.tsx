@@ -7,7 +7,8 @@ import { DispersionChart } from "../learn/DispersionChart";
 import { SimulatorView } from "../learn/SimulatorView";
 import { FieldThumb } from "../learn/Thumb";
 import { RoseSvg, StarSvg } from "../learn/shapes";
-import { href } from "../router";
+import { href, parseHash } from "../router";
+import { AUDIO } from "@clc/core-safety";
 import { FreqSlider, Label, PageHead } from "../ui";
 
 const TOPICS = [
@@ -21,7 +22,12 @@ const TOPICS = [
 ] as const;
 
 export function LearnPage({ topic }: { topic?: string }) {
-  if (topic === "simulator") return <Sub title="Water simulator" kicker="Learn · Simulator"><SimulatorView /></Sub>;
+  if (topic === "simulator") {
+    // deep link from the Tuner: #/learn/simulator?f=53.35
+    const f = Number(parseHash(location.hash).query.get("f"));
+    const ok = Number.isFinite(f) && f >= AUDIO.driveHz[0] && f <= AUDIO.driveHz[1];
+    return <Sub title="Water simulator" kicker="Learn · Simulator"><SimulatorView key={ok ? f : 0} initialHz={ok ? f : undefined} /></Sub>;
+  }
   if (topic === "dispersion") return <Dispersion />;
   if (topic === "bowl") return <BowlModes />;
   if (topic === "chladni") return <Chladni />;

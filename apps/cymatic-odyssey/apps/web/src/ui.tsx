@@ -44,6 +44,7 @@ const PATHS: Record<string, string> = {
   download: "M12 3v12M7 10l5 5 5-5M5 21h14",
   arrow: "M5 12h14M13 6l6 6-6 6",
   back: "M19 12H5M11 6l-6 6 6 6",
+  tuner: "M8.5 3v7a3.5 3.5 0 0 0 7 0V3M12 13.5V21M9.5 21h5",
 };
 
 export function Icon({ name, size = 22 }: { name: keyof typeof PATHS | string; size?: number }) {

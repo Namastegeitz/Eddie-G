@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { getClaim } from "@clc/content";
 import { AUDIO, LIGHT } from "@clc/core-safety";
 import { detectCapabilities, deviceRole, type ProbeEnv } from "../capabilities";
-import { ANDROID_APK, APP_VERSION, fileUrl, FIRMWARE, FIRMWARE_VERSION, GOBO_FAMILIES, isNative, MAIN_DOWNLOADS, SITE_URL, shows, styleGuard, styles, videoName } from "../data";
+import { ANDROID_APK, ANDROID_APK_VERSION, APP_VERSION, fileUrl, FIRMWARE, FIRMWARE_VERSION, GOBO_FAMILIES, isNative, MAIN_DOWNLOADS, SITE_URL, shows, styleGuard, styles, videoName } from "../data";
 import { href } from "../router";
 import { Icon, PageHead } from "../ui";
 
@@ -212,7 +212,7 @@ export function DevicePage() {
           <p>Once installed it opens full screen and works offline (the manual, zips and videos still need a connection).</p>
           <h2>Android app</h2>
           <p>
-            Until it's on Google Play you can install the Android app directly: <a href={fileUrl(ANDROID_APK)}>download the APK</a>, open it, and allow your browser to install apps when Android asks.
+            Until it's on Google Play you can install the Android app directly: <a href={fileUrl(ANDROID_APK)}>download the APK</a> (version {ANDROID_APK_VERSION}), open it, and allow your browser to install apps when Android asks.{ANDROID_APK_VERSION !== APP_VERSION && <> The Tuner and Bluetooth from the app arrive in the installed app with version {APP_VERSION}; until then use them here on the website.</>}
           </p>
         </>
       )}

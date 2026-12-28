@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { LightEngine, OCTAVE_LABEL, octaveColour } from "@clc/core-light";
 import type { LightMode, LightScene, Wave } from "@clc/core-protocol";
 import { chamber, type ChamberState } from "../hardware/client";
-import { canUseBluetooth, canUseSerial, openBluetooth, openSerial, openSim, type Link } from "../hardware/links";
+import { canUseBluetooth, canUseNativeBle, canUseSerial, openBluetooth, openNativeBluetooth, openSerial, openSim, type Link } from "../hardware/links";
 import type { SimChamber } from "../hardware/simChamber";
 import { isNative, styles } from "../data";
 import { href } from "../router";
@@ -63,16 +63,19 @@ export function ChamberPage() {
   const [n, setN] = useState(6);
   const [bri, setBri] = useState(0.8);
   const native = isNative();
+  const nativeBle = canUseNativeBle();
+  const bleOk = nativeBle || canUseBluetooth();
   const connected = !!s.link;
 
   const connect = async (how: "serial" | "ble" | "sim") => {
     setBusy(how);
     try {
-      const link = how === "serial" ? await openSerial() : how === "ble" ? await openBluetooth() : openSim();
+      const link = how === "serial" ? await openSerial() : how === "ble" ? await (nativeBle ? openNativeBluetooth() : openBluetooth()) : openSim();
       await chamber.connect(link);
     } catch (e) {
       const msg = (e as Error).message || String(e);
-      if (!/cancel|No port selected|User cancelled/i.test(msg)) alert(`Couldn't connect: ${msg}`);
+      if (/permission/i.test(msg)) alert("Couldn't connect: Bluetooth permission is off. Allow \"Nearby devices\" for Light Chamber in your phone's Settings, Apps, then try again.");
+      else if (!/cancel|No port selected|User cancelled/i.test(msg)) alert(`Couldn't connect: ${msg}`);
     } finally {
       setBusy("");
     }
@@ -90,14 +93,17 @@ export function ChamberPage() {
         <section className="card" aria-label="Connect">
           <div className="cta">
             {canUseSerial() && <button className="btn primary" disabled={!!busy} onClick={() => connect("serial")}>{busy === "serial" ? "Connecting…" : "Connect by USB"}</button>}
-            {canUseBluetooth() && <button className="btn primary" disabled={!!busy} onClick={() => connect("ble")}>{busy === "ble" ? "Connecting…" : "Connect by Bluetooth"}</button>}
+            {bleOk && <button className="btn primary" disabled={!!busy} onClick={() => connect("ble")}>{busy === "ble" ? "Connecting…" : "Connect by Bluetooth"}</button>}
             <button className="btn" disabled={!!busy} onClick={() => connect("sim")}>Simulated chamber</button>
           </div>
-          {!canUseSerial() && !canUseBluetooth() && (
+          {nativeBle && (
+            <p className="fine">Tap <strong>Connect by Bluetooth</strong>, allow &ldquo;Nearby devices&rdquo; the first time, then pick the LightChamber in the list. The app never uses Bluetooth to find your location. USB needs Chrome or Edge on a computer.</p>
+          )}
+          {!canUseSerial() && !bleOk && (
             <p className="guard-note lim">
               {native
-                ? "The Android app can't reach Bluetooth or USB devices yet (that arrives with a later update). Meanwhile open the website in Chrome on this phone: Chrome on Android connects over Bluetooth."
-                : "This browser can't reach Bluetooth or USB devices. Use Chrome or Edge on a computer, or Chrome on Android. iPhone and iPad browsers can't connect to hardware."}
+                ? "This copy of the app has no Bluetooth yet. Update the app, or open the website in Chrome on this phone: Chrome on Android connects over Bluetooth."
+                : "This browser can't reach Bluetooth or USB devices. Use Chrome or Edge on a computer, Chrome on Android, or the Android or iPhone app. iPhone and iPad browsers can't connect to hardware."}
             </p>
           )}
           <p className="fine">The chamber's firmware, wiring and parts are in the <a href="./hardware/build-guide.html">build guide</a>. It answers the app's heartbeat every second; if the app goes quiet for 3 seconds, the chamber fades its sound and lights to safe idle over 2 seconds on its own.</p>

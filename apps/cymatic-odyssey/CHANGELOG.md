@@ -2,6 +2,36 @@
 
 Every phase appends: what was built, what is stubbed, what is untested, and what couldn't be verified.
 
+## Tuner and phone Bluetooth (2026-12-28)
+
+Eddie's add-ons after P3: "a backscreen tuner with customizable frequencies" and "yes add the bluetooth plugin and build the tuner".
+
+**Built**
+- **Bluetooth from the Android and iPhone apps** (`@capacitor-community/bluetooth-le` 8.4.0, MIT, approved by Eddie). New `openNativeBluetooth` link in `apps/web/src/hardware/links.ts`: same service, characteristics, line framing and 180-byte pieces as Web Bluetooth (smaller pieces if the phone's MTU is small), each write confirmed before the next so pieces never arrive out of order; one close event on a dropped link; "Bluetooth is off" and "permission is off" messages. The plugin is loaded only inside the apps (a separate 16 kB chunk the website never downloads). Android: "Nearby devices" only on Android 12+ (`neverForLocation`), location only on Android 11 and older where the system needs it for any Bluetooth search; iOS: Bluetooth usage text. The Chamber page shows **Connect by Bluetooth** in the app; the capability panel reports it.
+- **Tuner** (`#/tuner`, a new bottom tab and a Home tile):
+  - **Listen**: microphone pitch to 0.1 Hz with the note and cents (A = 440, 432 or any value 400-480), a needle against the nearest target or note, "steady" and "held" badges, input level. Own pitch detector (`packages/core-audio/src/pitch.ts`): YIN with an FFT-based difference function (about 20 readings a second), plus a **bowl mode**: when a bowl's inharmonic partials fake a lower "virtual" pitch, the spectrum is checked and the bowl's real lowest partial is used.
+  - **Pick up my bowl**: saves the median pitch of the last 2 s as "My bowl N" (and its strongest overtones in the log).
+  - **Target lists**: your own lists (new, rename, duplicate, delete, add by typing or "add what I hear", paste or share as text) and built-in lists: the 30 styles' drive frequencies, the tradition frequencies (labelled Tradition, C-SOL-01, no benefits claimed) and notes A2-A5 following the reference pitch.
+  - **Drone** with a **harmony helper** (pure-ratio second tone), through the one audio engine (master level, limiter, fades, FADE ALL). **Keep playing with the screen off**: routes the guarded output through an `<audio>` element with Media Session lock-screen controls (opt-in; `AudioEngine.setScreenOffPlayback`). **Keep the screen on** (Wake Lock).
+  - **Send to the water**: the note moved by whole octaves into 5-1440 Hz, each with its simulated ripple size for your water depth, the octave nearest 8 mm suggested; play it on your chamber (20 %, 1.5 s fade-in, guarded), or open it in the simulator (`#/learn/simulator?f=`) or the Console (`#/play?f=`, new console deep link).
+  - **Session log** of saved readings and bowls, copy as text or clear; kept only on the device (500 entries).
+- Privacy policy, TRANSPARENCY, PLATFORM_LIMITS, DEPENDENCIES, store listing (description, what's new, permissions for the Data safety form), STEP-BY-STEP and README updated. App 1.4.0 (Android versionCode 5).
+
+**Tests**
+- Vitest 188 (was 153). New: pitch 20 (pure tones 30-1900 Hz within 1.5 cents, rich tone at its fundamental, bowl-like tones including one whose second partial is louder, silence and noise rejected, DC offset, speed, tracker steadiness, octave slips, bowl capture), tuner model 9 (built-in lists, never-say check, nearest target, share and paste round trip, damaged saves, water octaves and ripple sizes, harmonies, log text), native Bluetooth 5 (UUIDs and no-location init, 180-byte and small-MTU chunking in order, notification framing, one close, Bluetooth off), capabilities 1.
+- Browser: `pnpm tuner:check` **25/25** with Chromium's fake microphone playing generated sounds: a bowl-like 213.4 Hz tone read as 213.4 Hz in bowl mode, saved by Pick up my bowl with overtones 213.4 / 578.3 / 1109.7 Hz; A4 440 Hz read as A4 +0 cents and +32 cents at A = 432; Hold; drone with harmony; screen-off route on; lock-screen title; FADE ALL stops the drone; lists add, paste and survive a reload; tradition label; 390 px layout; simulator and Console deep links; Send to the water plays on the simulated chamber. Bottom bar with 7 tabs fits 320-390 px. Earlier suites still pass: chamber 17/17, console 20/20, learn 9/9, audio 15/15.
+- Android: the 1.4.0 project with the plugin compiles (`assembleDebug`); merged permissions checked with aapt2.
+
+**Stubbed**
+- Reliable screen-off playback **inside the installed apps** needs a native foreground-service audio plugin (add-on question).
+
+**Untested**
+- No real phone has used the Tuner's microphone or the app's Bluetooth with a real chamber. A real singing bowl hasn't been measured (only generated bowl-like tones).
+- Screen-off playback on a real locked phone (Chrome on Android expected to work; iPhone browsers may pause).
+
+**Couldn't verify**
+- **The signed 1.4.0 Android release:** this build machine is new and the upload key (made earlier, sent to Eddie, never committed) isn't on it. A new key must not be made: Google Play would refuse updates signed with it. The website keeps the signed 1.3.0 installer until the key is back.
+
 ## P3 - Hardware and light (2026-12-14)
 
 **Built**

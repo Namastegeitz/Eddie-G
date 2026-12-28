@@ -28,7 +28,7 @@ export interface ProbeEnv {
   matchMedia?: (q: string) => { matches: boolean };
   __TAURI__?: unknown;
   __TAURI_INTERNALS__?: unknown;
-  Capacitor?: { isNativePlatform?: () => boolean };
+  Capacitor?: { isNativePlatform?: () => boolean; isPluginAvailable?: (name: string) => boolean };
   document?: { createElement?: (tag: string) => { getContext?: (k: string) => unknown } };
 }
 
@@ -37,6 +37,7 @@ const has = (v: unknown): CapStatus => (v ? "yes" : "no");
 export function detectCapabilities(env: ProbeEnv): Capability[] {
   const nav = env.navigator ?? {};
   const native = Boolean(env.__TAURI__ || env.__TAURI_INTERNALS__ || env.Capacitor?.isNativePlatform?.());
+  const nativeBle = native && (env.Capacitor?.isPluginAvailable?.("BluetoothLe") ?? false);
   const AC = env.AudioContext;
   const sink = AC?.prototype && "setSinkId" in AC.prototype;
   let webgl2: CapStatus = "unknown";
@@ -53,9 +54,9 @@ export function detectCapabilities(env: ProbeEnv): Capability[] {
     { id: "audioWorklet", label: "AudioWorklet (click-free oscillators)", status: has(env.AudioWorkletNode), note: "Phase-continuous glides." },
     { id: "setSinkId", label: "Choose audio output device", status: sink ? "yes" : "no", note: sink ? "Can send DRIVE to a USB audio device." : "Not in this browser: use the desktop app, the ESP32 synth, or one shared output." },
     { id: "webSerial", label: "USB serial to the chamber (Web Serial)", status: native ? "unknown" : has(nav.serial), note: native ? "Native app: serial goes through the native layer (P8)." : "Chrome/Edge desktop only." },
-    { id: "webBluetooth", label: "Bluetooth to the chamber (Web Bluetooth)", status: native ? "unknown" : has(nav.bluetooth), note: native ? "Native app: BLE goes through the native plugin (P8)." : "Not available in Safari / iOS." },
+    { id: "webBluetooth", label: "Bluetooth to the chamber", status: nativeBle ? "yes" : native ? "unknown" : has(nav.bluetooth), note: nativeBle ? "Phone app: Bluetooth through the app's built-in Bluetooth plugin." : native ? "This app build has no Bluetooth plugin; update the app." : "Web Bluetooth. Not available in Safari / iOS browsers; the iPhone app can connect." },
     { id: "lan", label: "Talk to LAN devices (WLED / ESP32 over http/ws)", status: native ? "yes" : https ? "no" : "unknown", note: native ? "Native networking." : "Browsers block http:// and ws:// from an https page (mixed content); use the desktop or mobile app." },
-    { id: "camera", label: "Camera (calibration, Symmetry Score)", status: has(nav.mediaDevices?.getUserMedia), note: "Used for the Bowl Fingerprint (P5)." },
+    { id: "camera", label: "Camera and microphone", status: has(nav.mediaDevices?.getUserMedia), note: "Microphone for the Tuner (analysed on the device, never recorded); camera for the Bowl Fingerprint (P5)." },
     { id: "vibration", label: "Vibration / haptics", status: has(nav.vibrate), note: "Optional cues." },
     { id: "wakeLock", label: "Keep the screen awake", status: has(nav.wakeLock), note: "Long sessions may pause when the screen locks, especially on iOS." },
     { id: "webgl2", label: "WebGL2 (water simulator)", status: webgl2, note: "Simulator quality tiers (P2)." },

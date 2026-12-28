@@ -11,4 +11,5 @@ export * from "./analysis";
 export * from "./ratios";
 export * from "./presets";
 export * from "./headphoneCheck";
+export * from "./pitch";
 export const STATUS = { phase: "P1", implemented: true } as const;

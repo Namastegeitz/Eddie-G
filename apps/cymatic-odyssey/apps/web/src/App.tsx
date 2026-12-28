@@ -10,11 +10,13 @@ import { BuildPage, DevicePage, SafetyPage } from "./pages/Info";
 import { Studio } from "./pages/Studio";
 import { LearnPage } from "./pages/Learn";
 import { ChamberPage } from "./pages/Chamber";
+import { TunerPage } from "./pages/Tuner";
 
 const NOTICE_KEY = "clc-safety-notice-v1";
 const TABS = [
   { id: "", label: "Home", icon: "home" },
   { id: "studio", label: "Studio", icon: "studio" },
+  { id: "tuner", label: "Tuner", icon: "tuner" },
   { id: "play", label: "Console", icon: "play" },
   { id: "learn", label: "Learn", icon: "learn" },
   { id: "styles", label: "Library", icon: "styles" },
@@ -84,6 +86,7 @@ export function App() {
   else if (top === "studio") page = <Studio />;
   else if (top === "learn") page = <LearnPage topic={route.path[1]} />;
   else if (top === "chamber") page = <ChamberPage />;
+  else if (top === "tuner") page = <TunerPage />;
   else if (top === "safety") page = <SafetyPage />;
   else if (top === "device") page = <DevicePage />;
   else if (!onPlay) page = <Home />;
