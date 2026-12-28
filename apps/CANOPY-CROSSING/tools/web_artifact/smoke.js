@@ -11,7 +11,8 @@
 // "?level" here adds the game's --skip-tutorial --skip-intros --play=...
 // launch switches), so all three views are there. The tablet opens the page
 // as a first-time visitor does: the tutorial, which keeps to bird's-eye and
-// first person.
+// first person. Last, a phone opens Home, taps the promo code bar, types
+// "Travel" in the page's text box and checks every jungle opens.
 //   node tools/web_artifact/smoke.js build/web_artifact canopy-crossing.html [shots-dir]
 const http = require('http');
 const fs = require('fs');
@@ -23,6 +24,7 @@ const page_name = process.argv[3] || 'canopy-crossing.html';
 const shots = process.argv[4] || '';
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm', '.png': 'image/png' };
 const LEVEL_ARGS = ['--', '--skip-tutorial', '--skip-intros', '--play=journey,amazon,1'];
+const HOME_ARGS = ['--', '--skip-tutorial', '--skip-intros', '--no-nudges', '--screen=home'];
 const ALL_VIEWS = ['bird', 'chase', 'fpv'];
 const TUTORIAL_VIEWS = ['bird', 'fpv'];
 
@@ -33,10 +35,10 @@ function serve() {
       const f = path.join(dir, decodeURIComponent(where));
       if (!f.startsWith(dir) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end(); }
       res.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream' });
-      if (query === 'level' && path.extname(f) === '.html') {
+      if ((query === 'level' || query === 'home') && path.extname(f) === '.html') {
         const html = fs.readFileSync(f, 'utf8');
         if (!html.includes('"args":[]')) fail('the page has no empty launch arguments to fill in');
-        return res.end(html.replace('"args":[]', '"args":' + JSON.stringify(LEVEL_ARGS)));
+        return res.end(html.replace('"args":[]', '"args":' + JSON.stringify(query === 'home' ? HOME_ARGS : LEVEL_ARGS)));
       }
       fs.createReadStream(f).pipe(res);
     });
@@ -189,6 +191,36 @@ async function switched(page, act) {
       }
       await c2.close();
     }
+    // the promo code bar on Home: a finger taps the field, the page's own
+    // text box comes up (a phone shows its keyboard only for one of those),
+    // "Travel" typed and Redeem tapped opens every jungle
+    {
+      const c3 = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 3 });
+      const p3 = await c3.newPage();
+      p3.on('pageerror', e => errors.push(e.message));
+      await p3.goto(url + '?home');
+      await p3.waitForFunction(() => window.__canopy && window.__canopy.done && window.__canopy.promo, null, { timeout: 180000 });
+      await p3.waitForTimeout(1500);
+      const promo = async () => JSON.parse(await p3.evaluate(() => window.__canopy.promo));
+      const s0 = await promo();
+      const b3 = await p3.locator('#canvas').boundingBox();
+      await p3.touchscreen.tap(b3.x + s0.field[0] * b3.width, b3.y + s0.field[1] * b3.height);
+      const input = p3.locator('#canopy-text-prompt-input');
+      await input.waitFor({ state: 'visible', timeout: 20000 });
+      await input.tap();
+      await p3.keyboard.type('Travel');
+      if (shots) await p3.screenshot({ path: path.join(shots, 'smoke_promo.png') });
+      await p3.locator('#canopy-text-prompt-ok').tap();
+      await p3.waitForFunction(() => { const s = JSON.parse(window.__canopy.promo || '{}'); return s.maps === s.playable && !s.open; }, null, { timeout: 30000 });
+      await p3.waitForTimeout(800);
+      const s1 = await promo();
+      if (shots) await p3.screenshot({ path: path.join(shots, 'smoke_promo_done.png') });
+      console.log(`promo code by touch: ${s0.maps} -> ${s1.maps} of ${s1.playable} jungles (${s1.result})`);
+      if (s0.maps >= s0.playable) fail('a new player already owned every jungle before the code');
+      if (s1.result !== 'granted' || s1.maps !== s1.playable) fail('typing Travel in the promo box did not open every jungle: ' + JSON.stringify(s1));
+      if (await p3.locator('#canopy-text-prompt').count()) fail('the promo text box stayed on the page after Redeem');
+      await c3.close();
+    }
     const fatal = errors.filter(e => /abort|RuntimeError|out of memory|unreachable|SCRIPT ERROR/i.test(e));
     if (fatal.length) fail('errors in the page: ' + fatal.slice(0, 5).join(' | '));
   } catch (e) {
@@ -197,5 +229,5 @@ async function switched(page, act) {
     await browser.close();
     srv.close();
   }
-  if (!process.exitCode) console.log('web smoke: the three views switch by touch on a phone, by mouse click and with the X key; the tutorial\'s two by touch on a tablet');
+  if (!process.exitCode) console.log('web smoke: the three views switch by touch on a phone, by mouse click and with the X key; the tutorial\'s two by touch on a tablet; a promo code typed on a phone opens every jungle');
 })();

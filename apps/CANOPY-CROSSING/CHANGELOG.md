@@ -4,6 +4,12 @@ What changed for players, newest first. Version numbers follow
 `MAJOR.MINOR.PATCH`; every store build also gets a build number (the commit
 count, set by the release workflow).
 
+## Unreleased: promo codes
+
+- **A promo code bar on Home:** just above the bottom bar, type a code and tap Redeem. The code **travel** opens every jungle on the planet, free, and a card says how many new jungles you got, with a button straight to World. Capitals and spaces don't matter, and typing it again after an update brings any jungle added since. In the browser the code goes in a text box from the page itself, so a phone's keyboard comes up.
+- **Prices stay in the stores:** the Google Play and App Store versions don't show the bar and keep their map packs and prices exactly as they were. The bar is in the free web version, desktop and test builds.
+- Your saved game is untouched: the jungles a code opens are kept like ones you opened by playing.
+
 ## Unreleased: a livelier view from behind
 
 - **Your animal stands out:** in the view from behind it now has a thin dark outline (like the drawings in the bird's-eye view) and a soft rim of light, so it reads clearly against the jungle, with a proper shadow under its feet that shrinks and fades as it hops up. Small animals like the poison dart frog are a little bigger there.

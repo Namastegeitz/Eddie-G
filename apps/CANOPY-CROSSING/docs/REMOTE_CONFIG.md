@@ -30,6 +30,7 @@ file on the project's GitHub Pages site (no extra service, free).
 | `real_earth` | The World globe goes back to the LED-dot globe (free flight and the dive still show the real Earth) |
 | `free_flight` | No "Fly to the planet" card on Home and no "Fly there" on World |
 | `jump_in` | No dive from space before a level, and no "Jump-in dive" setting: levels start straight away |
+| `promo_codes` | No promo code bar on Home, and codes are refused (Google Play and App Store builds never show it anyway: their prices stay) |
 
 A switch only turns an existing feature off or back on. Never use it to
 reveal something new: App Review guideline 2.5.19 forbids hidden or dormant

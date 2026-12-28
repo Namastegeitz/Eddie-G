@@ -1,0 +1,14 @@
+{
+  "_doc": "Promo codes typed into the bar at the bottom of Home. Letters only matter, not capitals or spaces. Builds with real purchases (Google Play, App Store) don't show the bar and refuse codes unless store_builds is true, so the prices stay there. Grants use the same types as store products. Remote switch: promo_codes.",
+  "store_builds": false,
+  "max_length": 24,
+  "codes": [
+    {
+      "code": "travel",
+      "grants": [{"type": "maps", "where": {}}],
+      "title": "Every jungle is open!",
+      "text": "{count} new jungles are yours to explore. Pick one on World, or fly there.",
+      "already": "Every jungle is already open. Pick one on World, or fly there."
+    }
+  ]
+}

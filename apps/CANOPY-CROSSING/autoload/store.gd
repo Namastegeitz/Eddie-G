@@ -204,6 +204,42 @@ func grant_product(p: Dictionary, source: String) -> void:
 	Save.mark()
 
 
+# ------------------------------------------------------------------ promo codes
+
+## The promo code bar on Home shows only where it is switched on (remote
+## switch promo_codes) and in builds without real purchases: the beta link,
+## desktop and test builds. Google Play and App Store builds keep their
+## prices (content/store/promo_codes.json "store_builds").
+func promo_offered() -> bool:
+	if not RemoteConfig.enabled("promo_codes") or Content.promo.get("codes", []).is_empty():
+		return false
+	return is_sandbox() or bool(Content.promo.get("store_builds", false))
+
+
+## Redeem a typed code. Returns {result: "granted" | "already" | "invalid" |
+## "off", title, text, count}. A code can be typed again later: it hands out
+## only what you don't have yet (say, a jungle added in an update).
+func redeem(typed: String) -> Dictionary:
+	if not promo_offered():
+		return {"result": "off", "title": "Promo codes aren't on here", "text": "", "count": 0}
+	var pc := Content.promo_code(typed)
+	if pc.is_empty():
+		Analytics.event("promo", {"result": "invalid"})
+		return {"result": "invalid", "title": "That code didn't work", "text": "Check the spelling and try again.", "count": 0}
+	var key := Content.promo_key(String(pc.code))
+	var before: int = Save.data.owned_maps.size() + Save.data.owned_animals.size() + Save.data.owned_cosmetics.size()
+	grant_product({"id": "promo_" + key, "type": "promo", "grants": pc.get("grants", [])}, "promo")
+	Save.data.owned_products.erase("promo_" + key)      # a code isn't a purchase
+	var got: int = Save.data.owned_maps.size() + Save.data.owned_animals.size() + Save.data.owned_cosmetics.size() - before
+	Save.set_flag("promo_" + key)
+	var result := "granted" if got > 0 else "already"
+	Analytics.event("promo", {"result": result, "code": key, "count": got})
+	changed.emit()
+	if got == 0:
+		return {"result": result, "title": String(pc.get("title", "Code accepted")), "text": String(pc.get("already", "You already have everything this code gives.")), "count": 0}
+	return {"result": result, "title": String(pc.get("title", "Code accepted")), "text": String(pc.get("text", "")).format({"count": got}), "count": got}
+
+
 # ------------------------------------------------------------------ packs
 
 ## The product that unlocks a pack-locked animal: its map pack if there is

@@ -30,6 +30,7 @@ var skills := {}                # skill upgrade rules (content/skills.json)
 var difficulty := {}            # difficulty tiers (content/difficulty.json)
 var models := {}                # detailed models per hazard (content/models.json)
 var flight := {}                # free flight and the jump-in dive (content/flight.json)
+var promo := {}                 # promo codes for the bar on Home (content/store/promo_codes.json)
 var errors: PackedStringArray = []
 var loaded_files := 0
 var _items := {}
@@ -65,6 +66,7 @@ func reload() -> void:
 	difficulty = _load_one("difficulty.json")
 	models = _load_one("models.json")
 	flight = _load_one("flight.json")
+	promo = _load_one("store/promo_codes.json")
 	_items.clear()
 	for it in collectibles.get("items", []):
 		_items[String(it.id)] = it
@@ -210,6 +212,26 @@ func collectible(id: String) -> Dictionary:
 	return _items.get(id, {})
 
 
+## A promo code as typed, the way codes are matched: letters and digits
+## only, lower case ("  Travel " and "TRAVEL" are both "travel").
+static func promo_key(typed: String) -> String:
+	var out := ""
+	for ch in typed.to_lower():
+		if (ch >= "a" and ch <= "z") or (ch >= "0" and ch <= "9"):
+			out += ch
+	return out
+
+
+func promo_code(typed: String) -> Dictionary:
+	var key := promo_key(typed)
+	if key == "":
+		return {}
+	for pc in promo.get("codes", []):
+		if promo_key(String(pc.get("code", ""))) == key:
+			return pc
+	return {}
+
+
 func playable_maps() -> Array[String]:
 	var out: Array[String] = []
 	for id in map_order:
@@ -333,6 +355,15 @@ func validate() -> void:
 		var acc: Dictionary = m.get("access", {})
 		if acc.get("type", "") == "pack" and product(String(acc.get("product", ""))).is_empty():
 			errors.append("map %s: access product %s not in catalog" % [id, acc.get("product")])
+	var seen_codes := {}
+	for pc in promo.get("codes", []):
+		var key := promo_key(String(pc.get("code", "")))
+		if key == "" or seen_codes.has(key):
+			errors.append("promo code %s: empty or listed twice" % pc.get("code", "?"))
+		seen_codes[key] = true
+		for g in pc.get("grants", []):
+			if not String(g.get("type", "")) in GRANT_TYPES:
+				errors.append("promo code %s: unknown grant %s" % [pc.get("code", "?"), g.get("type", "?")])
 	for p in catalog.get("products", []):
 		for g in p.get("grants", []):
 			var gt := String(g.get("type", ""))

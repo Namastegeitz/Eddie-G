@@ -72,6 +72,8 @@ func _ready() -> void:
 				await _play_store()
 			"opening":
 				await _opening()
+			"promo":
+				await _promo()
 		print("phase audit (%s): %d passed, %d failed" % [only, passed, failed])
 		Save.wipe()
 		Save.path = real_save
@@ -94,6 +96,7 @@ func _ready() -> void:
 	await _hd_terrain()
 	_level_growth()
 	await _opening()
+	await _promo()
 	await _stability()
 	await _play_store()
 	_phase8()
@@ -2422,6 +2425,123 @@ func _opening() -> void:
 	main.queue_free()
 	await get_tree().process_frame
 	Save.wipe()
+
+## The promo code bar on Home: "travel" opens every jungle, in builds
+## without real purchases; Google Play and App Store builds keep their prices.
+func _promo() -> void:
+	begin("Promo codes: the bar on Home ('travel' opens every jungle)")
+	Save.wipe()
+	Save.data.tutorial_done = true
+	Save.data.seen_intro = Content.playable_maps()
+	var main: Control = load("res://scenes/main.tscn").instantiate()
+	add_child(main)
+	await get_tree().process_frame
+	var playable := Content.playable_maps()
+	var free_n := 0
+	var packs := 0
+	var priced := 0
+	for m in playable:
+		if Save.owns_map(m):
+			free_n += 1
+		if String(Content.map(m).get("access", {}).get("type", "")) == "pack":
+			packs += 1
+			if float(Content.product(Store.map_product(m)).get("price_usd", 0.0)) > 0.0:
+				priced += 1
+	check("a new player owns only the free jungle; the others are map packs", free_n >= 1 and free_n < playable.size(), "%d of %d" % [free_n, playable.size()])
+	check("codes match whatever the capitals and spaces", Content.promo_key("  TraVel ") == "travel" and Content.promo_key("t r a v e l!") == "travel" and not Content.promo_code("Travel").is_empty() and Content.promo_code("travle").is_empty() and Content.promo_code("").is_empty())
+	check("the codes file loads with no errors", not Content.promo.get("codes", []).is_empty() and Array(Content.errors).filter(func(e): return "promo" in e).is_empty())
+	check("the beta link, desktop and test builds offer codes (no real purchases there)", Store.is_sandbox() and Store.promo_offered())
+	Game.goto("home")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var h: Control = Game.current
+	var bar: PromoBar = h.find_child("PromoBar", true, false)
+	var nav: Control = h.find_child("NavBar", true, false)
+	check("Home has a promo code bar: a field and Redeem", bar != null and bar.field != null and bar.redeem_button != null and bar.redeem_button.text == "Redeem" and bar.field.placeholder_text == "Promo code")
+	if bar == null or nav == null:
+		main.queue_free()
+		await get_tree().process_frame
+		Save.wipe()
+		return
+	var br := bar.get_global_rect()
+	var nr := nav.get_global_rect()
+	check("...at the bottom of the screen, just above the bottom bar", br.end.y <= nr.position.y + 1.0 and nr.position.y - br.end.y < 40.0 and br.position.y > h.size.y * 0.6, "%s / %s" % [br, nr])
+	check("...with big tap targets", bar.field.size.y >= 60.0 and bar.redeem_button.size.y >= 60.0 and bar.redeem_button.size.x >= 120.0, "%s %s" % [bar.field.size, bar.redeem_button.size])
+	var vs: VScrollBar = (h.find_children("*", "ScrollContainer", true, false)[0] as ScrollContainer).get_v_scroll_bar()
+	check("...and Home still fits a phone screen without scrolling", vs.max_value <= vs.page + 2.0, "%.0f of %.0f" % [vs.max_value, vs.page])
+	check("on the web it types in the page's own text box (so a phone keyboard comes up); here, in the field", not WebTextPrompt.available() and bar.field.virtual_keyboard_enabled)
+	var got := [{}]
+	bar.redeemed.connect(func(x): got[0] = x)
+	# a wrong code
+	var before: Array = Save.data.owned_maps.duplicate()
+	bar.field.text = "jungle123"
+	bar._on_redeem()
+	await get_tree().process_frame
+	var card: PromptCard = h.find_child("PromoResult", true, false)
+	check("a wrong code: it didn't work, nothing given", got[0].get("result") == "invalid" and Save.data.owned_maps == before and card != null and "didn't work" in String(got[0].get("title", "")), str(got[0]))
+	if card:
+		card.close("ok")
+	await get_tree().process_frame
+	# travel
+	bar.field.text = "  Travel "
+	bar._on_redeem()
+	await get_tree().process_frame
+	var all_owned := true
+	for m in playable:
+		all_owned = all_owned and Save.owns_map(m)
+	card = h.find_child("PromoResult", true, false)
+	check("'travel' opens every jungle", all_owned and got[0].get("result") == "granted" and int(got[0].get("count", 0)) == playable.size() - free_n, str(got[0]))
+	var words := []
+	if card:
+		for b in card.find_children("*", "Button", true, false):
+			words.append((b as Button).text)
+	check("...says how many, offers Go to World, and empties the field", card != null and "%d new jungles" % (playable.size() - free_n) in String(got[0].get("text", "")) and words.has("Go to World") and bar.field.text == "", str(words))
+	check("...is kept in the save (the jungles, and that the code was used), but isn't a purchase", Save.flag("promo_travel") and not "promo_travel" in Save.data.owned_products and Save.data.owned_products.is_empty())
+	var r := Store.redeem("TRAVEL")
+	check("typing it again: already open, nothing doubled", r.result == "already" and int(r.count) == 0 and Save.data.owned_maps.size() == playable.size(), str(r))
+	Save.data.owned_maps.erase(playable[-1])
+	r = Store.redeem("travel")
+	check("a jungle added in a later update comes with the code too", r.result == "granted" and int(r.count) == 1 and Save.owns_map(playable[-1]), str(r))
+	if card:
+		card.close("world")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var locked := []
+	if Game.current_name == "world":
+		for l in Game.current.find_children("*", "Label", true, false):
+			var t := (l as Label).text
+			if "to open" in t or "Map pack" in t:
+				locked.append(t)
+	check("Go to World: every jungle there is open to play", Game.current_name == "world" and locked.is_empty(), "%s %s" % [Game.current_name, locked])
+	check("map packs keep their prices (the Google Play products are unchanged)", packs > 0 and priced == packs, "%d of %d" % [priced, packs])
+	# builds with real purchases keep their prices: no bar, no codes
+	var label := Store.backend.name_label
+	var refused := true
+	for nm in ["google_play", "app_store", "unavailable"]:
+		Store.backend.name_label = nm
+		refused = refused and not Store.promo_offered() and Store.redeem("travel").result == "off"
+	Store.backend.name_label = "google_play"
+	Game.goto("home")
+	await get_tree().process_frame
+	check("Google Play and App Store builds: no promo bar and codes refused, so their prices stay", refused and Game.current.find_child("PromoBar", true, false) == null and Game.current.find_child("NavBar", true, false) != null)
+	Store.backend.name_label = label
+	RemoteConfig.config.flags["promo_codes"] = false
+	Game.goto("home")
+	await get_tree().process_frame
+	check("remote switch promo_codes off: no bar, codes refused", Game.current.find_child("PromoBar", true, false) == null and Store.redeem("travel").result == "off")
+	RemoteConfig.config.flags["promo_codes"] = true
+	RemoteConfig.config.flags["new_home"] = false
+	Game.goto("home")
+	await get_tree().process_frame
+	check("the classic home has the bar too", Game.current.find_child("PromoBar", true, false) != null)
+	RemoteConfig.config.flags["new_home"] = true
+	if FileAccess.file_exists("res://export_presets.cfg"):
+		var src := FileAccess.get_file_as_string("res://scripts/platform/web_text_prompt.gd")
+		check("the web text box is built without eval and puts keys back to the game after", not "eval(" in src and "canvas.focus()" in src and "preventDefault" in src)
+	main.queue_free()
+	await get_tree().process_frame
+	Save.wipe()
+
 
 ## Each level of a jungle looks richer than the one before (Terrain.lush).
 func _level_growth() -> void:

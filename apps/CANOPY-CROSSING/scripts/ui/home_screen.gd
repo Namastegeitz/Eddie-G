@@ -76,6 +76,8 @@ func _classic() -> void:
 	var info := UI.label(_status_line(), 22, UI.MUTED, false, HORIZONTAL_ALIGNMENT_CENTER)
 	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	root.add_child(info)
+	if Store.promo_offered():
+		root.add_child(PromoBar.make(self))
 
 
 ## The friendly home (remote switch "new_home"): one big Play card that
@@ -112,6 +114,8 @@ func _friendly() -> void:
 	root.add_child(top)
 	var hero := Hero.new()
 	hero.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	if Store.promo_offered():
+		hero.custom_minimum_size.y -= 92     # room for the promo bar, so a phone screen still fits without scrolling
 	root.add_child(hero)
 	var next := next_level()
 	var mp := Content.map(String(next.map))
@@ -205,6 +209,9 @@ func _friendly() -> void:
 	strip.add_child(film)
 	strip_sc.add_child(strip)
 	root.add_child(strip_sc)
+	# promo codes, just above the bottom bar (not in Google Play / App Store builds)
+	if Store.promo_offered():
+		outer.add_child(UI.margin(PromoBar.make(self), 24, 6, 24, 10))
 	outer.add_child(_nav_bar())
 
 
