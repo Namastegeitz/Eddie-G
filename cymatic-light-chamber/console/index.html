@@ -513,8 +513,9 @@ guardTones();
 // Deep links from the app hub: #style=S05 or #show=genesis picks it; audio still starts only when you press Start.
 function openFromHash(){
   const h=new URLSearchParams(location.hash.slice(1));
-  const sid=h.get('style'), shid=h.get('show');
-  if(sid && SBYID[sid]){ applyStyle(sid); $('narr').innerHTML='<b>'+SBYID[sid].name+'</b> is set up. Press <b>Start audio</b> to hear it.'; }
+  const sid=h.get('style'), shid=h.get('show'), fq=parseFloat(h.get('f'));
+  if(fq>=SG.AUDIO.driveHz[0] && fq<=SG.AUDIO.driveHz[1]){ setF(Math.round(fq*10)/10); $('narr').innerHTML='Drive set to <b>'+(Math.round(fq*10)/10)+' Hz</b> from the Tuner. Press <b>Start audio</b> to hear it, and start low.'; }
+  else if(sid && SBYID[sid]){ applyStyle(sid); $('narr').innerHTML='<b>'+SBYID[sid].name+'</b> is set up. Press <b>Start audio</b> to hear it.'; }
   else if(shid && SHOWS.some(x=>x.id===shid)){ vsel.value='show:'+shid; showSteps(findProg(vsel.value)); $('narr').innerHTML='Show <b>'+SHOWS.find(x=>x.id===shid).name+'</b> is ready. Press <b>Play</b> under Light shows &amp; voyages to start it.'; }
 }
 window.addEventListener('hashchange', openFromHash); openFromHash();
