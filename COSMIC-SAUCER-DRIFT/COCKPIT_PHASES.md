@@ -48,12 +48,12 @@ Speed, realistic against Classic, cockpit view, drawn by the processor (slower t
 it redraws the screens nearly every frame, so real gaps should be smaller):
 | Graphics | Classic | Realistic | Slower |
 | --- | --- | --- | --- |
-| Low (phone browsers) | 32.8 ms | 36.0 ms | 9 % |
+| Low (phone browsers) | 32.8 ms | 36.0 ms | 9.5 % |
 | Medium | 62.5 ms | 76 ms | 21 % |
-| High | 250 ms | 279 ms | 12 % (before the last savings) |
+| High | 250 ms | 279 ms | 12 % |
 
 **Over the limit, for Eddie to decide:** the web download grows from 19.4 to 25.3 MB packed (+30 %; 16 pilots
-3.2 MB, deck and hands 2.7 MB). It was 7 MB more before trimming. Nothing was published.
+3.2 MB, deck and hands 2.7 MB). The growth was 7 MB before trimming. Nothing was published.
 
 ## Ideas list (not started), best first
 1. **The realistic pilots everywhere:** the same sculpted heads in the Pilots screen, on the podium and in rivals'
