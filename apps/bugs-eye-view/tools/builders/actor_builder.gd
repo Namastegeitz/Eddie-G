@@ -454,6 +454,8 @@ static func bugs(force: bool) -> void:
 			_leg(rv, "Leg%s%d" % ["L" if x < 0.0 else "R", i + 1], x, roach_fwd[i], Vector3(x * 0.17, -0.08, -0.25 + i * 0.25),
 				0.36 + i * 0.04, 0.48 + i * 0.06, 0.35, 1.0, "roach", "roach_dark", 0.06, (i + (1 if x > 0.0 else 0)) % 2, true)
 	_merge_bug(rv)
+	# Run 4: the same pivots drive one skinned body (Medium and up).
+	BugBodies.cockroach(rv, [0.48, 0.54, 0.60])
 	add_skin(rv, "bug_cockroach", Vector3(1.1, 0.6, 2.2), Vector3(0, -0.05, -0.3))
 	_rig(r, "tripod")
 	var arrow := node3d(r, "SenseArrow", Vector3(0, 1.4, 0))
