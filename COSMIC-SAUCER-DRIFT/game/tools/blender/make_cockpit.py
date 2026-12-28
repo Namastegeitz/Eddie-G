@@ -8,7 +8,7 @@ Writes assets/cockpit/deck.glb and assets/cockpit/deck_light.png.
 Sizes are the cockpit's "inner" units: the pilot's eye is the origin. P(x, up, fwd) is a point to the
 right, above and ahead of the eye (Godot: x, y, -z). deck_light.png uses the second UV set:
 R = open to the sky (ambient occlusion), G = light from the glow strips and keys, B = light from the
-screens; each stored as a square root for finer darks.
+screens; each stored as a square root for finer darks. --fast: a quarter of the light samples (noisier).
 Material names are the slots RealDeck (scripts/race/real_deck.gd) dresses per craft.
 """
 import json
@@ -24,7 +24,7 @@ ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 FAST = "--fast" in ARGS
 PREVIEW = ARGS[ARGS.index("--preview") + 1] if "--preview" in ARGS else ""
 OUT = "assets/cockpit"
-SIZE = 1024 if FAST else 2048
+SIZE = 1024          # soft light needs no more; 2048 only adds minutes and download
 SAMPLES = 24 if FAST else 96
 SLOTS = ["panel", "dark", "metal", "leather", "trim", "rubber", "carbon", "strip", "key", "label", "red", "glass", "ink"]
 # One surface in the game for everything solid: the slot's number travels in the vertex colour.

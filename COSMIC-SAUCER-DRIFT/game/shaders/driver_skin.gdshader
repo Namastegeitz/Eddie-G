@@ -62,6 +62,7 @@ void vertex() {
 
 void fragment() {
 	vec4 t = texture(relief, UV);
+	t.a = clamp((t.a - 0.2) / 0.8, 0.0, 1.0);   // see sculpt.py build()
 	float open = t.b;
 	float nail = t.a * (1.0 - metal);
 	float n1 = noise3(op * 55.0);

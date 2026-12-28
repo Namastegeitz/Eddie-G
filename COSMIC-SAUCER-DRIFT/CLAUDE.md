@@ -157,6 +157,27 @@ unchanged. Briefing and guide text: `game/content/guide.json`.
 - Skyway bridge walls start at the deck (`TrackBuilder.BRIDGE_WALL_LOW`): lower ones caught craft on
   the road below.
 
+## Realistic cockpit (28 Dec 2026, branch `feature/real-cockpit`)
+- Eddie: "create more realistic detail with an alien driver ... more fine quality displays in the cockpit" and
+  "mirror the quality of detail and realism to Unreal engines". Plan, state and ideas: `COCKPIT_PHASES.md`;
+  method: the `phase-builder` skill. Setting `cockpit_detail`: real (default) | classic (the old cockpit,
+  unchanged; smoke group `cockpit` runs on classic, `realcockpit` on the new one). `dash3d` off still wins.
+- `CockpitShell` (deck, frame, materials, sun; built by `SaucerModel`) + `RealDeck extends CockpitDash` (screens,
+  controls, reactions) + `CockpitDriver` (hands, arms, wrist computer) + `AlienPortrait`/`AlienHead` (the pilot
+  camera). Instruments: `DashScreenHD` (atlas regions in `REGION`; no label under 9 px at 1280x720).
+- Models are made by scripts, no paid credits: `tools/blender/make_cockpit.py` (deck + Cycles light bake, about
+  4 minutes; `--fast` for tries), `tools/sculpt/make_hands.py`, `make_heads.py [ids]` (all heads 45 s) on the
+  sculpt kit `tools/sculpt/sculpt.py` (needs numpy, scipy, scikit-image, fast-simplification, xatlas, Pillow).
+  Then `godot --headless --path . --import`. A changed shape keeps its `.import` settings (lossy, size limits).
+- Sculpt rules: `write_glb` refuses inside-out faces; the texture's alpha is stored as 0.2 + 0.8 x mask because
+  lossy packing wipes colour where alpha is 0 (the shaders undo it). Hand and sleeve constants (WRIST, CUFF,
+  ELBOW, KNUCKLE, HINGE) exist in both `make_hands.py` and `cockpit_driver.gd`: change both.
+- Faces move in `face_pose.gdshaderinc` (vertex colour R jaw, G mouth corner, B brow); moods in `AlienHead.POSE`.
+- `Race._own_fx_layer`: a driver's own boost ring is on their pilot layer, so it doesn't cut through the cabin.
+- Look: `tests/cockpit_shots.tscn -- <dir> aurora [pilot=krell] [boost|hit] [detail=classic]`,
+  `tests/alien_shots.tscn -- <file.png> [ids=zib,nova] [mood=all]`, `tests/part_view.tscn -- <file.png> hand`.
+  Speed: `tests/cockpit_bench.tscn -- detail=real|classic quality=low` (alternate the two, use medians).
+
 ## Walk-in arcade (22 Dec 2026, branch `arcade/walk-in`)
 - Eddie: "Add a walk-in arcade". Up to 30 original classic-style cabinet games, built one at a
   time, each committed on its own; the plan and progress are in `ARCADE.md`. Don't merge into

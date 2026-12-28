@@ -23,6 +23,7 @@ void vertex() {
 
 void fragment() {
 	vec4 t = texture(relief, UV);
+	t.a = clamp((t.a - 0.2) / 0.8, 0.0, 1.0);   // see sculpt.py build()
 	open_v = t.b;
 	vec3 col = cloth.rgb * (0.55 + 0.5 * t.b);
 	col = mix(col, trim.rgb * 0.8, t.a);

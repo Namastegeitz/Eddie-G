@@ -209,6 +209,11 @@ view (in split-screen each player has their own tab). The choice is
 remembered (also in Settings and the pause menu). The race simulator switches
 the cockpit on and off on all 42 layouts and checks the camera every time.
 
+Settings > Cockpit detail picks **Realistic** (default: a modelled deck with
+baked light, finer displays, and your alien's own hands and face) or
+**Classic** (the earlier cockpit). How it is made and what could come next:
+`../COCKPIT_PHASES.md`.
+
 ## Power-ups and lineups
 
 Twenty power-ups from glowing crates: **Homing Rocket**, **Pulse Laser**

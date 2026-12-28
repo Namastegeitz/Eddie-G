@@ -177,7 +177,10 @@ def grad(f, p, e):
 
 def simplify(v, f, tris):
     import fast_simplification
-    v2, f2 = fast_simplification.simplify(v, f, target_reduction=max(0.0, 1 - tris / len(f)), agg=4)
+    v2, f2 = v, f
+    for agg in (4, 7, 9):       # flat facets need a firmer push
+        if len(f2) > tris * 1.1:
+            v2, f2 = fast_simplification.simplify(v2, f2, target_reduction=max(0.0, 1 - tris / len(f2)), agg=agg)
     return v2.astype(F), f2.astype(np.int64)
 
 
@@ -319,6 +322,9 @@ def build(f, detail, box, step, tris, px, mask=None, colour=None, world=None, re
     ao = openness(world, q + g * 0.001, g, reach)
     img[M] = np.stack([0.5 + 0.5 * x * k, 0.5 + 0.5 * y * k, ao, mask(q) if mask else np.ones(len(q), F)], -1)
     img = spread(img, M)
+    # Lossy packing throws the colour away where alpha is 0, so it never is
+    # (the shaders undo this with (a - 0.2) / 0.8).
+    img[..., 3] = 0.2 + 0.8 * sat(img[..., 3])
     tex = Image.fromarray((sat(img) * 255 + 0.5).astype(np.uint8), "RGBA")
     print(f"  {hi} -> {len(fc)} triangles, {len(v)} vertices, texture filled {M.mean():.0%}")
     return {"v": v, "f": fc, "n": n, "uv": uv, "t": tan, "c": colour(v, n) if colour else None}, tex

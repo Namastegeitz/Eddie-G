@@ -69,6 +69,21 @@ behaviour, and old saves load unchanged.
 - Settings > Front screen words turns it all off (the front screen is then exactly as before);
   Reduce motion gives a calm version without stones.
 
+### Added (28 Dec 2026): the realistic cockpit and its alien driver
+(branch `feature/real-cockpit`)
+- **A new flight deck:** modelled dash, leather, brushed metal, glass posts, switches and knobs in
+  place of the stretched picture. Its light is worked out by a path tracer and baked in; the sun
+  throws the window posts' shadows across it. Every craft theme keeps its colours.
+- **Finer displays:** a wider main screen, redrawn instruments, a strip with the racers ahead and
+  behind, and no label under 9 pixels at 1280x720. The hands no longer cover anything.
+- **An alien at the controls:** sculpted hands and suit arms in your pilot's own skin. Fingers pull
+  and press when you use the throttle, boost or an item; a wrist computer shows the heartbeat.
+- **Sixteen sculpted pilots** on the cockpit's pilot camera, with wet eyes, blinking lids, a moving
+  mouth and eight moods.
+- **A cabin that reacts:** screens switch on at the start, hits and speed shake it, warnings turn
+  the light strips red. Reduce motion turns the shaking off.
+- Settings > Cockpit detail: Realistic (default) or Classic (the cockpit as it was).
+
 ### Fixed (27 Dec 2026)
 - The side walls of the skyway bridges on Mars, Io and Kepler-16b hung down through the bridge and
   caught craft on the road below ("hit something solid" where the skyway comes back). They now

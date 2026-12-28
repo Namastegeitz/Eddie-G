@@ -42,7 +42,7 @@ SPEC = {
     "comet": dict(cr=(0.84, 0.76, 0.84), cy=0.22, jw=0.56, chin=0.08, cheek=0.08, brow=0.07, er=0.21, eyes=[(0.36, 0.17)], open=0.72, slant=8, my=-0.50, mw=0.30, lip=0.026, nose="snout", skin="fur", acc=["dogears"], fold=0.0),
     "imp": dict(cr=(0.86, 0.80, 0.86), jw=0.56, chin=0.19, cheek=0.16, brow=0.12, er=0.22, open=0.52, slant=22, mw=0.34, nose="slits", skin="scales", acc=["horns", "fangs", "pointears"]),
     "moth": dict(cr=(0.80, 0.80, 0.82), jw=0.50, chin=0.08, cheek=0.0, brow=0.02, er=0.34, eyes=[(0.42, 0.10)], open=0.94, slant=14, my=-0.55, mw=0.17, lip=0.022, nose="none", skin="fur", acc=["plumes", "ruff"], fold=0.0),
-    "seer": dict(cr=(0.80, 0.92, 0.82), cy=0.22, jw=0.52, chin=0.14, brow=0.05, er=0.20, eyes=[(0.42, 0.06), (0.0, 0.42)], open=0.66, slant=12, mw=0.22, lip=0.028, nose="none", skin="facets", acc=["crystals"], fold=0.0),
+    "seer": dict(tris=9000, cr=(0.80, 0.92, 0.82), cy=0.22, jw=0.52, chin=0.14, brow=0.05, er=0.20, eyes=[(0.42, 0.06), (0.0, 0.42)], open=0.66, slant=12, mw=0.22, lip=0.028, nose="none", skin="facets", acc=["crystals"], fold=0.0),
     "squid": dict(cr=(0.74, 1.10, 0.78), cy=0.42, jw=0.60, chin=0.02, cheek=0.0, brow=0.07, er=0.25, eyes=[(0.42, 0.06)], open=0.62, slant=-8, my=-0.50, mw=0.20, lip=0.030, nose="none", skin="slime", acc=["beard", "mantlefins"], neck=0.5, fold=0.0),
     "jelly": dict(cr=(1.02, 0.74, 1.00), cy=0.26, jw=0.62, chin=0.04, cheek=0.0, brow=0.0, er=0.25, eyes=[(0.38, 0.02)], open=0.80, slant=4, my=-0.46, mw=0.18, lip=0.024, nose="none", skin="slime", acc=["fringe"], neck=0.4, fold=0.0),
     "wraith": dict(cr=(0.78, 0.86, 0.84), jw=0.42, chin=0.15, cheek=0.17, brow=0.09, er=0.22, open=0.50, slant=18, mw=0.24, lip=0.022, nose="slits", skin="gaunt", acc=["hood"]),
@@ -612,14 +612,14 @@ class Head:
         return out
 
     def build(self):
-        st, px, tr = (0.022, 256, 5000) if FAST else (0.0135, 512, 6500)
+        st, px, tr = (0.022, 256, 5000) if FAST else (0.0135, 512, 5200)
         lo, hi = [-1.45, -1.62, -1.62], [1.45, 1.75, 1.30]
-        m, tex = build(self.field, self.detail, (lo, hi), st, tr, px, mask=self.mask, colour=self.weights, reach=0.22, eps=0.006)
+        m, tex = build(self.field, self.detail, (lo, hi), st, max(tr, self.s.get("tris", 0)), px, mask=self.mask, colour=self.weights, reach=0.22, eps=0.006)
         out = {"Head": m}
         gs = []
         for f, col, code in self.gear():
             v, fc = surface(f, lo, hi, st * 0.9)
-            v, fc = simplify(v, fc, min(3200, len(fc)))
+            v, fc = simplify(v, fc, int(np.clip(len(fc) * 0.06, 300, 2600)))
             n = grad(f, v, 0.008)
             c = np.zeros((len(v), 4), F)
             c[:, :3] = col if col is not None else (0, 0, 0)
