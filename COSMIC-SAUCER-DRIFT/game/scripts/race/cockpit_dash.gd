@@ -371,6 +371,10 @@ func _build_atlas() -> void:
 	_screen.size = Vector2(_atlas.size)
 	_screen.setup(self)
 	_atlas.add_child(_screen)
+	_build_portrait()
+
+
+func _build_portrait() -> void:
 	_portrait = PilotPortrait.new()
 	_portrait.name = "PortraitView"
 	add_child(_portrait)

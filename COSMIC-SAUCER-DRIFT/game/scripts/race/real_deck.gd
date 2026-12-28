@@ -128,6 +128,21 @@ func _build_atlas() -> void:
 	_atlas.add_child(_screen)
 
 
+## The realistic alien on the pilot camera. Low graphics gets a smaller,
+## slower picture (a few new ones a second), but still a living face.
+func _build_portrait() -> void:
+	if not AlienHead.has(String(racer.pilot.get("id", ""))):
+		super()
+		return
+	var face := AlienPortrait.new()
+	_portrait = face
+	_portrait.name = "PortraitView"
+	add_child(_portrait)
+	var px: int = {"low": 192, "medium": 256, "high": 384, "ultra": 512}.get(Game.quality(), 256)
+	face.glow = screen_c
+	face.setup(racer, px, true, {"low": 8.0, "medium": 15.0}.get(Game.quality(), 30.0))
+
+
 func _build_screens() -> void:
 	for key: String in ["main", "top", "map", "comms", "nav", "portrait"]:
 		var pod: Node3D = shell.nodes["Pod_" + key]

@@ -163,7 +163,7 @@ def surface(f, lo, hi, step):
         out[s:s + 400000] = f(pts[s:s + 400000])
     vol[near] = out
     v, fc, _, _ = marching_cubes(vol, 0.0, spacing=(step,) * 3)
-    return (v + lo).astype(F), fc[:, ::-1].astype(np.int64)
+    return (v + lo).astype(F), fc.astype(np.int64)
 
 
 def grad(f, p, e):
@@ -342,6 +342,9 @@ def write_glb(path, meshes):
         acc.append(d)
         return len(acc) - 1
     for name, m in meshes.items():
+        a, b, c = (m["v"][m["f"][:, i]] for i in range(3))
+        out = ((np.cross(b - a, c - a) * m["n"][m["f"][:, 0]]).sum(-1) > 0).mean()
+        assert out > 0.9, f"{name}: faces are inside out ({out:.0%} face the right way)"
         at = {"POSITION": add(m["v"].astype("<f4"), "VEC3", 5126, 34962), "NORMAL": add(m["n"].astype("<f4"), "VEC3", 5126, 34962),
               "TANGENT": add(m["t"].astype("<f4"), "VEC4", 5126, 34962), "TEXCOORD_0": add(m["uv"].astype("<f4"), "VEC2", 5126, 34962)}
         if m["c"] is not None:
