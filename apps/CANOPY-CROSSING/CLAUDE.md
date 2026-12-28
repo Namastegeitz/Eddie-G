@@ -94,6 +94,19 @@ view, where, steps, status) and `activity/*`.
   (`Gfx.msaa_3d`; none on a software renderer, `Gfx.software()`, so tests and GPU-less browsers stay fast); `Models3D.sharpen` sets anisotropic filtering on model
   materials once per model. Tests: phase audit "lively" checks in the chase
   section.
+- **Promo codes (since 2026-12-28)**: the bar above Home's bottom bar
+  (`scripts/ui/promo_bar.gd`, both home layouts) redeems codes from
+  `content/store/promo_codes.json` (letters and digits only, any case:
+  `Content.promo_key`) through `Store.redeem()`, which uses the product grant
+  types and notes `promo_<code>` in save flags (not a purchase). `travel`
+  gives every playable jungle. `Store.promo_offered()`: remote switch
+  `promo_codes` and only with the sandbox backend (beta link, desktop, test
+  APK), so Google Play / App Store builds never show it and keep their prices
+  (`store_builds` in the file; Apple forbids own unlock codes, guideline
+  3.1.1). On the web the field opens a real page text box
+  (`scripts/platform/web_text_prompt.gd`, no eval) because phone browsers only
+  raise the keyboard for one; the web smoke test types a code on a phone.
+  Tests: phase audit `--only=promo`.
 - **Level growth (since 2026-12-15)**: `Terrain.lush(row)` (0 on a jungle's
   level 1 .. 1 on level 10; endless +0.2 every 60 rows; daily 0.5) makes each
   level richer: more ground cover and edge plants in both views, fuller canopy

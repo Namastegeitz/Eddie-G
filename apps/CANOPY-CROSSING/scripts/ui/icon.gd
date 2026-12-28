@@ -3,7 +3,7 @@ extends Control
 ## Small line icons for the home bar, free flight and the dive, drawn with
 ## Draw.* so they stay sharp at any size and need no image files.
 ## Kinds: left right up down play rocket lock bolt home globe paw bag pass
-## gear infinity calendar film jump.
+## gear infinity calendar film jump ticket.
 
 var kind := ""
 var color := UI.TEXT
@@ -111,6 +111,12 @@ func _draw() -> void:
 			Draw.rect(self, Rect2(P.call(0.14, 0.22), Vector2(0.72, 0.18) * s), color)
 			Draw.line(self, P.call(0.32, 0.08), P.call(0.32, 0.3), color, w)
 			Draw.line(self, P.call(0.68, 0.08), P.call(0.68, 0.3), color, w)
+		"ticket":
+			Draw.polyline(self, PackedVector2Array([P.call(0.08, 0.26), P.call(0.92, 0.26), P.call(0.92, 0.4), P.call(0.84, 0.5), P.call(0.92, 0.6), P.call(0.92, 0.74), P.call(0.08, 0.74), P.call(0.08, 0.6), P.call(0.16, 0.5), P.call(0.08, 0.4), P.call(0.08, 0.26)]), color, w)
+			for i in 3:
+				var y := 0.33 + 0.13 * i
+				Draw.line(self, P.call(0.64, y), P.call(0.64, y + 0.07), color, w * 0.8)
+			Draw.star(self, P.call(0.38, 0.5), s * 0.12, color)
 		"film":
 			Draw.rrect(self, Rect2(P.call(0.08, 0.26), Vector2(0.58, 0.48) * s), s * 0.08, color)
 			Draw.poly(self, PackedVector2Array([P.call(0.66, 0.5), P.call(0.92, 0.3), P.call(0.92, 0.7)]), color)

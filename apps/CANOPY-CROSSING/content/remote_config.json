@@ -14,7 +14,8 @@
     "new_home": true,
     "real_earth": true,
     "free_flight": true,
-    "jump_in": true
+    "jump_in": true,
+    "promo_codes": true
   },
   "min_build": 0,
   "latest_build": 0,
