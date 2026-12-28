@@ -848,7 +848,11 @@ func _sound(name: String, r: Racer, vol_db := 0.0) -> void:
 
 func _on_racer_event(kind: String, d: Dictionary, r: Racer) -> void:
 	var cam := cam_for(r)
+	if fx:
+		fx.layer = _own_fx_layer(r)
 	_fx_for(kind, d, r)
+	if fx:
+		fx.layer = 1
 	match kind:
 		"hit":
 			if cam:
@@ -931,6 +935,17 @@ func _on_racer_event(kind: String, d: Dictionary, r: Racer) -> void:
 				Audio.play("whoosh")
 	if r.is_human:
 		Events.on_racer_event(kind, d)
+
+
+## The realistic cabin fills the view, so its driver doesn't see the rings
+## round their own craft (everyone else does). 1 = everybody sees them.
+func _own_fx_layer(r: Racer) -> int:
+	if r.model == null or not (r.model.dash is RealDeck) or not cockpit_on(r):
+		return 1
+	for k in cams.size():
+		if cams[k].target == r:
+			return 1 << (PILOT_LAYER_BIT + k)
+	return 1
 
 
 ## Visual effects for racer events (all pooled in RaceFx).

@@ -11,7 +11,8 @@ const H_TOP := Rect2(0, 304, 640, 80)
 const H_COMMS := Rect2(0, 384, 544, 120)
 const H_MAP := Rect2(640, 0, 384, 384)
 const H_NAV := Rect2(640, 384, 384, 85)
-const REGION := {"main": H_MAIN, "top": H_TOP, "comms": H_COMMS, "map": H_MAP, "nav": H_NAV}
+const H_WRIST := Rect2(544, 384, 96, 128)
+const REGION := {"main": H_MAIN, "top": H_TOP, "comms": H_COMMS, "map": H_MAP, "nav": H_NAV, "wrist": H_WRIST}
 
 var _fine: FontVariation
 var _icon: ItemIcon
@@ -22,6 +23,9 @@ var _hull := 100.0
 var _core := 1.0
 var _shield := 0.0
 var _last_t := 0.0
+## The driver's heart (beats a minute), and where in the beat it is.
+var bpm := 64.0
+var _beat := 0.0
 
 
 func setup(p_dash: CockpitDash) -> void:
@@ -55,6 +59,7 @@ func _draw() -> void:
 	_comms(H_COMMS)
 	_map(H_MAP)
 	_nav(H_NAV)
+	_vitals(H_WRIST, dt)
 
 
 # ---------------------------------------------------------------- helpers
@@ -517,3 +522,32 @@ func _comms(r: Rect2) -> void:
 		draw_multiline_string(_font, Vector2(x, r.position.y + 48), shown, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 104, sz, 2, dash.comms_color.lerp(Color.WHITE, 0.25))
 	else:
 		_text(Vector2(x, r.position.y + 74), "COMMS  CH 1", 36, _soft(), HORIZONTAL_ALIGNMENT_LEFT, 420)
+
+
+## The wrist computer: the driver's heartbeat, quicker with speed, danger and
+## a big drift.
+func _vitals(r: Rect2, dt: float) -> void:
+	_bg(r)
+	var rc := dash.racer
+	var ratio := clampf(rc.fwd_speed / maxf(rc.max_speed, 1.0), 0.0, 1.3)
+	var want := 62.0 + ratio * 46.0 + (22.0 if rc.drift_dir != 0 else 0.0) + (34.0 if rc.spin_time > 0.0 or dash.flicker > 0.2 else 0.0)
+	bpm = lerpf(bpm, want, 1.0 - exp(-0.8 * dt))
+	_beat = fmod(_beat + dt * bpm / 60.0, 1.0)
+	var hot := clampf((bpm - 90.0) / 50.0, 0.0, 1.0)
+	var col := UiKit.GREEN.lerp(UiKit.RED, hot)
+	var pts := PackedVector2Array()
+	for k in 31:
+		var u := float(k) / 30.0
+		var ph := fposmod(_beat - (1.0 - u) * 1.6, 1.0)
+		var y := 0.0
+		if ph < 0.10:
+			y = 0.16 * sin(ph / 0.10 * PI)
+		elif ph > 0.16 and ph < 0.30:
+			y = [-0.18, 1.0, -0.42, 0.0][mini(int((ph - 0.16) / 0.035), 3)]
+		elif ph > 0.42 and ph < 0.60:
+			y = 0.26 * sin((ph - 0.42) / 0.18 * PI)
+		pts.append(Vector2(r.position.x + 5.0 + u * (r.size.x - 10.0), r.position.y + 46.0 - y * 30.0))
+	draw_polyline(pts, _a(col, 0.25), 6.0)
+	draw_polyline(pts, col, 2.4, true)
+	_text(Vector2(r.position.x + 48.0, r.position.y + 100.0), "%d" % int(bpm), 48, col.lerp(Color.WHITE, 0.4), HORIZONTAL_ALIGNMENT_CENTER, 90)
+	_text(Vector2(r.position.x + 48.0, r.position.y + 121.0), "BPM", 18, _soft(), HORIZONTAL_ALIGNMENT_CENTER, 90)

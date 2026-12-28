@@ -13,6 +13,7 @@ const GRIP_TOP := Vector3(0.392, 0.20, 0.016)
 const KNUCKLE: Array[Vector3] = [Vector3(0.043, 0.010, 0.076), Vector3(0.049, 0.050, 0.006), Vector3(0.053, 0.020, 0.0), Vector3(0.050, -0.014, 0.004)]
 const HINGE: Array[Vector3] = [Vector3(-0.862, -0.507, 0), Vector3(0, 1, 0), Vector3(0, 1, 0), Vector3(0, 1, 0)]
 const CUFF := Vector3(0.0435, -0.0345, 0.124)
+const WRIST_SCREEN := Vector2(0.0455, 0.0607)
 const ELBOW := Vector3(-0.060, -0.290, 0.470)
 
 var skin_mats: Array[ShaderMaterial] = []     # right, left
@@ -21,8 +22,11 @@ var meshes: Array[GeometryInstance3D] = []
 var hands: Array[Node3D] = []
 var sleeves: Array[Node3D] = []
 var wrist: MeshInstance3D            # the wrist computer (its screen faces +y)
+var wrist_glass: MeshInstance3D
 var _shell: CockpitShell
 var _press: Array[Vector4] = [Vector4.ZERO, Vector4.ZERO]
+var _elbow: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]      # where the elbows rest, in the deck's space
+var _rest := Vector3.FORWARD
 
 
 static func grip_place() -> Transform3D:
@@ -39,7 +43,7 @@ func setup(pilot: Dictionary) -> void:
 	suit = ShaderMaterial.new()
 	suit.shader = preload("res://shaders/driver_suit.gdshader")
 	suit.set_shader_parameter("relief", load("res://assets/cockpit/sleeve.png"))
-	suit.set_shader_parameter("cloth", (lk.suit as Color).lerp(Color(0.5, 0.5, 0.52), 0.15) * 0.8)
+	suit.set_shader_parameter("cloth", AlienHead.suit_colour(lk.suit))
 	suit.set_shader_parameter("trim", lk.trim)
 	var src: Node3D = (load(SCENE) as PackedScene).instantiate()
 	for k in 2:
@@ -75,36 +79,13 @@ static func skin_material(pilot: Dictionary, lk: Dictionary) -> ShaderMaterial:
 	m.set_shader_parameter("relief", load("res://assets/cockpit/hand.png"))
 	m.set_shader_parameter("knuckle", KNUCKLE)
 	m.set_shader_parameter("hinge", HINGE)
-	var c: Color = pilot.color
-	var robot := bool(lk.get("robot", false))
-	var slime := bool(lk.get("slime", false))
-	var glow := float(lk.get("skin_glow", 0.0))
-	# Real skin is never as pure as a cartoon's: a little grey, a little darker.
-	var base := c.lerp(Color(0.60, 0.52, 0.45), 0.34) * 0.88
-	base.a = 1.0
-	var deep := Color.from_hsv(fposmod(c.h + 0.035, 1.0), minf(c.s * 0.8 + 0.05, 1.0), c.v * 0.46)
-	m.set_shader_parameter("skin", base if not robot else Color(0.6, 0.62, 0.67))
-	m.set_shader_parameter("skin2", deep if not robot else Color(0.3, 0.31, 0.35))
-	m.set_shader_parameter("under", Color(0.95, 0.42, 0.24).lerp(c, 0.45))
-	m.set_shader_parameter("nail_c", deep.lerp(Color(0.05, 0.045, 0.04), 0.65))
-	if robot:
-		m.set_shader_parameter("metal", 0.95)
-		m.set_shader_parameter("soft", 0.0)
-		m.set_shader_parameter("rough", 0.34)
-		m.set_shader_parameter("wet", 0.0)
+	var sk := AlienHead.skin_params(pilot, lk)
+	for k: String in sk:
+		m.set_shader_parameter(k, sk[k])
+	m.set_shader_parameter("mottle", minf(float(sk.get("mottle", 0.38)), 0.45))
+	m.set_shader_parameter("nail_c", (sk.skin2 as Color).lerp(Color(0.05, 0.045, 0.04), 0.65))
+	if bool(lk.get("robot", false)):
 		m.set_shader_parameter("bump", 0.35)
-	elif slime:
-		m.set_shader_parameter("rough", 0.2)
-		m.set_shader_parameter("wet", 1.3)
-	elif String(lk.head) in ["insect", "gem"]:
-		m.set_shader_parameter("soft", 0.25)
-		m.set_shader_parameter("rough", 0.24)
-		m.set_shader_parameter("wet", 0.6)
-	if bool(lk.get("spots", false)):
-		m.set_shader_parameter("spots", 0.8)
-		m.set_shader_parameter("spot_c", lk.get("spot_color", deep))
-		m.set_shader_parameter("spot_glow", float(lk.get("spot_glow", 0.0)) * 0.5)
-	m.set_shader_parameter("glow", glow * 0.35)
 	return m
 
 
@@ -134,14 +115,50 @@ func hold(yoke: Node3D, shell: CockpitShell) -> void:
 	pad.transform = Transform3D(Basis(along.cross(out) * -1.0, out, along), along * 0.092 + out * 0.0415)
 	sleeves[1].add_child(pad)
 	wrist = pad
+	var glass := MeshInstance3D.new()
+	var face := PlaneMesh.new()
+	face.size = WRIST_SCREEN
+	glass.mesh = face
+	glass.position = Vector3(0, 0.0134, -0.008)
+	glass.layers = 0
+	glass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	pad.add_child(glass)
+	meshes.append(glass)
+	wrist_glass = glass
 	var at := grip_place()
 	hands[0].transform = at
 	hands[1].transform = Transform3D(Basis.from_scale(Vector3(-1, 1, 1)), Vector3.ZERO) * at
 	for m in skin_mats:
 		shell.sunlit.append(m)
 		m.set_shader_parameter("screen_c", shell.solid.get_shader_parameter("screen_c"))
+	_rest = along
+	plant(yoke.transform)
 	shell.sunlit.append(suit)
 	suit.set_shader_parameter("screen_c", shell.solid.get_shader_parameter("screen_c"))
+
+
+## The elbows stay put while the yoke moves. rest: the yoke's resting place.
+func plant(rest: Transform3D) -> void:
+	for k in 2:
+		_elbow[k] = rest * (transform * (hands[k].transform * ELBOW))
+
+
+## Fingers and arms. press: how far each finger is down (thumb, trigger
+## finger, third, fourth; 0..1) for the right and the left hand; jolt: a push
+## on the arms in cabin units.
+func animate(dt: float, right: Vector4, left: Vector4, jolt: Vector3, grip: float) -> void:
+	var to_deck := (get_parent() as Node3D).transform * transform
+	var want: Array[Vector4] = [right, left]
+	for k in 2:
+		# Down fast, up slower, and a tighter fist under stress.
+		for f in 4:
+			var goal := want[k][f] * (0.16 if f == 0 else 0.20) + grip * (0.0 if f == 0 else 0.035)
+			_press[k][f] = lerpf(_press[k][f], goal, 1.0 - exp(-dt * (34.0 if goal > _press[k][f] else 13.0)))
+		skin_mats[k].set_shader_parameter("press", _press[k])
+		var h := to_deck * hands[k].transform
+		var side := 1.0 if k == 0 else -1.0
+		var e := h.affine_inverse() * (_elbow[k] + jolt + Vector3(side * absf(jolt.y) * 0.4, 0, 0))
+		sleeves[k].basis = Basis(Quaternion(_rest, (e - CUFF).normalized()))
 
 
 ## For tests/part_view.gd: one hand on a plain grip.

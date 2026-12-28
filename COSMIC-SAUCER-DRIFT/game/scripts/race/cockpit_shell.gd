@@ -23,6 +23,7 @@ static var _grain: Texture2DArray
 var theme: Dictionary
 var nodes := {}                       # name -> Node3D from the model
 var meshes: Array[GeometryInstance3D] = []
+var _alarm := 0.0
 var glass := {}                       # screen name -> MeshInstance3D
 var solid: ShaderMaterial
 var strip: StandardMaterial3D
@@ -190,6 +191,18 @@ func _pane(key: String) -> void:
 func set_layer(mask: int) -> void:
 	for g in meshes:
 		g.layers = mask
+
+
+## The light strips turn red (0..1): something is badly wrong.
+func set_alarm(k: float) -> void:
+	k = snappedf(k, 0.02)
+	if k == _alarm:
+		return
+	_alarm = k
+	var c := _col("glow", "#4fd8ff").lerp(Color(1.0, 0.07, 0.03), k)
+	strip.albedo_color = c
+	strip.emission = c
+	solid.set_shader_parameter("strip_c", c)
 
 
 ## Glow of the light strips and screens (1 = resting).

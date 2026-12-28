@@ -128,11 +128,17 @@ func warm_up(cam: Camera3D) -> void:
 
 
 ## Expanding glowing ring on the ground plane given by `up`.
+## Render layers of the next rings and flashes. Race puts a player's own ones
+## on their craft's layer, so they don't cut through the cabin they sit in.
+var layer := 1
+
+
 func shockwave(pos: Vector3, up: Vector3, c: Color, size := 7.0, life := 0.45) -> void:
 	var k := _next_ring
 	_next_ring = (_next_ring + 1) % RINGS
 	var mi := _rings[k]
 	mi.global_transform = Transform3D(_basis_up(up), pos + up * 0.25)
+	mi.layers = layer
 	(mi.material_override as StandardMaterial3D).albedo_color = Color(c.r, c.g, c.b, 1.0)
 	mi.scale = Vector3.ONE * 0.5
 	mi.visible = true
@@ -149,6 +155,7 @@ func flash(pos: Vector3, c: Color, size := 3.5, secs := 0.22) -> void:
 	mi.global_position = pos
 	(mi.material_override as StandardMaterial3D).albedo_color = Color(c.r, c.g, c.b, 1.0)
 	mi.scale = Vector3.ONE * size * 0.6
+	mi.layers = layer
 	mi.visible = true
 	_flash_t[k] = secs
 	_flash_size[k] = size

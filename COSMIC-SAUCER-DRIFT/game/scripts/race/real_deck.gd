@@ -12,6 +12,14 @@ var _slider: Node3D
 var _slider_at: Transform3D
 var _dials: Array[Node3D] = []
 var _dial_at: Array[Transform3D] = []
+var _boot := 0.0                      # seconds since the screens were switched on
+var _booted := false
+var _g := Vector3.ZERO                # push on everything in the cabin, about 1 at full throttle
+var _speed_was := 0.0
+var _vy_was := 0.0
+var _jolt := 0.0
+var _item_t := 0.0                    # the thumb is on the item button
+var _had := ""
 
 
 func setup(p_race: Node, p_racer: Racer, p_theme: Dictionary, mask: int) -> void:
@@ -190,6 +198,8 @@ func _layout() -> void:
 	# There's room below on a tall screen: the hands go under the screens.
 	_yoke.position = _yoke_at + (Vector3(0, -0.13, 0.05) if _tall else Vector3.ZERO)
 	_yoke_z = _yoke.position.z
+	if driver:
+		driver.plant(Transform3D(Basis.IDENTITY, _yoke.position))
 
 
 func _build_controls() -> void:
@@ -237,6 +247,20 @@ func _build_hands() -> void:
 	driver.hold(_yoke, shell)
 	shell.meshes.append_array(driver.meshes)
 	_parts += driver.meshes.size()
+	# The heartbeat on the wrist computer.
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shaders/screen_glass.gdshader")
+	var r: Rect2 = DashScreenHD.REGION.wrist
+	m.set_shader_parameter("tint", screen_c)
+	m.set_shader_parameter("marks", load("res://assets/cockpit/marks.png"))
+	m.set_shader_parameter("aspect", CockpitDriver.WRIST_SCREEN)
+	m.set_shader_parameter("sun_detail", 0.0)
+	m.set_shader_parameter("screen_tex", _atlas.get_texture())
+	m.set_shader_parameter("uv_rect", Vector4(r.position.x / DashScreen.DESIGN.x, r.position.y / DashScreen.DESIGN.y,
+		r.size.x / DashScreen.DESIGN.x, r.size.y / DashScreen.DESIGN.y))
+	driver.wrist_glass.material_override = m
+	shell.sunlit.append(m)
+	_screen_mats.append(m)
 
 
 func _animate(dt: float) -> void:
@@ -249,4 +273,59 @@ func _animate(dt: float) -> void:
 	for k in _dials.size():
 		var a := lerpf(-135.0, 135.0, clampf(want[k], 0.0, 1.0)) + sin(t * 31.0 + float(k)) * ratio * 0.6
 		_dials[k].transform = _dial_at[k] * Transform3D(Basis(Vector3.UP, -deg_to_rad(a)), Vector3.ZERO)
-	shell.set_glow(shell.strip.emission_energy_multiplier / CockpitShell.STRIP_E, 1.0 - flicker * 0.6)
+	var on := _switch_on(dt)
+	# A boost lights the cabin up, but you must still read the screens.
+	if _light:
+		_light.light_energy = 0.40 + _flare * 0.55
+	var strips := 1.0 + (shell.strip.emission_energy_multiplier / CockpitShell.STRIP_E - 1.0) * 0.45
+	shell.set_glow(strips * lerpf(0.25, 1.0, on), (1.0 - flicker * 0.6) * on)
+	var bad: bool = warn.hull or warn.energy or warn.heat
+	shell.set_alarm(move_toward(shell._alarm, (0.55 + 0.35 * sin(t * 5.0)) if bad else 0.0, dt * 3.0))
+	_feel(dt, ratio)
+
+
+## The screens wake one after the other the first time the cockpit is shown
+## in a race. Returns how far on everything is (0..1).
+func _switch_on(dt: float) -> float:
+	if _booted:
+		return 1.0
+	_boot += dt
+	if bool(Save.setting("reduce_motion")):
+		_boot = 9.0
+	for k in _screen_mats.size():
+		_screen_mats[k].set_shader_parameter("power", clampf((_boot - 0.12 - 0.13 * float(k)) / 0.42, 0.0, 1.0))
+	_booted = _boot > 1.6
+	return clampf(_boot / 0.9, 0.0, 1.0)
+
+
+## The craft's push and shaking reach the deck, the arms and the face; the
+## fingers work the controls you are really using.
+func _feel(dt: float, ratio: float) -> void:
+	var calm := bool(Save.setting("reduce_motion"))
+	var h := maxf(dt, 0.001)
+	var ahead := clampf((racer.fwd_speed - _speed_was) / h / 30.0, -2.0, 2.0)
+	var vy := clampf((racer.velocity.y - _vy_was) / h / 40.0, -2.0, 2.0)
+	_speed_was = racer.fwd_speed
+	_vy_was = racer.velocity.y
+	_g = _g.lerp(Vector3(-racer.in_steer * minf(ratio, 1.0), vy, ahead), 1.0 - exp(-7.0 * dt))
+	if flicker > 0.6 and _jolt < flicker:
+		_jolt = flicker
+	_jolt = maxf(0.0, _jolt - dt * 2.4)
+	var buzz := 0.0 if calm else ratio * ratio * 0.00055 + _flare * 0.0008 + _jolt * _jolt * 0.010
+	var off := Vector3(sin(t * 83.0), sin(t * 97.0 + 1.0), sin(t * 61.0 + 2.0)) * buzz
+	if not calm:
+		off += Vector3(_g.x * 0.0025, -_g.y * 0.004, _g.z * 0.004)
+	shell.position = off
+	position = off
+	# Thumb on the item button as the item leaves; the other on boost.
+	if (_had != "" and racer.item == "") or racer.in_item:
+		_item_t = 0.22
+	_had = racer.item
+	_item_t = maxf(0.0, _item_t - dt)
+	var right := Vector4(1.0 if racer.boost_time > 0.0 or racer.in_wonder else 0.0, clampf(racer.in_throttle, 0.0, 1.0), 0.0, 0.0)
+	var left := Vector4(1.0 if _item_t > 0.0 else 0.0, 1.0 if racer.in_drift or racer.in_glide else clampf(racer.in_brake, 0.0, 1.0), 0.0, 0.0)
+	var sway := Vector3.ZERO if calm else Vector3(_g.x * 0.010, -_g.y * 0.016 + sin(t * 1.4) * 0.002, _g.z * 0.012)
+	driver.animate(dt, right, left, sway, clampf(_jolt + (0.5 if racer.drift_dir != 0 else 0.0), 0.0, 1.0))
+	if _portrait is AlienPortrait:
+		(_portrait as AlienPortrait).push = _g
+		(_portrait as AlienPortrait).talking = comms_t > 0.0 and comms_age * 40.0 < float(comms.length())

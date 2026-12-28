@@ -6,6 +6,8 @@ extends PilotPortrait
 var alien: AlienHead
 var glow := Color(0.3, 0.9, 1.0)       # the light of the craft's screens
 var sun: DirectionalLight3D
+var push := Vector3.ZERO
+var talking := false
 var _fill: OmniLight3D
 var _rim: OmniLight3D
 var _env: Environment
@@ -89,6 +91,8 @@ func tick(dt: float) -> void:
 	var mood := racer.model.mood if racer.model else 0
 	if racer.model and racer.model.pilot_model:
 		alien.drift = racer.model.pilot_model.drift
+	alien.push = push
+	alien.talk = lerpf(alien.talk, 1.0 if talking else 0.0, 1.0 - exp(-14.0 * dt))
 	_acc += dt
 	if _acc < 1.0 / _hz:
 		return
