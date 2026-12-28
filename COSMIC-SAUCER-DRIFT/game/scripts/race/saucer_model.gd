@@ -507,6 +507,9 @@ func _cockpit_cabin_light(ck: Dictionary) -> void:
 	_cockpit_light.light_cull_mask = 0
 	_cockpit_light.visible = false
 	_ck_inner.add_child(_cockpit_light)
+	var shell := _ck_inner.get_node_or_null("CockpitShell") as CockpitShell
+	if shell:
+		shell.dome = _cockpit_light
 
 
 ## Canopy framing round the Meshy console, in eye space (-Z ahead): side

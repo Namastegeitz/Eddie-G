@@ -32,7 +32,28 @@ was). "Cockpit instruments: Classic" still brings back the oldest one.
 | 3 | The alien driver's hands and arms: sculpted fingers, skin, suit | Hands read as an alien's at a glance; fingers move | Done: sculpted hands in every pilot's own skin, arms hinged at the elbows, wrist computer with the driver's heartbeat |
 | 4 | The alien driver's face: sculpted, living skin, wet eyes, moving mouth | All 16 pilots shown, each still recognisable; every mood works | Done: 16 sculpted heads, 8 moods, blinking wet eyes, a jaw with real teeth that moves with the radio |
 | 5 | Life: hands work the controls, light passes over the cabin, shake, start-up | Seen in a clip; Reduce motion respected | Done: fingers press what you press, screens switch on, shake with speed and hits, red light on warnings |
-| 6 | Full checks, speed, docs, hand over | All tests pass; at most 10 % slower on Low | See below |
+| 6 | Full checks, speed, docs, hand over | All tests pass; at most 10 % slower on Low | Done: see Results |
+
+## Results (28 Dec 2026)
+| Check | Result |
+| --- | --- |
+| Rule tests | 2,935 passed, 0 failed (full run); 73 cockpit checks re-run after the last fix |
+| AI races | all 14 tracks, 3 versions each: 0 failures |
+| Pinball | 998 of 1,000 games won |
+| Menus against the approved pictures | VISUAL OK |
+| Web build, phone taps | WEB TAP PASSED, 0 page errors (private test build, not published) |
+| Money | none: made with code and Blender |
+
+Speed, realistic against Classic, cockpit view, drawn by the processor (slower than any real phone's graphics chip, and
+it redraws the screens nearly every frame, so real gaps should be smaller):
+| Graphics | Classic | Realistic | Slower |
+| --- | --- | --- | --- |
+| Low (phone browsers) | 32.8 ms | 36.0 ms | 9 % |
+| Medium | 62.5 ms | 76 ms | 21 % |
+| High | 250 ms | 279 ms | 12 % (before the last savings) |
+
+**Over the limit, for Eddie to decide:** the web download grows from 19.4 to 25.3 MB packed (+30 %; 16 pilots
+3.2 MB, deck and hands 2.7 MB). It was 7 MB more before trimming. Nothing was published.
 
 ## Ideas list (not started), best first
 1. **The realistic pilots everywhere:** the same sculpted heads in the Pilots screen, on the podium and in rivals'

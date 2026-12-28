@@ -126,9 +126,11 @@ func _build_atlas() -> void:
 	super()
 	var win := Vector2(DisplayServer.window_get_size()) if DisplayServer.get_name() != "headless" else Vector2(1280, 720)
 	var wide := maxf(win.x, win.y * 0.9)
-	var cap: int = {"low": 768, "medium": 1024, "high": 1536, "ultra": 2048}.get(Game.quality(), 1024)
+	var cap: int = {"low": 704, "medium": 1024, "high": 1536, "ultra": 2048}.get(Game.quality(), 1024)
 	var px := clampi(int(ceil(wide * 0.6 / 64.0)) * 64, 640, cap)
 	_atlas.size = Vector2i(px, px >> 1)
+	if Game.quality() == "low":
+		_hz = 12.0
 	_screen.queue_free()
 	_screen = DashScreenHD.new()
 	_screen.size = Vector2(_atlas.size)
@@ -146,9 +148,9 @@ func _build_portrait() -> void:
 	_portrait = face
 	_portrait.name = "PortraitView"
 	add_child(_portrait)
-	var px: int = {"low": 192, "medium": 256, "high": 384, "ultra": 512}.get(Game.quality(), 256)
+	var px: int = {"low": 160, "medium": 256, "high": 384, "ultra": 512}.get(Game.quality(), 256)
 	face.glow = screen_c
-	face.setup(racer, px, true, {"low": 8.0, "medium": 15.0}.get(Game.quality(), 30.0))
+	face.setup(racer, px, true, {"low": 6.0, "medium": 15.0}.get(Game.quality(), 30.0))
 
 
 func _build_screens() -> void:
@@ -158,11 +160,11 @@ func _build_screens() -> void:
 		_rest[key] = pod.transform
 		_sizes[key] = CockpitShell.SCREENS[key]
 		var m := ShaderMaterial.new()
-		m.shader = preload("res://shaders/screen_glass.gdshader")
+		CockpitShell.surface(m, "glass")
 		m.set_shader_parameter("tint", screen_c)
 		m.set_shader_parameter("marks", load("res://assets/cockpit/marks.png"))
 		m.set_shader_parameter("aspect", _sizes[key])
-		m.set_shader_parameter("sun_detail", 0.0 if Game.quality() == "low" else 1.0)
+		m.set_shader_parameter("sun_detail", CockpitShell.sun_detail())
 		m.set_shader_parameter("sun_in", Vector3(0, -1, 0))
 		shell.sunlit.append(m)
 		if key == "portrait":
@@ -249,7 +251,7 @@ func _build_hands() -> void:
 	_parts += driver.meshes.size()
 	# The heartbeat on the wrist computer.
 	var m := ShaderMaterial.new()
-	m.shader = preload("res://shaders/screen_glass.gdshader")
+	CockpitShell.surface(m, "glass")
 	var r: Rect2 = DashScreenHD.REGION.wrist
 	m.set_shader_parameter("tint", screen_c)
 	m.set_shader_parameter("marks", load("res://assets/cockpit/marks.png"))
@@ -276,6 +278,7 @@ func _animate(dt: float) -> void:
 	var on := _switch_on(dt)
 	# A boost lights the cabin up, but you must still read the screens.
 	if _light:
+		shell.lamp = _light
 		_light.light_energy = 0.40 + _flare * 0.55
 	var strips := 1.0 + (shell.strip.emission_energy_multiplier / CockpitShell.STRIP_E - 1.0) * 0.45
 	shell.set_glow(strips * lerpf(0.25, 1.0, on), (1.0 - flicker * 0.6) * on)

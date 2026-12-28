@@ -82,6 +82,8 @@ behaviour, and old saves load unchanged.
   mouth and eight moods.
 - **A cabin that reacts:** screens switch on at the start, hits and speed shake it, warnings turn
   the light strips red. Reduce motion turns the shaking off.
+- **Lighter on phones:** Low graphics gets simpler meshes and surfaces that look nearly the same
+  (about 9 % slower than Classic in the cockpit view; the first version was 48 %).
 - Settings > Cockpit detail: Realistic (default) or Classic (the cockpit as it was).
 
 ### Fixed (27 Dec 2026)

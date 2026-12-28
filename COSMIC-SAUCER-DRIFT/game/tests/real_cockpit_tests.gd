@@ -25,6 +25,7 @@ func run() -> void:
 	check("Classic instruments still win over the realistic deck", not CockpitShell.available())
 	Save.data.settings.dash3d = true
 	_heads()
+	_lite_models()
 	await _deck()
 
 
@@ -80,6 +81,31 @@ func _heads() -> void:
 		jaw = maxf(jaw, float(h.face.get_shader_parameter("jaw")))
 	check("the mouth moves while talking", jaw > 0.15, "%.2f" % jaw)
 	h.free()
+
+
+## The coarser models for Low and Medium must have every part of the full ones.
+func _lite_models() -> void:
+	for pair: Array in [[CockpitShell.SCENE, CockpitShell.SCENE_LITE], [CockpitDriver.SCENE, CockpitDriver.SCENE_LITE]]:
+		var full: Node = (load(pair[0]) as PackedScene).instantiate()
+		var lite: Node = (load(pair[1]) as PackedScene).instantiate()
+		var bad := []
+		var tf := 0
+		var tl := 0
+		for c in full.get_children():
+			var o := lite.get_node_or_null(NodePath(c.name)) as MeshInstance3D
+			if not c is MeshInstance3D:
+				continue
+			if o == null or o.mesh.get_surface_count() != c.mesh.get_surface_count() or not o.transform.is_equal_approx(c.transform) \
+					or not o.mesh.get_aabb().size.is_equal_approx(c.mesh.get_aabb().size) and (o.mesh.get_aabb().size - c.mesh.get_aabb().size).length() > 0.02:
+				bad.append(c.name)
+				continue
+			for i in c.mesh.get_surface_count():
+				tf += c.mesh.surface_get_array_index_len(i) / 3
+				tl += o.mesh.surface_get_array_index_len(i) / 3
+		check("%s matches the full model (run tools/make_lite_meshes.gd after a change)" % String(pair[1]).get_file(), bad.is_empty(), str(bad))
+		check("%s is lighter" % String(pair[1]).get_file(), tl < tf * 0.6, "%d of %d triangles" % [tl, tf])
+		full.free()
+		lite.free()
 
 
 func _deck() -> void:
@@ -151,6 +177,26 @@ func _deck() -> void:
 	for k in 20:
 		d._animate(0.05)
 	check("a warning turns the light strips red", d.shell._alarm > 0.2, "%.2f" % d.shell._alarm)
+	# The sun is worked out where the craft is now, not where it was.
+	me.global_position += Vector3(3, 0, 5)
+	d.shell._track_sun()
+	var inv: Transform3D = d.shell.get_global_transform_interpolated().affine_inverse()
+	check("the cabin's sun follows the craft without a delay", (d.shell.solid.get_shader_parameter("to_cabin") as Transform3D).is_equal_approx(inv))
+	# A race that lowers its graphics swaps to the light surfaces, and back.
+	var quality_was: String = String(Save.setting("quality"))
+	Save.data.settings.quality = "high"
+	d.shell._track_sun()
+	var full := d.shell.solid.shader
+	Save.data.settings.quality = "low"
+	d.shell._track_sun()
+	check("Low graphics: light surfaces, swapped live", CockpitShell.lite() and d.shell.solid.shader != full
+		and d.shell.sunlit.all(func(m: ShaderMaterial) -> bool: return m.shader.resource_path.contains("_lite")))
+	check("Low graphics: told how strong the light is", (d.shell.solid.get_shader_parameter("sun_rgb") as Vector3).length() > 0.1
+		and (d.shell.solid.get_shader_parameter("dome_rgb") as Vector3).length() > 0.1)
+	Save.data.settings.quality = "high"
+	d.shell._track_sun()
+	check("and back again", d.shell.solid.shader == full)
+	Save.data.settings.quality = quality_was
 	# Your own boost ring stays outside the cabin; the others see it.
 	var own := race._own_fx_layer(me)
 	check("own boost ring hidden from the driver", own != 1 and (race.cams[0].cull_mask & own) == 0, str(own))

@@ -7,6 +7,8 @@ extends Node3D
 ## lights the screens and works the controls.
 
 const SCENE := "res://assets/cockpit/deck.glb"
+## Low graphics: fewer triangles (tools/make_lite_meshes.gd) and lighter shaders.
+const SCENE_LITE := "res://assets/cockpit/deck_lite.scn"
 ## Solid materials, in the order the vertex colours number them.
 const SLOTS := ["panel", "dark", "metal", "leather", "trim", "rubber", "carbon", "key", "red", "glass"]
 ## Screen sizes: SCREENS in make_cockpit.py.
@@ -24,6 +26,7 @@ var theme: Dictionary
 var nodes := {}                       # name -> Node3D from the model
 var meshes: Array[GeometryInstance3D] = []
 var _alarm := 0.0
+var _lite := false
 var glass := {}                       # screen name -> MeshInstance3D
 var solid: ShaderMaterial
 var strip: StandardMaterial3D
@@ -32,7 +35,41 @@ var label: StandardMaterial3D
 ## Materials that want the cabin's sun (deck, hands, sleeves...).
 var sunlit: Array[ShaderMaterial] = []
 var sun: DirectionalLight3D
+var lamp: OmniLight3D                 # over the console (RealDeck)
+var dome: OmniLight3D                 # behind the head (SaucerModel)
 var accent := Color(0.3, 0.9, 1.0)
+
+
+static func lite() -> bool:
+	return Game.quality() == "low" and ResourceLoader.exists(SCENE_LITE)
+
+
+## Give a material the full or the lighter version of a surface ("deck",
+## "glass", "skin", "suit"). Both read the same settings, so a race that
+## lowers its graphics live can swap them.
+static func surface(m: ShaderMaterial, kind: String) -> void:
+	m.set_meta("kind", kind)
+	var low := lite()
+	match kind:
+		"deck":
+			m.shader = preload("res://shaders/deck_lite.gdshader") if low else preload("res://shaders/deck.gdshader")
+		"glass":
+			m.shader = preload("res://shaders/screen_glass_lite.gdshader") if low else preload("res://shaders/screen_glass.gdshader")
+		"skin":
+			m.shader = preload("res://shaders/driver_lite.gdshader") if low else preload("res://shaders/driver_skin.gdshader")
+		"suit":
+			m.shader = preload("res://shaders/driver_lite.gdshader") if low else preload("res://shaders/driver_suit.gdshader")
+			m.set_shader_parameter("suit", 1.0)
+
+
+## Medium keeps the full surfaces but shares the coarser meshes.
+static func coarse() -> bool:
+	return Game.quality() in ["low", "medium"] and ResourceLoader.exists(SCENE_LITE)
+
+
+## How many of the window posts throw shadows (cabin_sun.gdshaderinc).
+static func sun_detail() -> float:
+	return {"low": 0.0, "medium": 0.6}.get(Game.quality(), 1.0)
 
 
 static func available() -> bool:
@@ -41,10 +78,11 @@ static func available() -> bool:
 
 func setup(p_theme: Dictionary) -> void:
 	name = "CockpitShell"
+	_lite = lite()
 	theme = p_theme
 	accent = Color(String(theme.get("accent", "#4fd8ff")))
 	_materials()
-	var root: Node3D = (load(SCENE) as PackedScene).instantiate()
+	var root: Node3D = (load(SCENE_LITE if coarse() else SCENE) as PackedScene).instantiate()
 	for c: Node in root.get_children():
 		if not c is MeshInstance3D:
 			continue
@@ -97,7 +135,7 @@ func _materials() -> void:
 	var qs := Gfx.q()
 	var kind := String(theme.get("pattern", "plain"))
 	solid = ShaderMaterial.new()
-	solid.shader = preload("res://shaders/deck.gdshader")
+	surface(solid, "deck")
 	solid.set_shader_parameter("light_map", load("res://assets/cockpit/deck_light.png"))
 	solid.set_shader_parameter("grain", grain())
 	var panel := _col("panel", "#1a1d26")
@@ -140,7 +178,7 @@ func _materials() -> void:
 	var glow := _col("glow", "#4fd8ff")
 	solid.set_shader_parameter("strip_c", glow)
 	solid.set_shader_parameter("screen_c", _col("screen", "#4fd8ff"))
-	solid.set_shader_parameter("sun_detail", 0.0 if Game.quality() == "low" else 1.0)
+	solid.set_shader_parameter("sun_detail", sun_detail())
 	solid.set_shader_parameter("sun_in", Vector3(0, -1, 0))
 	sunlit = [solid]
 	strip = CockpitDash._mat(glow, 0.4, 0.0, STRIP_E)
@@ -212,13 +250,62 @@ func set_glow(strips: float, screens: float) -> void:
 	solid.set_shader_parameter("screen_e", screens)
 
 
-func _process(_dt: float) -> void:
+func _enter_tree() -> void:
+	RenderingServer.frame_pre_draw.connect(_track_sun)
+
+
+func _exit_tree() -> void:
+	RenderingServer.frame_pre_draw.disconnect(_track_sun)
+
+
+## Right before each picture is drawn, once everything has moved: a frame's
+## delay is a metre or more at racing speed, and the shadows would be off.
+func _track_sun() -> void:
 	if not is_visible_in_tree() or meshes.is_empty() or meshes[0].layers == 0:
 		return
-	var inv := global_transform.affine_inverse()
+	var inv := get_global_transform_interpolated().affine_inverse()
 	var s := Vector3(0, -1, 0)
 	if sun and is_instance_valid(sun) and sun.visible:
 		s = (inv.basis * sun.global_basis.z).normalized()
 	for m in sunlit:
 		m.set_shader_parameter("to_cabin", inv)
 		m.set_shader_parameter("sun_in", s)
+	if lite() != _lite:
+		_lite = not _lite
+		for m in sunlit:
+			surface(m, String(m.get_meta("kind")))
+	if _lite:
+		_lite_light()
+
+
+## The lighter shaders add the light up themselves: tell them how much there is.
+func _lite_light() -> void:
+	var rgb := Vector3.ZERO
+	if sun and is_instance_valid(sun) and sun.visible:
+		var c := sun.light_color.srgb_to_linear() * sun.light_energy
+		rgb = Vector3(c.r, c.g, c.b)
+	var air := Vector3.ONE * 0.1
+	var env := get_world_3d().environment
+	if env:
+		var a := env.ambient_light_color.srgb_to_linear() * env.ambient_light_energy
+		air = Vector3(a.r, a.g, a.b)
+	var size := maxf(global_basis.get_scale().x, 0.001)
+	var l := _lamp(lamp, size)
+	var d := _lamp(dome, size)
+	for m in sunlit:
+		m.set_shader_parameter("sun_rgb", rgb)
+		m.set_shader_parameter("air_rgb", air)
+		m.set_shader_parameter("cabin_scale", size)
+		m.set_shader_parameter("lamp_rgb", l[0])
+		m.set_shader_parameter("lamp_pos", l[1])
+		m.set_shader_parameter("dome_rgb", d[0])
+		m.set_shader_parameter("dome_pos", d[1])
+
+
+## A lamp's strength (linear), and its place and reach in cabin units.
+func _lamp(o: OmniLight3D, size: float) -> Array:
+	if o == null or not is_instance_valid(o) or not o.is_visible_in_tree():
+		return [Vector3.ZERO, Vector4(0, 0, 0, 1)]
+	var c := o.light_color.srgb_to_linear() * o.light_energy
+	var p := to_local(o.global_position)
+	return [Vector3(c.r, c.g, c.b), Vector4(p.x, p.y, p.z, o.omni_range / size)]

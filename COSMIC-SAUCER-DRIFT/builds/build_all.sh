@@ -14,6 +14,8 @@ ex() { "$GODOT" --headless --path "$GAME" "$@"; }
 for w in "${want[@]}"; do
   case "$w" in
     web)
+      # Godot would pack the last export's icons into the next one otherwise.
+      mkdir -p "$GAME/build" && touch "$GAME/build/.gdignore"
       ex --export-release "Web" "$GAME/build/web/index.html"
       mkdir -p "$HERE/web" && cp "$GAME"/build/web/* "$HERE/web/" ;;
     windows)

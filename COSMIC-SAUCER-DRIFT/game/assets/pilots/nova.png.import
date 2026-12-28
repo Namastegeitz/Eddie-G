@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/nova.png-7a10223e1a9ae0dd0b4e81a732f2fc2f.cte
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.8
+compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

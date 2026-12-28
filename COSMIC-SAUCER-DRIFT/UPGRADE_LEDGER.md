@@ -45,3 +45,9 @@ check; making the privacy policy page public; store accounts, upload key, Team I
 web game page (new Settings); phone-browser tap test passed.
 
 **Next run should start with:** translation-ready strings, key remapping, real-phone performance pass.
+
+## 28 Dec 2026: realistic cockpit and alien driver (branch `feature/real-cockpit`, not merged, not live)
+Eddie: "create more realistic detail with an alien driver ... more fine quality displays in the cockpit" and "mirror the
+quality of detail and realism to Unreal engines". Seven phases (0 to 6), all done; results, speed, size and
+the ideas list are in `COCKPIT_PHASES.md`. New setting "Cockpit detail" (Realistic default, Classic as before).
+**Waiting on Eddie:** merging and going live, given the 5.9 MB bigger web download.

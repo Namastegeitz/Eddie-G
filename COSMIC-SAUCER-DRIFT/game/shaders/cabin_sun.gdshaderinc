@@ -5,7 +5,7 @@
 
 uniform mat4 to_cabin;                    // world -> cabin
 uniform vec3 sun_in = vec3(0.3, 0.8, 0.5); // towards the sun, in the cabin
-uniform float sun_detail = 1.0;           // 0: cowl and sills only (Low graphics)
+uniform float sun_detail = 1.0;           // 0: cowl and sills only (Low graphics); 0.6: the likelier side's posts (Medium)
 
 varying vec3 cabin_p;
 
@@ -49,7 +49,7 @@ float cabin_sun() {
 		vec3 b2 = vec3(0.76, 0.42, -0.80);
 		vec3 b3 = vec3(0.55, 0.68, -0.42);
 		vec3 b4 = vec3(0.36, 0.80, 0.0);
-		for (int i = 0; i < 2; i++) {
+		for (int i = 0; i < (sun_detail > 0.8 ? 2 : 1); i++) {
 			k *= bar_shadow(p, s, b0 * m, b1 * m, 0.034);
 			k *= bar_shadow(p, s, b1 * m, b2 * m, 0.034);
 			k *= bar_shadow(p, s, b2 * m, b3 * m, 0.034);

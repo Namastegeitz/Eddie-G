@@ -169,6 +169,12 @@ unchanged. Briefing and guide text: `game/content/guide.json`.
   4 minutes; `--fast` for tries), `tools/sculpt/make_hands.py`, `make_heads.py [ids]` (all heads 45 s) on the
   sculpt kit `tools/sculpt/sculpt.py` (needs numpy, scipy, scikit-image, fast-simplification, xatlas, Pillow).
   Then `godot --headless --path . --import`. A changed shape keeps its `.import` settings (lossy, size limits).
+- Low and Medium use coarser meshes (`deck_lite.scn`, `hand_lite.scn`): run `tools/make_lite_meshes.gd` after ANY
+  change to `deck.glb` or `hand.glb` (the tests compare them). Low also uses the `*_lite.gdshader` surfaces, which add
+  the light up themselves (`CockpitShell._lite_light`); `CockpitShell.surface()` swaps them live. Keep the same
+  uniform names in both versions.
+- `CockpitShell._track_sun` runs on `RenderingServer.frame_pre_draw` with the interpolated transform: in `_process`
+  the shaders' cabin position lagged a metre or more at speed and the sun landed in the wrong place.
 - Sculpt rules: `write_glb` refuses inside-out faces; the texture's alpha is stored as 0.2 + 0.8 x mask because
   lossy packing wipes colour where alpha is 0 (the shaders undo it). Hand and sleeve constants (WRIST, CUFF,
   ELBOW, KNUCKLE, HINGE) exist in both `make_hands.py` and `cockpit_driver.gd`: change both.

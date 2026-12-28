@@ -549,5 +549,5 @@ func _vitals(r: Rect2, dt: float) -> void:
 		pts.append(Vector2(r.position.x + 5.0 + u * (r.size.x - 10.0), r.position.y + 46.0 - y * 30.0))
 	draw_polyline(pts, _a(col, 0.25), 6.0)
 	draw_polyline(pts, col, 2.4, true)
-	_text(Vector2(r.position.x + 48.0, r.position.y + 100.0), "%d" % int(bpm), 48, col.lerp(Color.WHITE, 0.4), HORIZONTAL_ALIGNMENT_CENTER, 90)
-	_text(Vector2(r.position.x + 48.0, r.position.y + 121.0), "BPM", 18, _soft(), HORIZONTAL_ALIGNMENT_CENTER, 90)
+	_fit(Vector2(r.get_center().x, r.position.y + 100.0), "%d" % int(bpm), 48, col.lerp(Color.WHITE, 0.4), 88.0)
+	_fit(Vector2(r.get_center().x, r.position.y + 121.0), "BPM", 18, _soft(), 88.0)

@@ -6,6 +6,7 @@ extends Node3D
 ## elbows, a wrist computer. Models: tools/sculpt/make_hands.py.
 
 const SCENE := "res://assets/cockpit/hand.glb"
+const SCENE_LITE := "res://assets/cockpit/hand_lite.scn"
 ## The grips' middles and lean, in the yoke's space (make_cockpit.py yoke()).
 const GRIP_LOW := Vector3(0.366, 0.03, -0.004)
 const GRIP_TOP := Vector3(0.392, 0.20, 0.016)
@@ -41,11 +42,11 @@ func setup(pilot: Dictionary) -> void:
 	for k in 2:
 		skin_mats.append(skin_material(pilot, lk))
 	suit = ShaderMaterial.new()
-	suit.shader = preload("res://shaders/driver_suit.gdshader")
+	CockpitShell.surface(suit, "suit")
 	suit.set_shader_parameter("relief", load("res://assets/cockpit/sleeve.png"))
 	suit.set_shader_parameter("cloth", AlienHead.suit_colour(lk.suit))
 	suit.set_shader_parameter("trim", lk.trim)
-	var src: Node3D = (load(SCENE) as PackedScene).instantiate()
+	var src: Node3D = (load(SCENE_LITE if CockpitShell.coarse() else SCENE) as PackedScene).instantiate()
 	for k in 2:
 		var hand := Node3D.new()
 		hand.name = "Hand" + ["Right", "Left"][k]
@@ -75,7 +76,7 @@ func _put(from: MeshInstance3D, mat: Material, parent: Node3D) -> MeshInstance3D
 
 static func skin_material(pilot: Dictionary, lk: Dictionary) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
-	m.shader = preload("res://shaders/driver_skin.gdshader")
+	CockpitShell.surface(m, "skin")
 	m.set_shader_parameter("relief", load("res://assets/cockpit/hand.png"))
 	m.set_shader_parameter("knuckle", KNUCKLE)
 	m.set_shader_parameter("hinge", HINGE)

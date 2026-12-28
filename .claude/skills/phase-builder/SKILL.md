@@ -39,7 +39,8 @@ Tell Eddie the plan in a few lines, then start. Don't wait for a yes unless a li
 ## 3. Run each phase
 
 1. **Build** it.
-2. **Check** it: run the "done when" check and the project's fast tests. Look at real pictures of the
+2. **Check** it: run the "done when" check and the project's fast tests, and measure speed and
+   download size now (a surprise is cheap to fix today and expensive in the last phase). Look at real pictures of the
    result, next to the "before". If it doesn't look clearly better, it isn't done.
 3. **Fix** what the check shows. The same failure three times: stop, write down what was tried, ask.
 4. **Save** it: commit and push the branch, with the plan file updated (done, numbers, what changed).

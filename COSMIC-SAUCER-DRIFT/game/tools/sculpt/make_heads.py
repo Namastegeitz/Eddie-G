@@ -612,14 +612,14 @@ class Head:
         return out
 
     def build(self):
-        st, px, tr = (0.022, 256, 5000) if FAST else (0.0135, 512, 5200)
+        st, px, tr = (0.022, 256, 5000) if FAST else (0.0135, 512, 4400)
         lo, hi = [-1.45, -1.62, -1.62], [1.45, 1.75, 1.30]
         m, tex = build(self.field, self.detail, (lo, hi), st, max(tr, self.s.get("tris", 0)), px, mask=self.mask, colour=self.weights, reach=0.22, eps=0.006)
         out = {"Head": m}
         gs = []
         for f, col, code in self.gear():
             v, fc = surface(f, lo, hi, st * 0.9)
-            v, fc = simplify(v, fc, int(np.clip(len(fc) * 0.06, 300, 2600)))
+            v, fc = simplify(v, fc, int(np.clip(len(fc) * 0.05, 260, 2000)))
             n = grad(f, v, 0.008)
             c = np.zeros((len(v), 4), F)
             c[:, :3] = col if col is not None else (0, 0, 0)
