@@ -24,6 +24,7 @@ const DEFAULT_SETTINGS := {
 	"key_hints": true,               # on-screen joystick + key chips with a keyboard/mouse
 	"biome": "auto",                 # volcanic scenery: auto (track default) | eerie | divine | off
 	"dash3d": true,                  # cockpit view: 3D dashboard with screens (false = classic interior)
+	"cockpit_detail": "real",        # cockpit view: "real" (modelled deck, sculpted driver) or "classic"
 	"map_north_up": false,           # cockpit mini map: heading-up (false) or north-up
 	"track_style": "auto",           # auto (neon raceway on the space road; classic on a few worlds) | neon | space (open road, 12 Dec 2026) | classic
 	"test_mode": false,              # practice save with everything affordable (web + debug builds; see set_test_mode)

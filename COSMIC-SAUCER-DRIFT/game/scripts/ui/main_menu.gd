@@ -1670,6 +1670,7 @@ func _settings() -> Control:
 		["Camera", "camera", ["far", "near"], {"far": "Far", "near": "Close"}],
 		["Cockpit view (first person)", "cockpit", [false, true], {false: "Off: chase camera", true: "On"}],
 		["Cockpit instruments", "dash3d", [true, false], {true: "3D dashboard + screens", false: "Classic"}],
+		["Cockpit detail", "cockpit_detail", ["real", "classic"], {"real": "Realistic", "classic": "Classic"}],
 		["Cockpit mini map", "map_north_up", [false, true], {false: "Heading up", true: "North up"}],
 		["Graphics", "quality", ["auto", "low", "medium", "high", "ultra"], {"auto": "Auto", "low": "Low", "medium": "Medium", "high": "High", "ultra": "Ultra"}],
 		["Mouse controls", "mouse_controls", [true, false], {true: "On: stick + throttle", false: "Off"}],

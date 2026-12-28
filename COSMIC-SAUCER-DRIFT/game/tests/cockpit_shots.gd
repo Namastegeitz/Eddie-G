@@ -2,7 +2,7 @@ extends Node
 ## Screenshots of the first-person cockpit for each craft (3D dashboard,
 ## screens, mini map, live pilot portrait), for checking the look.
 ## xvfb-run -a godot --path . --rendering-driver opengl3 --resolution 1280x720 \
-##   res://tests/cockpit_shots.tscn -- <out_dir> sail,phantom,dragon,dyson,classic [quality=high] [size=1280x720] [secs=2.5]
+##   res://tests/cockpit_shots.tscn -- <out_dir> sail,phantom,dragon,dyson,classic [quality=high] [size=1280x720] [secs=2.5] [detail=classic]
 
 func _ready() -> void:
 	Save.disabled = true
@@ -27,6 +27,8 @@ func _ready() -> void:
 			Save.data.settings.map_north_up = true
 		elif a == "classic":
 			Save.data.settings.dash3d = false
+		elif a.begins_with("detail="):
+			Save.data.settings.cockpit_detail = a.substr(7)
 	DirAccess.make_dir_recursive_absolute(out)
 	Save.data.settings.quality = quality
 	Save.data.settings.cockpit = true

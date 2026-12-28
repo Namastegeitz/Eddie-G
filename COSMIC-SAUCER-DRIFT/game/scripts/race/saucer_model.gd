@@ -46,6 +46,7 @@ var _chassis := {}
 ## (Loaded on first use, so the menus don't carry the cockpit code.)
 var dash: Node3D = null
 const _DASH_SCRIPT := "res://scripts/race/cockpit_dash.gd"
+const _REAL_SCRIPT := "res://scripts/race/real_deck.gd"
 var _ck_mask := 0
 var _saucer_id := ""
 ## The interior is built life-size and then shrunk round the eye: the view
@@ -453,7 +454,7 @@ func _build_cockpit(chassis: Dictionary) -> void:
 		var dc: GDScript = load(_DASH_SCRIPT)
 		th = dc.theme_for(_saucer_id)
 		own_deck = bool(dc.has_own_theme(_saucer_id)) and not bool(th.get("console", true))
-	if not own_deck and (base == "" or not ResourceLoader.exists(base + "_lod.res")):
+	if not own_deck and not CockpitShell.available() and (base == "" or not ResourceLoader.exists(base + "_lod.res")):
 		return
 	cockpit = Node3D.new()
 	cockpit.name = "CockpitInterior"
@@ -466,6 +467,14 @@ func _build_cockpit(chassis: Dictionary) -> void:
 	_ck_inner = Node3D.new()
 	_ck_inner.scale = Vector3.ONE * COCKPIT_SHRINK
 	cockpit.add_child(_ck_inner)
+	if CockpitShell.available():
+		# Settings > Cockpit detail: the modelled flight deck.
+		var shell := CockpitShell.new()
+		_ck_inner.add_child(shell)
+		shell.setup(th)
+		_cockpit_meshes.append_array(shell.meshes)
+		_cockpit_cabin_light(ck)
+		return
 	if own_deck:
 		# a roomier canopy than the console's, so the side screens fit
 		_cockpit_frame(2.0, Color(String(th.get("accent", "#4fd8ff"))), Color(String(th.get("metal", "#262930"))).darkened(0.3))
@@ -587,7 +596,7 @@ func attach_dash(race: Node, racer: Racer) -> void:
 	if cockpit == null or _ck_inner == null or dash != null or not bool(Save.setting("dash3d")):
 		return
 	var dc: GDScript = load(_DASH_SCRIPT)
-	dash = dc.new()
+	dash = (load(_REAL_SCRIPT) as GDScript).new() if _ck_inner.has_node("CockpitShell") else dc.new()
 	_ck_inner.add_child(dash)
 	dash.call("setup", race, racer, dc.theme_for(_saucer_id), _ck_mask)
 
