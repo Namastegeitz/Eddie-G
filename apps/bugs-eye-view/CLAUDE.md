@@ -24,6 +24,7 @@ an upgrade run; release material lives in `BUG'S-EYE VIEW/`.
 - Saves must keep loading: `tests/fixtures/save_v1_2026-11-01.json` is checked by audit phase 22. A format change needs a version bump, a migration and a test.
 - Secrets never in git: `config/crash_reporting.cfg`, `config/google-services.json`, `*.keystore` are ignored.
 - Crash reporting is opt-in (`CrashReporter`); the privacy policy and store answers in `BUG'S-EYE VIEW/Legal/` must match what the game sends.
+- Creature work: use the critter-motion skill.
 
 ## Roll back
 - Code: `git revert` the step commits (each step is its own commit), or check out commit 8ea014e (pre-upgrade, 27 Nov 2026).
