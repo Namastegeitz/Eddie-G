@@ -15,7 +15,9 @@
     "real_earth": true,
     "free_flight": true,
     "jump_in": true,
-    "promo_codes": true
+    "promo_codes": true,
+    "animal_steps": true,
+    "monarch_butterflies": true
   },
   "min_build": 0,
   "latest_build": 0,

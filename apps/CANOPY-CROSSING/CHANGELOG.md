@@ -4,6 +4,13 @@ What changed for players, newest first. Version numbers follow
 `MAJOR.MINOR.PATCH`; every store build also gets a build number (the commit
 count, set by the release workflow).
 
+## Unreleased: animals that really walk, one elephant, monarchs
+
+- **Animals take real steps:** every animal that crosses the lanes now walks with its legs, in all three views. A foot that is down stays where it was put while the body goes over it, then lifts and swings ahead. Each has its own gait: elephants put down one foot at a time, gaur, buffalo, peccaries, boar and dholes trot on diagonal pairs, cassowaries run on two legs, kangaroos push off together and fly, water monitors and caimans bend from side to side with their tail swinging after them, soldier ants walk three legs at a time and land crabs four. Fast animals take longer strides instead of blurring their legs, and an animal that paces back and forth turns round and walks forward each way. The body dips a little as each foot lands.
+- **One elephant, not two:** the elephant in the 3D views has been made again. The old one had a head at both ends, so it looked like two elephants pressed together; the new one has one head with its trunk and tusks at the front and a tail at the back.
+- **Monarch butterflies:** the butterflies fluttering over the trail and through the jungle are now bright orange monarchs with black veins and white-dotted black edges, paler underneath, about half as big again, beating their wings and gliding now and then. Reduce motion slows their wing beat.
+- Nothing about play changes: the animals are exactly where they were, as fast as they were, and your saved game is untouched.
+
 ## Unreleased: promo codes
 
 - **A promo code bar on Home:** just above the bottom bar, type a code and tap Redeem. The code **travel** opens every jungle on the planet, free, and a card says how many new jungles you got, with a button straight to World. Capitals and spaces don't matter, and typing it again after an update brings any jungle added since. In the browser the code goes in a text box from the page itself, so a phone's keyboard comes up.

@@ -9,6 +9,12 @@ extends RefCounted
 const ANIMATED := ["roll_log", "boulder", "ants", "soldier_ant", "herd", "runner", "vine", "caiman_back", "lilypad", "boat", "bridge", "lizard", "crab", "kangaroo", "giraffe"]
 
 static var _sprites := {}
+# real steps (content/walk.json, switch animal_steps) for the animal being
+# painted: whole step cycles walked (-1 = the older clock-driven legs), its
+# gait and stride (body lengths a cycle)
+static var _cyc := -1.0
+static var _gait := {}
+static var _stride := 0.6
 
 
 static func c(colors: Dictionary, key: String, fallback := "#888888") -> Color:
@@ -17,6 +23,42 @@ static func c(colors: Dictionary, key: String, fallback := "#888888") -> Color:
 
 static func animated(painter: String) -> bool:
 	return painter in ANIMATED
+
+
+## Picks up the step cycle for this animal: the one the view worked out from
+## the distance walked ("walk"), or, for previews, from the clock and speed.
+static func _steps_for(hz: Dictionary, len_tiles: float, t: float, o: Dictionary) -> void:
+	_cyc = -1.0
+	if not Walk3D.on():
+		return
+	var g := Walk3D.gait_for(String(hz.get("id", "")), String(hz.get("art", {}).get("painter", "")))
+	if g.is_empty():
+		return
+	_gait = g.gait
+	_stride = float(g.stride)
+	if o.has("walk"):
+		_cyc = float(o.walk)
+	else:
+		var sp := absf(float(o.get("speed", 1.0)))
+		_cyc = Walk3D.cycles(String(hz.get("id", "")), String(hz.get("art", {}).get("painter", "")), t * sp, sp, len_tiles)
+
+
+## A foot's step: x from +1 (reaching forward) to -1 (pushed back) while it
+## is down, then swinging forward again; y how high it is lifted (0..1).
+static func _step(leg: String) -> Vector2:
+	return Walk3D.step_of(fposmod(_cyc + float(_gait.get("order", {}).get(leg, 0.0)), 1.0), float(_gait.get("duty", 0.5)), 1.0)
+
+
+## How far a foot sweeps each side of its middle (pixels): half the ground
+## the body covers while the foot is down, so it stays planted.
+static func _sweep(L: float) -> float:
+	return float(_gait.get("duty", 0.5)) * _stride * L * 0.5
+
+
+## Which leg: front or hind, and the animal's left or right (seen from
+## above, an animal heading right has its left side up the screen).
+static func _leg(front: bool, ly: float, dir: int) -> String:
+	return ("L" if (ly < 0.0) == (dir > 0) else "R") + ("F" if front else "H")
 
 
 static func draw_entity(ci: CanvasItem, hz: Dictionary, len_px: float, T: float, o: Dictionary) -> void:
@@ -36,6 +78,7 @@ static func draw_entity(ci: CanvasItem, hz: Dictionary, len_px: float, T: float,
 		draw_entity(ci, hz, len_px, T, o)
 		Draw.end_outline()
 	var L := len_px
+	_steps_for(hz, len_px / T, t, o)
 	if String(hz.get("kind", "")) == "platform" and Draw.outline == 0.0:
 		_ripple(ci, L, T, t)
 	match String(art.get("painter", "")):
@@ -234,7 +277,12 @@ static func _beast(ci: CanvasItem, cl: Dictionary, L: float, T: float, dir: int,
 	Draw.shadow(ci, Vector2(cx + 4, 8), L * 0.48, T * 0.24, 0.22)
 	for lx in [-0.25, 0.25]:
 		for ly in [-1.0, 1.0]:
-			Draw.ellipse(ci, Vector2(cx + lx * L + step * ly, ly * T * 0.2), T * 0.06, T * 0.05, b.darkened(0.3))
+			if _cyc >= 0.0:
+				# each hoof stays where it was put down, then swings ahead, lifted
+				var st := _step(_leg(lx * dir > 0.0, ly, dir))
+				Draw.ellipse(ci, Vector2(cx + lx * L + dir * _sweep(L) * st.x, ly * T * (0.2 + 0.03 * st.y)), T * 0.06 * (1.0 + 0.3 * st.y), T * 0.05 * (1.0 + 0.3 * st.y), b.darkened(0.3 - 0.12 * st.y))
+			else:
+				Draw.ellipse(ci, Vector2(cx + lx * L + step * ly, ly * T * 0.2), T * 0.06, T * 0.05, b.darkened(0.3))
 	Draw.shaded(ci, Vector2(cx, 0), L * 0.42, T * 0.22, b)
 	Draw.line(ci, Vector2(cx - L * 0.3, -T * 0.02), Vector2(cx + L * 0.25, -T * 0.02), b.darkened(0.25), 3, true)
 	var hx := cx + dir * L * 0.42
@@ -252,8 +300,16 @@ static func _ant(ci: CanvasItem, cl: Dictionary, L: float, T: float, dir: int, t
 	var wig := sin(t * 20.0 + L) * 2.0
 	for i in 3:
 		var lx := cx + (i - 1) * L * 0.18
-		Draw.line(ci, Vector2(lx, 0), Vector2(lx + wig, -T * 0.13), b.darkened(0.3), 2, true)
-		Draw.line(ci, Vector2(lx, 0), Vector2(lx - wig, T * 0.13), b.darkened(0.3), 2, true)
+		if _cyc >= 0.0:
+			# tripod: front and back on one side step with the middle on the other
+			var id: String = ["H", "M", "F"][i if dir > 0 else 2 - i]
+			var up := _step(("L" if dir > 0 else "R") + id).x * _sweep(L) * dir
+			var dn := _step(("R" if dir > 0 else "L") + id).x * _sweep(L) * dir
+			Draw.line(ci, Vector2(lx, 0), Vector2(lx + up, -T * 0.13), b.darkened(0.3), 2, true)
+			Draw.line(ci, Vector2(lx, 0), Vector2(lx + dn, T * 0.13), b.darkened(0.3), 2, true)
+		else:
+			Draw.line(ci, Vector2(lx, 0), Vector2(lx + wig, -T * 0.13), b.darkened(0.3), 2, true)
+			Draw.line(ci, Vector2(lx, 0), Vector2(lx - wig, T * 0.13), b.darkened(0.3), 2, true)
 	Draw.ellipse(ci, Vector2(cx - dir * L * 0.25, 0), L * 0.2, T * 0.07, b)
 	Draw.ellipse(ci, Vector2(cx, 0), L * 0.12, T * 0.05, b.darkened(0.1))
 	Draw.ellipse(ci, Vector2(cx + dir * L * 0.25, 0), L * 0.14, T * 0.065, b)
@@ -280,6 +336,9 @@ static func _soldier_ant(ci: CanvasItem, cl: Dictionary, L: float, T: float, dir
 		for sy in [-1.0, 1.0]:
 			var ph := step + (PI if (i + (1 if sy > 0.0 else 0)) % 2 == 1 else 0.0)
 			var sw := sin(ph) * T * 0.07
+			if _cyc >= 0.0:
+				# tripod gait by distance: a foot that is down stays put
+				sw = _step(("L" if (sy < 0.0) == (d > 0.0) else "R") + ["H", "M", "F"][i]).x * _sweep(L)
 			var hip := Vector2(cx + d * (0.02 + (i - 1) * 0.06) * L, sy * T * 0.05)
 			var knee := Vector2(hip.x + d * ((i - 1) * 0.13 * L + sw), sy * T * 0.25)
 			var foot := Vector2(knee.x + d * ((i - 1) * 0.1 * L + sw * 0.6), sy * T * 0.37)
@@ -350,7 +409,12 @@ static func _elephant(ci: CanvasItem, cl: Dictionary, L: float, T: float, dir: i
 	Draw.shadow(ci, Vector2(cx + 6, 10), L * 0.45, T * 0.42, 0.25)
 	for lx in [-0.25, 0.22]:
 		for ly in [-1.0, 1.0]:
-			Draw.ellipse(ci, Vector2(cx + lx * L + step * ly, ly * T * 0.36), T * 0.1, T * 0.08, b.darkened(0.3))
+			if _cyc >= 0.0:
+				# one foot at a time: hind, front on the same side, then the other side
+				var st := _step(_leg(lx > 0.0, ly, dir))
+				Draw.ellipse(ci, Vector2(cx + lx * L * dir + dir * _sweep(L) * st.x, ly * T * (0.36 + 0.03 * st.y)), T * 0.1 * (1.0 + 0.25 * st.y), T * 0.08 * (1.0 + 0.25 * st.y), b.darkened(0.3 - 0.1 * st.y))
+			else:
+				Draw.ellipse(ci, Vector2(cx + lx * L + step * ly, ly * T * 0.36), T * 0.1, T * 0.08, b.darkened(0.3))
 	Draw.shaded(ci, Vector2(cx, 0), L * 0.38, T * 0.4, b)
 	Draw.ellipse(ci, Vector2(cx - dir * L * 0.05, -T * 0.06), L * 0.26, T * 0.24, b.lightened(0.07))
 	var hx := cx + dir * L * 0.36
@@ -374,7 +438,14 @@ static func _runner(ci: CanvasItem, cl: Dictionary, L: float, T: float, dir: int
 	var step := sin(t * 16.0) * T * 0.08
 	Draw.shadow(ci, Vector2(cx + 4, 8), L * 0.42, T * 0.26, 0.22)
 	for ly in [-1.0, 1.0]:
-		Draw.line(ci, Vector2(cx, ly * T * 0.08), Vector2(cx + step * ly, ly * T * 0.26), Color("5a5a4a"), 4, true)
+		if _cyc >= 0.0:
+			# two feet, one down while the other swings through, lifted
+			var st := _step("L" if (ly < 0.0) == (dir > 0) else "R")
+			var foot := Vector2(cx + dir * _sweep(L) * st.x, ly * T * (0.26 - 0.04 * st.y))
+			Draw.line(ci, Vector2(cx, ly * T * 0.08), foot, Color("5a5a4a"), 4, true)
+			Draw.ellipse(ci, foot, T * 0.04 * (1.0 + 0.4 * st.y), T * 0.03 * (1.0 + 0.4 * st.y), Color("4a4a3a"))
+		else:
+			Draw.line(ci, Vector2(cx, ly * T * 0.08), Vector2(cx + step * ly, ly * T * 0.26), Color("5a5a4a"), 4, true)
 	var pts := PackedVector2Array()
 	for i in 14:
 		var a := TAU * i / 14.0
@@ -397,6 +468,14 @@ static func _kangaroo(ci: CanvasItem, cl: Dictionary, L: float, T: float, dir: i
 	var cx := L * 0.5
 	var ph := fposmod(t * 2.1 + L * 0.37, 1.0)
 	var lift := sin(ph * PI)
+	var push := 0.0
+	if _cyc >= 0.0:
+		# by distance: feet down and pushing for the first part of each bound,
+		# then up and flying until it lands a stride further on
+		var duty := float(_gait.get("duty", 0.25))
+		var u := fposmod(_cyc, 1.0)
+		lift = 0.0 if u < duty else sin((u - duty) / (1.0 - duty) * PI)
+		push = _step("B").x if u < duty else 0.0
 	Draw.shadow(ci, Vector2(cx + 4, 8), L * 0.36 * (1.0 - lift * 0.25), T * 0.2 * (1.0 - lift * 0.25), 0.24 - lift * 0.1)
 	var up := Vector2(0, -lift * T * 0.16)
 	var sc := 1.0 + lift * 0.12
@@ -406,7 +485,7 @@ static func _kangaroo(ci: CanvasItem, cl: Dictionary, L: float, T: float, dir: i
 	Draw.line(ci, tail0, tail1, b.darkened(0.12), T * 0.11 * sc, true)
 	Draw.line(ci, tail1.lerp(tail0, 0.25), tail1, b.darkened(0.25), T * 0.06 * sc, true)
 	for sy in [-1.0, 1.0]:
-		var fx := cx - dir * L * (0.12 + lift * 0.14)
+		var fx := cx - dir * L * (0.12 + lift * 0.14) + dir * _sweep(L) * push * (1.0 if _cyc >= 0.0 else 0.0)
 		Draw.ellipse(ci, Vector2(fx, sy * T * 0.13) + up, T * 0.16 * sc, T * 0.05 * sc, dk)
 	Draw.shaded(ci, Vector2(cx, 0) + up, L * 0.26 * sc, T * 0.19 * sc, b)
 	Draw.ellipse(ci, Vector2(cx + dir * L * 0.06, 0) + up, L * 0.12 * sc, T * 0.1 * sc, pale)
@@ -429,7 +508,11 @@ static func _giraffe(ci: CanvasItem, cl: Dictionary, L: float, T: float, dir: in
 	Draw.shadow(ci, Vector2(cx + 8, 12), L * 0.42, T * 0.34, 0.26)
 	for lx in [-0.16, 0.16]:
 		for ly in [-1.0, 1.0]:
-			Draw.ellipse(ci, Vector2(cx + lx * L + step * ly * (1.0 if lx > 0.0 else -1.0), ly * T * 0.2), T * 0.06, T * 0.05, Color("3a2412"))
+			if _cyc >= 0.0:
+				var st := _step(_leg(lx > 0.0, ly, dir))
+				Draw.ellipse(ci, Vector2(cx + lx * L * dir + dir * _sweep(L) * st.x, ly * T * 0.2), T * 0.06 * (1.0 + 0.3 * st.y), T * 0.05 * (1.0 + 0.3 * st.y), Color("3a2412"))
+			else:
+				Draw.ellipse(ci, Vector2(cx + lx * L + step * ly * (1.0 if lx > 0.0 else -1.0), ly * T * 0.2), T * 0.06, T * 0.05, Color("3a2412"))
 	Draw.line(ci, Vector2(cx - dir * L * 0.22, 0), Vector2(cx - dir * L * 0.36, sin(t * 3.0) * T * 0.06), b.darkened(0.2), 3, true)
 	Draw.ellipse(ci, Vector2(cx - dir * L * 0.36, sin(t * 3.0) * T * 0.06), T * 0.04, T * 0.04, Color("2a1a10"))
 	Draw.shaded(ci, Vector2(cx, 0), L * 0.24, T * 0.24, b)
@@ -485,11 +568,18 @@ static func _lizard(ci: CanvasItem, cl: Dictionary, L: float, T: float, dir: int
 	var b := c(cl, "body")
 	var cx := L * 0.5
 	var sway := sin(t * 8.0) * T * 0.05
+	if _cyc >= 0.0:
+		# the body bends with each stride and the tail swings after it
+		sway = sin(TAU * _cyc) * T * 0.05
 	Draw.shadow(ci, Vector2(cx + 4, 6), L * 0.45, T * 0.16, 0.2)
 	Draw.polyline(ci, PackedVector2Array([Vector2(cx - dir * L * 0.15, 0), Vector2(cx - dir * L * 0.32, sway), Vector2(cx - dir * L * 0.5, -sway)]), b.darkened(0.1), T * 0.08, true)
 	for lx in [-0.12, 0.12]:
 		for ly in [-1.0, 1.0]:
-			Draw.line(ci, Vector2(cx + lx * L, 0), Vector2(cx + lx * L + dir * T * 0.08, ly * T * 0.2 + sway * ly), b.darkened(0.2), 4, true)
+			if _cyc >= 0.0:
+				var st := _step(_leg(lx * dir > 0.0, ly, dir))
+				Draw.line(ci, Vector2(cx + lx * L, 0), Vector2(cx + lx * L + dir * (T * 0.08 + _sweep(L) * st.x), ly * T * (0.2 - 0.03 * st.y)), b.darkened(0.2), 4, true)
+			else:
+				Draw.line(ci, Vector2(cx + lx * L, 0), Vector2(cx + lx * L + dir * T * 0.08, ly * T * 0.2 + sway * ly), b.darkened(0.2), 4, true)
 	Draw.ellipse(ci, Vector2(cx, 0), L * 0.24, T * 0.13, b)
 	_spot_row(ci, Vector2(cx, 0), L * 0.2, T * 0.08, c(cl, "spots"))
 	Draw.ellipse(ci, Vector2(cx + dir * L * 0.3, 0), T * 0.13, T * 0.09, b.darkened(0.05))
@@ -919,6 +1009,10 @@ static func _crab(ci: CanvasItem, cl: Dictionary, L: float, T: float, dir: int, 
 		for k in 4:
 			var lx := cx + (k - 1.5) * L * 0.16
 			var lift := sc * (1 if k % 2 == 0 else -1) * 2.0
+			if _cyc >= 0.0:
+				# two sets of four take turns; the legs nearest the front are "1"
+				var n := (4 - k) if dir > 0 else (k + 1)
+				lift = _step(("L" if (side < 0.0) == (dir > 0) else "R") + str(n)).x * _sweep(L)
 			var knee := Vector2(lx + side * 0.0, side * T * 0.2)
 			Draw.line(ci, Vector2(lx, side * T * 0.08), knee + Vector2(lift, 0), leg, 3, true)
 			Draw.line(ci, knee + Vector2(lift, 0), knee + Vector2(lift + (k - 1.5) * 3.0, side * T * 0.08), leg, 2.5, true)
@@ -937,6 +1031,27 @@ static func _crab(ci: CanvasItem, cl: Dictionary, L: float, T: float, dir: int, 
 ## Harmless wildlife on the banks: coquí frogs, hermit crabs, butterflies,
 ## perched birds, lizards and beetles. Purely for looks; kind/colour come
 ## from the map's "trail_critters".
+## A monarch from above (switch monarch_butterflies): orange wings with a
+## black, white-dotted edge and black veins, opening and closing.
+static func _monarch(ci: CanvasItem, c0: Vector2, T: float, flap: float) -> void:
+	var o := Color("f5821f")
+	var blk := Color("1a120c")
+	var open := 0.3 + flap * 0.7
+	for s in [-1.0, 1.0]:
+		var fw := c0 + Vector2(s * T * 0.05 * open, -T * 0.012)
+		var hw := c0 + Vector2(s * T * 0.036 * open, T * 0.032)
+		Draw.ellipse(ci, fw, T * 0.055 * open + 1.5, T * 0.047 + 1.5, blk)
+		Draw.ellipse(ci, hw, T * 0.036 * open + 1.5, T * 0.033 + 1.5, blk)
+		Draw.ellipse(ci, fw, T * 0.048 * open, T * 0.04, o)
+		Draw.ellipse(ci, hw, T * 0.03 * open, T * 0.028, o.darkened(0.06))
+		if Draw.detail > 0 and open > 0.5:
+			Draw.line(ci, c0 + Vector2(s * T * 0.01, -T * 0.01), fw + Vector2(s * T * 0.035 * open, -T * 0.012), blk, 1.2, true)
+			Draw.line(ci, c0 + Vector2(s * T * 0.01, T * 0.01), hw + Vector2(s * T * 0.022 * open, T * 0.018), blk, 1.2, true)
+			Draw.ellipse(ci, fw + Vector2(s * T * 0.05 * open, -T * 0.02), 1.3, 1.3, Color.WHITE)
+			Draw.ellipse(ci, hw + Vector2(s * T * 0.03 * open, T * 0.024), 1.2, 1.2, Color.WHITE)
+	Draw.line(ci, c0 + Vector2(0, -T * 0.045), c0 + Vector2(0, T * 0.05), blk, 2.5, true)
+
+
 static func draw_critter(ci: CanvasItem, kind: String, col: Color, T: float, t: float, salt: int) -> void:
 	var ph := float(salt % 97) * 0.37
 	match kind:
@@ -963,6 +1078,9 @@ static func draw_critter(ci: CanvasItem, kind: String, col: Color, T: float, t: 
 		"butterfly":
 			var c0 := Vector2(sin(t * 0.7 + ph) * T * 0.3, cos(t * 0.9 + ph * 1.3) * T * 0.18 - T * 0.15)
 			var flap := absf(sin(t * 12.0 + ph))
+			if Monarch3D.on():
+				_monarch(ci, c0, T * 1.4, flap)
+				return
 			for s in [-1.0, 1.0]:
 				Draw.ellipse(ci, c0 + Vector2(s * T * 0.05 * (0.3 + flap), -T * 0.01), T * 0.05 * (0.3 + flap), T * 0.045, col)
 				Draw.ellipse(ci, c0 + Vector2(s * T * 0.035 * (0.3 + flap), T * 0.035), T * 0.03 * (0.3 + flap), T * 0.03, col.darkened(0.25))
