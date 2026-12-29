@@ -217,6 +217,9 @@ var _shell_bones: Array[int] = []
 var _shell_nodes: Array[Node3D] = []
 var _shell_extra := Vector2.ZERO
 var _was_flutter := false
+## A fly's proboscis (folded under the head; dabs to taste).
+var _proboscis: Node3D
+var _dab := Vector2.ZERO
 var _jaws: Array[Node3D] = []
 var _gaster: Node3D
 var _glow_mat: StandardMaterial3D
@@ -328,6 +331,7 @@ func _v2_setup(v: Node3D) -> void:
 			_palps.append(p)
 			_palp_off.append(Vector4.ZERO)
 			_palp_next.append(0.0)
+	_proboscis = v.get_node_or_null("Thorax/Head/Proboscis") as Node3D
 	for n in ["JawL", "JawR"]:
 		var j := v.get_node_or_null("Thorax/Head/" + n) as Node3D
 		if j:
@@ -960,7 +964,7 @@ func _upper_body(dt: float, act: Dictionary, fp: bool) -> void:
 		_plates[i].position = pr.origin + Vector3(0, -0.006 * _squeeze.x, stretch)
 	if _belly:
 		_belly_yaw = _spring(_belly_yaw, clampf(-_yaw_rate * 0.05, -0.16, 0.16), 2.8, 0.45, dt)
-		_belly_pitch = _spring(_belly_pitch, clampf(_accel * 0.004, -0.08, 0.08) - 0.12 * _rear.x + 0.05 * _squeeze.x, 2.8, 0.45, dt)
+		_belly_pitch = _spring(_belly_pitch, clampf(_accel * 0.004, -0.08, 0.08) - 0.12 * _rear.x + 0.05 * _squeeze.x + float(act.get("belly", 0.0)), 2.8, 0.45, dt)
 		var br: Transform3D = _rest[_belly]
 		_belly.transform = Transform3D(br.basis * Basis.from_euler(Vector3(_belly_pitch.x, _belly_yaw.x, 0.0)), br.origin)
 	_cerci_yaw = _spring(_cerci_yaw, clampf(-_belly_yaw.y * 0.4, -0.4, 0.4), 4.0, 0.3, dt)
@@ -984,6 +988,11 @@ func _upper_body(dt: float, act: Dictionary, fp: bool) -> void:
 		var busy := sensing or _act == "taste" or act.has("jaws")
 		var open := float(act.get("jaws", 0.0)) + (0.25 * maxf(sin(_t * 9.0 + side), 0.0) if busy else 0.06 * maxf(sin(_t * 2.1 + side * 1.3), 0.0))
 		j.transform = Transform3D(jr.basis * Basis(Vector3.UP, -side * open), jr.origin)
+	# A fly's proboscis: folded under the head, swung down to dab.
+	if _proboscis:
+		_dab = _spring(_dab, float(act.get("proboscis", 0.0)), 7.0, 0.6, dt)
+		var pr: Transform3D = _rest[_proboscis]
+		_proboscis.transform = Transform3D(pr.basis * Basis(Vector3.RIGHT, lerpf(-1.0, -0.35, clampf(_dab.x, 0.0, 1.0))), pr.origin)
 	# The ant's gaster: pumps with the breath, tips down to lay a trail.
 	if _gaster:
 		var gr: Transform3D = _rest[_gaster]
@@ -1016,6 +1025,9 @@ func _act_tick(dt: float, on_ground: bool) -> Dictionary:
 			var r := _rng.randf()
 			if r < 0.32 and bug.still_time > 1.5 and not _feelers.is_empty():
 				_start_act("groom", 2.4)
+			elif r < 0.32 and bug.still_time > 1.5 and _cfg.has("habit"):
+				# No antennae to groom (the fly): its own habit instead.
+				_start_act(String(_cfg["habit"]), float(_cfg.get("habit_len", 1.0)))
 			elif r < 0.55:
 				_start_act("look", _rng.randf_range(0.7, 1.4))
 			elif r < 0.75:
@@ -1146,6 +1158,9 @@ func _wing_pose(k: int) -> Transform3D:
 	var f := clampf(_fold.x, 0.0, 1.0)
 	var yaw := -side * float(_cfg.get("wing_fold", PI * 0.5 - 0.42)) * f
 	var b := r.basis * Basis(Vector3.UP, yaw) * Basis(Vector3.BACK, -side * (stroke * (1.0 - f) - 0.08 * f))
+	if _cfg.get("wing_hide", false):
+		# Folded away under the wing cases (the firefly's).
+		b = b.scaled(Vector3.ONE * lerpf(1.0, 0.05, smoothstep(0.55, 1.0, f)))
 	return _T * Transform3D(b, r.origin)
 
 
@@ -1214,6 +1229,8 @@ func _sig_tick(dt: float, on_ground: bool) -> Dictionary:
 			return _sig_cricket(dt, env, on_ground)
 		"spider":
 			return _sig_spider(dt)
+		"fly", "firefly":
+			return _sig_fly(k, env, on_ground)
 	return {}
 
 
@@ -1384,4 +1401,58 @@ func _sig_spider(dt: float) -> Dictionary:
 			"palps": func(i: int, _side: float) -> Vector3:
 				var tap := maxf(sin(_t * TAU * hz + float(i) * PI), 0.0)
 				return Vector3((0.45 * tap - 0.1) * env, 0.0, 0.35 * tap * env)}
+	return {}
+
+
+## Fly and firefly. Take-off: the legs kick down. In flight: legs dangle
+## (the firefly's wing cases held up and out). Landed: the fly's signature
+## hand-rub - front feet rubbed together, then wiped over the eyes, then
+## the hind legs drawn over the wings; it tastes with a proboscis dab (its
+## habit). The firefly's Flash: the abdomen dips and the lantern flares;
+## its habit, the hind legs polishing the lantern.
+func _sig_fly(_k: float, env: float, on_ground: bool) -> Dictionary:
+	var fl := bug as Fly
+	var firefly := _kind == "firefly"
+	if _sig == "takeoff":
+		return {"pose_air": true, "pose_hz": 20.0, "covers": 0.5 if firefly else 0.0,
+			"pose": func(f: Foot) -> Variant:
+				return f.hip + Vector3(f.side * 0.14, -0.34, 0.02 * (f.row - 1))}
+	if fl.flying and not on_ground:
+		var out := {"pose_air": true, "pose_hz": 6.0, "covers": 0.55 if firefly else 0.0,
+			"pose": func(f: Foot) -> Variant:
+				var sway := 0.02 * sin(_t * 2.3 + f.order)
+				return f.hip + Vector3(f.side * 0.17, -0.22 + sway, 0.05 + 0.07 * f.row)}
+		if firefly and _sig == "flare":
+			out["belly"] = 0.3 * env
+		return out
+	if firefly and _sig == "flare":
+		return {"belly": 0.25 * env, "covers": 0.3 * env, "head_pitch": -0.08 * env}
+	if _act == "rub":
+		var kk := clampf(_act_t / _act_len, 0.0, 1.0)
+		var rate := TAU * (1.0 if _reduced else 3.2)
+		var front := smoothstep(0.0, 0.08, kk) * smoothstep(0.72, 0.64, kk)
+		var eyes := smoothstep(0.42, 0.48, kk) * smoothstep(0.72, 0.66, kk)
+		var hind := smoothstep(0.7, 0.78, kk) * smoothstep(1.0, 0.94, kk)
+		return {"idle": true, "pitch": 0.1 * front - 0.07 * hind, "head_pitch": -0.12 * front, "pose_hz": 12.0,
+			"head_yaw": 0.08 * sin(_t * rate * 0.5) * eyes,
+			"pose": func(f: Foot) -> Variant:
+				if f.row == 0 and front > 0.3:
+					var rub := Vector3(f.side * (0.035 + 0.025 * sin(_t * rate)), -0.16 + 0.02 * cos(_t * rate), -0.62)
+					var wipe := Vector3(f.side * 0.2, 0.04 + 0.06 * sin(_t * rate * 0.6 + f.side), -0.5)
+					return rub.lerp(wipe, eyes)
+				if f.row == 2 and hind > 0.3:
+					return f.hip + Vector3(f.side * 0.12, 0.22 + 0.04 * sin(_t * rate * 0.8), 0.32 + 0.08 * sin(_t * rate * 0.8 + 1.0))
+				return null}
+	if _act == "taste" and not firefly:
+		var dab := sin(clampf(_act_t / _act_len, 0.0, 1.0) * PI)
+		return {"idle": true, "proboscis": dab, "head_pitch": -0.18 * dab, "lift_body": -0.02 * dab}
+	if _act == "polish":
+		var kk := clampf(_act_t / _act_len, 0.0, 1.0)
+		var on := smoothstep(0.0, 0.12, kk) * smoothstep(1.0, 0.88, kk)
+		var rate := TAU * (0.8 if _reduced else 2.4)
+		return {"idle": true, "pitch": -0.06 * on, "belly": 0.12 * on, "pose_hz": 10.0,
+			"pose": func(f: Foot) -> Variant:
+				if f.row != 2 or on < 0.3:
+					return null
+				return f.hip + Vector3(f.side * (0.04 + 0.04 * sin(_t * rate + f.side)), -0.08, 0.5 + 0.06 * cos(_t * rate))}
 	return {}

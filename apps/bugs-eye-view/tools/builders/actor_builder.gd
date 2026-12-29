@@ -382,6 +382,7 @@ static func new_bugs(force: bool) -> void:
 	glow.position = Vector3(0, -0.05, 0.85)
 	fv.add_child(glow)
 	_merge_bug(fv)
+	FireflyBody.build(fv)
 	add_skin(fv, "bug_firefly", Vector3(0.9, 0.6, 1.5), Vector3(0, 0.0, 0.1), ["WingL", "WingR", "Glow"])
 	_rig(f, "tripod")
 	pack(f, "res://scenes/bugs/firefly.tscn", force)
@@ -503,6 +504,7 @@ static func bugs(force: bool) -> void:
 			_leg(fv, "Leg%s%d" % ["L" if x < 0.0 else "R", i + 1], x, fly_fwd[i], Vector3(x * 0.14, -0.2, -0.25 + i * 0.17),
 				0.27, 0.32, 0.2, 1.1, "fly", "fly", 0.045, (i + (1 if x > 0.0 else 0)) % 2)
 	_merge_bug(fv)
+	FlyBody.build(fv)
 	add_skin(fv, "bug_fly", Vector3(0.9, 0.7, 1.3), Vector3(0, -0.05, -0.05), ["WingL", "WingR"])
 	_rig(f, "tripod")
 	pack(f, "res://scenes/bugs/fly.tscn", force)

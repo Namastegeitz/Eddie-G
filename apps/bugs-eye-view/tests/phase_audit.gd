@@ -3349,10 +3349,15 @@ func _phase17() -> void:
 		# Its own parts in view: antennae looking level, mouthparts and front
 		# legs looking down.
 		var parts_seen := false
-		for look in [0.0, -0.6]:
+		# Sampled over half a second at each pitch: an idle (a groom, a look
+		# round) can sweep an antenna out of frame for a moment.
+		for k in 20:
+			var look := 0.0 if k < 10 else -0.6
 			cam.pitch = look
 			await get_tree().process_frame
 			await get_tree().process_frame
+			if parts_seen:
+				break
 			var pts: Array[Vector3] = []
 			for n in ["AntennaL/Tip", "AntennaR/Tip"]:
 				var part := p.visual.get_node_or_null(n) as Node3D
@@ -5766,6 +5771,8 @@ const PHASE2_BUGS := {
 	"ladybug": [1.25, 3, ["ShellL", "ShellR", "Thorax/HindWingL", "Thorax/HindWingR"], &""],
 	"cricket": [1.75, 2, ["Thorax/WingCoverL", "Thorax/WingCoverR", "Thorax/Head/PalpL"], &"chirp"],
 	"spider": [1.6, 2, ["PalpL", "PalpR", "LegL4/Knee", "LegR4/Knee"], &"web"],
+	"fly": [1.3, 3, ["WingL", "WingR", "Thorax/Head/Proboscis"], &"takeoff"],
+	"firefly": [1.45, 4, ["WingL", "WingR", "Glow", "Thorax/WingCoverL"], &"flash"],
 }
 
 
@@ -5919,8 +5926,12 @@ func _phase30() -> void:
 			check(opened > 0.35, "%s: fluttering lifts the wing cases (%.2f rad)" % [id, opened])
 		else:
 			p.emit_signal(&"move_used", spec[3])
-			await frames(20)
-			check(rig._sig != "", "%s: its signature move plays when %s goes off (%s)" % [id, spec[3], rig._sig])
+			var seen := ""
+			for i in 20:
+				await frames(1)
+				if rig._sig != "":
+					seen = rig._sig
+			check(seen != "", "%s: its signature move plays when %s goes off (%s)" % [id, spec[3], seen])
 		await frames(120)
 		SaveSystem.set_setting("quality", "low")
 		GameManager.apply_quality()

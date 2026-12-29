@@ -480,6 +480,16 @@ func _sig_of(bug: StringName) -> void:
 			# Ripple listen (sense held): low, wide, front legs up, hovering.
 			imgs = await _capture(cam, p, [4, 14, 26, 40, 60, 80, 100, 150], func(i: int) -> void:
 				InputRouter.set_touch_action(&"sense", i == 1))
+		&"fly":
+			# The hand-rub (front feet, eyes, then wings), then take-off.
+			rig._start_act("rub", 2.8)
+			imgs = await _capture(cam, p, [8, 30, 60, 100, 130, 160, 186, 200], func(i: int) -> void:
+				InputRouter.set_touch_action(&"jump", i >= 178 and i < 200))
+		&"firefly":
+			# Take off (the lantern lights), flash (it flares), land (dark).
+			imgs = await _capture(cam, p, [4, 20, 40, 52, 58, 70, 100, 190], func(i: int) -> void:
+				InputRouter.set_touch_action(&"jump", i < 44)
+				InputRouter.set_touch_action(&"sense", i == 50))
 	_save_sheet(imgs, 4, Vector2i(640, 330), "signature_" + bug)
 	cam.queue_free()
 	await unload(lv)
