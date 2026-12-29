@@ -332,6 +332,7 @@ static func new_bugs(force: bool) -> void:
 		_leg(cv, "Leg%s3" % ("L" if x < 0.0 else "R"), x, -0.95, Vector3(x * 0.22, 0.0, 0.1),
 			0.62, 0.66, 1.0, 1.75, "cricket", "cricket_dark", 0.1, 0 if x < 0.0 else 1, true)
 	_merge_bug(cv)
+	CricketBody.build(cv)
 	add_skin(cv, "bug_cricket", Vector3(1.0, 0.8, 2.2), Vector3(0, 0.1, 0.0))
 	_rig(c, "tripod")
 	_sense_arrow(c)

@@ -377,6 +377,8 @@ func _v2_setup(v: Node3D) -> void:
 		if leg.has_meta(&"foot_home"):
 			f.home = leg.get_meta(&"foot_home")
 		f.tarsus_el = f.side * (leg.rotation.z + f.knee.rotation.z + f.ankle.rotation.z)
+		if leg.has_meta(&"tarsus_el"):
+			f.tarsus_el = float(leg.get_meta(&"tarsus_el"))
 		_feet.append(f)
 	_rows = 1
 	for f in _feet:
@@ -650,7 +652,7 @@ func _process_v2(delta: float) -> void:
 			want_pose = "dead"
 		elif down:
 			want_pose = "down"
-		elif not on_ground:
+		elif not on_ground and not (act_k.get("pose_air", false) and (act_k["pose"] as Callable).call(f) != null):
 			want_pose = "air"
 		elif f.row == 0 and reach_up:
 			want_pose = "rear"
@@ -1180,6 +1182,8 @@ func _sig_tick(dt: float, on_ground: bool) -> Dictionary:
 			return _sig_stink(k, env, on_ground)
 		"lady":
 			return _sig_lady(dt, k, env, on_ground)
+		"cricket":
+			return _sig_cricket(dt, env, on_ground)
 	return {}
 
 
@@ -1270,4 +1274,50 @@ func _sig_lady(dt: float, k: float, env: float, on_ground: bool) -> Dictionary:
 		return out
 	if _sig != "" and _sig != "tidy":
 		return {"head_pitch": -0.1 * env}
+	return {}
+
+
+## Cricket. Charging a leap: the coil - body low, the hind legs fold tight
+## with the knees high, front legs braced. The leap: the hind legs kick
+## straight back (0.3 s), then trail; the front legs reach ahead to land.
+## Chirp: the wing covers lift and shiver against each other (only lift in
+## reduced motion). Its habit, the long sweep: one antenna swept right back
+## along the body, then the other.
+func _sig_cricket(dt: float, env: float, on_ground: bool) -> Dictionary:
+	var cr := bug as Cricket
+	_coil = _spring(_coil, clampf(0.4 + cr.charge / Cricket.MAX_CHARGE, 0.0, 1.0) if cr.charging else 0.0, 6.0, 0.8, dt)
+	_kick = maxf(_kick - dt, 0.0)
+	_shiver = env if _sig == "chirp" else 0.0
+	if _kick > 0.0:
+		var kk := _kick / 0.3
+		return {"pose_air": true, "pose_hz": 24.0 if kk > 0.4 else 12.0, "pitch": 0.1 * kk,
+			"pose": func(f: Foot) -> Variant:
+				if f.row == 2:
+					return f.hip + Vector3(f.side * 0.12, -0.18, 1.12)
+				if f.row == 0:
+					return f.hip + Vector3(f.side * 0.12, -0.08, -0.45)
+				return null,
+			"feelers": func(_e: Feeler, want: Vector2) -> Vector2:
+				return want.lerp(Vector2(0.15, -0.35), kk)}
+	if _coil.x > 0.01 and on_ground:
+		var ck := clampf(_coil.x, 0.0, 1.0)
+		return {"lift_body": -0.05 * ck, "pitch": 0.07 * ck, "head_pitch": 0.08 * ck, "pose_hz": 9.0, "tarsus": 0.2 * ck,
+			"pose": func(f: Foot) -> Variant:
+				if f.row != 2:
+					return null
+				return f.home.lerp(f.hip + Vector3(f.side * 0.2, f.home.y - f.hip.y + 0.03, 0.08), 0.75 * ck),
+			"splay": 0.1 * ck,
+			"feelers": func(_e: Feeler, want: Vector2) -> Vector2:
+				return want.lerp(Vector2(0.2, -0.25), 0.6 * ck)}
+	if _sig == "chirp":
+		return {"covers": 0.3 * env, "head_pitch": -0.05 * env, "lift_body": 0.015 * env}
+	if _act == "sweep":
+		var kk := clampf(_act_t / _act_len, 0.0, 1.0)
+		# First one antenna, then the other, swept back along the body.
+		var first := sin(clampf(kk / 0.5, 0.0, 1.0) * PI)
+		var second := sin(clampf((kk - 0.5) / 0.5, 0.0, 1.0) * PI)
+		return {"idle": true, "head_yaw": 0.1 * _act_side * (first - second),
+			"feelers": func(e: Feeler, want: Vector2) -> Vector2:
+				var mine := first if e.side == _act_side else second
+				return want.lerp(Vector2(0.25, -2.0), mine)}
 	return {}

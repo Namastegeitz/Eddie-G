@@ -23,6 +23,11 @@ static func _vx(n: Node, root: Node) -> Transform3D:
 
 ## A control pivot under `parent`, placed at `at` in the Visual's space.
 static func _pivot(root: Node3D, parent: Node3D, pivot_name: String, at: Vector3, rot: Vector3 = Vector3.ZERO) -> Node3D:
+	# A run-3 part of the same name (a merged mesh left on its own, such as
+	# the cricket's thorax) steps aside: the pivot takes the name code reads.
+	var old := parent.get_node_or_null(NodePath(pivot_name))
+	if old is MeshInstance3D:
+		old.name = pivot_name + "Part"
 	var n := Node3D.new()
 	n.name = pivot_name
 	parent.add_child(n)

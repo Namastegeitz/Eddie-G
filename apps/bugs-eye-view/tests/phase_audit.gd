@@ -5764,6 +5764,7 @@ const PHASE2_BUGS := {
 	"ant": [1.55, 2, [], &"decoys"],
 	"stink_bug": [1.5, 2, ["Thorax/WingCoverL", "Thorax/WingCoverR"], &"stink"],
 	"ladybug": [1.25, 3, ["ShellL", "ShellR", "Thorax/HindWingL", "Thorax/HindWingR"], &""],
+	"cricket": [1.75, 2, ["Thorax/WingCoverL", "Thorax/WingCoverR", "Thorax/Head/PalpL"], &"chirp"],
 }
 
 
