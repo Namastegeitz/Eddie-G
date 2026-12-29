@@ -86,6 +86,20 @@ behaviour, and old saves load unchanged.
   (about 10 % slower than Classic in the cockpit view; the first version was 48 %).
 - Settings > Cockpit detail: Realistic (default) or Classic (the cockpit as it was).
 
+### Fixed (29 Dec 2026, not live yet): computer racers snagging at the end of a shortcut
+- On Saturn's Rings (mirror) a computer racer was sometimes rescued two or three times in a row at
+  the shortcut and lost 20 to 40 seconds. Four causes, all fixed:
+  - After a rescue the "stuck" timer still measured from the old spot, so a racer driving well was
+    rescued again 4 seconds later. It now starts over after every rescue (players' craft too: it can
+    only take away rescues nobody needed).
+  - Rivals took the shortcut's last bend flat out, because they only planned speed for the main
+    road, and aimed straight through its inside wall. They now slow for the shortcut's own bends
+    and aim round them.
+  - Near the shortcut's end they lost their place on it and steered at points behind them.
+  - A rival knocked backwards on a shortcut drove back up it at full throttle; it now turns on the spot.
+- Every track's rivals get this; their race times stay about the same. How players' craft drive is unchanged.
+- 11 new checks (smoke group `shortcut`).
+
 ### Fixed (27 Dec 2026)
 - The side walls of the skyway bridges on Mars, Io and Kepler-16b hung down through the bridge and
   caught craft on the road below ("hit something solid" where the skyway comes back). They now

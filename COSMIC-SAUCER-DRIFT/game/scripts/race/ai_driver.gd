@@ -27,6 +27,16 @@ var _rng := RandomNumberGenerator.new()
 var _tick := 0
 var _lane_cache := 0.0
 var _need_cache := 0.0
+var _short_v := INF            # speed the shortcut ahead allows (its own bends)
+var _short_end := -1           # main road sample where the shortcut joins
+var _turn_back := 0            # knocked backwards on a shortcut: way round being turned
+
+## Shortcuts: slowest a bend is taken at, the braking counted on, and how much
+## of a bend to aim round (cosine: about 53 degrees).
+const SHORT_MIN_SPEED := 22.0
+const SHORT_DECEL := 26.0
+const SHORT_AIM_COS := 0.6
+const SHORT_TURN_SPEED := 5.5  # turning round after being knocked backwards
 
 
 func _init(p_style: String, p_skill: float, seed_v: int) -> void:
@@ -78,10 +88,23 @@ func drive(r: Racer, dt: float) -> void:
 		var j := sp.index_at(float(_short_i) * sp.step + look)
 		if j >= sp.n - 1:
 			use_short = false
+			if r.on_shortcut:
+				# Looking past the ribbon's end: aim along the road from where it
+				# joins. (Progress on a shortcut is only an estimate of the main
+				# road's, tens of metres out here, so the aim fell behind the craft.)
+				if _short_end < 0:
+					_short_end = path.nearest(sp.pts[sp.n - 1], path.index_at(td.short_b), 40)
+				s_here = float(_short_end) * path.step - (sp.length - float(_short_i) * sp.step)
+				ahead_i = path.index_at(s_here + look)
 		else:
-			target = sp.pts[j]
-	if not use_short:
-		_short_i = 0
+			target = sp.pts[_short_aim(sp, _short_i, j)]
+	if use_short:
+		if _tick % 3 == 0 or not _on_short_last:
+			_short_v = _short_speed(r, td.short, speed, T)
+	else:
+		_short_v = INF
+		if not r.on_shortcut:
+			_short_i = 0   # (while still on it, keep the place)
 		var line_w := lerpf(0.35, 1.0, skill)
 		lat_target = td.line[ahead_i] * line_w + lane_bias * (1.0 - skill * 0.5)
 		lat_target += sin(Time.get_ticks_msec() * 0.0011 + float(r.idx) * 1.7) * (1.0 - skill) * 2.5
@@ -136,6 +159,27 @@ func drive(r: Racer, dt: float) -> void:
 		throttle = 0.0
 		if speed > v_safe * 1.25:
 			brake = 0.6
+	if speed > _short_v * 1.03 and r.grounded:
+		throttle = 0.0
+		brake = 0.8
+	# Knocked round to face back up a shortcut: turn on the spot. At full
+	# throttle the narrow ribbon has no room for a U-turn, and the craft ran
+	# back up it for seconds before it came round.
+	if r.on_shortcut and use_short and r.grounded:
+		if _turn_back == 0 and absf(ang) > 2.0:
+			# Towards the middle: beside a wall, the other way only grinds along it.
+			var mid := (td.short.pts[_short_i] - r.global_position).dot(right)
+			_turn_back = 1 if (mid if absf(mid) > 1.5 else ang) > 0.0 else -1
+		elif absf(ang) < 0.9:
+			_turn_back = 0
+	else:
+		_turn_back = 0
+	if _turn_back != 0:
+		# (Rolling backwards, the wheel works the other way round.)
+		steer = float(_turn_back) * (-1.0 if r.fwd_speed < -0.5 else 1.0)
+		# Slower than a wall hit that turns the nose (6 m/s, Racer._integrate).
+		throttle = SHORT_TURN_SPEED / r.max_speed
+		brake = 1.0 if speed > SHORT_TURN_SPEED * 1.6 else 0.0
 	# ------------------------------------------------ drifting
 	var here_k := path.curv[path.wi(r.track_idx + 6)]
 	if r.drift_dir == 0:
@@ -182,6 +226,30 @@ func drive(r: Racer, dt: float) -> void:
 	r.in_wonder = false
 	if r.wonder and not cruise and r.wonder.ready():
 		r.in_wonder = r.wonder.ai_wants(_need_cache < 0.004, _rival_near(r, 12.0))
+
+
+## Where on the shortcut to aim: never further round a bend than
+## SHORT_AIM_COS, or the straight line there cuts through the inside wall.
+func _short_aim(sp: TrackPath, from: int, to: int) -> int:
+	for k in range(from + 4, to):
+		if sp.tan[from].dot(sp.tan[k]) < SHORT_AIM_COS:
+			return k
+	return to
+
+
+## Fastest speed now that still slows in time for the shortcut's bends (the
+## speed plan above only knows the main road's).
+func _short_speed(r: Racer, sp: TrackPath, speed: float, T: Tuning) -> float:
+	var rate := r.steer_rate * (1.0 - T.high_speed_steer_loss * 0.5)
+	var reach := int(speed * speed / (2.0 * SHORT_DECEL) / sp.step) + 3
+	var v := INF
+	for k in range(0, reach):
+		var i := _short_i + k
+		if i >= sp.n:
+			break
+		var bend := maxf(rate / maxf(absf(sp.curv[i]), 0.0001), SHORT_MIN_SPEED)
+		v = minf(v, sqrt(bend * bend + 2.0 * SHORT_DECEL * float(k) * sp.step))
+	return v
 
 
 func _rival_near(r: Racer, dist: float) -> bool:

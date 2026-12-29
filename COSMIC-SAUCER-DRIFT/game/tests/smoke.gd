@@ -28,7 +28,8 @@ func _ready() -> void:
 	var groups := [["data", _data], ["save", _save_tests], ["logic", _game_logic], ["ads", _ads],
 		["achievements", _achievements], ["items", _items_tests], ["skyway", _skyway_tests],
 		["upgrades", _upgrades_tests], ["biome", _biome_tests], ["wonder", _wonder_tests], ["hd", _hd_tests],
-		["gfx", _gfx_tests], ["races", _races], ["menus", _menus], ["upgrade", _upgrade_run_tests], ["briefing", _briefing_tests], ["art", _art_tests], ["lightning", _lightning_tests], ["scroll", _scroll_tests], ["cockpit", _cockpit_tests], ["realcockpit", _real_cockpit_tests], ["pilots", _pilot_detail_tests], ["space", _space_road_tests], ["kit", _kit_tests], ["comeback", _comeback_tests], ["arcade", _arcade_tests], ["drive", _drive_tests], ["words", _words_tests]]
+		["gfx", _gfx_tests], ["races", _races], ["menus", _menus], ["upgrade", _upgrade_run_tests], ["briefing", _briefing_tests], ["art", _art_tests], ["lightning", _lightning_tests], ["scroll", _scroll_tests], ["cockpit", _cockpit_tests], ["realcockpit", _real_cockpit_tests], ["pilots", _pilot_detail_tests], ["space", _space_road_tests], ["kit", _kit_tests], ["comeback", _comeback_tests], ["arcade", _arcade_tests], ["drive", _drive_tests], ["words", _words_tests],
+		["shortcut", _shortcut_ai_tests]]
 	for g: Array in groups:
 		if only.is_empty() or String(g[0]) in only:
 			await (g[1] as Callable).call()
@@ -1566,6 +1567,106 @@ func _skyway_test(tid: String) -> void:
 	check("%s: the glide never climbs high above the lip (a soft float)" % tid, results[true].peak < 8.0, str(results[true].peak))
 	check("%s: without the wings the jump comes down short" % tid, not results[false].landed)
 	print("  skyway %s: glide peak %.1f m above the lip, landed %s" % [tid, float(results[true].peak), results[true].landed])
+
+
+## Computer racers on a shortcut (29 Dec 2026: on Saturn's Rings one was
+## sometimes rescued two or three times in a row): they slow for the ribbon's
+## hairpin, keep their place to its end, turn round on the spot when knocked
+## backwards, and a rescue doesn't start the next one.
+func _shortcut_ai_tests() -> void:
+	Save.data = Save.defaults()
+	var req := Game.quick_request("saturn_rings", Catalog.V_MIRROR, 2)
+	req.fast = true
+	req.bot_humans = true
+	Game.start(req)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var race: Race = get_tree().current_scene as Race
+	check("shortcut test race loaded", race != null and race.td.short != null)
+	if race == null or race.td.short == null:
+		return
+	for f in 40:
+		await get_tree().physics_frame
+	race.racing = true
+	for r: Racer in race.racers:
+		if r.frozen:
+			r.on_go()
+		r.controller = null
+		_place_on_track(race, r, 300.0 + 30.0 * float(r.idx), 0.0)
+	var sp := race.td.short
+	var a: Racer = race.racers[1]
+	var log := {"rescues": 0}
+	a.event.connect(func(kind: String, _d: Dictionary) -> void:
+		if kind == "respawn":
+			log.rescues += 1)
+	# Flat out into the hairpin, from three lanes.
+	for lane: float in [-3.5, 0.0, 3.5]:
+		_place_on_short(race, a, 60, lane, 1.0, 47.0)
+		var turned := false
+		var lost := 0
+		var through := -1.0
+		for f in 480:
+			await get_tree().physics_frame
+			if a.on_shortcut and a.grounded:
+				turned = turned or a.heading.dot(sp.tan[a._short_i]) < -0.3
+				lost = maxi(lost, absi(sp.nearest(a.global_position, a._short_i, 20) - int((a.controller as AIDriver)._short_i)))
+			elif a.grounded and a.air_time <= 0.0 and f > 60:
+				through = float(f) / 60.0
+				break
+		check("AI takes the shortcut's hairpin without being turned round (lane %.1f)" % lane, not turned and through > 0.0, "turned %s, through in %.1f s" % [turned, through])
+		check("AI keeps its place to the shortcut's end (lane %.1f)" % lane, lost <= 4, "%d samples off" % lost)
+	# Knocked round to face back up it, beside either wall and in the middle.
+	var slowest := 0.0
+	for j: int in [70, 95, 108]:
+		for lane: float in [-4.5, 0.0, 4.5]:
+			_place_on_short(race, a, j, lane, -1.0, 3.0)
+			var t := 99.0
+			for f in 240:
+				await get_tree().physics_frame
+				if a.heading.dot(sp.tan[sp.nearest(a.global_position, j, 60)]) > 0.6:
+					t = float(f + 1) / 60.0
+					break
+			slowest = maxf(slowest, t)
+	check("AI knocked backwards on a shortcut turns round in under 3 s", slowest < 3.0, "%.2f s" % slowest)
+	check("no rescue needed in any of that", log.rescues == 0, str(log.rescues))
+	# One rescue off the shortcut's far end stays one rescue.
+	_place_on_short(race, a, 95, 0.0, 1.0, 20.0)
+	for f in 20:
+		await get_tree().physics_frame
+	var before := a.race_dist
+	log.rescues = 0
+	a.respawn("stuck", a.global_position)
+	check("a rescue off the shortcut costs progress", a.race_dist < before - 100.0, "%.0f m" % (a.race_dist - before))
+	for f in 420:
+		await get_tree().physics_frame
+	check("a rescue off the shortcut doesn't start another", log.rescues == 1 and a.race_dist > before - 300.0, "%d rescues, %.0f m" % [log.rescues, a.race_dist - before])
+
+
+## A computer racer on the shortcut at sample j, `lane` metres right of its
+## middle, facing along it (dir 1) or back up it (dir -1).
+func _place_on_short(race: Race, r: Racer, j: int, lane: float, dir: float, speed: float) -> void:
+	var sp := race.td.short
+	r.controller = AIDriver.new("clean", 0.8, 7)
+	r.global_position = sp.pts[j] + sp.rgt[j] * lane + sp.upv[j] * 0.9
+	r.heading = sp.tan[j] * dir
+	r.up = sp.upv[j]
+	r.velocity = r.heading * speed
+	r.fwd_speed = speed
+	r.on_shortcut = true
+	r._short_i = j
+	var sm := race.td.short_a + float(j) / float(sp.n - 1) * race.td.main.delta(race.td.short_a, race.td.short_b)
+	r.track_idx = race.td.main.index_at(sm)
+	r.last_safe_idx = race.td.main.index_at(race.td.short_a - 20.0)
+	r.last_safe_lat = 0.0
+	r.prev_s = sm
+	r.race_dist = sm
+	r._stuck_t = 0.0
+	r._stuck_ref = sm
+	r.energy = 100.0
+	r.rescue_time = 0.0
+	r.drift_dir = 0
+	_clear(r)
+	r.reset_physics_interpolation()
 
 
 # ---------------------------------------------------------------- content, effects, super upgrades

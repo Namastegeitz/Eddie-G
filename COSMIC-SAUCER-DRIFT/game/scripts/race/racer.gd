@@ -980,6 +980,11 @@ func respawn(reason := "", from := Vector3.ZERO) -> void:
 	var s := path.along(i, global_position)
 	race_dist += path.delta(prev_s, s)
 	prev_s = s
+	# Watch for "stuck" from here on: a rescue off a shortcut takes away hundreds
+	# of metres of progress, and measured from the old spot the next few seconds
+	# of good driving looked stuck too (rescued two or three times in a row).
+	_stuck_t = 0.0
+	_stuck_ref = race_dist
 	rescue_time = 0.9
 	invuln_time = 2.4
 	spin_time = 0.0

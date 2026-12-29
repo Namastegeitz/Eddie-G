@@ -60,3 +60,20 @@ private game pages and the public copy. Checks on the merged code: 2,935 rule te
 **The one that failed is an older, rare snag:** on `saturn_rings` v2 a computer racer sometimes gets rescued two or three
 times at the short cut (track points 905 to 943) and counts as stuck. 5 of 96 races on this build, 5 of 96 on the
 build that was live before, so the merge didn't cause it; everyone still finishes. To fix: the short cut's entry for AI.
+
+## 29 Dec 2026: the shortcut snag fixed (branch `claude/cool-edison-mepnd2`, not merged, not live)
+Follow-up to the entry above. Traces of the seconds before each rescue showed two things: rivals hit the hairpin at
+the end of the shortcut at 47 m/s and were turned round by its inside wall, and the repeat rescues hit racers who were
+driving perfectly well (the stuck timer kept its reference from before the first rescue). Fix in `ai_driver.gd` (short
+cut speed plan, aim, place-keeping, turning on the spot) and `racer.gd` `respawn()` (timer starts over). The track, the
+players' handling and `tests/sim.gd` are unchanged.
+| | Before | After |
+|---|---|---|
+| `saturn_rings` v2, normal races: stuck | 5 of 96 | 0 of 128 (no stuck rescue, no slow 5-second window) |
+| Same, every racer sent down the shortcut: turned round per 100 passes | 13.5 (89 passes) | 0 (253 passes) |
+| Average / worst time through the shortcut in those races | 6.9 / 12.4 s | 6.6 / 9.1 s |
+| All 42 layouts, every racer down the shortcut (one race each): stuck rescues / falls | 6 / 55 | 0 / 31 |
+| Mean finish time in those 42 races | 39.9 s | 39.4 s |
+
+Checks: 2,946 rule tests passed, 0 failed (11 new, group `shortcut`; 4 of them fail on the old code), AI races 42 of 42
+clean, pinball 998 of 1,000. **Waiting on Eddie:** merging it and putting it live on the game pages.
