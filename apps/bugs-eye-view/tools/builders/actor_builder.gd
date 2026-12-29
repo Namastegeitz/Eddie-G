@@ -539,6 +539,7 @@ static func bugs(force: bool) -> void:
 			_leg(sv, "Leg%s%d" % ["L" if x < 0.0 else "R", i + 1], x, spider_fwd[i], Vector3(x * 0.16, 0.0, -0.3 + i * 0.1),
 				0.75, 0.95, 0.9, 1.3, "spider", "spider_band", 0.07, (i + (1 if x > 0.0 else 0)) % 2)
 	_merge_bug(sv)
+	SpiderBody.build(sv)
 	add_skin(sv, "bug_spider", Vector3(2.3, 0.8, 2.3), Vector3(0, 0.0, 0.1))
 	_rig(s, "alternate")
 	var zl := mesh(s, "ZipLine", box(Vector3(0.06, 0.06, 1.0)), "web")

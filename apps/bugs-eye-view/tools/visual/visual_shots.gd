@@ -476,6 +476,10 @@ func _sig_of(bug: StringName) -> void:
 			imgs = await _capture(cam, p, [10, 40, 63, 68, 76, 92, 170, 182], func(i: int) -> void:
 				InputRouter.set_touch_action(&"jump", i < 60)
 				InputRouter.set_touch_action(&"primary", i >= 165 and i < 168))
+		&"spider":
+			# Ripple listen (sense held): low, wide, front legs up, hovering.
+			imgs = await _capture(cam, p, [4, 14, 26, 40, 60, 80, 100, 150], func(i: int) -> void:
+				InputRouter.set_touch_action(&"sense", i == 1))
 	_save_sheet(imgs, 4, Vector2i(640, 330), "signature_" + bug)
 	cam.queue_free()
 	await unload(lv)

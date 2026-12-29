@@ -5765,6 +5765,7 @@ const PHASE2_BUGS := {
 	"stink_bug": [1.5, 2, ["Thorax/WingCoverL", "Thorax/WingCoverR"], &"stink"],
 	"ladybug": [1.25, 3, ["ShellL", "ShellR", "Thorax/HindWingL", "Thorax/HindWingR"], &""],
 	"cricket": [1.75, 2, ["Thorax/WingCoverL", "Thorax/WingCoverR", "Thorax/Head/PalpL"], &"chirp"],
+	"spider": [1.6, 2, ["PalpL", "PalpR", "LegL4/Knee", "LegR4/Knee"], &"web"],
 }
 
 
@@ -5869,7 +5870,15 @@ func _phase30() -> void:
 		var fxf := p.get_global_transform_interpolated() * p.visual.transform
 		for i in rig.foot_count():
 			var tip := rig.foot_tip_world(i)
-			floor_err = maxf(floor_err, absf((fxf.affine_inverse() * tip).y + 0.35))
+			# Against the surface right under the foot (a long-legged bug can
+			# stand a foot on a rug or a skirting board), else the flat floor.
+			var q := PhysicsRayQueryParameters3D.create(tip + Vector3.UP * 0.5, tip + Vector3.DOWN * 0.5)
+			q.exclude = [p.get_rid()]
+			var hit := p.get_world_3d().direct_space_state.intersect_ray(q)
+			if hit.is_empty():
+				floor_err = maxf(floor_err, absf((fxf.affine_inverse() * tip).y + 0.35))
+			else:
+				floor_err = maxf(floor_err, absf(tip.y - (hit["position"] as Vector3).y))
 			reach_err = maxf(reach_err, tip.distance_to(rig._feet[i].planted))
 		check(floor_err < 0.06 and reach_err < 0.02, "%s: standing, every foot on the floor (%.3f off), none out of reach (%.3f)" % [id, floor_err, reach_err])
 		var walk := await _foot_slip(lvl, Vector2(0, 1), 90)

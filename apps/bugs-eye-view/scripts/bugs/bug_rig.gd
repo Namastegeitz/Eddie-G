@@ -208,6 +208,11 @@ var _blurs: Array[Node3D] = []
 var _hind: Array[Node3D] = []
 ## A ladybug's wing cases (ShellL/R, which ladybug.gd opens): posed from
 ## their front hinge by the rig.
+## One standing foot re-checked every few frames (one ray): a crumb it stood
+## on may have been eaten, a pushed item moved away, or it was set down while
+## the bug was still dropping after a teleport.
+var _reground_t := 0.0
+var _reground_i := 0
 var _shell_bones: Array[int] = []
 var _shell_nodes: Array[Node3D] = []
 var _shell_extra := Vector2.ZERO
@@ -316,6 +321,9 @@ func _v2_setup(v: Node3D) -> void:
 			_wings.append(w)
 	for n in ["PalpL", "PalpR"]:
 		var p := v.get_node_or_null("Thorax/Head/" + n) as Node3D
+		if p == null and _sk:
+			# A spider's palps hang from the front of the body itself.
+			p = v.get_node_or_null(n) as Node3D
 		if p:
 			_palps.append(p)
 			_palp_off.append(Vector4.ZERO)
@@ -640,13 +648,25 @@ func _process_v2(delta: float) -> void:
 	var reach_up := _rear.x > 0.5
 	var player := bug.can_process()
 	var chord_min := 9.0
+	var recheck: Foot = null
+	_reground_t -= dt
+	if player and _reground_t <= 0.0 and not _feet.is_empty():
+		_reground_t = 0.05
+		_reground_i = (_reground_i + 1) % _feet.size()
+		recheck = _feet[_reground_i]
 	for f in _feet:
 		var home := f.home
 		if fp and f.row == 0:
 			home = f.hip + Basis(Vector3.UP, f.side * FP_FRONT_REACH) * (home - f.hip)
+			# Long legs reach further out in first person (the spider's), so
+			# their knees come down in front of the eyes, not above them.
+			var out_k := float(_cfg.get("fp_front_out", 1.0))
+			home = f.hip + Vector3((home.x - f.hip.x) * out_k, home.y - f.hip.y, (home.z - f.hip.z) * out_k)
 		var rel := home - f.hip
 		home = f.hip + Vector3(rel.x * splay, rel.y, rel.z * (1.0 + 0.1 * _squeeze.x))
-		home.y = minf(home.y, _floor_y)
+		# On the floor: never above it, and never below (the spider's long
+		# run-3 legs rest a quarter-unit under it).
+		home.y = _floor_y
 		var want_pose := ""
 		if dead:
 			want_pose = "dead"
@@ -727,6 +747,10 @@ func _process_v2(delta: float) -> void:
 				var hip_w := xf * (T * f.hip)
 				var reach := (f.femur + f.tibia + f.tarsus) * 1.02 * sy
 				if f.planted.distance_to(hip_w) > reach or f.planted.distance_to(home_w) > stride * 0.9 + 0.35:
+					_lift_off(f, swing_frac)
+				elif f == recheck and f.planted.distance_to(_ground(f.planted, up, xf, player)) > 0.04:
+					# What it stood on is gone (or has moved): step down onto
+					# whatever is there now.
 					_lift_off(f, swing_frac)
 			if f.swinging:
 				var e := f.s * f.s * (3.0 - 2.0 * f.s)
@@ -919,10 +943,14 @@ func _upper_body(dt: float, act: Dictionary, fp: bool) -> void:
 		var side := float(p.get_meta(&"side", 1.0))
 		var cur := p.rotation - (_rest[p] as Transform3D).basis.get_euler()
 		var kk := clampf(18.0 * dt, 0.0, 1.0)
-		p.rotation = (_rest[p] as Transform3D).basis.get_euler() + cur.lerp(Vector3(_palp_off[i].x, _palp_off[i].y * side, 0.0), kk)
+		var po := _palp_off[i]
+		if act.has("palps"):
+			var o: Vector3 = (act["palps"] as Callable).call(i, side)
+			po = Vector4(o.x, o.y, o.z, 0.0)
+		p.rotation = (_rest[p] as Transform3D).basis.get_euler() + cur.lerp(Vector3(po.x, po.y * side, 0.0), kk)
 		var tipn := p.get_node_or_null("Tip") as Node3D
 		if tipn:
-			tipn.rotation.x = lerpf(tipn.rotation.x, _palp_off[i].z, kk)
+			tipn.rotation.x = lerpf(tipn.rotation.x, po.z, kk)
 	# Abdomen: breathes, trails the turn, droops when rearing; the plates
 	# part (pale skin shows) when it stretches.
 	_breath += dt * lerpf(2.2, 6.0, moving)
@@ -1184,6 +1212,8 @@ func _sig_tick(dt: float, on_ground: bool) -> Dictionary:
 			return _sig_lady(dt, k, env, on_ground)
 		"cricket":
 			return _sig_cricket(dt, env, on_ground)
+		"spider":
+			return _sig_spider(dt)
 	return {}
 
 
@@ -1320,4 +1350,38 @@ func _sig_cricket(dt: float, env: float, on_ground: bool) -> Dictionary:
 			"feelers": func(e: Feeler, want: Vector2) -> Vector2:
 				var mine := first if e.side == _act_side else second
 				return want.lerp(Vector2(0.25, -2.0), mine)}
+	return {}
+
+
+## Spider. Ripple listen (while its sense is on): legs planted wide, body
+## low, the front pair raised and hovering, palps up. On the web zip its legs
+## tuck in close. Its habit: palp drumming, the two palps tapping the floor
+## in turn (slow in reduced motion).
+func _sig_spider(dt: float) -> Dictionary:
+	var sp := bug as Spider
+	_listen = _spring(_listen, 1.0 if sp.sense_active and sp.on_surface() and _speed < 1.0 else 0.0, 4.0, 0.85, dt)
+	if sp.zipping:
+		return {"pose_air": true, "pose_hz": 10.0, "head_pitch": 0.1,
+			"pose": func(f: Foot) -> Variant:
+				return f.hip + Vector3(f.side * 0.32, 0.08, (f.row - 1.5) * 0.14),
+			"palps": func(_i: int, _side: float) -> Vector3:
+				return Vector3(0.5, -0.2, 0.4)}
+	if _listen.x > 0.01:
+		var lk := clampf(_listen.x, 0.0, 1.0)
+		var hz := 0.5 if _reduced else 1.3
+		return {"splay": 0.16 * lk, "lift_body": -0.06 * lk, "pitch": 0.05 * lk, "pose_hz": 6.0,
+			"pose": func(f: Foot) -> Variant:
+				if f.row != 0 or lk < 0.3:
+					return null
+				return f.hip + Vector3(f.side * 0.42, 0.32 + 0.04 * sin(_t * TAU * hz + f.side), -0.62),
+			"palps": func(_i: int, side: float) -> Vector3:
+				return Vector3(-0.35 * lk, 0.12 * lk, -0.2 * lk + 0.05 * sin(_t * TAU * hz * 1.5 + side))}
+	if _act == "drum":
+		var kk := clampf(_act_t / _act_len, 0.0, 1.0)
+		var env := sin(kk * PI)
+		var hz := 1.2 if _reduced else 4.0
+		return {"idle": true, "head_pitch": -0.06 * env, "lift_body": -0.015 * env,
+			"palps": func(i: int, _side: float) -> Vector3:
+				var tap := maxf(sin(_t * TAU * hz + float(i) * PI), 0.0)
+				return Vector3((0.45 * tap - 0.1) * env, 0.0, 0.35 * tap * env)}
 	return {}
