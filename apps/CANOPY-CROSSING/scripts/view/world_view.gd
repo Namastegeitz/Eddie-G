@@ -505,8 +505,11 @@ class EntView extends Node2D:
 		var dir := 1 if lane.speed >= 0.0 else -1
 		if e.motion == "pendulum":
 			dir = 1 if e.velocity(0.0, wv.sim.vt) >= 0.0 else -1
+		# real steps follow the distance walked (content/walk.json); -1 = none
+		var lt := wv.sim.world.lane_time(lane, wv.sim.vt)
+		var walk := Walk3D.cycles(e.hazard, String(hz.get("art", {}).get("painter", "")), e.walked(lane.speed, lt), e.peak_speed(lane.speed), e.length)
 		HazardPainter.draw_entity(self, hz, e.length * WorldView.T, WorldView.T,
-			{"dir": dir, "t": wv.sim.vt, "speed": lane.speed, "colorblind": wv.colorblind})
+			{"dir": dir, "t": wv.sim.vt, "speed": lane.speed, "colorblind": wv.colorblind, "walk": walk})
 		if face and wv.silly != null and wv.silly.key == key:
 			var hp := HazardPainter.head_pos(String(hz.get("art", {}).get("painter", "")), e.length * WorldView.T, WorldView.T, dir, wv.sim.vt)
 			HazardPainter.draw_silly(self, Vector2(hp.x, hp.y), hp.z, wv.silly.kind, wv.silly.amount(key), wv.sim.vt)

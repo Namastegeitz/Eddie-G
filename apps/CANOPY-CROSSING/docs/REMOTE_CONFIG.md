@@ -31,6 +31,8 @@ file on the project's GitHub Pages site (no extra service, free).
 | `free_flight` | No "Fly to the planet" card on Home and no "Fly there" on World |
 | `jump_in` | No dive from space before a level, and no "Jump-in dive" setting: levels start straight away |
 | `promo_codes` | No promo code bar on Home, and codes are refused (Google Play and App Store builds never show it anyway: their prices stay) |
+| `animal_steps` | Animals crossing the lanes go back to the older bounce and swinging legs (the 3D models keep their plain materials, and the bird's-eye legs follow the clock instead of the distance walked) |
+| `monarch_butterflies` | Each jungle's own butterflies come back (blue morphos, swallowtails and the rest) at their old size, and the trail's butterflies go back to two flat wings |
 
 A switch only turns an existing feature off or back on. Never use it to
 reveal something new: App Review guideline 2.5.19 forbids hidden or dormant

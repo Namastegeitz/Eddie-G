@@ -1206,9 +1206,19 @@ func _critters(l: Lane, n: Node3D) -> void:
 					sph(0.07, Color("d8c8a0"), Vector3(0, 0.1, 0.02), c)
 			"butterfly":
 				c.position.y = 0.45
-				for s in [-1.0, 1.0]:
-					var wing := box(Vector3(0.12, 0.01, 0.1), cc, Vector3(s * 0.06, 0, 0), c)
-					wing.name = "WingL" if s < 0 else "WingR"
+				if Monarch3D.on():
+					# a monarch: one mesh, the wings flap in its shader
+					var mn := MeshInstance3D.new()
+					mn.name = "Monarch"
+					mn.mesh = Monarch3D.mesh(0.24 * Monarch3D.GROW)
+					mn.material_override = Monarch3D.material()
+					mn.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+					mn.set_instance_shader_parameter("flap_seed", float((l.deco + k) % 97) * 0.61)
+					c.add_child(mn)
+				else:
+					for s in [-1.0, 1.0]:
+						var wing := box(Vector3(0.12, 0.01, 0.1), cc, Vector3(s * 0.06, 0, 0), c)
+						wing.name = "WingL" if s < 0 else "WingR"
 			"bird":
 				# a small bird perched upright, wings folded, long tail down
 				var pb := Critters3D.bird(0.45, cc, cc.lightened(0.25), cc.darkened(0.35))
@@ -1245,9 +1255,13 @@ func _animate_critters(list: Array, tt: float) -> void:
 				node.position = home + Vector3(sin(tt * 0.9 + ph) * 0.18, 0, 0)
 			"butterfly":
 				node.position = home + Vector3(sin(tt * 0.7 + ph) * 0.3, sin(tt * 1.7 + ph) * 0.06, cos(tt * 0.9 + ph * 1.3) * 0.18)
-				var flap := sin(tt * 12.0 + ph) * 1.1
-				(node.get_node("WingL") as Node3D).rotation.z = flap
-				(node.get_node("WingR") as Node3D).rotation.z = -flap
+				if node.has_node("Monarch"):
+					# it faces the way it flies; the shader beats the wings
+					node.rotation.y = Monarch3D.heading(Vector3(cos(tt * 0.7 + ph) * 0.21, 0.0, -sin(tt * 0.9 + ph * 1.3) * 0.162))
+				else:
+					var flap := sin(tt * 12.0 + ph) * 1.1
+					(node.get_node("WingL") as Node3D).rotation.z = flap
+					(node.get_node("WingR") as Node3D).rotation.z = -flap
 			"bird":
 				node.position = home + Vector3(0, sin(tt * 3.0 + ph) * 0.01, 0)
 				node.rotation.y = sin(tt * 0.6 + ph) * 0.8
@@ -1344,6 +1358,11 @@ func _build_ent(l: Lane, e: Ent) -> Node3D:
 			n.set_meta("hop", float(md.hop))
 		else:
 			n.set_meta("bob", float(md.get("bob", 1.0)))
+		# real steps: the legs move in the model's shader (content/walk.json)
+		var steps := Walk3D.setup(mdl, md, e.hazard, String(hz.get("art", {}).get("painter", "")), L * float(md.get("length", 0.95)))
+		if not steps.is_empty():
+			n.set_meta("steps", steps)
+		n.set_meta("hazard", e.hazard)
 		n.set_meta("model_y", mdl.position.y)
 		n.set_meta("platform", e.platform)
 		return n
@@ -1479,33 +1498,52 @@ func _place_ent(n: Node3D, l: Lane, e: Ent) -> void:
 		dir = 1.0 if e.velocity(0.0, sim.vt) >= 0.0 else -1.0
 	n.position = Vector3(x + e.length * 0.5, 0.0, -l.row)
 	n.rotation_degrees.y = 0.0 if dir > 0 else 180.0
+	var lt := sim.world.lane_time(l, sim.vt)
 	if n.has_meta("bob"):
 		# a stride: a small bounce and sway, faster for small quick animals
 		var bob := float(n.get_meta("bob"))
 		var mdl: Node3D = n.get_node("Model")
-		var ph2 := t * (7.0 + 5.0 / maxf(0.5, e.length)) + x * 2.0
-		mdl.position.y = float(n.get_meta("model_y")) + absf(sin(ph2)) * 0.022 * bob
-		mdl.rotation.z = sin(ph2) * 0.025 * bob
+		if n.has_meta("steps"):
+			# the legs step (in the shader) and the body dips as each foot lands
+			var steps: Dictionary = n.get_meta("steps")
+			var cyc := Walk3D.pose(steps, e.walked(l.speed, lt), e.peak_speed(l.speed))
+			var bobs := float(steps.bobs)
+			mdl.position.y = float(n.get_meta("model_y")) + absf(sin(PI * bobs * cyc)) * 0.022 * bob
+			mdl.rotation.z = sin(TAU * cyc) * 0.02 * bob if bobs > 0.0 else 0.0
+		else:
+			var ph2 := t * (7.0 + 5.0 / maxf(0.5, e.length)) + x * 2.0
+			mdl.position.y = float(n.get_meta("model_y")) + absf(sin(ph2)) * 0.022 * bob
+			mdl.rotation.z = sin(ph2) * 0.025 * bob
 	elif n.has_meta("hop"):
 		# a kangaroo's bound: up off both feet, nose up on the rise and down
 		# on the fall, a little squash as it lands
 		var hop := float(n.get_meta("hop"))
 		var mk: Node3D = n.get_node("Model")
 		var ph3 := fposmod(t * 1.9 + x * 0.21 + e.length * 3.1, 1.0)
-		var air := clampf(ph3 / 0.8, 0.0, 1.0)
-		var lift := 4.0 * air * (1.0 - air) * hop if ph3 < 0.8 else 0.0
+		var ground := 0.2
+		if n.has_meta("steps"):
+			# hops follow distance too: feet push for the first part of the
+			# cycle, then it flies with its legs swinging forward to land
+			var hs: Dictionary = n.get_meta("steps")
+			ground = float(hs.duty)
+			ph3 = fposmod(Walk3D.pose(hs, e.walked(l.speed, lt), e.peak_speed(l.speed)) - ground, 1.0)
+		var flight := 1.0 - ground
+		var air := clampf(ph3 / flight, 0.0, 1.0)
+		var lift := 4.0 * air * (1.0 - air) * hop if ph3 < flight else 0.0
 		mk.position.y = float(n.get_meta("model_y")) + lift
-		mk.rotation.z = (0.5 - air) * 0.45 if ph3 < 0.8 else 0.0
-		var sq := 1.0 - (0.12 * sin((ph3 - 0.8) / 0.2 * PI) if ph3 >= 0.8 else 0.0)
+		mk.rotation.z = (0.5 - air) * 0.45 if ph3 < flight else 0.0
+		var sq := 1.0 - (0.12 * sin((ph3 - flight) / ground * PI) if ph3 >= flight else 0.0)
 		mk.scale = Vector3(1.0 / sqrt(sq), sq, 1.0)
 	elif n.has_meta("giraffe"):
 		# an amble, with the long neck swinging now and then
 		var gn: Node3D = n.get_node("Giraffe")
-		Critters3D.giraffe_walk(gn, t + x * 0.3, 1.0)
+		var gc := Walk3D.cycles(e.hazard, "giraffe", e.walked(l.speed, lt), e.peak_speed(l.speed), e.length)
+		Critters3D.giraffe_walk(gn, gc * TAU / 3.2 if gc >= 0.0 else t + x * 0.3, 1.0)
 		Critters3D.giraffe_swing(gn, sin(t * 0.9 + x * 0.4) * 0.35 + maxf(0.0, sin(t * 0.45 + e.length * 5.0)) * 0.5, t)
 	elif n.has_meta("walk"):
 		# tripod gait: one set of three legs swings forward while the other pushes
-		var ph := t * 11.0 + x * 3.0
+		var ac := Walk3D.cycles(e.hazard, "soldier_ant", e.walked(l.speed, lt), e.peak_speed(l.speed), e.length)
+		var ph: float = ac * TAU if ac >= 0.0 else t * 11.0 + x * 3.0
 		(n.get_node("LegsA") as Node3D).rotation.y = sin(ph) * 0.32
 		(n.get_node("LegsB") as Node3D).rotation.y = -sin(ph) * 0.32
 		(n.get_node("Body") as Node3D).position.y = absf(sin(ph)) * 0.018

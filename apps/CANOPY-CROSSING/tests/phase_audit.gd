@@ -74,6 +74,10 @@ func _ready() -> void:
 				await _opening()
 			"promo":
 				await _promo()
+			"steps":
+				await _animal_steps()
+			"monarch":
+				await _monarchs()
 		print("phase audit (%s): %d passed, %d failed" % [only, passed, failed])
 		Save.wipe()
 		Save.path = real_save
@@ -97,6 +101,8 @@ func _ready() -> void:
 	_level_growth()
 	await _opening()
 	await _promo()
+	await _animal_steps()
+	await _monarchs()
 	await _stability()
 	await _play_store()
 	_phase8()
@@ -3013,3 +3019,289 @@ func _preset_has(preset: String, line: String) -> bool:
 	var j := s.find("[preset.", s.find("[preset.", i) + 1)
 	var block := s.substr(i, (j - i) if j > 0 else -1)
 	return line in block
+
+
+# ============================================================ animal steps
+func _animal_steps() -> void:
+	begin("Animal steps: feet plant and lift as animals cross (switch animal_steps)")
+	var walk := Content.walk
+	check("content/walk.json loads: gaits, animals and model rigs", not walk.get("gaits", {}).is_empty() and walk.get("animals", {}).size() >= 10 and walk.get("rigs", {}).size() >= 10 and Array(Content.errors).filter(func(e): return "walk" in e).is_empty())
+	var bad_gait := []
+	for a in walk.animals:
+		if not walk.gaits.has(String(walk.animals[a].gait)):
+			bad_gait.append(a)
+	check("every walking animal names a gait that exists", bad_gait.is_empty(), str(bad_gait))
+	# every crossing animal with a detailed model has a rig for it
+	var keep_detail := Draw.detail
+	Draw.detail = 2
+	var no_rig := []
+	var rigged := {}
+	for hid in Content.hazards:
+		var hz: Dictionary = Content.hazard(hid)
+		var painter := String(hz.get("art", {}).get("painter", ""))
+		if Walk3D.gait_for(hid, painter).is_empty():
+			continue
+		var md := Models3D.model_def(hid, painter)
+		if md.is_empty():
+			continue
+		if Walk3D.rig_for(String(md.model)).is_empty():
+			no_rig.append(hid)
+		else:
+			rigged[String(md.model)] = hid
+	check("every crossing animal with a detailed model has its hips and feet set", no_rig.is_empty() and rigged.size() >= 10, "%d models; missing %s" % [rigged.size(), str(no_rig)])
+	# planted feet stay put: walk one full cycle and watch each foot while it is down
+	var slips := []
+	var worst := 0.0
+	var still := []
+	var flat := []
+	for mid in rigged:
+		var hid: String = rigged[mid]
+		var painter := String(Content.hazard(hid).get("art", {}).get("painter", ""))
+		var g := Walk3D.gait_for(hid, painter)
+		var gait: Dictionary = g.gait
+		var rig := Walk3D.rig_for(mid)
+		var swim := String(g.name) == "swim"
+		if swim:
+			continue
+		var stride := float(g.stride)
+		var duty := float(gait.duty)
+		for lg in rig.legs:
+			var foot := Vector3(float(lg.foot[0]), 0.0, float(lg.foot[1]))
+			var off := float(gait.order.get(String(lg.id), 0.0))
+			var plants := {}
+			var rel_lo := 1e9
+			var rel_hi := -1e9
+			var lift := 0.0
+			for i in 200:
+				var cyc := float(i) / 200.0
+				var q := Walk3D.deform(rig, gait, stride, cyc, foot)
+				var u := fposmod(cyc + off, 1.0)
+				rel_lo = minf(rel_lo, q.x)
+				rel_hi = maxf(rel_hi, q.x)
+				lift = maxf(lift, q.y)
+				if u > duty * 0.05 and u < duty * 0.95:
+					# where the foot is on the ground (the body has walked cyc
+					# strides), for each time it is put down
+					var wx := cyc * stride + q.x
+					var k := int(floorf(cyc + off))
+					var lh: Vector2 = plants.get(k, Vector2(1e9, -1e9))
+					plants[k] = Vector2(minf(lh.x, wx), maxf(lh.y, wx))
+			var slip := 0.0
+			for k in plants:
+				slip = maxf(slip, plants[k].y - plants[k].x)
+			worst = maxf(worst, slip)
+			if slip > 0.05:
+				slips.append("%s %s %.3f" % [mid, lg.id, slip])
+			if rel_hi - rel_lo < stride * duty * 0.6:
+				still.append("%s %s" % [mid, lg.id])
+			if float(gait.get("lift", 0.0)) > 0.0 and lift < float(gait.lift) * 0.5:
+				flat.append("%s %s" % [mid, lg.id])
+	check("planted feet stay put: slip under 5% of body length for every foot of every animal", slips.is_empty(), "worst %.3f %s" % [worst, str(slips.slice(0, 4))])
+	check("each foot swings the full stride and lifts off as it steps", still.is_empty() and flat.is_empty(), "still %s flat %s" % [str(still.slice(0, 3)), str(flat.slice(0, 3))])
+	# steps follow distance travelled, not the clock, and never blur
+	var e := Ent.new()
+	e.motion = "linear"
+	e.offset = 2.0
+	var ok_lin := true
+	for sp in [1.2, -1.2]:
+		var prev := -1e9
+		for i in 50:
+			var w := e.walked(sp, float(i) * 0.1)
+			ok_lin = ok_lin and w > prev
+			prev = w
+	var p := Ent.new()
+	p.motion = "pendulum"
+	p.amp = 2.0
+	p.period = 4.0
+	var ok_pen := true
+	var prevp := -1e9
+	var path := 0.0
+	var lastx := p.x_left(0.0, 0.0)
+	for i in range(1, 400):
+		var tt := float(i) * 0.02
+		var wp := p.walked(0.0, tt)
+		ok_pen = ok_pen and wp >= prevp - 1e-6
+		prevp = wp
+		path += absf(p.x_left(0.0, tt) - lastx)
+		lastx = p.x_left(0.0, tt)
+	ok_pen = ok_pen and absf((p.walked(0.0, 399 * 0.02) - p.walked(0.0, 0.0)) - path) < 0.05
+	check("steps follow the distance walked: always forward, also for animals that pace back and forth", ok_lin and ok_pen, "path %.2f" % path)
+	var info := {"meshes": [], "size": 1.4, "stride": 0.6}
+	var slow := Walk3D.pose(info, 7.0, 0.5)
+	var fast := Walk3D.pose(info, 7.0, 40.0)
+	check("fast animals take longer strides, not a blur of legs (never over max_rate steps a second)", is_equal_approx(slow, 7.0 / (0.6 * 1.4)) and 40.0 / 1.4 / (7.0 / fast / 1.4) <= float(walk.max_rate) + 0.01)
+	# from above too: the bird's-eye painters plant their feet the same way
+	var ele := Content.hazard("elephant_herd")
+	HazardPainter._steps_for(ele, 2.0, 0.0, {"walk": 0.3})
+	var got2d := is_equal_approx(HazardPainter._cyc, 0.3)
+	var L2 := 128.0
+	var lo2 := 1e9
+	var hi2 := -1e9
+	var duty2 := float(HazardPainter._gait.duty)
+	for i in 100:
+		var cyc := float(i) / 100.0
+		HazardPainter._cyc = cyc
+		var u := fposmod(cyc + float(HazardPainter._gait.order.LH), 1.0)
+		if u > duty2 * 0.05 and u < duty2 * 0.95:
+			var wx := cyc * HazardPainter._stride * L2 + HazardPainter._sweep(L2) * HazardPainter._step("LH").x
+			lo2 = minf(lo2, wx)
+			hi2 = maxf(hi2, wx)
+	RemoteConfig.config.flags["animal_steps"] = false
+	HazardPainter._steps_for(ele, 2.0, 0.0, {"walk": 0.3})
+	var off2d := HazardPainter._cyc < 0.0
+	RemoteConfig.config.flags["animal_steps"] = true
+	check("bird's-eye animals step by distance too, feet planted (and the old legs with the switch off)", got2d and hi2 - lo2 < 0.05 * L2 and off2d, "slip %.2f px of %d" % [hi2 - lo2, int(L2)])
+	# in a real run: the elephants' legs step
+	Save.wipe()
+	Save.data.tutorial_done = true
+	Save.data.seen_intro = Content.playable_maps()
+	Save.set_setting("first_person", true)
+	var main: Control = load("res://scenes/main.tscn").instantiate()
+	add_child(main)
+	await get_tree().process_frame
+	var found := await _steps_in_run(true)
+	check("in the view from behind, a walking elephant wears the stepping material on every surface and its step moves", found.ok, found.detail)
+	RemoteConfig.config.flags["animal_steps"] = false
+	var off := await _steps_in_run(false)
+	check("switch animal_steps off: the plain model materials and the old bounce", off.ok, off.detail)
+	RemoteConfig.config.flags["animal_steps"] = true
+	main.queue_free()
+	await get_tree().process_frame
+	Draw.detail = keep_detail
+
+
+func _steps_in_run(on: bool) -> Dictionary:
+	Game.start_run({"mode": "journey", "map": "congo", "stage": 1, "seed": 3, "animal": "poison_dart_frog", "view": "chase"})
+	await get_tree().process_frame
+	var gs = Game.current
+	gs.started = true
+	gs.blocking = false
+	var v3 = gs.wv3
+	# stand just before a lane of elephants so they are built
+	var row := -1
+	for r in range(1, 80):
+		for e in gs.world.lane(r).ents:
+			if String(e.hazard) == "elephant_herd":
+				row = r - 1
+		if row >= 0:
+			break
+	if row < 0:
+		return {"ok": false, "detail": "no elephants in the run"}
+	for i in 4:
+		gs.sim.row = row
+		gs.sim.max_row = row
+		gs.sim.x = 4.5
+		gs.sim.state = "play"
+		gs._update_views(1.0 / 30.0)
+		await get_tree().process_frame
+	var node: Node3D = null
+	for k in v3._ents:
+		var n: Node3D = v3._ents[k]
+		if is_instance_valid(n) and n.has_node("Model") and String(n.get_meta("hazard", "")) == "elephant_herd":
+			node = n
+	if node == null:
+		for k in v3._ents:
+			var n: Node3D = v3._ents[k]
+			if is_instance_valid(n) and n.has_node("Model") and (n.has_meta("steps") or n.has_meta("bob")):
+				node = n
+	if node == null:
+		return {"ok": false, "detail": "no elephant built"}
+	var meshes: Array = node.get_node("Model").find_children("*", "MeshInstance3D", true, false)
+	var shaded := 0
+	var plain := 0
+	for m in meshes:
+		for i in (m as MeshInstance3D).mesh.get_surface_count():
+			var mat: Material = (m as MeshInstance3D).get_surface_override_material(i)
+			if mat is ShaderMaterial and (mat as ShaderMaterial).shader == Walk3D._pbr():
+				shaded += 1
+			elif mat == null or mat is StandardMaterial3D:
+				plain += 1
+	if not on:
+		return {"ok": shaded == 0 and plain > 0 and not node.has_meta("steps"), "detail": "%d stepping, %d plain" % [shaded, plain]}
+	var m0: MeshInstance3D = meshes[0]
+	var w0: Vector4 = m0.get_instance_shader_parameter("walk")
+	gs.sim.vt += 0.5
+	gs._update_views(1.0 / 30.0)
+	var w1: Vector4 = m0.get_instance_shader_parameter("walk")
+	return {"ok": node.has_meta("steps") and shaded > 0 and plain == 0 and w1.y > 0.9 and absf(w1.x - w0.x) > 0.05, "detail": "%d stepping, %d plain, walk %s -> %s" % [shaded, plain, str(w0), str(w1)]}
+
+
+# ============================================================ monarchs
+func _monarchs() -> void:
+	begin("Monarch butterflies (switch monarch_butterflies)")
+	check("monarch wings: a small picture in the game (orange, veins, white-dotted border)", Monarch3D.on() and ResourceLoader.exists(Monarch3D.WING) and FileAccess.get_file_as_bytes(Monarch3D.WING).size() < 60000)
+	var m := Monarch3D.mesh(0.34)
+	var aabb := m.get_aabb()
+	check("one mesh per monarch: two wings, body and feelers in a single surface", m.get_surface_count() == 1 and absf(aabb.size.x - 0.34) < 0.01)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4
+	var root := Node3D.new()
+	add_child(root)
+	var fx := Scenery3D._fauna_node(root, "morpho", rng)
+	var mmi: MultiMeshInstance3D = fx.node
+	var span := mmi.multimesh.mesh.get_aabb().size.x
+	var old_span := float(Scenery3D.FAUNA.morpho.size) * 2.0
+	check("the butterflies flying in the jungle are monarchs, about 1.4x bigger, each beating on its own", String(fx.kind) == "monarch" and mmi.material_override == Monarch3D.material() and mmi.multimesh.use_custom_data and span > old_span * 1.3 and span < old_span * 1.5, "%.2f vs %.2f" % [span, old_span])
+	# (a headless run keeps no MultiMesh transforms, so the flight itself is
+	# checked in the pictures; here: it runs without errors)
+	root.set_meta("anim", [fx])
+	Scenery3D.animate(root, 1.5)
+	check("they fly along, facing the way they go (heading from the path)", is_equal_approx(Monarch3D.heading(Vector3(0, 0, -1)), 0.0) and is_equal_approx(Monarch3D.heading(Vector3(1, 0, 0)), -PI * 0.5))
+	Save.set_setting("reduce_motion", true)
+	var calm := float(Monarch3D.material().get_shader_parameter("flap_rate"))
+	Save.set_setting("reduce_motion", false)
+	var busy := float(Monarch3D.material().get_shader_parameter("flap_rate"))
+	check("Reduce motion slows the wing beat (no flicker either way)", calm < busy * 0.5 and busy <= 10.0)
+	RemoteConfig.config.flags["monarch_butterflies"] = false
+	var fx2 := Scenery3D._fauna_node(root, "morpho", rng)
+	check("switch monarch_butterflies off: the jungle's own butterflies come back", String(fx2.kind) == "butterfly")
+	RemoteConfig.config.flags["monarch_butterflies"] = true
+	root.queue_free()
+	# on the trail banks in a real run
+	Save.wipe()
+	Save.data.tutorial_done = true
+	Save.data.seen_intro = Content.playable_maps()
+	Save.set_setting("first_person", true)
+	var main: Control = load("res://scenes/main.tscn").instantiate()
+	add_child(main)
+	await get_tree().process_frame
+	var found := await _monarch_in_run()
+	check("the butterflies on the trail banks are monarchs too (one mesh each, not two wing boxes)", found.ok, found.detail)
+	main.queue_free()
+	await get_tree().process_frame
+
+
+func _monarch_in_run() -> Dictionary:
+	var map_id := ""
+	for mid in Content.playable_maps():
+		for cr in Content.map(mid).get("trail_critters", []):
+			if String(cr.get("kind", "")) == "butterfly":
+				map_id = mid
+		if map_id != "":
+			break
+	if map_id == "":
+		return {"ok": false, "detail": "no jungle has butterflies on the banks"}
+	Game.start_run({"mode": "journey", "map": map_id, "stage": 3, "seed": 9, "animal": "poison_dart_frog", "view": "chase"})
+	await get_tree().process_frame
+	var gs = Game.current
+	gs.started = true
+	gs.blocking = false
+	var monarchs := 0
+	var boxes := 0
+	for row in range(0, 60, 3):
+		gs.sim.row = row
+		gs.sim.max_row = row
+		gs.sim.x = 4.5
+		gs.sim.state = "play"
+		gs._update_views(1.0 / 30.0)
+		monarchs = 0
+		boxes = 0
+		for n in gs.wv3.find_children("*", "Node3D", true, false):
+			if String(n.get_meta("kind", "")) == "butterfly":
+				if n.has_node("Monarch"):
+					monarchs += 1
+				if n.has_node("WingL"):
+					boxes += 1
+		if monarchs > 0:
+			break
+	return {"ok": monarchs > 0 and boxes == 0, "detail": "%s: %d monarchs, %d old wings" % [map_id, monarchs, boxes]}

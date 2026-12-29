@@ -1522,6 +1522,23 @@ static func _fauna_node(root: Node3D, fid: String, rng: RandomNumberGenerator) -
 	var cols: Array = f.colors
 	var sz := float(f.size)
 	var k := Kit.new()
+	if String(f.kind) == "butterfly" and Monarch3D.on():
+		# monarchs: one flapping mesh for all four, each on its own beat
+		var mm0 := MultiMesh.new()
+		mm0.transform_format = MultiMesh.TRANSFORM_3D
+		mm0.use_custom_data = true
+		mm0.instance_count = 4
+		mm0.mesh = Monarch3D.mesh(sz * 2.0 * Monarch3D.GROW)
+		var seeds0 := []
+		for i in 4:
+			seeds0.append(rng.randf() * 100.0)
+			mm0.set_instance_custom_data(i, Color(rng.randf(), 0, 0, 0))
+		var mmi0 := MultiMeshInstance3D.new()
+		mmi0.multimesh = mm0
+		mmi0.material_override = Monarch3D.material()
+		mmi0.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(mmi0)
+		return {"node": mmi0, "kind": "monarch", "seeds": seeds0}
 	if String(f.kind) == "butterfly":
 		for s in [-1.0, 1.0]:
 			k.disc(xf(Vector3(s * sz * 0.5, 0, 0), 0.0, 0.0, 0.0, 1.0), sz * 0.5, Color(String(cols[0])), 10)
@@ -1604,6 +1621,15 @@ static func animate(root: Node3D, t: float) -> void:
 					var flap := 0.25 + 0.75 * absf(sin(t * 14.0 + s))
 					var b := Basis.from_euler(Vector3(0, cos(t * 0.35 + s) * 1.5, 0)).scaled(Vector3(flap, 1.0, 1.0))
 					mm.set_instance_transform(i, Transform3D(b, p))
+			"monarch":
+				# the same paths as the old butterflies; the shader flaps the
+				# wings, so here they only fly, facing the way they go
+				for i in seeds.size():
+					var sm := float(seeds[i])
+					var pm := Vector3(4.5 + sin(t * 0.35 + sm) * 5.5, 0.9 + sin(t * 1.3 + sm * 2.0) * 0.45, sin(t * 0.5 + sm) * 0.45)
+					var vm := Vector3(cos(t * 0.35 + sm) * 5.5 * 0.35, 0.0, cos(t * 0.5 + sm) * 0.45 * 0.5)
+					var bm := Basis.from_euler(Vector3(cos(t * 1.3 + sm * 2.0) * 0.25, Monarch3D.heading(vm), 0))
+					mm.set_instance_transform(i, Transform3D(bm, pm))
 			"bird":
 				for i in seeds.size():
 					var s2 := float(seeds[i])

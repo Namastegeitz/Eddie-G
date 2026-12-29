@@ -31,6 +31,7 @@ var difficulty := {}            # difficulty tiers (content/difficulty.json)
 var models := {}                # detailed models per hazard (content/models.json)
 var flight := {}                # free flight and the jump-in dive (content/flight.json)
 var promo := {}                 # promo codes for the bar on Home (content/store/promo_codes.json)
+var walk := {}                  # how the animals step (content/walk.json)
 var errors: PackedStringArray = []
 var loaded_files := 0
 var _items := {}
@@ -67,6 +68,7 @@ func reload() -> void:
 	models = _load_one("models.json")
 	flight = _load_one("flight.json")
 	promo = _load_one("store/promo_codes.json")
+	walk = _load_one("walk.json")
 	_items.clear()
 	for it in collectibles.get("items", []):
 		_items[String(it.id)] = it

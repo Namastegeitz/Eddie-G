@@ -94,6 +94,28 @@ view, where, steps, status) and `activity/*`.
   (`Gfx.msaa_3d`; none on a software renderer, `Gfx.software()`, so tests and GPU-less browsers stay fast); `Models3D.sharpen` sets anisotropic filtering on model
   materials once per model. Tests: phase audit "lively" checks in the chase
   section.
+- **Animal steps (since 2026-12-29)**: crossing animals walk by distance, not
+  the clock (`Ent.walked()`, `Ent.peak_speed()`; looks only, nothing in
+  `RunSim` reads them). 3D: `scripts/view/walk_3d.gd` (`Walk3D`) swaps a model
+  creature's materials for a shader that copies the Meshy PBR material and
+  moves the legs in the vertex shader; each copy's step is the instance
+  uniform `walk` (no extra draw calls). Gaits, strides and each model's hips
+  and feet are in `content/walk.json`; `tools/walk_rigs.py` fills the frames
+  and fingerprints (`--plots DIR` to see the legs, `--check` in the tests:
+  replace a model and you must set its rig again). The giraffe and the simple
+  ant use `Walk3D.cycles()`; the bird's-eye painters use
+  `HazardPainter._step()/_sweep()` with `"walk"` from `world_view.gd`.
+  Contact sheets: `tools/walk_sheet.tscn` (`--2d`, `--monarch`). Remote switch
+  `animal_steps`. Tests: phase audit `--only=steps` (foot slip under 5% of
+  body length, measured with `Walk3D.deform`, the shader's sums in GDScript).
+- **Monarch butterflies (since 2026-12-29)**: `scripts/view/monarch_3d.gd`
+  (`Monarch3D`): one mesh and one shared material (wing picture
+  `assets/world/monarch_wing.png` from `tools/make_monarch.py`; flapping in
+  the vertex shader, a seed per butterfly from the instance uniform or the
+  MultiMesh custom data), 1.4x the old size, for the scenery fauna
+  (`Scenery3D._fauna_node`, kind "monarch") and the trail critters; 2D:
+  `HazardPainter._monarch`. Remote switch `monarch_butterflies`. Tests: phase
+  audit `--only=monarch`. The elephant model was remade (one head).
 - **Promo codes (since 2026-12-28)**: the bar above Home's bottom bar
   (`scripts/ui/promo_bar.gd`, both home layouts) redeems codes from
   `content/store/promo_codes.json` (letters and digits only, any case:

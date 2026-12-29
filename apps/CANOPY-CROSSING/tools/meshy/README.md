@@ -35,7 +35,14 @@ conditions on using generated models in a commercial game, they apply.
 Note: other projects may use the same Meshy account at the same time; the
 budgets here count only this game's own tasks.
 
-Spend so far: creatures and animals 485 of their 500 credits, scenery 690.
+Spend so far: creatures and animals 515 of their 560 credits, scenery 690.
+The elephant was made again on 2026-12-29 (30 credits, with Eddie's OK for up
+to 60): the first one came out with a head at both ends. The new entry turns
+`symmetry_mode` off and says "exactly one head" in its prompt; `state.json`
+keeps the old task ids under `previous`. Walking rigs for the models live in
+`content/walk.json`: after replacing a creature's model, set its hips and feet
+again (`python3 tools/walk_rigs.py --plots DIR` draws them) or
+`tools/walk_rigs.py --check` fails the tests.
 An entry can set its own `costs` (the kangaroo used the lighter
 `meshy-6-lite` model: 5 for the shape, 10 to texture). The kangaroo is shape
 only: the shared account ran out of credits before its texture step, so the
