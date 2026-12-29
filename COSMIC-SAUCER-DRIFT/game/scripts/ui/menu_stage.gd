@@ -22,6 +22,10 @@ var cycles := 0                   # craft swaps so far (tests)
 var _star_layers: Array[Node3D] = []
 var _rocks: Array = []            # [node, velocity, spin axis, spin speed]
 var _pad_spin: Node3D
+var words: RisingWords = null     # the ground and the letters that rise from it (front screen)
+const WORDS_CAM := Vector3(-2.6, 2.4, 11.5)
+const WORDS_CAM_TALL := Vector3(0, 2.4, 15.0)
+var words_floor := 100.0          # px from the bottom of the screen to the ground under the words
 
 
 func _ready() -> void:
@@ -257,9 +261,96 @@ func _build_pad_lights() -> void:
 
 ## Front screen: show off the player's craft one after another.
 func set_title_mode(on: bool) -> void:
+	_title_words(on, title_mode)
 	title_mode = on
 	_cycle_t = 0.0
 	_cycle_i = 0
+
+
+func words_on() -> bool:
+	return title_mode and words != null and words.visible
+
+
+func _wide() -> bool:
+	var vs := get_viewport().get_visible_rect().size
+	return vs.x > vs.y * 1.2
+
+
+## How far the camera tips down (radians) so the ground under the words shows
+## just above the text bar (words_floor), and what one unit there measures.
+func _words_view() -> Dictionary:
+	var vs := get_viewport().get_visible_rect().size
+	if vs.y < 10.0:            # no window (headless tests)
+		vs = Vector2(1280, 720)
+	var wide := vs.x > vs.y * 1.2
+	var at := WORDS_CAM if wide else WORDS_CAM_TALL
+	var facing := atan2(at.x, at.z)
+	var focal := vs.y * 0.5 / tan(deg_to_rad(20.0))
+	var deep := at.z - cos(facing) * RisingWords.ARC_R
+	var drop := at.y - RisingWords.GROUND_Y
+	var pitch := atan2(drop, deep) - atan2(vs.y * 0.5 - words_floor, focal)
+	return {"size": vs, "wide": wide, "cam": at, "facing": facing, "focal": focal, "pitch": pitch,
+		"unit": focal / (deep * cos(pitch) + drop * sin(pitch))}
+
+
+## The words' place: straight between the camera and the craft, as wide as the
+## room beside the menu (landscape) or the screen (portrait).
+func words_place() -> Dictionary:
+	var v := _words_view()
+	var vs: Vector2 = v.size
+	if v.wide:
+		var cx: float = vs.x * 0.5 - v.cam.x / v.cam.z * float(v.focal)   # the craft's place on the screen
+		var half: float = minf(cx - 410.0, vs.x - 24.0 - cx)
+		return {"span": maxf(2.0, half * 2.0 / float(v.unit)), "tall": 1.5, "facing": v.facing}
+	return {"span": maxf(1.2, (vs.x - 110.0) / float(v.unit)), "tall": 1.7, "facing": v.facing}
+
+
+## Where the ground under the words should show: this far above the screen's
+## bottom edge (the text bar's top).
+func set_words_floor(px: float) -> void:
+	words_floor = px
+	if words_on():
+		words.refit(words_place())
+
+
+## Screen x of the craft, which the text bar sits under.
+func craft_x() -> float:
+	var vs := get_viewport().get_visible_rect().size
+	return vs.x * 0.5 - (WORDS_CAM.x / WORDS_CAM.z * vs.y * 0.5 / tan(deg_to_rad(20.0)) if _wide() else 0.0)
+
+
+## Front screen: raise the player's words (or a question) as it opens. When it
+## is only laid out again (the phone was turned) they just move.
+func _title_words(on: bool, was: bool) -> void:
+	if not on or not bool(Save.setting("title_words_on")):
+		if words:
+			words.visible = false
+		return
+	if words == null:
+		words = RisingWords.new()
+		add_child(words)
+		get_viewport().size_changed.connect(func() -> void:
+			if words_on():
+				words.refit(words_place()))
+	var again := was and words.visible and words.words != ""
+	words.visible = true
+	if again:
+		words.refit(words_place())
+	else:
+		words.clear()
+		words.raise(title_text(), String(Save.setting("title_words_style")), words_place(), 0.7)
+
+
+func title_text() -> String:
+	var mine := RisingWords.clean(String(Save.setting("title_words")))
+	return mine if mine != "" else RisingWords.question(words.words if words else "")
+
+
+## New words from the text bar ("" brings a question back).
+func write_words(text: String) -> void:
+	Save.set_setting("title_words", RisingWords.clean(text))
+	if words_on():
+		words.raise(title_text(), String(Save.setting("title_words_style")), words_place())
 
 
 func _owned_craft() -> Array:
@@ -316,6 +407,10 @@ func _process(dt: float) -> void:
 		var sx := -2.6 if vs.x > vs.y * 1.2 else 0.0
 		want_pos = Vector3(sx, 2.4, 11.5)
 		want_aim = Vector3(sx, -0.1, 0)
+		if words_on():     # a little higher up the screen: the words stand in front
+			var wv := _words_view()
+			want_pos = wv.cam
+			want_aim = want_pos + Vector3(0, -tan(float(wv.pitch)) * want_pos.z, -want_pos.z)
 		_cycle_t += dt
 		if _cycle_t >= CYCLE:
 			_cycle_t = 0.0

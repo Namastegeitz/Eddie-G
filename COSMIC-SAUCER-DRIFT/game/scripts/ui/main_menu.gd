@@ -26,6 +26,7 @@ var _rx := {}              # Racers / Pilots page widgets updated in place
 
 
 var _menu_margin: MarginContainer = null
+var words_bar: WordsBar = null   # front screen: the text bar for the rising words
 var privacy_btn: Button = null   # Settings > Privacy policy (opens the public page)
 
 
@@ -129,12 +130,18 @@ func _unhandled_input(e: InputEvent) -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST and _keys_open():
+		words_bar.close_keys()
+	elif what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		if _screen != "title" and (_screen != "home" or not _history.is_empty()):
 			go_back()
 		else:
 			Save.flush()
 			get_tree().quit()
+
+
+func _keys_open() -> bool:
+	return words_bar != null and is_instance_valid(words_bar) and words_bar.keys_open()
 
 
 func toast(text: String, color := UiKit.GOLD) -> void:
@@ -175,6 +182,8 @@ func show_screen(sname: String, push := true) -> void:
 	_fab_focus = false
 	_focus_target = null
 	_rx = {}
+	if _keys_open():
+		words_bar.close_keys()
 	for c in content.get_children():
 		c.queue_free()
 	refresh_header()
@@ -454,6 +463,7 @@ func _title() -> Control:
 		bt.tween_property(b, "modulate:a", 1.0, 0.3)
 	var bw := 440.0 if tall else 330.0
 	var bh := float(items.size()) * (74.0 + 12.0)
+	_words_bar(root, menu, tall, bh)
 	if tall:
 		UiKit.place(menu, Vector2(0.5, 1.0), Vector2(-bw * 0.5, -bh - 70.0 - bottom_inset()), Vector2(bw, bh))
 	else:
@@ -463,6 +473,44 @@ func _title() -> Control:
 	root.add_child(ver)
 	UiKit.place(ver, Vector2(0, 1), Vector2(0, -30), Vector2(200, 24))
 	return root
+
+
+## The text bar for the words that rise out of the ground (Settings > Front
+## screen words): under the craft in landscape, above the menu in portrait.
+func _words_bar(root: Control, menu: Control, tall: bool, menu_h: float) -> void:
+	words_bar = null
+	if not bool(Save.setting("title_words_on")):
+		return
+	words_bar = WordsBar.make(stage)
+	root.add_child(words_bar)
+	var up := 66.0
+	if tall:
+		var w := minf(_avail_w() - 8.0, 640.0)
+		up = menu_h + 70.0 + bottom_inset() + 58.0 + 18.0
+		UiKit.place(words_bar, Vector2(0.5, 1.0), Vector2(-w * 0.5, -up), Vector2(w, 58))
+	else:
+		# The page's own margin shifts the root, so measure from the screen's middle.
+		var mid := get_viewport_rect().size.x * 0.5
+		var half := minf(300.0, get_viewport_rect().size.x - 30.0 - stage.craft_x())
+		UiKit.place(words_bar, Vector2(0.5, 1.0), Vector2(stage.craft_x() - mid - half, -up), Vector2(half * 2.0, 58))
+	stage.set_words_floor(up + 22.0 + bottom_inset() + 16.0)
+	words_bar.modulate.a = 0.0
+	var tw := words_bar.create_tween()
+	tw.tween_interval(0.8)
+	tw.tween_property(words_bar, "modulate:a", 1.0, 0.4)
+	words_bar.keys_opened.connect(func(k: WordKeys) -> void: add_child(k))
+	# Down from the last button reaches the bar, Up from the bar goes back.
+	var last := menu.get_child(menu.get_child_count() - 1) as Button
+	var from := (menu.get_child(0) if tall else last) as Button
+	for c: Control in [words_bar.edit, words_bar.style, words_bar.rise]:
+		if tall:
+			c.focus_neighbor_bottom = c.get_path_to(from)
+		else:
+			c.focus_neighbor_top = c.get_path_to(from)
+	if tall:
+		from.focus_neighbor_top = from.get_path_to(words_bar.edit)
+	else:
+		from.focus_neighbor_bottom = from.get_path_to(words_bar.edit)
 
 
 ## Space left at the bottom for the phone's home bar.
@@ -562,6 +610,11 @@ func _home() -> Control:
 		var b := UiKit.button(pair[0], func() -> void: show_screen(target), 24)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		g.add_child(b)
+	# The walk-in arcade (22 Dec 2026): in the grid's free cell.
+	var arcade := UiKit.button("Visit the Arcade", func() -> void: Game.go_arcade(), 24)
+	arcade.name = "VisitArcade"
+	arcade.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	g.add_child(arcade)
 	var look := Save.player_look()
 	v.add_child(_wrap("Flying %s with %s  ·  %d / %d Star Shards" % [Catalog.saucer(look.saucer).name, Catalog.pilot(look.pilot).name, Save.shard_total(), Catalog.TRACK_IDS.size() * 3], 18))
 	return lp[0]
@@ -1608,6 +1661,8 @@ func _settings() -> Control:
 		row.add_child(s)
 	var toggles := [
 		["Steering", "steering", ["joystick", "buttons", "tilt"], {"joystick": "Joystick", "buttons": "◀ ▶ buttons", "tilt": "Tilt the phone"}],
+		["Handling", "handling", ["stiff", "classic"], {"stiff": "Stiff: tight and planted", "classic": "Classic: looser"}],
+		["Driving assists", "assists", ["off", "light", "full"], {"off": "Off: all you", "light": "Light: steering, walls, drifts", "full": "Full: + slows for tight bends"}],
 		["Auto-drive (touch)", "auto_accel", [true, false], {true: "On: GAS for full power", false: "Off: hold GAS to go"}],
 		["Invert tilt", "tilt_invert", [false, true], {true: "On", false: "Off"}],
 		["Vibration", "haptics", [true, false], {true: "On", false: "Off"}],
@@ -1615,6 +1670,7 @@ func _settings() -> Control:
 		["Camera", "camera", ["far", "near"], {"far": "Far", "near": "Close"}],
 		["Cockpit view (first person)", "cockpit", [false, true], {false: "Off: chase camera", true: "On"}],
 		["Cockpit instruments", "dash3d", [true, false], {true: "3D dashboard + screens", false: "Classic"}],
+		["Cockpit detail", "cockpit_detail", ["real", "classic"], {"real": "Realistic", "classic": "Classic"}],
 		["Cockpit mini map", "map_north_up", [false, true], {false: "Heading up", true: "North up"}],
 		["Graphics", "quality", ["auto", "low", "medium", "high", "ultra"], {"auto": "Auto", "low": "Low", "medium": "Medium", "high": "High", "ultra": "Ultra"}],
 		["Mouse controls", "mouse_controls", [true, false], {true: "On: stick + throttle", false: "Off"}],
@@ -1622,6 +1678,8 @@ func _settings() -> Control:
 		["Show FPS", "show_fps", [false, true], {true: "On", false: "Off"}],
 		["Frame cap", "fps_cap", [0, 30, 60, 120], {0: "Off (smoothest)", 30: "30 fps (battery)", 60: "60 fps (steady)", 120: "120 fps (fast screens)"}],
 		["Colour-blind filter", "colorblind", ["off", "deuteranopia", "protanopia", "tritanopia"], {"off": "Off", "deuteranopia": "Deuteranopia (green-weak)", "protanopia": "Protanopia (red-weak)", "tritanopia": "Tritanopia (blue-weak)"}],
+		["Front screen words", "title_words_on", [true, false], {true: "On: they rise from the ground", false: "Off"}],
+		["Front screen lettering", "title_words_style", ["hand", "block"], {"hand": "Handwritten", "block": "Block letters"}],
 		["Reduce motion", "reduce_motion", [false, true], {false: "Off", true: "On: no shake, zoom or speed lines"}],
 		["Interface size", "ui_scale", [1.0, 1.15, 1.3], {1.0: "100%", 1.15: "115%", 1.3: "130%"}],
 		["Glide deploy", "glide_auto", [false, true], {false: "Hold SHIFT (pad: D-pad up)", true: "Automatic (as on touch)"}],
@@ -1920,6 +1978,7 @@ func _howto() -> Control:
 	var lines := [
 		["Steer & go", "Your saucer drives itself. Steer with the joystick: put your thumb down anywhere in the lower left and slide. Push the stick up (or hold the GAS pedal) for full power; pull it down (or hold BRAKE) to slow down. Brake into a corner to turn tighter; keep holding when stopped to reverse. (◀ ▶ buttons or tilt steering in Settings.)" if touch else "Keyboard: A/D or the arrows steer, W/Up is gas, S/Down brakes; the on-screen joystick shows what you're pressing. Mouse: it's a flight stick and throttle lever. Slide left/right to steer, push forward for full power, pull back to brake (it stays where you leave it; click to capture the pointer, Esc frees it). Left button drifts, right button fires your item, middle button looks back. Gamepad: stick, RT gas, LT brake."],
 		["Cockpit view", "Tap the COCKPIT tab on the left edge of the screen any time in a race to fly first-person from your pilot's seat, and tap it again for the chase camera (keyboard: V, gamepad: Back). The game remembers your choice."],
+		["Handling & assists", "Your saucer steers stiff and planted. Driving assists light a lamp when they help: LINE keeps the nose along the road, EDGE eases you off a wall, DRIFT holds your slide, and GAS (Full only) slows you for tight bends. Change Handling and Driving assists in Settings or the pause menu."],
 		["Drift = Plasma Boost", "Hold DRIFT while steering into a corner. Sparks turn blue, orange, then purple. Let go to boost: the longer the drift, the bigger the boost."],
 		["Keep your core charged", "Your Dark Matter core drains as you fly. Grab glowing Energy Pods, land tricks, slipstream and near-miss hazards to refill it. If it empties you drop into a slow Emergency Hover until you grab a pod."],
 		["Tricks", "Press DRIFT while in the air (off ramps, geysers, bouncy moss) to spin. Land it cleanly for a boost and energy. Land mid-spin and you wobble."],

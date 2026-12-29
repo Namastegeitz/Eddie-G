@@ -13,6 +13,28 @@ and the launch checklist. Store rules researched **2026-11-17**.
 | ✅ [`checklist/`](checklist/) | The checklist data and the page it builds |
 | 📝 [`prompts/`](prompts/) | The original game brief and the next-feature prompts |
 
+## New: stiffer controls and rising words (branch `feature/stiff-controls-rising-words`, 27 Dec 2026)
+Races steer tighter and more planted, with driving assists (Off, Light, Full) that light a lamp when
+they help. On the front screen a question breaks out of the ground in 3D letters; type your own
+words into the bar, press RISE, and they come up instead. All of it can be switched off in Settings.
+
+## New: the walk-in arcade (branch `arcade/walk-in`, 22 Dec 2026)
+Home > **Visit the Arcade** (or after a race): land at the Stardust Arcade, climb out of your
+saucer and walk in to play original classic-style cabinet games. Plan and progress: [`ARCADE.md`](ARCADE.md).
+The 30 games: Comet's Tail (snake style), Crystal Crusher (brick breaker style), Galaxy Flip
+(pinball: reach 20,000 points to win), Gloop's Maze Munch (maze chase style), Hive Siege
+(fixed space shooter style), Swarm Dive (formation dive shooter style), Shard Storm
+(asteroid field style), Crystal Crawler (segmented-bug shooter style), Krell's Rig (ladder
+platformer style), Orbit Hop (road-and-river crossing style), Light Lanes (light cycles
+style), Crater Tanks (tank battle style), Dome Defense (missile defense style), Soft Landing (lunar
+landing style), Plasma Paddles (paddle duel style), Moon Guard (side-scrolling defender
+style), Swarm Arena (twin-stick arena style), Prism Hop (pyramid hopper style), Core
+Burrow (digger style), Moth Riders (flap jouster style), Vortex Rim (tube shooter
+style), Nebula Claim (territory claim style), Gem Fall (falling-block puzzle style),
+Bubble Burst (bubble shooter style), Station Sweep (maze shooter style), Canyon Run
+(terrain scroller style), Crater Rover (moon buggy style), Sky Strafe (vertical scroller
+style), Frost Push (block pusher style) and Cosmic Cantina (bar serving style).
+
 ## Progress: 30 of 77 steps done
 
 `████████░░░░░░░░░░░░` 39%

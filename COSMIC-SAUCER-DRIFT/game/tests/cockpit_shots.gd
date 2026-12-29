@@ -2,7 +2,7 @@ extends Node
 ## Screenshots of the first-person cockpit for each craft (3D dashboard,
 ## screens, mini map, live pilot portrait), for checking the look.
 ## xvfb-run -a godot --path . --rendering-driver opengl3 --resolution 1280x720 \
-##   res://tests/cockpit_shots.tscn -- <out_dir> sail,phantom,dragon,dyson,classic [quality=high] [size=1280x720] [secs=2.5]
+##   res://tests/cockpit_shots.tscn -- <out_dir> sail,phantom,dragon,dyson,classic [quality=high] [size=1280x720] [secs=2.5] [detail=classic] [pilot=imp] [boost] [hit]
 
 func _ready() -> void:
 	Save.disabled = true
@@ -13,6 +13,8 @@ func _ready() -> void:
 	var win := Vector2i(1280, 720)
 	var secs := 2.5
 	var tag := ""
+	var pilot := ""
+	var moment := ""
 	for a in args.slice(2):
 		if a.begins_with("quality="):
 			quality = a.substr(8)
@@ -27,6 +29,12 @@ func _ready() -> void:
 			Save.data.settings.map_north_up = true
 		elif a == "classic":
 			Save.data.settings.dash3d = false
+		elif a.begins_with("detail="):
+			Save.data.settings.cockpit_detail = a.substr(7)
+		elif a.begins_with("pilot="):
+			pilot = a.substr(6)
+		elif a in ["boost", "hit"]:
+			moment = a
 	DirAccess.make_dir_recursive_absolute(out)
 	Save.data.settings.quality = quality
 	Save.data.settings.cockpit = true
@@ -36,6 +44,8 @@ func _ready() -> void:
 	for craft in crafts:
 		Save.unlock_saucer(craft)
 		Save.data.garage.saucer = craft
+		if pilot != "":
+			Save.data.garage.pilot = pilot
 		var req := Game.quick_request("io", 0, 2)
 		req.autopilot = true
 		req.laps = 3
@@ -47,6 +57,13 @@ func _ready() -> void:
 		var me: Racer = race.cams[0].target
 		race._set_cockpit(me, true)
 		await get_tree().create_timer(secs).timeout
+		# A moment worth a look: just into a boost, or just hit.
+		if moment == "boost":
+			me.give_boost(2.0, "nitro")
+			await get_tree().create_timer(0.3).timeout
+		elif moment == "hit":
+			me.event.emit("hit", {})
+			await get_tree().create_timer(0.3).timeout
 		await RenderingServer.frame_post_draw
 		var path := "%s/cockpit_%s%s.png" % [out, craft, tag]
 		get_viewport().get_texture().get_image().save_png(path)

@@ -10,6 +10,7 @@ const BARRIER_H := 0.9
 const BARRIER_W := 0.5
 const SLAB := 1.4
 const WALL_LOW := -2.0
+const BRIDGE_WALL_LOW := -0.3   # skyway bridges pass 3 m over the road: walls that reach lower catch craft below
 const WALL_HIGH := 8.0
 ## Space road: height of the faint light wall over each invisible rail.
 const RAIL_H := 1.7
@@ -116,7 +117,7 @@ static func ground_faces(path: TrackPath, include: Callable, y: float, extra_w: 
 
 
 ## Vertical wall faces on one side (side = -1 left, +1 right).
-static func wall_faces(path: TrackPath, include: Callable, side: float, heights := PackedFloat32Array()) -> PackedVector3Array:
+static func wall_faces(path: TrackPath, include: Callable, side: float, heights := PackedFloat32Array(), low := WALL_LOW) -> PackedVector3Array:
 	var f := PackedVector3Array()
 	var segs := path.n if path.closed else path.n - 1
 	for i in segs:
@@ -127,9 +128,9 @@ static func wall_faces(path: TrackPath, include: Callable, side: float, heights 
 		var xj := side * (path.wid[j] * 0.5 + 0.25)
 		var hi := heights[i] if not heights.is_empty() else WALL_HIGH
 		var hj := heights[j] if not heights.is_empty() else WALL_HIGH
-		var a0 := _p(path, i, Vector2(xi, WALL_LOW))
+		var a0 := _p(path, i, Vector2(xi, low))
 		var b0 := _p(path, i, Vector2(xi, hi))
-		var a1 := _p(path, j, Vector2(xj, WALL_LOW))
+		var a1 := _p(path, j, Vector2(xj, low))
 		var b1 := _p(path, j, Vector2(xj, hj))
 		f.append_array([a0, a1, b0, b0, a1, b1])
 	return f
@@ -353,7 +354,7 @@ static func _build_path(td: TrackData, path: TrackPath, root: Node3D, prefix: St
 			if open_side.call(i, side):
 				return is_main and hs[i] > 0.0 and hs[i] < TrackData.WALL_H - 0.5
 			return true
-		walls.append_array(wall_faces(path, wall_inc, float(side), heights))
+		walls.append_array(wall_faces(path, wall_inc, float(side), heights, BRIDGE_WALL_LOW if td.short_glide and not is_main else WALL_LOW))
 	if not walls.is_empty():
 		static_body(root, walls, LAYER_WALLS, prefix + "Walls")
 

@@ -460,6 +460,14 @@ func go_menu(hint := "") -> void:
 	get_tree().change_scene_to_file("res://scenes/main.tscn")
 
 
+## The walk-in arcade (Home > Visit the Arcade, or after a race).
+func go_arcade() -> void:
+	get_tree().paused = false
+	InputRouter.two_player = false
+	Fade.reveal()
+	get_tree().change_scene_to_file("res://scenes/arcade.tscn")
+
+
 func pause_menu(race: Node) -> Control:
 	return PauseMenu.make(race)
 

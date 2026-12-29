@@ -31,6 +31,7 @@ var _glide_k := 0.0
 var top_y := 0.4                     # height of the hull top
 var eye := Vector3(0, 1.0, 0)        # pilot's eye in pivot space (cockpit camera)
 var hd_hull: MeshInstance3D = null   # HD craft: the baked Meshy hull
+var canopy: MeshInstance3D = null    # the cockpit glass (the walk-in arcade opens it to climb out)
 ## Upgrades and add-ons shown as parts (look "tech"; see TechParts), or null.
 var tech_parts: TechParts = null
 ## 3D cockpit interior seen in first person (a Meshy console in front of the
@@ -45,6 +46,7 @@ var _chassis := {}
 ## (Loaded on first use, so the menus don't carry the cockpit code.)
 var dash: Node3D = null
 const _DASH_SCRIPT := "res://scripts/race/cockpit_dash.gd"
+const _REAL_SCRIPT := "res://scripts/race/real_deck.gd"
 var _ck_mask := 0
 var _saucer_id := ""
 ## The interior is built life-size and then shrunk round the eye: the view
@@ -304,6 +306,7 @@ func build(look: Dictionary) -> void:
 	glass.scale = Vector3(0.8, 0.75, 1.45) if shape == "model" else Vector3(1.0, 1.15, 1.0)
 	glass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	pivot.add_child(glass)
+	canopy = glass
 	# Bake the static hull.
 	var hull_mi := _bake(pivot, _merge)
 	# Underglow and soft shadow.
@@ -451,7 +454,7 @@ func _build_cockpit(chassis: Dictionary) -> void:
 		var dc: GDScript = load(_DASH_SCRIPT)
 		th = dc.theme_for(_saucer_id)
 		own_deck = bool(dc.has_own_theme(_saucer_id)) and not bool(th.get("console", true))
-	if not own_deck and (base == "" or not ResourceLoader.exists(base + "_lod.res")):
+	if not own_deck and not CockpitShell.available() and (base == "" or not ResourceLoader.exists(base + "_lod.res")):
 		return
 	cockpit = Node3D.new()
 	cockpit.name = "CockpitInterior"
@@ -464,6 +467,14 @@ func _build_cockpit(chassis: Dictionary) -> void:
 	_ck_inner = Node3D.new()
 	_ck_inner.scale = Vector3.ONE * COCKPIT_SHRINK
 	cockpit.add_child(_ck_inner)
+	if CockpitShell.available():
+		# Settings > Cockpit detail: the modelled flight deck.
+		var shell := CockpitShell.new()
+		_ck_inner.add_child(shell)
+		shell.setup(th)
+		_cockpit_meshes.append_array(shell.meshes)
+		_cockpit_cabin_light(ck)
+		return
 	if own_deck:
 		# a roomier canopy than the console's, so the side screens fit
 		_cockpit_frame(2.0, Color(String(th.get("accent", "#4fd8ff"))), Color(String(th.get("metal", "#262930"))).darkened(0.3))
@@ -496,6 +507,9 @@ func _cockpit_cabin_light(ck: Dictionary) -> void:
 	_cockpit_light.light_cull_mask = 0
 	_cockpit_light.visible = false
 	_ck_inner.add_child(_cockpit_light)
+	var shell := _ck_inner.get_node_or_null("CockpitShell") as CockpitShell
+	if shell:
+		shell.dome = _cockpit_light
 
 
 ## Canopy framing round the Meshy console, in eye space (-Z ahead): side
@@ -585,7 +599,7 @@ func attach_dash(race: Node, racer: Racer) -> void:
 	if cockpit == null or _ck_inner == null or dash != null or not bool(Save.setting("dash3d")):
 		return
 	var dc: GDScript = load(_DASH_SCRIPT)
-	dash = dc.new()
+	dash = (load(_REAL_SCRIPT) as GDScript).new() if _ck_inner.has_node("CockpitShell") else dc.new()
 	_ck_inner.add_child(dash)
 	dash.call("setup", race, racer, dc.theme_for(_saucer_id), _ck_mask)
 

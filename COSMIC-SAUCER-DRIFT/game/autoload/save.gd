@@ -24,12 +24,18 @@ const DEFAULT_SETTINGS := {
 	"key_hints": true,               # on-screen joystick + key chips with a keyboard/mouse
 	"biome": "auto",                 # volcanic scenery: auto (track default) | eerie | divine | off
 	"dash3d": true,                  # cockpit view: 3D dashboard with screens (false = classic interior)
+	"cockpit_detail": "real",        # cockpit view: "real" (modelled deck, sculpted driver) or "classic"
 	"map_north_up": false,           # cockpit mini map: heading-up (false) or north-up
 	"track_style": "auto",           # auto (neon raceway on the space road; classic on a few worlds) | neon | space (open road, 12 Dec 2026) | classic
 	"test_mode": false,              # practice save with everything affordable (web + debug builds; see set_test_mode)
 	"tech_parts": true,              # upgrades and mods show as parts on the craft (21 Dec 2026)
 	"perk_feed": true,               # in races, show each perk and upgrade when it works (21 Dec 2026)
 	"comeback_items": "boosted",     # stronger items in 5th-8th: boosted (players) | everyone (AI too) | classic (as before)
+	"handling": "stiff",             # players' craft: stiff (tight, planted; 27 Dec 2026) | classic (looser, as before)
+	"assists": "light",              # driving assists for players: off | light | full (DriveAssist)
+	"title_words": "",               # front screen: the player's own words that rise from the ground ("" = a built-in question)
+	"title_words_on": true,          # show the ground, the rising letters and the text bar on the front screen (27 Dec 2026)
+	"title_words_style": "hand",     # letters: hand (marker handwriting) | block
 }
 
 var data := {}
@@ -82,6 +88,7 @@ func defaults() -> Dictionary:
 		"tutorial_done": false,
 		"review": {"asked": 0, "last": 0, "podiums": 0},   # store rating prompt (ReviewPrompt)
 		"first_launch": Time.get_datetime_string_from_system(),
+		"arcade": {},             # walk-in arcade: game id -> {best, plays, ...} (22 Dec 2026)
 	}
 
 

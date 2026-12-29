@@ -8,6 +8,7 @@ var race: Node
 var racer: Racer
 var compact := false     # split-screen: smaller text
 var perks: PerkFeed = null   # perk callouts (PerkFeed)
+var assist_lamps: AssistLamps = null   # which driving assists are helping
 
 var _place: Label
 var _place_of: Label
@@ -150,6 +151,10 @@ func setup(p_race: Node, p_racer: Racer, is_compact: bool) -> void:
 	# Energy label (bars are drawn in the overlay).
 	_energy_lbl = UiKit.label("DARK MATTER", int(16 * k), UiKit.CYAN, HORIZONTAL_ALIGNMENT_CENTER)
 	add_child(_energy_lbl)
+	assist_lamps = AssistLamps.new()
+	assist_lamps.racer = racer
+	assist_lamps.k = k
+	add_child(assist_lamps)
 	_place_bottom()
 	# Centre messages + toasts.
 	_center = UiKit.label("", int(110 * k), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
@@ -218,6 +223,11 @@ func _place_bottom() -> void:
 		UiKit.place(_energy_lbl, Vector2(0.5, 0), Vector2(-250, 150 * k), Vector2(500, 30))
 	else:
 		UiKit.place(_energy_lbl, Vector2(0.5, 1), Vector2(-250, -128 * k), Vector2(500, 30))
+	if assist_lamps:
+		if tall():
+			UiKit.place(assist_lamps, Vector2(0.5, 0), Vector2(-200, 128 * k), Vector2(400, 22 * k))
+		else:
+			UiKit.place(assist_lamps, Vector2(0.5, 1), Vector2(-200, -148 * k), Vector2(400, 22 * k))
 	if pause_btn:
 		if tall():
 			UiKit.place(pause_btn, Vector2(1, 0), Vector2(-96, 262 * k), Vector2(70, 64))

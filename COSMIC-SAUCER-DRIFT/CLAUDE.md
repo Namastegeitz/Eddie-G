@@ -135,6 +135,239 @@ unchanged. Briefing and guide text: `game/content/guide.json`.
   HUD: `ItemIcon.power` / `.drop`, `Hud._item_pow`. Smoke group `comeback`.
 - Shots from the back: `tests/shots.tscn -- --slow=0.7` (the player's craft slower).
 
+## Stiff handling, assists, rising words (27 Dec 2026, branch `feature/stiff-controls-rising-words`)
+- Eddie: "spice up the games controlling dynamics a bit more stiffer with assisted features" and "as
+  main menu loads a question arises ... comes out of the ground with all the letters spelling out
+  what you custom hand written ... a bar to insert text". Defaults: `handling` stiff (classic = the
+  old numbers), `assists` light (off|light|full), `title_words_on` true, `title_words` "" (a question).
+- `PlayerDriver.steer_with()` sets `Racer.stiff` (tuning `stiff_*` in `tuning.gd`) and runs
+  `DriveAssist` (`LEVELS` holds the strengths; `lamps`/`used` per assist). AI and autopilot racers never
+  get either, so the race sim is untouched. Classic + off must stay identical to the old driver
+  (smoke group `drive` checks it). Tune with `tools/handling_bench.sh --seeds=3` (45 s: four settings
+  side by side; add `--why` to the scene for where each wall hit happens). Lamps: `assist_lamps.gd`.
+- Rising words: `scripts/ui/rising_words.gd` (ground, letters, stones; `raise`, `refit`, `finish`,
+  `spelled`), owned by `MenuStage` (`words_place()` fits them between menu and screen edge,
+  `set_words_floor()` tips the camera so the ground sits just above the text bar), bar
+  `words_bar.gd`, keyboard `word_keys.gd` (the web export has no phone keyboard). Block letters use
+  DejaVu Bold: `UiKit.bold()` is thickened in code and TextMesh then drops the front of b, d, p, q...
+- Look: `tests/menu_shots.tscn -- <dir> title x "words=Hello" [style=block] [rise=0.9] [keys]
+  [quality=low] [nowords] [bench]` (bench prints ms a frame; a movie: `--write-movie x.avi --fixed-fps 24`
+  and `type=Hello`); real phone taps on a web export: `tools/web_words_test.js`. Races with lamps `tests/shots.tscn -- --player=light [--pause]`.
+  Smoke groups `drive` and `words` (`tests/drive_words_tests.gd`). Sounds: `tools/gen_menu_audio.py`.
+- Skyway bridge walls start at the deck (`TrackBuilder.BRIDGE_WALL_LOW`): lower ones caught craft on
+  the road below.
+
+## Realistic cockpit (28 Dec 2026, branch `feature/real-cockpit`)
+- Eddie: "create more realistic detail with an alien driver ... more fine quality displays in the cockpit" and
+  "mirror the quality of detail and realism to Unreal engines". Plan, state and ideas: `COCKPIT_PHASES.md`;
+  method: the `phase-builder` skill. Setting `cockpit_detail`: real (default) | classic (the old cockpit,
+  unchanged; smoke group `cockpit` runs on classic, `realcockpit` on the new one). `dash3d` off still wins.
+- `CockpitShell` (deck, frame, materials, sun; built by `SaucerModel`) + `RealDeck extends CockpitDash` (screens,
+  controls, reactions) + `CockpitDriver` (hands, arms, wrist computer) + `AlienPortrait`/`AlienHead` (the pilot
+  camera). Instruments: `DashScreenHD` (atlas regions in `REGION`; no label under 9 px at 1280x720).
+- Models are made by scripts, no paid credits: `tools/blender/make_cockpit.py` (deck + Cycles light bake, about
+  4 minutes; `--fast` for tries), `tools/sculpt/make_hands.py`, `make_heads.py [ids]` (all heads 45 s) on the
+  sculpt kit `tools/sculpt/sculpt.py` (needs numpy, scipy, scikit-image, fast-simplification, xatlas, Pillow).
+  Then `godot --headless --path . --import`. A changed shape keeps its `.import` settings (lossy, size limits).
+- Low and Medium use coarser meshes (`deck_lite.scn`, `hand_lite.scn`): run `tools/make_lite_meshes.gd` after ANY
+  change to `deck.glb` or `hand.glb` (the tests compare them). Low also uses the `*_lite.gdshader` surfaces, which add
+  the light up themselves (`CockpitShell._lite_light`); `CockpitShell.surface()` swaps them live. Keep the same
+  uniform names in both versions.
+- `CockpitShell._track_sun` runs on `RenderingServer.frame_pre_draw` with the interpolated transform: in `_process`
+  the shaders' cabin position lagged a metre or more at speed and the sun landed in the wrong place.
+- Sculpt rules: `write_glb` refuses inside-out faces; the texture's alpha is stored as 0.2 + 0.8 x mask because
+  lossy packing wipes colour where alpha is 0 (the shaders undo it). Hand and sleeve constants (WRIST, CUFF,
+  ELBOW, KNUCKLE, HINGE) exist in both `make_hands.py` and `cockpit_driver.gd`: change both.
+- Faces move in `face_pose.gdshaderinc` (vertex colour R jaw, G mouth corner, B brow); moods in `AlienHead.POSE`.
+- `Race._own_fx_layer`: a driver's own boost ring is on their pilot layer, so it doesn't cut through the cabin.
+- Look: `tests/cockpit_shots.tscn -- <dir> aurora [pilot=krell] [boost|hit] [detail=classic]`,
+  `tests/alien_shots.tscn -- <file.png> [ids=zib,nova] [mood=all]`, `tests/part_view.tscn -- <file.png> hand`.
+  Speed: `tests/cockpit_bench.tscn -- detail=real|classic quality=low` (alternate the two, use medians).
+
+## Walk-in arcade (22 Dec 2026, branch `arcade/walk-in`)
+- Eddie: "Add a walk-in arcade". Up to 30 original classic-style cabinet games, built one at a
+  time, each committed on its own; the plan and progress are in `ARCADE.md`. Don't merge into
+  `upgrade/2026-11-27`, publish, or tie the arcade to credits/rewards without his go.
+- Code in `game/scripts/arcade/`: `arcade_game.gd` (base class: own units, fixed 60 Hz `step`,
+  `bot()` for attract mode and tests, neon draw helpers, MSDF font), `arcade_screen.gd` (full
+  screen: input from keys/pad/touch into `ArcadeInput`, how-to and game-over cards, pause/quit),
+  `arcade_cabinet.gd` (cabinet body into the shared `ArcadeMesh`, SubViewport screen with the
+  CRT shader), `arcade_hall.gd` (scene `scenes/arcade.tscn`: landing, cockpit view, climb-out,
+  walker, doors, hall), `arcade_catalog.gd` (the finished games), `arcade_scores.gd`
+  (`Save.data.arcade`). Games: `scripts/arcade/games/<id>.gd`. Sounds: `tools/gen_arcade_audio.py`
+  writes `assets/audio/arc_*.wav` (then `godot --headless --import`).
+- Adding a game: write `games/<id>.gd` (extends ArcadeGame: `reset`, `tick`, `bot`, `draw_game`,
+  `view_size` 4:3 or 3:4), add its entry to `ArcadeCatalog.GAMES` (how-to text, touch/keys/pad
+  lines, layout, buttons), add `game_<id>()` to `tests/arcade_tests.gd` (rules, scoring, a scripted
+  bot play-through; the framework test fails without it), take pictures with
+  `xvfb-run -a godot --path . --rendering-driver opengl3 res://tests/arcade_shots.tscn -- --out=<dir> --game=<id> [--what=cabinet,screen] [--handheld]`.
+- Whole hall in a handful of draw calls: every box goes into one lit and one neon mesh
+  (`ArcadeMesh`); only `LIVE_SCREENS` cabinet screens redraw (20 Hz). `--what=bench` prints draw
+  calls and frame time (llvmpipe, Low ~20 ms, Medium ~34 ms; a race is ~38 / ~75 ms).
+- `SaucerModel.canopy` (the cockpit glass) is new so the hall can open it.
+- Pinball (`games/galaxy_flip.gd`, catalog `"kind": "table"`, layout `flippers`, view 240x400):
+  its own 2D physics (segments, circles, flippers, a cell grid, sub-steps), table art in a
+  child drawn once (`TableArt`, `show_behind_parent`). Eddie's rule: 20,000 in one game wins,
+  points only from hits (`points_by`), at least 97 % of games won by an imperfect bot.
+  `tools/pinball_winrate.sh [games]` (last step of `run_tests.sh`) must print
+  `PINBALL WINRATE OK`; try tunings without editing with
+  `godot --headless --path . res://tests/pinball_winrate.tscn -- --games=200 --set=bumper_base:300`.
+  Re-run it after ANY change to the table. Numbers and history in `ARCADE.md`.
+- Art that never changes (a maze's walls, a table) goes in a child drawn once with
+  `show_behind_parent` (`MazeArt`, `TableArt`); the game's `background()` must then be
+  transparent or it covers the child. Maze chase (`games/gloop_maze.gd`): positions in tile
+  units, turns buffered to the next corner, mazes stored as left halves and mirrored (the tests
+  check no dead ends and that every corridor is reachable).
+- Bot runs for any game: `tests/arcade_sim.tscn -- --game=<id> --seeds=10 --steps=30000`.
+  More pictures: `--what=howto` (the how-to card) and `--what=win` (pinball's win moment);
+  `--attract=<steps>` runs the cabinet's attract game ahead first (games that start empty).
+- Games that wrap round the edges set `clip_view = true` (in `reset`): the full screen then puts
+  the game in a clipping Control (the cabinet's SubViewport clips anyway). `ArcadeInput.analog`
+  is true when `dir` came from a touch joystick or an analog stick (point-to-steer controls);
+  keys and the D-pad leave it false. Don't use `draw_set_transform` inside `draw_game`: resetting
+  it drops the base class's screen-shake offset (turn the points by hand instead).
+- Ladder platformer (`games/krells_rig.gd`): girders are sloped segments (`y_at`), ladders join
+  two girders by index (broken ones are for drums only); layouts are const tables. Its bot
+  plans the way up with a BFS over ladders and jumpable gaps (`_path_from`) and waits at a
+  ladder's foot until no drum can reach it (`_ladder_clear`).
+- Road-and-river crossing (`games/orbit_hop.gd`): every lane is a const row of objects whose
+  positions are a pure function of time (`lane_lefts`), so `ground(row, x, t)` can answer for
+  any moment; the bot looks three hops ahead with it and keeps off rocks about to sink.
+  `ArcadeInput.tap` (new with it) is a touch on the game that lifts without swiping; on the
+  "dpad" layout such touches used to do nothing, and games that don't read `tap` still ignore them.
+- Light cycles (`games/light_lanes.gd`): an 80x56 byte grid (0 empty, `WALL`, else rider id + 1);
+  every rider, the bot for yours included, uses `choose()`: it weighs the room each way (a capped
+  flood fill, `space()`), its habit and the other riders' next moves. Rivals look again only when
+  the way ahead closes in (and their skill caps the count); your bot looks every space, counts
+  up to 600 and hugs the walls once sealed in. A rider that's out fades, then its wall is cleared.
+- Tank battle (`games/crater_tanks.gd`): a 32x22 tile grid (rock, rubble with 2 hit points, pit;
+  arenas are const rows of `#+oEP.`, drawn once in `TankArt`). Tanks are circles pushed out of
+  non-floor tiles (`_push_out`); enemies follow a flow field to your tile (`_flow_to`, rubble
+  counted as passable so they blast through it), scouts their own. An enemy shot is a `charge`
+  (barrel glows, `tell()` seconds) and then the shell: the fairness knob. The bot dodges shells
+  and glowing barrels aimed at it (`_dodge_dir`). Arena layouts were checked with a script for
+  size and that every enemy pad joins yours even with all rubble standing (`tests` re-check it).
+- Missile defense (`games/dome_defense.gd`, layout `paddle`: a touch or click fires at that
+  spot, keys and sticks move the crosshair; the crosshair follows the pointer only when it
+  moves, so a resting mouse doesn't fight the keys). Bursts and meteors are plain lists; a blasted
+  meteor adds a small chain burst. The bot picks the meteor that lands soonest and isn't covered
+  by a burst or a shot on its way (`_covered`), leads it (`_lead`) and glides its crosshair there.
+- Lunar landing (`games/soft_landing.gd`): the surface is a polyline (`ground`, `y_at`) with
+  flat `pads`; the view zooms near the ground by drawing every point through `w2s()` (no
+  transforms, so screen shake still works) and sets `clip_view`. Touchdown is judged once in
+  `_touch_down` (both feet on one pad, then speed and tilt). The bot flies at a safe height,
+  commits to a descent once over the pad (`_descending`) and pulses thrust for the push it needs.
+- Paddle duel (`games/plasma_paddles.gd`, layout `paddle`): paddle hits are found by the ball
+  crossing the paddle's face during the step (no tunnelling at 360 a second). `predict_y` runs
+  the ball ahead (walls and spin) for the rival and the bot. How hard a rival is comes from
+  `foe_speed`, `foe_wake` (how late it moves), `foe_err` and `foe_miss` (the chance it misjudges
+  a return outright): points end through misses, so tune `foe_miss` to change rally length.
+- Side-scrolling defender (`games/moon_guard.gd`): the world is a ring `W` wide; keep every x
+  in `[0, W)` with `wrapx` and measure with `wrapd` (signed shortest way), and draw through
+  `sx()` (world x to screen, round the camera). Lasers are hitscan-like: each step checks the
+  stretch the beam's head crossed (`_laser_hit`). Colonists have a `state` (walk, held, fall,
+  ship, gone); Grabbers keep the index they target or carry. The bot only rechecks for danger
+  every 0.2 s, which is what makes it lose ships at all.
+- Twin-stick arena (`games/swarm_arena.gd`, layout `twin`: left stick or WASD moves, right
+  stick, I J K L, the right half of a touch screen or a held mouse button aims; `shoot_dir()`
+  picks the one in use, A shoots the way you move). Robots are dicts with a `kind` (`KINDS`
+  holds size, hit points and points); `born` counts up from 0 as a robot beams in, and it
+  can't hurt you for its first 0.6 s. Electro nodes don't count towards clearing a wave
+  (`_left()`). Ironhides keep sliding away while hits keep coming, so tests give shots time.
+- Pyramid hopper (`games/prism_hop.gd`, layout `paddle`): cells are (row, column) with
+  column 0..row; `cell_pos()` works off the board too (discs sit at column -1 or row + 1).
+  Every hop changes exactly one of (column, row - column) by one, so `_hops()` is their
+  Manhattan distance. `dir_hop()` turns a stick or arrows a quarter turn (Up = up-right) with
+  half a degree of slack, because `Vector2.UP.angle()` comes out a hair under -90 degrees.
+  Contact is by cell, each side counted on its new cell once past half its hop (`at_cell`).
+  Use the game's `rng` for any shuffle: `Array.shuffle()` uses the global generator and the
+  framework's determinism check catches it.
+- Digger (`games/core_burrow.gd`, layout `dpad`): a tile grid (SOIL, DUG, AIR) with the
+  player's position in tile units, centres on whole numbers. `_move_me` only turns on a tile
+  centre (a turn between tiles carries on to the next centre) and digs the tile it enters.
+  Critters walk tunnels by a BFS (`_path_step`) and go ghost through the soil when bored;
+  a ghost settles only into a tunnel tile from which a path leads to you (or to the exit when
+  it flees), else it would drop back into the hole it left. The bot's route search is a
+  bucket queue (tunnels cost 1, soil 3), run on each new tile or every 0.12 s.
+- Flap jouster (`games/moth_riders.gd`, layout `stick`: a tap on the game flaps too). Every
+  rider is a dict moved by `_body()` (gravity, wrap, roof, ledges: land, bump, side push);
+  `LEDGES[0]` is the floor and a ledge may run past x 320 (it carries on from the left edge;
+  CavernArt draws it on both sides). Riders steer with `_steer()` after an aim (`tx`, `ty`)
+  that `_foe_think()` picks now and then; under a ledge they head for its nearer end
+  (`ledge_end_over`, with a margin so they don't turn back halfway up). The bot runs
+  `_steer()` on copies (no random timing) to see where riders will be, then tries nine
+  moves 0.6 s ahead (`_bot_try`). A cocoon can't be caught for its first 0.45 s (`fresh`),
+  or the one an unseated rider drops would be picked up in the same step.
+- Tube shooter (`games/vortex_rim.gd`, layout `paddle` with FIRE and ZAP buttons). A tube
+  is an outline cut into lanes of equal arc length (`cut()`): `rim` and `inner` hold the lane
+  edges (N points round a closed tube, N + 1 along an open one); `at(lane, z, u)` gives any
+  point (depth z: 0 far end, 1 rim, through `persp()`). Your position `me` is a float lane
+  (whole numbers are lane middles). Shots and climbers meet only while a shot passes a
+  climber's depth, so a climber sitting on the rim is hit by a shot just fired; keep
+  `GRAB_SECS` minus the hop's unhittable part longer than `FIRE_COOL`, or a held FIRE can
+  miss it. The arrows slide towards the neighbour lane lying most in the pressed direction
+  (`_key_step`), so they feel right on every side of the shape.
+- Territory claim (`games/nebula_claim.gd`, layout `dpad` with a SLOW button): a byte grid
+  (OPEN, CLAIMED, TRAIL; the frame starts claimed, so an open cell's four neighbours are always
+  on the grid and `_flood` skips bounds checks). Edges are claimed cells with an unclaimed
+  cell among their eight neighbours. `_close()` floods each storm's area first, then claims
+  every other area next to the line; `_refresh(lo, hi)` redoes edges and the picture (an
+  RGBA byte array into one texture, drawn by `FieldArt` behind a transparent `background()`)
+  only round the change. Keep the field code free of Dictionaries and array literals in
+  per-cell loops: that's what made claims cost 40 ms. The nebula comes from
+  `FastNoiseLite.get_image` through a colour table.
+- Falling-block puzzle (`games/gem_fall.gd`, layout `dpad` with CYCLE and DROP): a byte grid
+  `COLS` x `ROWS` with `HID` hidden rows on top (crystals left there end the game). `lines()`
+  and `collapse()` are static and take any grid, so the bot plays placements out on copies.
+  A swipe down drops (`turn.y > 0` with no held `dir4.y`); a held Down only speeds the fall.
+  The lock-wait restarts are capped (`LOCK_MOVES`): unlimited restarts let the bot (and a
+  player) slide forever on the floor at any speed.
+- Bubble shooter (`games/bubble_burst.gd`, layout `paddle` with FIRE and SWAP): an offset-row
+  hex grid (odd rows sit half a bubble right and hold one fewer; `neighbours()` knows the
+  parity), drawn from `top`, which moves down a row at each press. `trace(angle, path)` runs
+  a shot to where it would settle (and fills the guide's corner points): use it for anything
+  that needs to know where a shot lands. A touch or click fires on release (`pointer_up`),
+  unless it's let go below the launcher; the mouse aims only when it moves.
+- Maze shooter (`games/station_sweep.gd`, layout `stick` with FIRE and `"click": true`, which
+  lets a mouse click reach a non-paddle game as the pointer): walls are `Rect2`s (the sealed
+  door too), touching one is death for you and for drones. `_build_nav()` rasterises them,
+  grown by your size, into a 5 px byte map; room generation re-rolls until `_all_reachable()`
+  and the bot walks `nav_field()` distance fields over it. Hold FIRE to stand and aim.
+- Terrain scroller (`games/canyon_run.gd`, layout `stick` with FIRE and BOMB): positions are
+  world x within the current stretch (`camx` is the screen's left edge) and screen y; `gy(x)`
+  and `cy(x)` read ground and ceiling (0: open sky) from samples every `SEG` px, straight in
+  between, so the true highest and lowest over a stretch are at the samples. Every stretch
+  starts and ends flat with open sky, so switching stretch at `LEN` doesn't show. Things are
+  dicts with a kind `k`; drone waves are `wave` markers that spawn when they scroll on.
+- Moon buggy (`games/crater_rover.gd`, layout `stick` with JUMP and FIRE): `rx` is the rover's
+  course x and moves at exactly `spd`; `me_sx` (its screen x) eases towards a spot set by speed,
+  and `camx = rx - me_sx`. Craters are `[x0, x1]` pairs; rocks and saucers are dicts. Bombs
+  live in screen space (they fall straight down the screen). `bomb_risk(h)` plays the rover's
+  speed ahead for a push of -1, 0 or 1: use it before any bot move that changes speed.
+- Vertical scroller (`games/sky_strafe.gd`, layout `stick` with FIRE and BOMB, a drag on the
+  game moves the craft too): air foes, shots and bullets are in screen space; ground targets
+  keep a world y (`wy`, up the stage) and are drawn at `gsy(wy)`; `gwy(y)` goes back. A bomb
+  stores the world point under the sight when dropped and blasts there. Terrain is drawn
+  every frame from hashes of world rows (`_h`), so keep per-row work small. Bullets carry an
+  `age`: the bot ignores ones younger than `REACT`, which is its reaction time.
+- Block pusher (`games/frost_push.gd`, layout `dpad` with PUSH): a byte grid (EMPTY, ICE,
+  CRYSTAL) with positions in cell units, centres on whole numbers; `eggs` maps a cell index to
+  a hidden grub. A pushed block leaves the grid while it slides (`slides`, stopping on a cell
+  centre when the next cell isn't free) and grubs it meets ride in front of it (`carried`)
+  until it stops. `free_cell()` counts sliding and hatching blocks too: use it, not `at()`,
+  for anything that walks. A swipe is kept for 0.35 s (`queued`) and used at the next cell
+  centre. The bot walks only through cells it reaches well before any grub (`_safe_walk`,
+  against `_grub_field`), which is what keeps it out of dead ends.
+- Bar serving (`games/cosmic_cantina.gd`, layout `dpad` with FIZZ): aliens, drinks, empties
+  and tips are dicts with a `bar` (0 to 3) and an `x` along it (`TAP_X` your end, `END_X` the
+  airlock). An alien's `st` is walk, back (pushed by a drink) or drink; only walkers catch
+  drinks, so a drink passes a busy one. A lost life freezes everything (`oops`) for two
+  seconds; then the aliens still on the bars go back into `to_come`. Characters are drawn 25 %
+  larger than their numbers through `_c`, `_r`, `_l` and `_tri` (no transforms in
+  `draw_game`), and all of them before the counters, so tall heads tuck behind the bar above.
+- A one-way wall is a `GATE` segment with the normal of the side it blocks; Godot's
+  `Vector2.orthogonal()` is (y, -x), so check which side you get.
+
 ## Art made with Meshy and Blender
 - Blender 4.0 is not preinstalled in cloud sessions: `apt-get install -y blender python3-numpy`.
 - Glide wing: `tools/meshy/generate_part.py preview|refine` (paid steps, plan first without

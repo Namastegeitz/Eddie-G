@@ -32,6 +32,15 @@ extends Resource
 @export var grip_base := 6.5
 @export var grip_per_stat := 0.45
 @export var high_speed_steer_loss := 0.38
+# Stiff handling (setting "handling", players only): multipliers on the
+# grip, drift grip and brakes, the steering lost at top speed, and extra grip
+# for a moment after a landing, so the craft plants instead of skating.
+@export var stiff_grip := 1.45
+@export var stiff_drift_grip := 1.35
+@export var stiff_steer_loss := 0.28
+@export var stiff_brake := 1.15
+@export var stiff_plant := 1.7
+@export var stiff_plant_time := 0.35
 
 @export_group("Drift & boost")
 @export var drift_min_speed := 17.0
