@@ -206,6 +206,12 @@ var _wing_bones: Array[int] = []
 var _wing_nodes: Array[Node3D] = []
 var _blurs: Array[Node3D] = []
 var _hind: Array[Node3D] = []
+## A ladybug's wing cases (ShellL/R, which ladybug.gd opens): posed from
+## their front hinge by the rig.
+var _shell_bones: Array[int] = []
+var _shell_nodes: Array[Node3D] = []
+var _shell_extra := Vector2.ZERO
+var _was_flutter := false
 var _jaws: Array[Node3D] = []
 var _gaster: Node3D
 var _glow_mat: StandardMaterial3D
@@ -328,6 +334,11 @@ func _v2_setup(v: Node3D) -> void:
 		if i > 0:
 			_wing_bones.append(i)
 			_wing_nodes.append(v.get_node(path))
+	for path: String in _cfg.get("shells", []):
+		var i := paths.find(path)
+		if i > 0:
+			_shell_bones.append(i)
+			_shell_nodes.append(v.get_node(path))
 	for n in ["Thorax/BlurL", "Thorax/BlurR"]:
 		var b := v.get_node_or_null(n) as Node3D
 		if b:
@@ -850,7 +861,8 @@ func _upper_body(dt: float, act: Dictionary, fp: bool) -> void:
 		_head_pitch = _spring(_head_pitch, hp_want, 4.5, 0.55, dt)
 		var hr: Transform3D = _rest[_head]
 		var k := 0.25 if fp else 1.0
-		_head.transform = Transform3D(Basis.from_euler(Vector3(_head_pitch.x * k, _head_yaw.x * k, 0.0)), hr.origin)
+		var hb := float(act.get("head_back", 0.0)) * k
+		_head.transform = Transform3D(Basis.from_euler(Vector3(_head_pitch.x * k, _head_yaw.x * k, 0.0)), hr.origin + Vector3(0, -0.4 * hb, hb))
 	var head_now := _thorax.transform * _head.transform if _thorax and _head else Transform3D.IDENTITY
 	# Antennae: a new look every so often (faster while sensing), lag on
 	# acceleration, tips follow late; swept back flat in the Squeeze.
@@ -1055,6 +1067,8 @@ func _copy_bones() -> void:
 		_sk.set_bone_pose(i, t)
 	for k in _wing_bones.size():
 		_sk.set_bone_pose(_wing_bones[k], _wing_pose(k))
+	for k in _shell_bones.size():
+		_sk.set_bone_pose(_shell_bones[k], _shell_pose(k))
 
 
 # --- Wings ----------------------------------------------------------------------------------
@@ -1080,8 +1094,9 @@ func _wings_tick(dt: float, act: Dictionary) -> void:
 			var yaw := -side * (PI * 0.5 - 0.2) * (1.0 - open)
 			var b := hr.basis * Basis(Vector3.UP, yaw) * Basis(Vector3.BACK, -side * _wing_stroke(beating, false) * open)
 			h.transform = Transform3D(b.scaled(Vector3.ONE * lerpf(0.05, 1.0, smoothstep(0.0, 0.35, open))), hr.origin)
+	_shell_extra = _spring(_shell_extra, float(act.get("shells", 0.0)), 6.0, 0.5, dt)
 	for b in _blurs:
-		b.visible = beating and (_hind.is_empty() or _hind_open.x > 0.6)
+		b.visible = beating and not _reduced and (_hind.is_empty() or _hind_open.x > 0.6)
 
 
 func _wing_stroke(beating: bool, gliding: bool) -> float:
@@ -1102,6 +1117,18 @@ func _wing_pose(k: int) -> Transform3D:
 	var yaw := -side * float(_cfg.get("wing_fold", PI * 0.5 - 0.42)) * f
 	var b := r.basis * Basis(Vector3.UP, yaw) * Basis(Vector3.BACK, -side * (stroke * (1.0 - f) - 0.08 * f))
 	return _T * Transform3D(b, r.origin)
+
+
+## A wing case: lifted tail-first from its front hinge, rolled out and its
+## tail swung wide (how far: ladybug.gd's own opening, or a signature move).
+func _shell_pose(k: int) -> Transform3D:
+	var n := _shell_nodes[k]
+	var r: Transform3D = _rest[n]
+	var side := -1.0 if String(n.name).ends_with("L") else 1.0
+	var open := clampf(maxf(absf(n.rotation.z) / 0.9, _shell_extra.x), 0.0, 1.0)
+	var h := Vector3(0.0, 0.1, -0.26)
+	var R := Basis(Vector3.UP, side * 0.6 * open) * Basis(Vector3.BACK, side * 0.7 * open) * Basis(Vector3.RIGHT, -0.62 * open)
+	return _T * (Transform3D(r.basis, r.origin) * Transform3D(R, h - R * h))
 
 
 # --- Signature moves ---------------------------------------------------------------------
@@ -1151,6 +1178,8 @@ func _sig_tick(dt: float, on_ground: bool) -> Dictionary:
 			return _sig_ant(k, env, on_ground)
 		"stink":
 			return _sig_stink(k, env, on_ground)
+		"lady":
+			return _sig_lady(dt, k, env, on_ground)
 	return {}
 
 
@@ -1200,4 +1229,45 @@ func _sig_stink(k: float, _env: float, on_ground: bool) -> Dictionary:
 		if not _reduced:
 			out["shake"] = Vector3(0.006 * hold * pulse, 0.0, 0.0)
 		return out
+	return {}
+
+
+## Ladybug. Shell up: the full tuck - legs and antennae drawn under the
+## dome, head pulled in, the dome pressed to the floor. Flutter: the cases
+## lift and the hind wings unfold and beat (_wings_tick). After a flutter,
+## and now and then standing still (its habit), the wing tidy: the cases
+## crack open twice and the hind-wing tips are tucked back in.
+func _sig_lady(dt: float, k: float, env: float, on_ground: bool) -> Dictionary:
+	var lb := bug as Ladybug
+	_tuck = _spring(_tuck, 1.0 if lb.shelled else 0.0, 4.0, 0.9, dt)
+	if lb.fluttering:
+		_was_flutter = true
+	elif _was_flutter and on_ground:
+		_was_flutter = false
+		_sig = "tidy"
+		_sig_t = 0.0
+		_sig_len = 1.4
+	if _tuck.x > 0.01:
+		var tk := clampf(_tuck.x, 0.0, 1.0)
+		return {"lift_body": -0.07 * tk, "head_back": 0.07 * tk, "head_pitch": 0.2 * tk, "pose_hz": 9.0, "tarsus": 0.3 * tk,
+			"pose": func(f: Foot) -> Variant:
+				if tk <= 0.3:
+					return null
+				return f.hip + Vector3(f.side * 0.05, -0.12, 0.02 * (1 - f.row)),
+			"feelers": func(_e: Feeler, want: Vector2) -> Vector2:
+				return want.lerp(Vector2(-0.9, -0.9), tk)}
+	var tidy := 0.0
+	if _sig == "tidy" and on_ground:
+		tidy = k
+	elif _act == "tidy":
+		tidy = clampf(_act_t / _act_len, 0.0, 1.0)
+	if tidy > 0.0:
+		# Two cracks open; the hind-wing tips peek out, then are tucked in.
+		var crack := maxf(sin(clampf(tidy / 0.45, 0.0, 1.0) * PI), sin(clampf((tidy - 0.5) / 0.45, 0.0, 1.0) * PI))
+		var out := {"shells": 0.16 * crack, "hind": 0.1 * crack, "head_pitch": -0.08 * crack}
+		if _act == "tidy":
+			out["idle"] = true
+		return out
+	if _sig != "" and _sig != "tidy":
+		return {"head_pitch": -0.1 * env}
 	return {}

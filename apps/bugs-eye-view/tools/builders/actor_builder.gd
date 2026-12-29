@@ -352,6 +352,7 @@ static func new_bugs(force: bool) -> void:
 			mesh(half, "Spot", sphere(0.07), "ladybug_black", Vector3(x * spot.x, spot.y, spot.z), Vector3.ZERO, Vector3(1.0, 0.45, 1.0))
 	_six_legs(lv, "ladybug_black", "ladybug_black", 0.2, 0.25, 0.2, 1.1, 0.04, 0.2, -0.08, -0.2, 0.2)
 	_merge_bug(lv)
+	LadybugBody.build(lv)
 	add_skin(lv, "bug_ladybug", Vector3(1.0, 0.6, 1.2), Vector3(0, 0.0, 0.0))
 	_rig(l, "tripod")
 	_sense_arrow(l)

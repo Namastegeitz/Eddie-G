@@ -465,6 +465,12 @@ func _sig_of(bug: StringName) -> void:
 			imgs = await _capture(cam, p, [2, 7, 12, 18, 26, 40, 62, 100], func(i: int) -> void:
 				if i == 2:
 					InputRouter.set_touch_action(&"primary", false))
+		&"ladybug":
+			# Shell up (the full tuck), then a hop and a flutter, then the
+			# wing tidy on landing.
+			imgs = await _capture(cam, p, [6, 24, 44, 66, 74, 84, 100, 150], func(i: int) -> void:
+				InputRouter.set_touch_action(&"primary", i < 40)
+				InputRouter.set_touch_action(&"jump", i >= 56 and i < 110))
 	_save_sheet(imgs, 4, Vector2i(640, 330), "signature_" + bug)
 	cam.queue_free()
 	await unload(lv)

@@ -5763,6 +5763,7 @@ func _phase29() -> void:
 const PHASE2_BUGS := {
 	"ant": [1.55, 2, [], &"decoys"],
 	"stink_bug": [1.5, 2, ["Thorax/WingCoverL", "Thorax/WingCoverR"], &"stink"],
+	"ladybug": [1.25, 3, ["ShellL", "ShellR", "Thorax/HindWingL", "Thorax/HindWingR"], &""],
 }
 
 
@@ -5845,6 +5846,8 @@ func _phase30() -> void:
 	GameManager.apply_quality()
 	BugRig.motor_v2 = true
 	for id: String in PHASE2_BUGS.keys():
+		if OS.get_environment("BEV_ONLY_BUG") != "" and id != OS.get_environment("BEV_ONLY_BUG"):
+			continue
 		var spec: Array = PHASE2_BUGS[id]
 		var body_len := float(spec[0])
 		_skinned_body_checks(id, int(spec[1]), spec[2])
@@ -5889,9 +5892,25 @@ func _phase30() -> void:
 				was[i] = rig.foot_planted(i)
 		check(steps >= 4, "%s: turning on the spot, the legs step round (%d steps)" % [id, steps])
 		await frames(30)
-		p.emit_signal(&"move_used", spec[3])
-		await frames(20)
-		check(rig._sig != "", "%s: its signature move plays when %s goes off (%s)" % [id, spec[3], rig._sig])
+		if spec[3] == &"":
+			# The ladybug's is held: Shell up.
+			InputRouter.set_touch_action(&"primary", true)
+			await frames(40)
+			check(rig._tuck.x > 0.6, "%s: Shell up tucks its legs and antennae under the dome (%.2f)" % [id, rig._tuck.x])
+			InputRouter.set_touch_action(&"primary", false)
+			await frames(30)
+			# Hop and hold: the cases lift and the hind wings unfold.
+			InputRouter.set_touch_action(&"jump", true)
+			var opened := 0.0
+			for i in 40:
+				await frames(1)
+				opened = maxf(opened, rig._shell_pose(0).basis.get_euler().x * -1.0)
+			InputRouter.set_touch_action(&"jump", false)
+			check(opened > 0.35, "%s: fluttering lifts the wing cases (%.2f rad)" % [id, opened])
+		else:
+			p.emit_signal(&"move_used", spec[3])
+			await frames(20)
+			check(rig._sig != "", "%s: its signature move plays when %s goes off (%s)" % [id, spec[3], rig._sig])
 		await frames(120)
 		SaveSystem.set_setting("quality", "low")
 		GameManager.apply_quality()
