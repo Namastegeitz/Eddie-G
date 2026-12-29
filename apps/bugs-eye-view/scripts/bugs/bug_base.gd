@@ -16,6 +16,10 @@ signal effects_changed
 signal health_changed(health: float, gain: float)
 ## Snapped in a trap: out cold for `seconds`.
 signal knocked_out(seconds: float)
+## A special move just went off (run 4: the body plays its signature move).
+## &"decoys", &"stink", &"chirp", &"leap", &"flash", &"takeoff", &"web".
+@warning_ignore("unused_signal")
+signal move_used(move: StringName)
 
 enum Motion { STILL, CREEP, WALK, SPRINT }
 

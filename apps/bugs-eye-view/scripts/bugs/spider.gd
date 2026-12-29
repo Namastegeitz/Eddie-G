@@ -272,6 +272,7 @@ func _fire_web(screen_pos: Vector2) -> void:
 		_flash_line(global_position, pos)
 		return
 	zipping = true
+	move_used.emit(&"web")
 	attached = false
 	_zip_start = global_position
 	_zip_normal = hit["normal"]

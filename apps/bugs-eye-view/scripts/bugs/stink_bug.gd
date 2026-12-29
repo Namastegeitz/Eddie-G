@@ -38,5 +38,6 @@ func release_stink() -> StinkCloud:
 	parent.add_child(c)
 	c.global_position = global_position
 	AudioManager.play(&"hiss", -2.0, 0.55)
+	move_used.emit(&"stink")
 	show_hint("Pfff! Stink cloud")
 	return c

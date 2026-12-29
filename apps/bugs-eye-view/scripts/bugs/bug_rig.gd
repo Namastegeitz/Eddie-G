@@ -15,8 +15,11 @@ extends Node
 ## on springs, palps that twitch, plates that breathe and part to show the
 ## pale skin between, wall grip, grooming and other idles on random timers,
 ## and each bug's signature move (the cockroach's Squeeze: flat, legs
-## rippling). Player input is never delayed: weight is overlaid on movement
-## that is already happening. Motor card: docs/creatures/cockroach.md.
+## rippling; the others in phase 2: the ant's recruit drum, the stink bug's
+## stink stance, the ladybug's tuck and unfolding wings, the cricket's coil
+## and kick, the spider's ripple listen, the fly's hand-rub, the firefly's
+## lantern flare). Player input is never delayed: weight is overlaid on
+## movement that is already happening. Motor cards: docs/creatures/.
 
 ## "tripod" (insects) or "alternate" (spiders).
 @export var gait: String = "tripod"
@@ -192,6 +195,41 @@ var _palps: Array[Node3D] = []
 var _cerci: Array[Node3D] = []
 var _rng := RandomNumberGenerator.new()
 var _query := PhysicsRayQueryParameters3D.new()
+## Which bug's moves this is ("roach", "ant", "stink", "lady", "cricket",
+## "spider", "fly", "firefly"), from the skeleton's motor settings.
+var _kind := "roach"
+var _rows := 3
+## Pivots under the Visual that gameplay moves itself (a ladybug's shells):
+## their bones ride the thorax. Flight wings the rig poses itself.
+var _ride: Array[int] = []
+var _wing_bones: Array[int] = []
+var _wing_nodes: Array[Node3D] = []
+var _blurs: Array[Node3D] = []
+var _hind: Array[Node3D] = []
+var _jaws: Array[Node3D] = []
+var _gaster: Node3D
+var _glow_mat: StandardMaterial3D
+var _glow_base := 1.0
+var _flare := 0.0
+## The thorax's move this frame, in the Visual's space.
+var _T := Transform3D.IDENTITY
+var _reduced := false
+## The signature move on now ("" none), how far through, how long.
+var _sig := ""
+var _sig_t := 0.0
+var _sig_len := 1.0
+var _flap := 0.0
+var _fold := Vector2.ZERO
+var _hind_open := Vector2.ZERO
+var _tuck := Vector2.ZERO
+var _coil := Vector2.ZERO
+var _kick := 0.0
+var _stance := Vector2.ZERO
+var _listen := Vector2.ZERO
+var _curl := Vector2.ZERO
+var _shiver := 0.0
+var _was_still := 0.0
+var _glow_k := 0.06
 
 var _phi := 0.0
 var _speed := 0.0
@@ -248,6 +286,7 @@ func _v2_setup(v: Node3D) -> void:
 		return
 	_body = _sk.get_node_or_null("Body") as MeshInstance3D
 	_cfg = _sk.get_meta(&"motor", {})
+	_kind = String(_cfg.get("kind", "roach"))
 	for path: String in (_sk.get_meta(&"pivots") as PackedStringArray):
 		var n := v.get_node_or_null(path) as Node3D
 		_bones.append(n)
@@ -259,7 +298,8 @@ func _v2_setup(v: Node3D) -> void:
 	_thorax = v.get_node_or_null("Thorax") as Node3D
 	_head = v.get_node_or_null("Thorax/Head") as Node3D
 	_belly = v.get_node_or_null("Thorax/Belly") as Node3D
-	var pl: Node = _belly
+	_gaster = v.get_node_or_null("Thorax/Belly/Gaster") as Node3D
+	var pl: Node = _gaster if _gaster else _belly
 	while pl:
 		pl = pl.get_node_or_null("Plate%d" % (_plates.size() + 1))
 		if pl:
@@ -274,6 +314,35 @@ func _v2_setup(v: Node3D) -> void:
 			_palps.append(p)
 			_palp_off.append(Vector4.ZERO)
 			_palp_next.append(0.0)
+	for n in ["JawL", "JawR"]:
+		var j := v.get_node_or_null("Thorax/Head/" + n) as Node3D
+		if j:
+			_jaws.append(j)
+	var paths := _sk.get_meta(&"pivots") as PackedStringArray
+	for path: String in _cfg.get("ride", []):
+		var i := paths.find(path)
+		if i > 0:
+			_ride.append(i)
+	for path: String in _cfg.get("wings", []):
+		var i := paths.find(path)
+		if i > 0:
+			_wing_bones.append(i)
+			_wing_nodes.append(v.get_node(path))
+	for n in ["Thorax/BlurL", "Thorax/BlurR"]:
+		var b := v.get_node_or_null(n) as Node3D
+		if b:
+			_blurs.append(b)
+	for n in ["Thorax/HindWingL", "Thorax/HindWingR"]:
+		var h := v.get_node_or_null(n) as Node3D
+		if h:
+			_hind.append(h)
+	if _body and _cfg.has("glow_surface"):
+		var gi := int(_cfg["glow_surface"])
+		var gm := _body.mesh.surface_get_material(gi) as StandardMaterial3D
+		if gm:
+			_glow_mat = gm.duplicate() as StandardMaterial3D
+			_glow_base = gm.emission_energy_multiplier
+			_body.set_surface_override_material(gi, _glow_mat)
 	if not _plates.is_empty():
 		for n in ["CercusL", "CercusR"]:
 			var c := _plates[_plates.size() - 1].get_node_or_null(n) as Node3D
@@ -289,14 +358,21 @@ func _v2_setup(v: Node3D) -> void:
 		f.side = float(leg.get_meta(&"side"))
 		f.group = int(leg.get_meta(&"group"))
 		f.row = int(String(leg.name).right(1)) - 1
-		f.order = (0 if f.side < 0.0 else 3) + (2 - f.row)
 		f.femur = float(leg.get_meta(&"femur_len"))
 		f.tibia = float(leg.get_meta(&"tibia_len"))
 		f.tarsus = float(leg.get_meta(&"tarsus_len"))
 		f.hip = leg.position
 		f.home = (leg.transform * f.knee.transform * f.ankle.transform) * Vector3(f.side * f.tarsus, 0, 0)
+		if leg.has_meta(&"foot_home"):
+			f.home = leg.get_meta(&"foot_home")
 		f.tarsus_el = f.side * (leg.rotation.z + f.knee.rotation.z + f.ankle.rotation.z)
 		_feet.append(f)
+	_rows = 1
+	for f in _feet:
+		_rows = maxi(_rows, f.row + 1)
+	for f in _feet:
+		# Wave order for the creep: back to front, left side then right.
+		f.order = (0 if f.side < 0.0 else _rows) + (_rows - 1 - f.row)
 	var head_rest := (_rest[_thorax] as Transform3D) * (_rest[_head] as Transform3D) if _thorax and _head else Transform3D.IDENTITY
 	for a in antennae:
 		var e := Feeler.new()
@@ -308,6 +384,11 @@ func _v2_setup(v: Node3D) -> void:
 		e.rest_head = head_rest.affine_inverse() * a.transform
 		e.tip_rest = e.tip.rotation if e.tip else Vector3.ZERO
 		e.tip2_rest = e.tip2.rotation if e.tip2 else Vector3.ZERO
+		# The run-3 antennae lean in toward each other; real ones spread in a
+		# V (and the whip curves out): mirror the sideways lean.
+		e.base.y = -e.base.y * float(_cfg.get("antenna_spread", 1.0))
+		e.tip_rest.y = -e.tip_rest.y
+		e.tip2_rest.y = -e.tip2_rest.y
 		_feelers.append(e)
 	_rng.randomize()
 	_query.collision_mask = Phys.WORLD | Phys.PROP
@@ -315,6 +396,7 @@ func _v2_setup(v: Node3D) -> void:
 		_query.exclude = [bug.get_rid()]
 		bug.hit_taken.connect(func(_h: int) -> void: flinch())
 		bug.knocked_out.connect(func(_s: float) -> void: flinch())
+		bug.move_used.connect(_on_move_used)
 	PerceptionSystem.strike_incoming.connect(_on_strike)
 
 
@@ -400,9 +482,12 @@ func _process_v2(delta: float) -> void:
 	var fwd := -rot.z
 	var fp := bug.in_first_person()
 	var still_body := not bug.can_process()
-	var on_ground := bug.is_on_floor() or bug.climbing or still_body
-	if bug is Fly and (bug as Fly).flying:
+	var on_ground := bug.is_on_floor() or bug.climbing or bug.on_surface() or still_body
+	if bug is Fly:
+		on_ground = (on_ground or (bug as Fly).clinging) and not (bug as Fly).flying
+	if bug is Spider and (bug as Spider).zipping:
 		on_ground = false
+	_reduced = not bool(SaveSystem.get_setting("screen_shake", true))
 	var sy := xf.basis.y.length()
 	var ground_pt := bug.get_global_transform_interpolated().origin - up * 0.35 * maxf(sy / maxf(v.scale.y, 0.01), 0.0001)
 	_floor_y = (inv * ground_pt).y
@@ -485,6 +570,15 @@ func _process_v2(delta: float) -> void:
 	phase = _phi * TAU
 
 	# --- Body: weight on springs --------------------------------------------------------
+	var act_k := _act_tick(dt, on_ground)
+	var sg := _sig_tick(dt, on_ground)
+	if sg.get("idle", false):
+		# A bug's own flavour of the idle on now.
+		act_k.merge(sg, true)
+	elif not sg.is_empty():
+		if _act != "":
+			_end_act()
+		act_k = sg
 	var gait_k := clampf(_speed / 9.0, 0.0, 1.0)
 	var rear_want := 0.0
 	if _cfg.has("rear") and on_ground and not bug.climbing and not squeezing:
@@ -505,12 +599,13 @@ func _process_v2(delta: float) -> void:
 	if dodging:
 		var dd: Vector3 = bug._dodge_dir
 		roll_want += 0.22 * dd.dot(rot.x)
-	var lift_want := bob + 0.07 * _rear.x - 0.04 * _grip.x - 0.05 * _pull.x
+	var lift_want := bob + 0.07 * _rear.x - 0.04 * _grip.x - 0.05 * _pull.x + float(act_k.get("lift_body", 0.0))
+	pitch_want += float(act_k.get("pitch", 0.0))
+	roll_want += float(act_k.get("roll", 0.0))
 	_pitch = _spring(_pitch, pitch_want, 3.2, 0.42, dt)
 	_roll = _spring(_roll, roll_want, 3.5, 0.5, dt)
 	_lift = _spring(_lift, lift_want, 4.0, 0.42, dt)
 	_push = _spring(_push, 0.04 * _pull.x, 8.0, 0.5, dt)
-	var act_k := _act_tick(dt, on_ground)
 	var body_k := 0.0 if fp else 1.0
 	var drop := float(_cfg.get("squeeze_drop", 0.4)) * _squeeze.x
 	if _thorax:
@@ -519,12 +614,13 @@ func _process_v2(delta: float) -> void:
 		_thorax.transform = Transform3D(Basis.from_euler(Vector3(_pitch.x * body_k, 0.0, _roll.x * body_k)), th_rest.origin + Vector3(0, y, _push.x * body_k))
 	var T: Transform3D = _thorax.transform * (_rest[_thorax] as Transform3D).affine_inverse() if _thorax else Transform3D.IDENTITY
 	var Tinv := T.affine_inverse()
+	_T = T
 
 	# --- Legs -------------------------------------------------------------------------
 	var stopped := _speed < 0.5
 	var lead_len := duty * stride * 0.5
 	var lift_h := clampf(0.1 + 0.018 * _speed, 0.1, 0.3) * lerpf(1.0, 0.3, _squeeze.x)
-	var splay := 1.0 + 0.28 * _squeeze.x + 0.15 * _grip.x - 0.16 * _pull.x
+	var splay := 1.0 + 0.28 * _squeeze.x + 0.15 * _grip.x - 0.16 * _pull.x + float(act_k.get("splay", 0.0))
 	var dead := (bug is Cockroach and (bug as Cockroach).is_playing_dead()) or absf(v.rotation.z) > 1.5
 	var down := bug.knockdown > 0.0 or bug.knocked_out_left > 0.0
 	var reach_up := _rear.x > 0.5
@@ -548,8 +644,10 @@ func _process_v2(delta: float) -> void:
 			want_pose = "rear"
 		elif act_k.get("leg", null) == f:
 			want_pose = "groom"
+		elif act_k.has("pose") and (act_k["pose"] as Callable).call(f) != null:
+			want_pose = "sig"
 		var foot: Vector3
-		var tel := f.tarsus_el + 0.12 * _squeeze.x + 0.15 * _grip.x
+		var tel := f.tarsus_el + 0.12 * _squeeze.x + 0.15 * _grip.x + float(act_k.get("tarsus", 0.0))
 		if want_pose != "":
 			if not f.posed:
 				f.posed = true
@@ -557,7 +655,7 @@ func _process_v2(delta: float) -> void:
 				f.pose = inv * f.foot_w
 				f.pose_vel = Vector3.ZERO
 			var target := _pose_target(f, want_pose, home, act_k, vy)
-			var hz := 2.5 if want_pose == "dead" else 7.0
+			var hz := 2.5 if want_pose == "dead" else (float(act_k.get("pose_hz", 7.0)) if want_pose == "sig" else 7.0)
 			for i in 3:
 				var sp := _spring(Vector2(f.pose[i], f.pose_vel[i]), target[i], hz, 0.7, dt)
 				f.pose[i] = sp.x
@@ -594,7 +692,7 @@ func _process_v2(delta: float) -> void:
 					c = clampf(0.0, s_lo + h, s_hi - h) if s_hi - s_lo >= 2.0 * h else 0.5 * (s_lo + s_hi)
 				lead = xf.basis * Vector3(u.x, 0.0, u.y) * (c + h)
 			var target_w := home_w + lead
-			var off := (-float(f.order) / 6.0) if creep else (0.5 * f.group)
+			var off := (-float(f.order) / (2.0 * _rows)) if creep else (0.5 * f.group)
 			var p := fposmod(_phi + off, 1.0)
 			var in_win := p < swing_frac
 			if f.swinging:
@@ -684,6 +782,8 @@ func _pose_target(f: Foot, kind: String, home: Vector3, act: Dictionary, vy: flo
 			return f.hip + out * 0.22 + Vector3(0, 0.16, -0.32 + 0.04 * sin(_t * 9.0 + f.side))
 		"groom":
 			return act.get("target", home)
+		"sig":
+			return (act["pose"] as Callable).call(f)
 	return home
 
 
@@ -758,13 +858,15 @@ func _upper_body(dt: float, act: Dictionary, fp: bool) -> void:
 			e.next_look = _t + (_rng.randf_range(0.15, 0.45) if sensing else _rng.randf_range(0.4, 1.6))
 			var amp := 0.6 if sensing else 0.32
 			e.look = Vector2(_rng.randf_range(-0.2, 0.32) * amp / 0.32, _rng.randf_range(-amp, amp))
-		var want := e.look * (1.0 - 0.5 * moving) + Vector2(-0.12 * moving, 0.12 * moving)
+		var want := e.look * (1.0 - 0.5 * moving) + Vector2(-0.12 * moving, -0.1 * moving)
 		want.x += clampf(-_accel * 0.012, -0.4, 0.4)
 		want.y += clampf(-_side_accel * 0.01, -0.3, 0.3) * e.side
-		want = want.lerp(Vector2(-0.35, 0.75), _squeeze.x)
-		want = want.lerp(Vector2(0.35, -0.15), _rear.x * 0.7)
+		want = want.lerp(Vector2(-0.35, -0.75), _squeeze.x)
+		want = want.lerp(Vector2(0.35, 0.15), _rear.x * 0.7)
 		if act.get("feeler", 0.0) == e.side:
-			want = Vector2(-0.95, -0.45)
+			want = Vector2(-0.95, 0.35)
+		if act.has("feelers"):
+			want = (act["feelers"] as Callable).call(e, want)
 		var hz := 7.0 if sensing else 4.5
 		var sx := _spring(Vector2(e.off.x, e.vel.x), want.x, hz, 0.55, dt)
 		var syv := _spring(Vector2(e.off.y, e.vel.y), want.y, hz, 0.55, dt)
@@ -779,7 +881,14 @@ func _upper_body(dt: float, act: Dictionary, fp: bool) -> void:
 		e.t2_off = Vector2(u1.x, u2.x)
 		e.t2_vel = Vector2(u1.y, u2.y)
 		var vis := e.node.visible
-		e.node.transform = head_now * Transform3D(Basis.from_euler(e.base + Vector3(e.off.x, e.off.y * e.side, 0.0)), e.rest_head.origin)
+		# An elbowed antenna's scape stands higher, and some spread wider
+		# (not in first person, where the antennae frame the view).
+		var lift := 0.0 if fp else float(_cfg.get("antenna_lift", 0.0))
+		var base := e.base
+		if fp:
+			# First person keeps today's framing: the antennae lean in.
+			base.y = -base.y / float(_cfg.get("antenna_spread", 1.0))
+		e.node.transform = head_now * Transform3D(Basis.from_euler(base + Vector3(lift + e.off.x, e.off.y * e.side, 0.0)), e.rest_head.origin)
 		e.node.visible = vis
 		if e.tip:
 			e.tip.rotation = e.tip_rest + Vector3(e.t_off.x, e.t_off.y * e.side, 0.0)
@@ -816,13 +925,36 @@ func _upper_body(dt: float, act: Dictionary, fp: bool) -> void:
 		var cr: Transform3D = _rest[c]
 		var side := float(c.get_meta(&"side", 1.0))
 		c.transform = Transform3D(cr.basis * Basis.from_euler(Vector3(-0.15 * _squeeze.x, _cerci_yaw.x + 0.1 * side * _squeeze.x, 0.0)), cr.origin)
-	# Wing covers: lift in the air and on a startle, settle with a wobble.
+	# Wing covers: lift in the air and on a startle, settle with a wobble
+	# (a cricket's chirp raises them and shivers them against each other).
 	var air := 1.0 if _was_air else 0.0
-	_wing_lift = _spring(_wing_lift, 0.22 * air - 0.03 * _squeeze.x + 0.05 * _rear.x, 5.0, 0.35, dt)
+	_wing_lift = _spring(_wing_lift, 0.22 * air - 0.03 * _squeeze.x + 0.05 * _rear.x + float(act.get("covers", 0.0)), 5.0, 0.35, dt)
 	for w in _wings:
 		var wr: Transform3D = _rest[w]
 		var side := float(w.get_meta(&"side", 1.0))
-		w.transform = Transform3D(wr.basis * Basis.from_euler(Vector3(-maxf(_wing_lift.x, -0.04), side * maxf(_wing_lift.x, 0.0) * 0.35, 0.0)), wr.origin)
+		var sh := _shiver * sin(_t * 75.0 + side) if not _reduced else 0.0
+		w.transform = Transform3D(wr.basis * Basis.from_euler(Vector3(-maxf(_wing_lift.x, -0.04), side * (maxf(_wing_lift.x, 0.0) * 0.35 + sh), 0.0)), wr.origin)
+	# Jaws (mandibles, fangs): small chews often, wide while busy.
+	for j in _jaws:
+		var jr: Transform3D = _rest[j]
+		var side := float(j.get_meta(&"side", 1.0))
+		var busy := sensing or _act == "taste" or act.has("jaws")
+		var open := float(act.get("jaws", 0.0)) + (0.25 * maxf(sin(_t * 9.0 + side), 0.0) if busy else 0.06 * maxf(sin(_t * 2.1 + side * 1.3), 0.0))
+		j.transform = Transform3D(jr.basis * Basis(Vector3.UP, -side * open), jr.origin)
+	# The ant's gaster: pumps with the breath, tips down to lay a trail.
+	if _gaster:
+		var gr: Transform3D = _rest[_gaster]
+		_curl = _spring(_curl, float(act.get("gaster", 0.0)), 3.5, 0.5, dt)
+		_gaster.transform = Transform3D(gr.basis * Basis(Vector3.RIGHT, _curl.x + 0.03 * sin(_breath)), gr.origin)
+	_wings_tick(dt, act)
+	if _glow_mat:
+		# Lantern: lit while it flies, breathing slowly (under 1 Hz); a flare
+		# on Flash; dark the moment it lands (the game's own rule).
+		var lit := bug.has_method("is_glowing") and bool(bug.call("is_glowing"))
+		_flare = maxf(_flare - dt * 2.2, 0.0)
+		var breathe := 0.85 + 0.15 * sin(_t * TAU * 0.6)
+		_glow_k = lerpf(_glow_k, (breathe if lit else 0.06), 1.0 - exp(-6.0 * dt))
+		_glow_mat.emission_energy_multiplier = _glow_base * (_glow_k + 5.0 * _flare * _flare)
 
 
 ## Idles on random timers (small ones often, big ones rarely). Returns what
@@ -914,6 +1046,123 @@ func _copy_bones() -> void:
 		if n == null:
 			continue
 		var t := n.transform
+		if i in _ride:
+			t = _T * t
 		if not n.visible:
 			t = t.scaled_local(Vector3.ONE * 0.001)
 		_sk.set_bone_pose(i, t)
+	for k in _wing_bones.size():
+		_sk.set_bone_pose(_wing_bones[k], _wing_pose(k))
+
+
+# --- Wings ----------------------------------------------------------------------------------
+
+## Flight wings (fly, firefly): folded back over the body at rest, spread
+## and beating in flight (a see-through blur card shows the stroke; reduced
+## motion holds them still mid-stroke), held spread in a glide. A ladybug's
+## hind wings unfold from under its lifted shells the same way.
+func _wings_tick(dt: float, act: Dictionary) -> void:
+	var flying := bug is Fly and (bug as Fly).flying
+	var gliding := flying and (bug as Fly).gliding
+	var fluttering := bug is Ladybug and (bug as Ladybug).fluttering
+	var beating := (flying and not gliding) or fluttering
+	_flap += dt * TAU * 9.5
+	if not _wing_bones.is_empty():
+		_fold = _spring(_fold, 0.0 if flying else 1.0, 5.0 if flying else 2.4, 0.75, dt)
+	if not _hind.is_empty():
+		_hind_open = _spring(_hind_open, 1.0 if fluttering else float(act.get("hind", 0.0)), 4.0, 0.8, dt)
+		var open := clampf(_hind_open.x, 0.0, 1.0)
+		for h in _hind:
+			var hr: Transform3D = _rest[h]
+			var side := -1.0 if String(h.name).ends_with("L") else 1.0
+			var yaw := -side * (PI * 0.5 - 0.2) * (1.0 - open)
+			var b := hr.basis * Basis(Vector3.UP, yaw) * Basis(Vector3.BACK, -side * _wing_stroke(beating, false) * open)
+			h.transform = Transform3D(b.scaled(Vector3.ONE * lerpf(0.05, 1.0, smoothstep(0.0, 0.35, open))), hr.origin)
+	for b in _blurs:
+		b.visible = beating and (_hind.is_empty() or _hind_open.x > 0.6)
+
+
+func _wing_stroke(beating: bool, gliding: bool) -> float:
+	if gliding:
+		return 0.35
+	if not beating:
+		return 0.0
+	return 0.25 if _reduced else sin(_flap) * 0.9
+
+
+func _wing_pose(k: int) -> Transform3D:
+	var n := _wing_nodes[k]
+	var r: Transform3D = _rest[n]
+	var side := -1.0 if String(n.name).ends_with("L") else 1.0
+	var flying := bug is Fly and (bug as Fly).flying
+	var stroke := _wing_stroke(flying and not (bug as Fly).gliding, flying and (bug as Fly).gliding) if bug is Fly else 0.0
+	var f := clampf(_fold.x, 0.0, 1.0)
+	var yaw := -side * float(_cfg.get("wing_fold", PI * 0.5 - 0.42)) * f
+	var b := r.basis * Basis(Vector3.UP, yaw) * Basis(Vector3.BACK, -side * (stroke * (1.0 - f) - 0.08 * f))
+	return _T * Transform3D(b, r.origin)
+
+
+# --- Signature moves ---------------------------------------------------------------------
+
+func _on_move_used(move: StringName) -> void:
+	if not _v2_on:
+		return
+	match move:
+		&"decoys":
+			_start_sig("drum", 1.5)
+		&"stink":
+			_start_sig("stink", 1.7)
+		&"chirp":
+			_start_sig("chirp", 0.9)
+		&"leap":
+			_kick = 0.3
+		&"flash":
+			_flare = 1.0
+			_start_sig("flare", 0.9)
+		&"takeoff":
+			_start_sig("takeoff", 0.25)
+		&"web":
+			_start_sig("web", 0.4)
+
+
+func _start_sig(n: String, length: float) -> void:
+	_sig = n
+	_sig_t = 0.0
+	_sig_len = length
+
+
+## What the bug's own moves ask of the body this frame ({} for nothing):
+## the same keys an idle uses (head_pitch, feeler, ...) plus pitch, roll,
+## lift_body, splay, tarsus, pose (Callable(foot) -> Visual-space target or
+## null), feelers (Callable(feeler, want) -> want), covers, jaws, gaster,
+## hind.
+func _sig_tick(dt: float, on_ground: bool) -> Dictionary:
+	var k := 0.0
+	if _sig != "":
+		_sig_t += dt
+		k = clampf(_sig_t / _sig_len, 0.0, 1.0)
+		if _sig_t >= _sig_len:
+			_sig = ""
+	var env := smoothstep(0.0, 0.15, k) * smoothstep(1.0, 0.8, k)
+	match _kind:
+		"ant":
+			return _sig_ant(k, env, on_ground)
+	return {}
+
+
+## Ant, the recruit drum (decoys): gaster tip down to lay a trail, head low,
+## antennae drumming the floor left-right (slow in reduced motion).
+## Idle "taste" taps the floor with the antennae tips (trail check).
+func _sig_ant(_k: float, env: float, on_ground: bool) -> Dictionary:
+	if _sig == "drum" and on_ground:
+		var rate := TAU * (1.5 if _reduced else 5.0)
+		return {"gaster": 0.7 * env, "head_pitch": -0.28 * env, "lift_body": -0.02 * env, "jaws": 0.2 * env,
+			"feelers": func(e: Feeler, want: Vector2) -> Vector2:
+				var tap := 0.5 + 0.5 * sin(_t * rate + (PI * 0.5 if e.side > 0.0 else 0.0))
+				return want.lerp(Vector2(-0.55 - 0.35 * tap, 0.25), env)}
+	if _act == "taste":
+		var tap_k := sin(_act_t / _act_len * PI)
+		return {"idle": true, "head_pitch": -0.2 * tap_k, "feelers": func(e: Feeler, want: Vector2) -> Vector2:
+			var tap := 0.5 + 0.5 * sin(_t * TAU * 2.2 + (PI if e.side > 0.0 else 0.0))
+			return want.lerp(Vector2(-0.5 - 0.3 * tap, 0.15), tap_k)}
+	return {}

@@ -67,6 +67,7 @@ func leap() -> void:
 	facing = dir
 	leaping = true
 	AudioManager.play(&"whoosh", -6.0, 1.5)
+	move_used.emit(&"leap")
 
 
 func _custom_move(delta: float) -> bool:
@@ -126,6 +127,7 @@ func chirp() -> bool:
 		var r := Level.current.ripple_pool.acquire() as Ripple
 		r.play(spot, Color(0.6, 1.0, 0.5), Level.current.ripple_pool)
 	show_hint("Chirp! It sounds like you're over there")
+	move_used.emit(&"chirp")
 	return true
 
 

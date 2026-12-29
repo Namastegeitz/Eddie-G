@@ -67,6 +67,8 @@ const TEXTURED := {
 	"firefly_orange": ["chitin", 1.0, 0.5],
 	# Run 4 skinned bodies: UVs baked from the rest pose (BAKED_UV below).
 	"roach_skin": ["chitin", 1.0, 0.6], "roach_shell": ["chitin", 1.0, 0.35],
+	"bug_skin": ["chitin", 1.0, 0.6], "bug_shell": ["chitin", 1.0, 0.35], "bug_matte": ["chitin", 1.0, 0.8],
+	"bug_gloss": ["chitin", 1.0, 0.2],
 	# Household props
 	"toy_paint": ["wood", 6.0, 0.3], "pinecone": ["wood", 3.0, 0.9], "bookbinding": ["fabric", 4.0, 0.4],
 	"lemon": ["skin", 1.2, 0.5], "cork": ["stone", 2.0, 0.8], "spoon_wood": ["wood", 6.0, 0.4],
@@ -82,11 +84,12 @@ const SHEEN := {
 	"stink": 0.25, "stink_edge": 0.25, "spider": 0.3, "spider_band": 0.3, "fly": 0.3, "fly_belly": 0.3,
 	"ladybug_red": 0.35, "ladybug_black": 0.3, "firefly_body": 0.3, "firefly_orange": 0.3,
 	"roach_skin": 0.3, "roach_shell": 0.35,
+	"bug_skin": 0.3, "bug_shell": 0.35, "bug_matte": 0.25, "bug_gloss": 0.45, "bug_wing": 0.5,
 }
 ## Skinned bodies (run 4): one white material per surface, colour in the
 ## vertex colours, chitin and mud on UVs baked from the rest pose (texture
 ## space, so scale 1, no triplanar: triplanar would swim on a moving skin).
-const BAKED_UV := ["roach_skin", "roach_shell"]
+const BAKED_UV := ["roach_skin", "roach_shell", "bug_skin", "bug_shell", "bug_matte", "bug_gloss"]
 ## Floors and walls are seen at a low angle from bug height: keep them sharp.
 const ANISOTROPIC := ["tile", "wood", "dark_wood", "carpet", "rug", "grass", "soil", "patio", "wall_paint", "wall_blue", "fence"]
 
@@ -118,6 +121,7 @@ const MUD := {
 	"ladybug_red": ["mud_light", 1.6], "ladybug_black": ["mud", 1.4], "firefly_body": ["mud", 1.4],
 	"firefly_orange": ["mud_light", 1.4],
 	"roach_skin": ["mud", 1.0], "roach_shell": ["mud_light", 1.0],
+	"bug_skin": ["mud", 1.0], "bug_shell": ["mud_light", 1.0], "bug_matte": ["mud", 1.0], "bug_gloss": ["mud_light", 1.0],
 }
 
 
@@ -357,6 +361,15 @@ static func materials(force: bool) -> void:
 		# Skinned bodies: legs and head a soft sheen, shells glossy.
 		"roach_skin": _mat(Color(1.0, 1.0, 1.0), 0.42),
 		"roach_shell": _mat(Color(1.0, 1.0, 1.0), 0.17),
+		# The other bugs' skinned bodies (phase 2): matte for hairy and waxy
+		# bodies, gloss for a ladybug's dome; see-through veined wings; a
+		# firefly's lantern (the rig breathes its glow).
+		"bug_skin": _mat(Color(1.0, 1.0, 1.0), 0.42),
+		"bug_shell": _mat(Color(1.0, 1.0, 1.0), 0.17),
+		"bug_matte": _mat(Color(1.0, 1.0, 1.0), 0.62),
+		"bug_gloss": _mat(Color(1.0, 1.0, 1.0), 0.06),
+		"bug_wing": _mat(Color(1.0, 1.0, 1.0, 1.0), 0.12, 0.0, true),
+		"bug_glow": _mat(Color(1.0, 1.0, 1.0), 0.35, 0.0, false, false, Color(0.72, 1.0, 0.22, 2.6)),
 	}
 	for k: String in defs.keys():
 		var mat: StandardMaterial3D = defs[k]
@@ -381,6 +394,15 @@ static func materials(force: bool) -> void:
 				mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 		if MUD.has(k):
 			_mud(mat, MUD[k])
+		if k == "bug_gloss":
+			# A ladybug's dome: a clear varnish over the colour.
+			mat.clearcoat_enabled = true
+			mat.clearcoat = 0.8
+			mat.clearcoat_roughness = 0.05
+		if k == "bug_wing":
+			mat.backlight_enabled = true
+			mat.backlight = Color(0.55, 0.55, 0.5)
+			mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 		if k in ["web", "beacon", "shadow_tint", "light_tint", "gust", "spray", "fog", "heat", "stink_cloud", "rarity_beam", "rarity_beam_epic", "smoke"]:
 			mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 		if k in ["shadow_tint", "light_tint", "gust", "beacon", "heat", "rarity_beam", "rarity_beam_epic", "smoke"]:

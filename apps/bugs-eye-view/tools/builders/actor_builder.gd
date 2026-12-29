@@ -306,6 +306,7 @@ static func new_bugs(force: bool) -> void:
 		_antenna(av, "AntennaL" if x < 0.0 else "AntennaR", x, Vector3(x * 0.07, 0.12, -0.58), 0.3, 0.025, "ant")
 	_six_legs(av, "ant", "ant", 0.3, 0.36, 0.55, 1.15, 0.035, 0.08, -0.04, -0.24, 0.08)
 	_merge_bug(av)
+	AntBody.build(av)
 	add_skin(av, "bug_ant", Vector3(0.9, 0.5, 1.5), Vector3(0, 0.0, -0.05))
 	_rig(a, "tripod")
 	_sense_arrow(a)

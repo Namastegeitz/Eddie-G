@@ -11,6 +11,8 @@ var shots: PackedStringArray = ["menu", "settings_top", "settings_privacy", "kit
 var quality := "medium"
 var text_size := "1.0"
 var all_bugs := false
+## Run 4: which bugs the creature shots (gait, signature, creature_close) show.
+var creature_bugs: PackedStringArray = ["cockroach"]
 
 
 func _ready() -> void:
@@ -25,6 +27,8 @@ func _ready() -> void:
 			quality = a.substr(10)
 		elif a.begins_with("--text="):
 			text_size = a.substr(7)
+		elif a.begins_with("--bugs="):
+			creature_bugs = a.substr(7).split(",")
 		elif a == "--all-bugs":
 			all_bugs = true
 		elif a == "--no-mud":
@@ -382,7 +386,12 @@ func _creature_stage(bug: StringName) -> Level:
 ## Gait contact sheet: one walking stride in 8 frames (slowed), then the
 ## run (rear-leg sprint) and the creep wave (gait_cockroach.png).
 func _shot_gait() -> void:
-	var lv := await _creature_stage(&"cockroach")
+	for b in creature_bugs:
+		await _gait_of(StringName(b))
+
+
+func _gait_of(bug: StringName) -> void:
+	var lv := await _creature_stage(bug)
 	var p := lv.player
 	var cam := _side_cam(lv, Vector3(0, 1.0, 5.2), 30.0)
 	var imgs: Array[Image] = []
@@ -404,7 +413,7 @@ func _shot_gait() -> void:
 		Engine.time_scale = 1.0
 		InputRouter.set_touch_move(Vector2.ZERO)
 		InputRouter.set_touch_action(&"dodge", false)
-	_save_sheet(imgs, 4, Vector2i(640, 330), "gait_cockroach")
+	_save_sheet(imgs, 4, Vector2i(640, 330), "gait_" + bug)
 	cam.queue_free()
 	await unload(lv)
 
@@ -412,6 +421,52 @@ func _shot_gait() -> void:
 ## The signature move, the Squeeze: flat, legs splayed and rippling as it
 ## slips forward (signature_cockroach.png), 4 frames, plus a startle flinch.
 func _shot_signature() -> void:
+	for b in creature_bugs:
+		if b == "cockroach":
+			await _sig_cockroach()
+		else:
+			await _sig_of(StringName(b))
+
+
+## Captures `at` frame numbers (counted from now) while `drive` runs each
+## frame (frame index in); the camera follows.
+func _capture(cam: Camera3D, p: BugBase, at: Array, drive: Callable = Callable()) -> Array[Image]:
+	var imgs: Array[Image] = []
+	var done := 0
+	for f: int in at:
+		while done < f:
+			if drive.is_valid():
+				drive.call(done)
+			await get_tree().process_frame
+			_follow(cam, p)
+			done += 1
+		imgs.append(await _grab())
+	return imgs
+
+
+## Each bug's signature move (signature_<bug>.png): 8 frames.
+func _sig_of(bug: StringName) -> void:
+	var lv := await _creature_stage(bug)
+	var p := lv.player
+	var rig := p.get_node("Rig") as BugRig
+	var cam := _side_cam(lv, Vector3(-2.6, 1.4, 4.0), 30.0)
+	var imgs: Array[Image] = []
+	await frames(30)
+	match bug:
+		&"ant":
+			# The recruit drum (Decoys): gaster down, antennae drumming.
+			InputRouter.set_touch_action(&"secondary", true)
+			imgs = await _capture(cam, p, [3, 10, 18, 26, 34, 44, 60, 90], func(i: int) -> void:
+				if i == 2:
+					InputRouter.set_touch_action(&"secondary", false))
+	_save_sheet(imgs, 4, Vector2i(640, 330), "signature_" + bug)
+	cam.queue_free()
+	await unload(lv)
+	if rig == null:
+		return
+
+
+func _sig_cockroach() -> void:
 	var lv := await _creature_stage(&"cockroach")
 	var p := lv.player
 	var cam := _side_cam(lv, Vector3(-2.6, 1.4, 4.0), 30.0)
@@ -449,9 +504,14 @@ func _shot_signature() -> void:
 ## Close-ups, old body against new: standing (three-quarter, from the front)
 ## and mid-stride from the side (creature_cockroach_v1/v2.png).
 func _shot_creature_close() -> void:
+	for b in creature_bugs:
+		await _close_of(StringName(b))
+
+
+func _close_of(bug: StringName) -> void:
 	for v2 in [false, true]:
 		BugRig.motor_v2 = v2
-		var lv := await _creature_stage(&"cockroach")
+		var lv := await _creature_stage(bug)
 		var p := lv.player
 		await frames(40)
 		var imgs: Array[Image] = []
@@ -460,6 +520,11 @@ func _shot_creature_close() -> void:
 			await get_tree().process_frame
 		imgs.append(await _grab())
 		cam.set_meta(&"offset", Vector3(1.9, 2.4, 0.9))
+		_follow(cam, p)
+		await get_tree().process_frame
+		imgs.append(await _grab())
+		# From straight above (head to the left): antennae, legs, silhouette.
+		cam.set_meta(&"offset", Vector3(0.0, 4.2, 0.7))
 		_follow(cam, p)
 		await get_tree().process_frame
 		imgs.append(await _grab())
@@ -475,7 +540,7 @@ func _shot_creature_close() -> void:
 		imgs.append(await _grab())
 		Engine.time_scale = 1.0
 		InputRouter.set_touch_move(Vector2.ZERO)
-		_save_sheet(imgs, 3, Vector2i(760, 560), "creature_cockroach_" + ("v2" if v2 else "v1"))
+		_save_sheet(imgs, 4, Vector2i(640, 560), "creature_%s_%s" % [bug, "v2" if v2 else "v1"])
 		cam.queue_free()
 		await unload(lv)
 	BugRig.motor_v2 = true

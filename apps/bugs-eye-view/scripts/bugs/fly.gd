@@ -120,6 +120,7 @@ func take_off() -> void:
 	up_direction = Vector3.UP
 	velocity = push * stats.ascend_speed + Vector3.UP * stats.ascend_speed * 0.5 * jump_scale()
 	AudioManager.start_loop(_buzz)
+	move_used.emit(&"takeoff")
 
 
 func land() -> void:

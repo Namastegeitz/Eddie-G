@@ -73,6 +73,8 @@ func _ready() -> void:
 		await _phase28()
 	if only == 0 or only == 29:
 		await _phase29()
+	if only == 0 or only == 30:
+		await _phase30()
 	finish("phase audit")
 
 
@@ -5752,3 +5754,164 @@ func _phase29() -> void:
 	await frames(40)
 	check(rig.is_v2() and body.visible, "and back on")
 	await unload(lvl)
+
+
+# --- Phase 30: living creatures - the other seven bugs -------------------------
+
+## Built so far in phase 2: bug id -> [body length, surfaces, extra node
+## names other code reads, the signature move to fire].
+const PHASE2_BUGS := {
+	"ant": [1.55, 2, [], &"decoys"],
+}
+
+
+## The body as built: one skinned mesh over the pivots, a bone each, the
+## names other code reads, nothing floating, the hitbox, mud on baked UVs.
+func _skinned_body_checks(id: String, surfaces: int, names: Array) -> void:
+	var stats := load("res://resources/bugs/%s.tres" % id) as BugStats
+	var inst := (load(stats.scene_path) as PackedScene).instantiate() as BugBase
+	var v := inst.get_node("Visual") as Node3D
+	var sk := v.get_node_or_null("Skeleton") as Skeleton3D
+	var body := sk.get_node_or_null("Body") as MeshInstance3D if sk else null
+	var verts := int(body.get_meta(&"vertices", 0)) if body else 0
+	check(body != null and body.mesh.get_surface_count() == surfaces and body.skin != null and body.custom_aabb.size.length() > 1.0,
+		"%s: one skinned body, %d surfaces, its own bounds (%d vertices)" % [id, surfaces, verts])
+	check(sk != null and sk.get_bone_count() == (sk.get_meta(&"pivots") as PackedStringArray).size(),
+		"%s: a bone for every pivot (%d)" % [id, sk.get_bone_count() if sk else 0])
+	var missing: PackedStringArray = []
+	var want: Array = ["LegL1/Knee", "LegR3/Knee", "EyePoint"]
+	want.append_array(names)
+	for n: String in want:
+		if v.get_node_or_null(n) == null and inst.get_node_or_null(n) == null:
+			missing.append(n)
+	if not inst.get_node_or_null("Rig") is BugRig:
+		missing.append("Rig")
+	check(missing.is_empty(), "%s: the node names other code reads are intact %s" % [id, missing])
+	var by_bone := {}
+	for si in (body.mesh.get_surface_count() if body else 0):
+		var arr := body.mesh.surface_get_arrays(si)
+		var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var bs = arr[Mesh.ARRAY_BONES]
+		var ws = arr[Mesh.ARRAY_WEIGHTS]
+		for i in vs.size():
+			var best := 0
+			for k in 4:
+				if ws[i * 4 + k] > ws[i * 4 + best]:
+					best = k
+			var b: int = bs[i * 4 + best]
+			if not by_bone.has(b):
+				by_bone[b] = []
+			(by_bone[b] as Array).append(vs[i])
+	var floating: PackedStringArray = []
+	var empty: PackedStringArray = []
+	for b in range(1, sk.get_bone_count() if sk else 0):
+		if not by_bone.has(b):
+			if sk.get_bone_children(b).is_empty():
+				empty.append(sk.get_bone_name(b))
+			continue
+		var subtree := {b: true}
+		for c in range(b + 1, sk.get_bone_count()):
+			if subtree.has(sk.get_bone_parent(c)):
+				subtree[c] = true
+		var gap := 9.0
+		var mine: Array = by_bone[b]
+		for other: int in by_bone.keys():
+			if subtree.has(other):
+				continue
+			var theirs: Array = by_bone[other]
+			for i in range(0, mine.size(), 3):
+				var a: Vector3 = mine[i]
+				for j in range(0, theirs.size(), 3):
+					gap = minf(gap, a.distance_squared_to(theirs[j]))
+		if sqrt(gap) > 0.08:
+			floating.append("%s %.2f" % [sk.get_bone_name(b), sqrt(gap)])
+	check(floating.is_empty() and empty.is_empty(), "%s: no floating parts, every bone moves a part %s %s" % [id, floating, empty])
+	var shape := (inst.get_node("Shape") as CollisionShape3D).shape as SphereShape3D
+	check(shape != null and is_equal_approx(shape.radius, 0.35), "%s: hitbox unchanged (sphere r %.2f)" % [id, shape.radius if shape else -1.0])
+	var mats_ok := true
+	for i in (body.mesh.get_surface_count() if body else 0):
+		var m := body.get_active_material(i) as StandardMaterial3D
+		var plain := m != null and (m.resource_path.ends_with("bug_wing.tres") or m.resource_path.ends_with("bug_glow.tres"))
+		mats_ok = mats_ok and m != null and not m.uv1_triplanar and not m.uv2_triplanar and (plain or (m.has_meta(&"mud") and m.has_meta(&"baked_uv")))
+	check(mats_ok, "%s: mud on baked UVs (wings and lanterns clean), nothing triplanar on the moving skin" % id)
+	inst.free()
+
+
+func _phase30() -> void:
+	print("-- Phase 30: living creatures - the other bugs (skinned bodies, planted feet, signature moves)")
+	SaveSystem.data = SaveSystem.default_data()
+	SaveSystem.set_setting("quality", "medium")
+	GameManager.apply_quality()
+	BugRig.motor_v2 = true
+	for id: String in PHASE2_BUGS.keys():
+		var spec: Array = PHASE2_BUGS[id]
+		var body_len := float(spec[0])
+		_skinned_body_checks(id, int(spec[1]), spec[2])
+		SaveSystem.unlock_bug(StringName(id))
+		var lvl := await load_level(&"kitchen", StringName(id))
+		HouseClock.set_hour(13.5)
+		var p := lvl.player
+		p.invuln = 1000.0
+		p.teleport_to(Transform3D(Basis.IDENTITY, Vector3(40, 0.8, 30)))
+		face(lvl, PI * 0.5)
+		await frames(50)
+		var rig := p.get_node("Rig") as BugRig
+		var body := p.get_node("Visual/Skeleton/Body") as MeshInstance3D
+		var v1 := _v1_part(p.visual)
+		check(rig.is_v2() and body.visible and v1 != null and not v1.visible, "%s: Medium draws the skinned body, the old parts hidden" % id)
+		var floor_err := 0.0
+		var reach_err := 0.0
+		var fxf := p.get_global_transform_interpolated() * p.visual.transform
+		for i in rig.foot_count():
+			var tip := rig.foot_tip_world(i)
+			floor_err = maxf(floor_err, absf((fxf.affine_inverse() * tip).y + 0.35))
+			reach_err = maxf(reach_err, tip.distance_to(rig._feet[i].planted))
+		check(floor_err < 0.06 and reach_err < 0.02, "%s: standing, every foot on the floor (%.3f off), none out of reach (%.3f)" % [id, floor_err, reach_err])
+		var walk := await _foot_slip(lvl, Vector2(0, 1), 90)
+		check(walk.slip < 0.05 * body_len and walk.steps >= 10,
+			"%s: walking (%.1f u/s), planted feet slip %.3f (%.1f%% of body length, limit 5%%), %d steps" % [id, walk.speed, walk.slip, walk.slip / body_len * 100.0, walk.steps])
+		p.teleport_to(Transform3D(Basis.IDENTITY, Vector3(40, 0.8, 30)))
+		face(lvl, PI * 0.5)
+		await frames(60)
+		var steps := 0
+		var was := []
+		for i in rig.foot_count():
+			was.append(rig.foot_planted(i))
+		var vis := p.visual
+		var yaw0 := vis.rotation.y
+		for k in 50:
+			await get_tree().physics_frame
+			vis.rotation.y = lerp_angle(vis.rotation.y, yaw0 + PI * 0.5, 0.08)
+			for i in rig.foot_count():
+				if not rig.foot_planted(i) and was[i]:
+					steps += 1
+				was[i] = rig.foot_planted(i)
+		check(steps >= 4, "%s: turning on the spot, the legs step round (%d steps)" % [id, steps])
+		await frames(30)
+		p.emit_signal(&"move_used", spec[3])
+		await frames(20)
+		check(rig._sig != "", "%s: its signature move plays when %s goes off (%s)" % [id, spec[3], rig._sig])
+		await frames(120)
+		SaveSystem.set_setting("quality", "low")
+		GameManager.apply_quality()
+		await frames(40)
+		check(not rig.is_v2() and not body.visible and v1.visible, "%s: Low keeps today's body" % id)
+		SaveSystem.set_setting("quality", "medium")
+		GameManager.apply_quality()
+		BugRig.motor_v2 = false
+		await frames(40)
+		check(not rig.is_v2() and not body.visible and v1.visible, "%s: switched off (BugRig.motor_v2), today's body" % id)
+		BugRig.motor_v2 = true
+		await frames(40)
+		await unload(lvl)
+
+
+## One of the run-3 body's meshes (hidden while the skinned body shows).
+func _v1_part(v: Node3D) -> GeometryInstance3D:
+	var sk := v.get_node_or_null("Skeleton")
+	for g in v.find_children("*", "GeometryInstance3D", true, false):
+		if sk and sk.is_ancestor_of(g):
+			continue
+		if g.get_parent() == v:
+			return g
+	return null

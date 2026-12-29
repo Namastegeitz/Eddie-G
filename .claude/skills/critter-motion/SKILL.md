@@ -97,6 +97,15 @@ One card per creature, saved with the project's docs:
   need a rig first.
 - Cost: full pose near the camera, half rate further out, nothing when off
   screen. Raycast feet for the player's creature only.
+- Compatibility renderer: don't compress skinned meshes
+  (ARRAY_FLAG_COMPRESS_ATTRIBUTES), or the parts fly apart once posed. The
+  rest pose still looks fine, so always test a moving frame.
+- Skin binds go in bone order, Root first: a vertex picks its bind by index.
+- Keep each step within the leg's reach by sliding it along the leg's own
+  range. Don't pull feet in under the body, or the knees fold up like a
+  spider's.
+- Measure foot slip against the pose the legs were solved for, not the body
+  after it has moved on.
 
 ## 7. Proof before calling it done
 - Contact sheet: 8 frames of each gait plus the signature move, side view.

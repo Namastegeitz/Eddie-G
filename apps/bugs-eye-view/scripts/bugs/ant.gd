@@ -33,5 +33,6 @@ func send_decoys() -> AntDecoy:
 	parent.add_child(d)
 	d.global_position = global_position - up_direction * 0.25
 	AudioManager.play(&"skitter", -2.0, 1.5)
+	move_used.emit(&"decoys")
 	show_hint("Decoy ants away! Threats will follow them")
 	return d

@@ -59,6 +59,7 @@ func flash() -> int:
 		tw.tween_property(_glow, "light_energy", base * 6.0, 0.06)
 		tw.tween_property(_glow, "light_energy", base, 0.4)
 	AudioManager.play(&"gem", -2.0, 1.7)
+	move_used.emit(&"flash")
 	show_hint("Flash! %d dazzled" % n if n > 0 else "Flash! Nobody close enough")
 	return n
 
