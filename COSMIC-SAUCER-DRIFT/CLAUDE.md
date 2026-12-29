@@ -135,7 +135,7 @@ unchanged. Briefing and guide text: `game/content/guide.json`.
   HUD: `ItemIcon.power` / `.drop`, `Hud._item_pow`. Smoke group `comeback`.
 - Shots from the back: `tests/shots.tscn -- --slow=0.7` (the player's craft slower).
 
-## Stiff handling, assists, rising words (27 Dec 2026, branch `feature/stiff-controls-rising-words`)
+## Stiff handling, assists, rising words (27 Dec 2026; merged into `upgrade/2026-11-27` on 29 Dec 2026)
 - Eddie: "spice up the games controlling dynamics a bit more stiffer with assisted features" and "as
   main menu loads a question arises ... comes out of the ground with all the letters spelling out
   what you custom hand written ... a bar to insert text". Defaults: `handling` stiff (classic = the
@@ -157,7 +157,7 @@ unchanged. Briefing and guide text: `game/content/guide.json`.
 - Skyway bridge walls start at the deck (`TrackBuilder.BRIDGE_WALL_LOW`): lower ones caught craft on
   the road below.
 
-## Realistic cockpit (28 Dec 2026, branch `feature/real-cockpit`)
+## Realistic cockpit (28 Dec 2026; merged into `upgrade/2026-11-27` on 29 Dec 2026)
 - Eddie: "create more realistic detail with an alien driver ... more fine quality displays in the cockpit" and
   "mirror the quality of detail and realism to Unreal engines". Plan, state and ideas: `COCKPIT_PHASES.md`;
   method: the `phase-builder` skill. Setting `cockpit_detail`: real (default) | classic (the old cockpit,
@@ -184,7 +184,7 @@ unchanged. Briefing and guide text: `game/content/guide.json`.
   `tests/alien_shots.tscn -- <file.png> [ids=zib,nova] [mood=all]`, `tests/part_view.tscn -- <file.png> hand`.
   Speed: `tests/cockpit_bench.tscn -- detail=real|classic quality=low` (alternate the two, use medians).
 
-## Walk-in arcade (22 Dec 2026, branch `arcade/walk-in`)
+## Walk-in arcade (22 Dec 2026; merged into `upgrade/2026-11-27` on 29 Dec 2026)
 - Eddie: "Add a walk-in arcade". Up to 30 original classic-style cabinet games, built one at a
   time, each committed on its own; the plan and progress are in `ARCADE.md`. Don't merge into
   `upgrade/2026-11-27`, publish, or tie the arcade to credits/rewards without his go.

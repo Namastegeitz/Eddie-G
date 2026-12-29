@@ -46,8 +46,17 @@ web game page (new Settings); phone-browser tap test passed.
 
 **Next run should start with:** translation-ready strings, key remapping, real-phone performance pass.
 
-## 28 Dec 2026: realistic cockpit and alien driver (branch `feature/real-cockpit`, not merged, not live)
+## 28 Dec 2026: realistic cockpit and alien driver (merged and live 29 Dec 2026)
 Eddie: "create more realistic detail with an alien driver ... more fine quality displays in the cockpit" and "mirror the
 quality of detail and realism to Unreal engines". Seven phases (0 to 6), all done; results, speed, size and
 the ideas list are in `COCKPIT_PHASES.md`. New setting "Cockpit detail" (Realistic default, Classic as before).
-**Waiting on Eddie:** merging and going live, given the 5.9 MB bigger web download.
+**Went live on Eddie's word, 29 Dec 2026:** "yes, merge everything and put it live on all three pages", with the arcade,
+stiffer controls and rising words, knowing the web download is 5.9 MB bigger.
+
+## 29 Dec 2026: merged and live (build 19ac807)
+Arcade, stiffer controls, rising words and the realistic cockpit merged into `upgrade/2026-11-27` and put on both
+private game pages and the public copy. Checks on the merged code: 2,935 rule tests passed, 0 failed; pinball 998 of
+1,000; WEB TAP PASSED on the private and the public package; AI races 41 of 42 clean.
+**The one that failed is an older, rare snag:** on `saturn_rings` v2 a computer racer sometimes gets rescued two or three
+times at the short cut (track points 905 to 943) and counts as stuck. 5 of 96 races on this build, 5 of 96 on the
+build that was live before, so the merge didn't cause it; everyone still finishes. To fix: the short cut's entry for AI.

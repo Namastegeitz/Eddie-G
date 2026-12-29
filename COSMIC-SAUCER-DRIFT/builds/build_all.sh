@@ -17,7 +17,7 @@ for w in "${want[@]}"; do
       # Godot would pack the last export's icons into the next one otherwise.
       mkdir -p "$GAME/build" && touch "$GAME/build/.gdignore"
       ex --export-release "Web" "$GAME/build/web/index.html"
-      mkdir -p "$HERE/web" && cp "$GAME"/build/web/* "$HERE/web/" ;;
+      mkdir -p "$HERE/web" && rm -f "$GAME"/build/web/*.import && cp "$GAME"/build/web/* "$HERE/web/" ;;
     windows)
       tmp="$(mktemp -d)"; ex --export-release "Windows Desktop" "$tmp/CosmicSaucerDrift.exe"
       (cd "$tmp" && zip -q -9 "$HERE/windows/CosmicSaucerDrift-windows-x86_64.zip.new" CosmicSaucerDrift.exe)

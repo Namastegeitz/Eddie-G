@@ -1,7 +1,7 @@
 # The walk-in arcade: plan and progress
 
 Eddie, 22 Dec 2026: "Add a walk-in arcade to Cosmic Saucer Drift." Branch `arcade/walk-in`
-(off `upgrade/2026-11-27`; not merged back until Eddie says so). Nothing is uploaded or published
+(off `upgrade/2026-11-27`; merged back on 29 Dec 2026 on Eddie's word). Nothing is uploaded or published
 without his go, and the arcade is not tied to credits or rewards until he says so.
 
 ## Research

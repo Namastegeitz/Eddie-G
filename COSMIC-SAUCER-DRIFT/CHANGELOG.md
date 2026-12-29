@@ -47,7 +47,7 @@ behaviour, and old saves load unchanged.
   page text (`stores/itch-io/`), made from a 4K render of the title scene.
 
 ### Added (27 Dec 2026): stiffer controls with driving assists, words that rise from the ground
-(branch `feature/stiff-controls-rising-words`)
+(merged and live 29 Dec 2026)
 - **Stiff handling** (Settings > Handling, also in the pause menu): full lock in 0.08 s instead of
   0.13 s, 38 degrees of turn in half a second instead of 31, less skating, the nose settles in
   0.17 s instead of 0.27 s, firmer brakes, planted landings and a camera that follows closer. Only
@@ -70,7 +70,7 @@ behaviour, and old saves load unchanged.
   Reduce motion gives a calm version without stones.
 
 ### Added (28 Dec 2026): the realistic cockpit and its alien driver
-(branch `feature/real-cockpit`)
+(merged and live 29 Dec 2026)
 - **A new flight deck:** modelled dash, leather, brushed metal, glass posts, switches and knobs in
   place of the stretched picture. Its light is worked out by a path tracer and baked in; the sun
   throws the window posts' shadows across it. Every craft theme keeps its colours.
@@ -91,7 +91,7 @@ behaviour, and old saves load unchanged.
   caught craft on the road below ("hit something solid" where the skyway comes back). They now
   start at the bridge's deck.
 
-### Added (22 Dec 2026): the walk-in arcade (branch `arcade/walk-in`)
+### Added (22 Dec 2026): the walk-in arcade (merged and live 29 Dec 2026)
 - **Visit the Arcade** on the home screen and on the results screen after a race (not in the
   middle of a cup). Your saucer lands on Pad 7 outside the Stardust Arcade; you see the landing
   from the HD cockpit, then your pilot climbs out (the canopy opens, the pilot gets legs and hops

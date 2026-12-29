@@ -5,7 +5,7 @@ alien driver, create better detail and more fine quality displays in the cockpit
 along the way to complete it ... create phases and after each completed phase, continue the next."
 
 Method: the `phase-builder` skill (`/.claude/skills/phase-builder/SKILL.md`). Branch: `feature/real-cockpit`
-(on top of `feature/stiff-controls-rising-words`). Nothing goes live without Eddie's go.
+(on top of `feature/stiff-controls-rising-words`). Merged and live 29 Dec 2026 on Eddie's word.
 Everything is made in code and Blender: no paid credits.
 
 Second message, same day: "mirror the quality of detail and realism to Unreal engines. or something of that
@@ -41,7 +41,7 @@ was). "Cockpit instruments: Classic" still brings back the oldest one.
 | AI races | all 14 tracks, 3 versions each: 0 failures |
 | Pinball | 998 of 1,000 games won |
 | Menus against the approved pictures | VISUAL OK |
-| Web build, phone taps | WEB TAP PASSED, 0 page errors (private test build, not published) |
+| Web build, phone taps | WEB TAP PASSED, 0 page errors (test build; the live build was tested again) |
 | Money | none: made with code and Blender |
 
 Speed, realistic against Classic, cockpit view, drawn by the processor (slower than any real phone's graphics chip, and
@@ -53,7 +53,7 @@ it redraws the screens nearly every frame, so real gaps should be smaller):
 | High | 250 ms | 279 ms | 12 % |
 
 **Over the limit, for Eddie to decide:** the web download grows from 19.4 to 25.3 MB packed (+30 %; 16 pilots
-3.2 MB, deck and hands 2.7 MB). The growth was 7 MB before trimming. Nothing was published.
+3.2 MB, deck and hands 2.7 MB). The growth was 7 MB before trimming. Eddie said yes on 29 Dec 2026.
 
 ## Ideas list (not started), best first
 1. **The realistic pilots everywhere:** the same sculpted heads in the Pilots screen, on the podium and in rivals'
