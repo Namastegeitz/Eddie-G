@@ -459,6 +459,12 @@ func _sig_of(bug: StringName) -> void:
 			imgs = await _capture(cam, p, [3, 10, 18, 26, 34, 44, 60, 90], func(i: int) -> void:
 				if i == 2:
 					InputRouter.set_touch_action(&"secondary", false))
+		&"stink_bug":
+			# The stink stance (Stink): crouch, stilts, rear up, shudder.
+			InputRouter.set_touch_action(&"primary", true)
+			imgs = await _capture(cam, p, [2, 7, 12, 18, 26, 40, 62, 100], func(i: int) -> void:
+				if i == 2:
+					InputRouter.set_touch_action(&"primary", false))
 	_save_sheet(imgs, 4, Vector2i(640, 330), "signature_" + bug)
 	cam.queue_free()
 	await unload(lv)

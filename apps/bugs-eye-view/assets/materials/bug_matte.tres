@@ -1,8 +1,8 @@
 [gd_resource type="StandardMaterial3D" format=3]
 
 [ext_resource type="Texture2D" path="res://assets/textures/chitin.png" id="1_nm4h4"]
-[ext_resource type="Texture2D" path="res://assets/textures/mud.png" id="2_31sff"]
-[ext_resource type="Texture2D" path="res://assets/textures/mud_n.png" id="3_h1n1x"]
+[ext_resource type="Texture2D" path="res://assets/textures/mud_light.png" id="2_nm4h4"]
+[ext_resource type="Texture2D" path="res://assets/textures/mud_light_n.png" id="3_31sff"]
 [ext_resource type="Texture2D" path="res://assets/textures/chitin_n.png" id="4_lc4jo"]
 
 [resource]
@@ -16,8 +16,8 @@ rim_enabled = true
 rim = 0.25
 rim_tint = 0.6
 detail_uv_layer = 1
-detail_albedo = ExtResource("2_31sff")
-detail_normal = ExtResource("3_h1n1x")
+detail_albedo = ExtResource("2_nm4h4")
+detail_normal = ExtResource("3_31sff")
 uv1_triplanar_sharpness = 4.0
 uv2_triplanar_sharpness = 3.0
 metadata/baked_uv = true

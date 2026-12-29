@@ -636,8 +636,9 @@ static func leg_parts(cm: CreatureMesh, surf: int, leg: Node3D, s: Dictionary) -
 ## the skin stretches and shows when they part. Plates are lathed along +Z
 ## at height `y`; `width_fn(z) -> half-width`, `h` the height/width ratio;
 ## `end_z` where the last plate closes. `col_fn(p, n, i, last) -> Color`.
+## `surfs`: a surface per plate where they differ (a firefly's lantern).
 static func plated_abdomen(cm: CreatureMesh, shell: int, skin: int, belly: Node3D, plates: Array, plate_z: Array,
-		end_z: float, y: float, width_fn: Callable, h: float, col_fn: Callable, membrane: Color, seg: int = 16) -> void:
+		end_z: float, y: float, width_fn: Callable, h: float, col_fn: Callable, membrane: Color, seg: int = 16, surfs: Array = []) -> void:
 	var along := Basis(Vector3.RIGHT, PI * 0.5)
 	for i in plates.size():
 		var z0 := float(plate_z[i])
@@ -658,7 +659,8 @@ static func plated_abdomen(cm: CreatureMesh, shell: int, skin: int, belly: Node3
 				w = 0.0
 			r.append([sz, w, w * h])
 		var idx := i
-		cm.part_v(shell, SmoothMesh.lathe(r, seg), plates[i], Transform3D(along, Vector3(0, y, z0)), membrane,
+		var ps := int(surfs[i]) if i < surfs.size() else shell
+		cm.part_v(ps, SmoothMesh.lathe(r, seg), plates[i], Transform3D(along, Vector3(0, y, z0)), membrane,
 			{"color_fn": func(p: Vector3, n: Vector3, _v: Vector3) -> Color: return col_fn.call(p, n, idx, last)})
 	var centers: Array[float] = []
 	var bones: Array[int] = []
@@ -745,3 +747,83 @@ static func tube_v(cm: CreatureMesh, surf: int, pivot: Node3D, a: Vector3, b: Ve
 		col: Color, step: float = 0.05, band: float = 0.8, seg: int = 5, opts: Dictionary = {}) -> void:
 	var inv := cm.rest_global(pivot).affine_inverse()
 	tube_between(cm, surf, pivot, inv * a, inv * b, ra, rb, col, step, band, seg, opts)
+
+
+## A wing-beat blur: a faint see-through fan over the stroke (+-`sweep` about
+## the body's long axis), `length` long along `dir`, in `pivot`'s space. The
+## rig shows it only while the wings beat (and never in reduced motion).
+static func wing_blur(cm: CreatureMesh, surf: int, pivot: Node3D, root: Vector3, dir: Vector3, length: float, sweep: float, tint: Color) -> void:
+	var d := dir.normalized()
+	var na := 12
+	var nr := 3
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for j in nr + 1:
+		var r := length * (0.08 + 0.92 * float(j) / nr)
+		for i in na + 1:
+			st.add_vertex(root + Basis(Vector3.BACK, lerpf(-sweep, sweep, float(i) / na)) * d * r)
+	for j in nr:
+		for i in na:
+			var a := j * (na + 1) + i
+			var b := a + na + 1
+			for q: int in [a, b, a + 1, a + 1, b, b + 1]:
+				st.add_index(q)
+	st.generate_normals()
+	cm.part(surf, st.commit(), pivot, Transform3D.IDENTITY, tint, {"shade": 0.0, "color_fn": func(p: Vector3, _n: Vector3, _v: Vector3) -> Color:
+		var k := (p - root).length() / length
+		return Color(tint.r, tint.g, tint.b, 0.03 + tint.a * k * k)})
+
+
+## A shaped plate: its outline in plan runs from `x_lo(z)` to `x_hi(z)` for z
+## in z0..z1 (in the space it is placed in), its top at `y_fn(x, z)`, `thick`
+## deep (thinner toward the rims), with closed rims. For shields, wing cases
+## and pronota whose outline matters more than a lathe can give.
+static func slab(x_lo: Callable, x_hi: Callable, z0: float, z1: float, y_fn: Callable, thick: float, nu: int = 12, nv: int = 18) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var w := nu + 1
+	for layer in 2:
+		for j in nv + 1:
+			var z := lerpf(z0, z1, float(j) / nv)
+			var a := float(x_lo.call(z))
+			var b := float(x_hi.call(z))
+			for i in w:
+				var u := float(i) / nu
+				var x := lerpf(a, b, u)
+				var y := float(y_fn.call(x, z))
+				if layer == 1:
+					y -= thick * (0.35 + 0.65 * sin(PI * u))
+				st.add_vertex(Vector3(x, y, z))
+	var bot := (nv + 1) * w
+	for j in nv:
+		for i in nu:
+			var a := j * w + i
+			var b := a + w
+			# Top faces up, bottom down (front faces wind clockwise).
+			for q: int in [a, a + 1, b, a + 1, b + 1, b]:
+				st.add_index(q)
+			for q: int in [bot + a, bot + b, bot + a + 1, bot + a + 1, bot + b, bot + b + 1]:
+				st.add_index(q)
+	# Rims: the two long sides, then the two ends.
+	for j in nv:
+		for side in 2:
+			var i := 0 if side == 0 else nu
+			var t0 := j * w + i
+			var t1 := t0 + w
+			if side == 0:
+				for q: int in [t0, t1, bot + t0, bot + t0, t1, bot + t1]:
+					st.add_index(q)
+			else:
+				for q: int in [t0, bot + t0, t1, bot + t0, bot + t1, t1]:
+					st.add_index(q)
+	for i in nu:
+		for end in 2:
+			var t0 := i if end == 0 else nv * w + i
+			if end == 0:
+				for q: int in [t0, bot + t0, t0 + 1, bot + t0, bot + t0 + 1, t0 + 1]:
+					st.add_index(q)
+			else:
+				for q: int in [t0, t0 + 1, bot + t0, bot + t0, t0 + 1, bot + t0 + 1]:
+					st.add_index(q)
+	st.generate_normals()
+	return st.commit()

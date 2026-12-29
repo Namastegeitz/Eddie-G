@@ -121,7 +121,7 @@ const MUD := {
 	"ladybug_red": ["mud_light", 1.6], "ladybug_black": ["mud", 1.4], "firefly_body": ["mud", 1.4],
 	"firefly_orange": ["mud_light", 1.4],
 	"roach_skin": ["mud", 1.0], "roach_shell": ["mud_light", 1.0],
-	"bug_skin": ["mud", 1.0], "bug_shell": ["mud_light", 1.0], "bug_matte": ["mud", 1.0], "bug_gloss": ["mud_light", 1.0],
+	"bug_skin": ["mud", 1.0], "bug_shell": ["mud_light", 1.0], "bug_matte": ["mud_light", 1.0], "bug_gloss": ["mud_light", 1.0],
 }
 
 

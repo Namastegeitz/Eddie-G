@@ -398,6 +398,7 @@ static func new_bugs(force: bool) -> void:
 		_antenna(kv, "AntennaL" if x < 0.0 else "AntennaR", x, Vector3(x * 0.06, 0.08, -0.72), 0.3, 0.025, "stink_edge")
 	_six_legs(kv, "stink", "stink_edge", 0.28, 0.32, 0.3, 1.1, 0.05, 0.25, -0.06, -0.25, 0.22)
 	_merge_bug(kv)
+	StinkBugBody.build(kv)
 	add_skin(kv, "bug_stink_bug", Vector3(1.4, 0.5, 1.4), Vector3(0, 0.0, 0.1))
 	_rig(k, "tripod")
 	_sense_arrow(k)

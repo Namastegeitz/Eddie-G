@@ -611,7 +611,8 @@ func _process_v2(delta: float) -> void:
 	if _thorax:
 		var th_rest: Transform3D = _rest[_thorax]
 		var y := (_lift.x + float(act_k.get("lift", 0.0))) * body_k - drop * (0.35 if fp else 1.0)
-		_thorax.transform = Transform3D(Basis.from_euler(Vector3(_pitch.x * body_k, 0.0, _roll.x * body_k)), th_rest.origin + Vector3(0, y, _push.x * body_k))
+		var shake: Vector3 = act_k.get("shake", Vector3.ZERO)
+		_thorax.transform = Transform3D(Basis.from_euler(Vector3(_pitch.x, 0.0, _roll.x) * body_k + shake * body_k), th_rest.origin + Vector3(0, y, _push.x * body_k))
 	var T: Transform3D = _thorax.transform * (_rest[_thorax] as Transform3D).affine_inverse() if _thorax else Transform3D.IDENTITY
 	var Tinv := T.affine_inverse()
 	_T = T
@@ -980,7 +981,8 @@ func _act_tick(dt: float, on_ground: bool) -> Dictionary:
 			elif r < 0.9:
 				_start_act("shift", 0.3)
 			else:
-				_start_act("pushup", 1.0)
+				# The rare big idle: each kind's own habit (a push-up by default).
+				_start_act(String(_cfg.get("habit", "pushup")), float(_cfg.get("habit_len", 1.0)))
 		return out
 	_act_t += dt
 	var k := clampf(_act_t / _act_len, 0.0, 1.0)
@@ -1147,6 +1149,8 @@ func _sig_tick(dt: float, on_ground: bool) -> Dictionary:
 	match _kind:
 		"ant":
 			return _sig_ant(k, env, on_ground)
+		"stink":
+			return _sig_stink(k, env, on_ground)
 	return {}
 
 
@@ -1165,4 +1169,35 @@ func _sig_ant(_k: float, env: float, on_ground: bool) -> Dictionary:
 		return {"idle": true, "head_pitch": -0.2 * tap_k, "feelers": func(e: Feeler, want: Vector2) -> Vector2:
 			var tap := 0.5 + 0.5 * sin(_t * TAU * 2.2 + (PI if e.side > 0.0 else 0.0))
 			return want.lerp(Vector2(-0.5 - 0.3 * tap, 0.15), tap_k)}
+	return {}
+
+
+## Stink bug, the stink stance (Stink): a quick crouch, then up on straight
+## legs with the rear tipped up toward the threat, a short shudder as it
+## fires (none in reduced motion), antennae flicked back.
+## Idle "tremor" (its habit): body braced and still, antennae low, the
+## abdomen drumming a vibration message into the floor.
+func _sig_stink(k: float, _env: float, on_ground: bool) -> Dictionary:
+	if _sig == "stink" and on_ground:
+		var crouch := smoothstep(0.0, 0.04, k) * smoothstep(0.13, 0.06, k)
+		var up := smoothstep(0.06, 0.2, k) * smoothstep(1.0, 0.78, k)
+		var fire := smoothstep(0.12, 0.17, k) * smoothstep(0.4, 0.3, k)
+		var out := {"lift_body": -0.035 * crouch + 0.09 * up, "pitch": -0.16 * up, "splay": -0.14 * up, "tarsus": 0.15 * up,
+			"head_pitch": -0.12 * up, "stretch": 0.012 * fire,
+			"feelers": func(e: Feeler, want: Vector2) -> Vector2:
+				return want.lerp(Vector2(0.3, -0.65 - 0.05 * e.side * 0.0), maxf(up, crouch))}
+		if not _reduced:
+			out["shake"] = Vector3(0.0, 0.0, 0.045 * fire * sin(_t * TAU * 11.0))
+		return out
+	if _act == "tremor":
+		var hold := smoothstep(0.0, 0.15, _act_t / _act_len) * smoothstep(1.0, 0.85, _act_t / _act_len)
+		var hz := 2.0 if _reduced else 13.0
+		var pulse := sin(_t * TAU * hz) * (0.5 + 0.5 * sin(_t * TAU * 1.4))
+		var out := {"idle": true, "lift_body": -0.015 * hold, "head_pitch": -0.1 * hold,
+			"stretch": (0.003 if _reduced else 0.006) * hold * pulse,
+			"feelers": func(_e: Feeler, want: Vector2) -> Vector2:
+				return want.lerp(Vector2(-0.4, 0.05), hold)}
+		if not _reduced:
+			out["shake"] = Vector3(0.006 * hold * pulse, 0.0, 0.0)
+		return out
 	return {}

@@ -5762,6 +5762,7 @@ func _phase29() -> void:
 ## names other code reads, the signature move to fire].
 const PHASE2_BUGS := {
 	"ant": [1.55, 2, [], &"decoys"],
+	"stink_bug": [1.5, 2, ["Thorax/WingCoverL", "Thorax/WingCoverR"], &"stink"],
 }
 
 
