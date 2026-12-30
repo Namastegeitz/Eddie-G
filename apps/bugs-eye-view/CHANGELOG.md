@@ -2,6 +2,27 @@
 
 Written for players. Newest first.
 
+## Living creatures, part 3: the cat, the dog and the puppy - 30 Dec 2026 (in testing)
+The pets now have one smooth furry body each, with a spine that bends,
+shoulder blades that slide under the fur and paws that stay put on the floor.
+- **Real gaits:** they walk on four separate beats, trot on diagonal pairs
+  and break into a bound when they chase you, the back flexing and
+  stretching with each leap. Paws spread as they take the weight.
+- **Ears, jaw, whiskers and tail follow a moment late,** so every turn and
+  stop ripples through the body.
+- **Cat:** stalks low with its head dead level while its body creeps under
+  it, the tail tip twitching. Just before it pounces, its rump wiggles. The
+  warning ring and the pounce timing are exactly as before.
+- **Dog:** when it shakes, the wave runs from its head to its tail, and its
+  long ears flap behind.
+- **Puppy:** too fast for its own feet: it swings past every turn and now and
+  then trips over its own paws.
+- **Proper habits:** sitting (rump down, chest up), lying like a sphinx,
+  grooming, scratching behind an ear, stretching, drinking and digging all
+  look like the real thing.
+- Hitboxes, speeds, stealth and warning tells are unchanged. Low quality
+  keeps the old look.
+
 ## Touch controls: a joystick that keeps up - 30 Dec 2026
 - **The joystick no longer gets stuck:** pausing or opening the tool wheel
   while your thumb was on the joystick, then lifting it, could leave the

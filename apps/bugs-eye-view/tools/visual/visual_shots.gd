@@ -29,12 +29,15 @@ func _ready() -> void:
 			text_size = a.substr(7)
 		elif a.begins_with("--bugs="):
 			creature_bugs = a.substr(7).split(",")
+		elif a.begins_with("--pets="):
+			creature_pets = a.substr(7).split(",")
 		elif a == "--all-bugs":
 			all_bugs = true
 		elif a == "--no-mud":
 			GameManager.bug_mud_enabled = false
 		elif a == "--creatures=off":
 			BugRig.motor_v2 = false
+			Pet.motor_v2 = false
 	DirAccess.make_dir_recursive_absolute(out)
 	GameManager.guides_enabled = false
 	GameManager.auto_quality_enabled = false
@@ -575,3 +578,294 @@ func _close_of(bug: StringName) -> void:
 		cam.queue_free()
 		await unload(lv)
 	BugRig.motor_v2 = true
+
+
+# --- Run 4, phase 3: the cat, the dog and the puppy --------------------------------
+
+## Which pets the pet shots show (--pets=cat,dog,puppy).
+var creature_pets: PackedStringArray = ["cat", "dog", "puppy"]
+## Where the pet shots start (outside the room, heading -X).
+const PET_LANE := Vector3(-110, 0, 0)
+## The pet being walked by hand (AI off): forward speed (u/s), turn (rad/s).
+var _walk_pet: Pet = null
+var _walk_speed := 0.0
+var _walk_turn := 0.0
+
+
+func _pet_tick() -> void:
+	var pet := _walk_pet
+	if pet == null or not is_instance_valid(pet):
+		return
+	var dt := get_physics_process_delta_time()
+	pet.rotation.y += _walk_turn * dt
+	var v := -pet.global_transform.basis.z * _walk_speed
+	pet.velocity = v
+	pet.global_position += v * dt
+
+
+## The pet's room with everything else asleep; the pet walked by hand on
+## open floor, posed every frame.
+func _pet_stage(kind: String) -> Pet:
+	var room: StringName = &"kitchen" if kind == "puppy" else &"living_room"
+	var lv := await load_level(room, &"cockroach")
+	HouseClock.set_hour(13.5)
+	lv.player.invuln = 1000.0
+	lv.player.teleport_to(Transform3D(Basis.IDENTITY, Vector3(-120, 0.8, -120)))
+	var pet: Pet = null
+	for t in get_tree().get_nodes_in_group(Phys.GROUP_THREAT):
+		if not lv.is_ancestor_of(t):
+			continue
+		if t is Pet and (t as Pet).scene_file_path.get_file().get_basename() == kind and pet == null:
+			pet = t
+		else:
+			t.process_mode = Node.PROCESS_MODE_DISABLED
+	for c in lv.find_children("*", "CanvasLayer", true, false):
+		(c as CanvasLayer).visible = false
+	await frames(30)
+	pet.set_physics_process(false)
+	pet.velocity = Vector3.ZERO
+	# A clear lane outside the room's -X wall, on a plain floor of its own,
+	# so the camera can stand well back.
+	var ground := MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(600, 400)
+	var gm := StandardMaterial3D.new()
+	gm.albedo_color = Color(0.46, 0.42, 0.38)
+	gm.roughness = 0.9
+	plane.material = gm
+	ground.mesh = plane
+	ground.position = Vector3(-380, 0.0, 0)
+	lv.add_child(ground)
+	pet.global_position = PET_LANE
+	pet.rotation = Vector3(0, PI * 0.5, 0)
+	pet.reset_physics_interpolation()
+	pet.mood = Pet.Mood.CALM
+	pet.sleeping = false
+	pet.idle_act = &""
+	if pet._icon:
+		pet._icon.visible = false
+	if pet._rig:
+		pet._rig.lod = false
+	_walk_pet = pet
+	if not get_tree().physics_frame.is_connected(_pet_tick):
+		get_tree().physics_frame.connect(_pet_tick)
+	await frames(20)
+	return pet
+
+
+func _pet_cam(pet: Pet, offset: Vector3, fov: float = 30.0) -> Camera3D:
+	var cam := Camera3D.new()
+	cam.fov = fov
+	cam.far = 2000.0
+	cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	cam.set_meta(&"offset", offset)
+	pet.get_parent().add_child(cam)
+	cam.make_current()
+	_pet_follow(cam, pet)
+	return cam
+
+
+func _pet_follow(cam: Camera3D, pet: Pet) -> void:
+	var size := float({"cat": 1.0, "dog": 1.4, "puppy": 0.8}.get(pet.scene_file_path.get_file().get_basename(), 1.0))
+	size *= pet.scale.x
+	var at := pet.get_global_transform_interpolated().origin + (cam.get_meta(&"aim", Vector3(0, 4.2, 0)) as Vector3) * size
+	cam.look_at_from_position(at + (cam.get_meta(&"offset") as Vector3) * size, at, Vector3.UP)
+
+
+func _pet_unstage(pet: Pet, cam: Camera3D) -> void:
+	_walk_pet = null
+	_walk_speed = 0.0
+	_walk_turn = 0.0
+	if cam:
+		cam.queue_free()
+	var lv := pet.get_parent()
+	while lv != null and not lv is Level:
+		lv = lv.get_parent()
+	await unload(lv as Level)
+
+
+## Gait contact sheet (pet_gait_<pet>.png): a four-beat walk, a trot and a
+## bound, six frames each spread evenly over one stride, side on.
+func _shot_pet_gait() -> void:
+	for kind in creature_pets:
+		var pet := await _pet_stage(kind)
+		var rig := pet._rig
+		var cam := _pet_cam(pet, Vector3(0, 0.8, 80.0), 30.0)
+		var imgs: Array[Image] = []
+		for speed: float in [pet.config.patrol_speed * 0.8, pet.config.search_speed * 1.05, pet.config.chase_speed]:
+			pet.global_position = PET_LANE
+			pet.reset_physics_interpolation()
+			rig._plant_all()
+			_walk_speed = speed
+			for i in 90:
+				await get_tree().process_frame
+				_pet_follow(cam, pet)
+			var start := ceilf(rig.phase)
+			for n in 6:
+				while rig.phase < start + n / 6.0:
+					await get_tree().process_frame
+					_pet_follow(cam, pet)
+				imgs.append(await _grab())
+		_save_sheet(imgs, 6, Vector2i(420, 300), "pet_gait_" + kind)
+		await _pet_unstage(pet, cam)
+
+
+## Each pet's own move (pet_signature_<pet>.png), 8 frames: the cat stalking,
+## wiggling and pouncing; the dog shaking off; the puppy overshooting a turn
+## and tripping over its feet.
+func _shot_pet_signature() -> void:
+	for kind in creature_pets:
+		var pet := await _pet_stage(kind)
+		var rig := pet._rig
+		var cam := _pet_cam(pet, Vector3(-16.0, 7.0, 40.0), 30.0)
+		var imgs: Array[Image] = []
+		match kind:
+			"cat":
+				# Stalking low, head level, then the wiggle and the leap.
+				pet.mood = Pet.Mood.ALERT
+				pet.alert.state = AlertState.SEARCHING
+				_walk_speed = 2.0
+				for i in 60:
+					await get_tree().process_frame
+					_pet_follow(cam, pet)
+				imgs.append(await _grab())
+				_walk_speed = 0.0
+				pet._pounce = Pet.Pounce.WINDUP
+				pet._pounce_t = 0.0
+				var marks := [0.25, 0.4, 0.55, 0.7, 0.78]
+				var t := 0.0
+				for m: float in marks:
+					while t < m:
+						await get_tree().process_frame
+						var dt := get_process_delta_time()
+						t += dt
+						pet._pounce_t = t
+						pet._visual.scale.y = lerpf(1.0, 0.7, minf(t / pet.config.attack_windup, 1.0))
+						_pet_follow(cam, pet)
+					imgs.append(await _grab())
+				pet._visual.scale.y = 1.0
+				pet._pounce = Pet.Pounce.LEAP
+				pet._pounce_t = 0.0
+				var from := pet.global_position
+				var to := from - pet.global_transform.basis.z * 18.0
+				Engine.time_scale = 0.25
+				for m: float in [0.12, 0.3]:
+					while pet._pounce_t < m:
+						await get_tree().process_frame
+						pet._pounce_t += get_process_delta_time()
+						var k2 := minf(pet._pounce_t / pet.leap_time, 1.0)
+						pet.global_position = from.lerp(to, k2) + Vector3.UP * sin(k2 * PI) * pet.pounce_height
+						pet.reset_physics_interpolation()
+						_pet_follow(cam, pet)
+					imgs.append(await _grab())
+				Engine.time_scale = 1.0
+				pet._pounce = Pet.Pounce.NONE
+			"dog":
+				# From the front quarter, where the roll down the body shows.
+				cam.set_meta(&"offset", Vector3(-34.0, 9.0, 24.0))
+				_walk_speed = 0.0
+				for i in 20:
+					await get_tree().process_frame
+				pet.start_idle_act(&"shake")
+				# Slowed, so the frames land on different parts of a 5 Hz shake.
+				Engine.time_scale = 0.15
+				var t := 0.0
+				for m: float in [0.05, 0.12, 0.2, 0.28, 0.42, 0.6, 0.9, 1.3]:
+					while t < m:
+						await get_tree().process_frame
+						var dt := get_process_delta_time()
+						t += dt
+						pet._act_left = maxf(pet._act_left - dt, 0.0)
+						if pet._act_left <= 0.0:
+							pet.idle_act = &""
+						_pet_follow(cam, pet)
+					imgs.append(await _grab())
+				Engine.time_scale = 1.0
+			"puppy":
+				# A hard turn at a run: the body swings past and comes back;
+				# then a trip.
+				_walk_speed = pet.config.chase_speed
+				for i in 50:
+					await get_tree().process_frame
+					_pet_follow(cam, pet)
+				_walk_turn = 5.0
+				for i in 18:
+					await get_tree().process_frame
+					_pet_follow(cam, pet)
+					if i % 6 == 5:
+						imgs.append(await _grab())
+				_walk_turn = 0.0
+				for i in 6:
+					await get_tree().process_frame
+					_pet_follow(cam, pet)
+				imgs.append(await _grab())
+				rig.start_trip()
+				var f := 0
+				for m: int in [4, 12, 22, 34]:
+					while f < m:
+						await get_tree().process_frame
+						_pet_follow(cam, pet)
+						f += 1
+					imgs.append(await _grab())
+		_save_sheet(imgs, 4, Vector2i(640, 440), "pet_signature_" + kind)
+		await _pet_unstage(pet, cam)
+
+
+## Before and after (pet_close_<pet>_v1/v2.png): standing side on, from the
+## front quarter, and mid-stride.
+func _shot_pet_close() -> void:
+	for kind in creature_pets:
+		for v2 in [false, true]:
+			Pet.motor_v2 = v2
+			var pet := await _pet_stage(kind)
+			await frames(30)
+			if pet._rig:
+				pet._rig._yawn = 0.0
+			# The whole animal from the front quarter, its head close up, then
+			# trotting from the side.
+			var cam := _pet_cam(pet, Vector3(-16.0, 4.0, 40.0), 30.0)
+			var imgs: Array[Image] = []
+			for k in 3:
+				await get_tree().process_frame
+			imgs.append(await _grab())
+			cam.set_meta(&"aim", Vector3(-7.5, 8.3, 0.0))
+			cam.set_meta(&"offset", Vector3(-11.0, 1.5, 11.0))
+			_pet_follow(cam, pet)
+			await get_tree().process_frame
+			imgs.append(await _grab())
+			cam.set_meta(&"aim", Vector3(0.0, 4.2, 0.0))
+			cam.set_meta(&"offset", Vector3(0, 1.5, 44.0))
+			_walk_speed = pet.config.search_speed
+			for i in 70:
+				await get_tree().process_frame
+				_pet_follow(cam, pet)
+			imgs.append(await _grab())
+			_save_sheet(imgs, 3, Vector2i(560, 440), "pet_close_%s_%s" % [kind, "v2" if v2 else "v1"])
+			await _pet_unstage(pet, cam)
+	Pet.motor_v2 = true
+
+
+## Habits (pet_habits_<pet>.png): standing, sitting, lying, grooming or
+## scratching, stretching, drinking, digging and asleep, from the side.
+func _shot_pet_habits() -> void:
+	for kind in creature_pets:
+		var pet := await _pet_stage(kind)
+		var cam := _pet_cam(pet, Vector3(0, 2.0, 46.0), 30.0)
+		var imgs: Array[Image] = []
+		for act: StringName in [&"", &"sit", &"lie", &"scratch" if pet.barks else &"groom", &"stretch", &"drink", &"dig", &"sleep"]:
+			pet.mood = Pet.Mood.SLEEP if act == &"sleep" else Pet.Mood.CALM
+			pet.sleeping = act == &"sleep"
+			if act == &"sleep" or act == &"":
+				pet.idle_act = &""
+			else:
+				pet.start_idle_act(act)
+			for i in 50:
+				await get_tree().process_frame
+				pet._act_left = 9.0
+				_pet_follow(cam, pet)
+			imgs.append(await _grab())
+		pet.sleeping = false
+		pet.mood = Pet.Mood.CALM
+		pet.idle_act = &""
+		_save_sheet(imgs, 4, Vector2i(560, 380), "pet_habits_" + kind)
+		await _pet_unstage(pet, cam)
