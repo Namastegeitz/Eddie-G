@@ -1523,7 +1523,8 @@ static func _fauna_node(root: Node3D, fid: String, rng: RandomNumberGenerator) -
 	var sz := float(f.size)
 	var k := Kit.new()
 	if String(f.kind) == "butterfly" and Monarch3D.on():
-		# monarchs: one flapping mesh for all four, each on its own beat
+		# one flapping mesh for all four, each on its own beat: monarchs in
+		# the Americas, the jungle's own species elsewhere
 		var mm0 := MultiMesh.new()
 		mm0.transform_format = MultiMesh.TRANSFORM_3D
 		mm0.use_custom_data = true
@@ -1537,6 +1538,7 @@ static func _fauna_node(root: Node3D, fid: String, rng: RandomNumberGenerator) -
 		mmi0.multimesh = mm0
 		mmi0.material_override = Monarch3D.material()
 		mmi0.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		Monarch3D.paint(mmi0, Color(String(cols[0])), Color(String(cols[1])))
 		root.add_child(mmi0)
 		return {"node": mmi0, "kind": "monarch", "seeds": seeds0}
 	if String(f.kind) == "butterfly":

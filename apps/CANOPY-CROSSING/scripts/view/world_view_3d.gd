@@ -105,6 +105,7 @@ func setup(run: RunSim, animal_def: Dictionary) -> void:
 	sim = run
 	map = run.world.map
 	Terrain.set_growth(run.world.gen)
+	Monarch3D.set_map(run.world.map)
 	_lu = Terrain.lush(run.row)
 	pal = map.get("palette", {})
 	animal = animal_def
@@ -1214,6 +1215,8 @@ func _critters(l: Lane, n: Node3D) -> void:
 					mn.material_override = Monarch3D.material()
 					mn.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 					mn.set_instance_shader_parameter("flap_seed", float((l.deco + k) % 97) * 0.61)
+					# monarchs in the Americas, the jungle's own colour elsewhere
+					Monarch3D.paint(mn, cc, cc.darkened(0.75))
 					c.add_child(mn)
 				else:
 					for s in [-1.0, 1.0]:

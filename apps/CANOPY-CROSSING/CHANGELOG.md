@@ -6,6 +6,11 @@ count, set by the release workflow).
 
 ## Unreleased: animals that really walk, one elephant, monarchs
 
+- Monarchs only where they really live: the seven American jungles. In
+  Africa, Asia, Australia and Madagascar the butterflies keep their own
+  species' colours (blue morpho, swallowtail, birdwing, glasswing, owl
+  butterfly, the trail's colour), in the same bigger, flapping style.
+
 - **Animals take real steps:** every animal that crosses the lanes now walks with its legs, in all three views. A foot that is down stays where it was put while the body goes over it, then lifts and swings ahead. Each has its own gait: elephants put down one foot at a time, gaur, buffalo, peccaries, boar and dholes trot on diagonal pairs, cassowaries run on two legs, kangaroos push off together and fly, water monitors and caimans bend from side to side with their tail swinging after them, soldier ants walk three legs at a time and land crabs four. Fast animals take longer strides instead of blurring their legs, and an animal that paces back and forth turns round and walks forward each way. The body dips a little as each foot lands.
 - **One elephant, not two:** the elephant in the 3D views has been made again. The old one had a head at both ends, so it looked like two elephants pressed together; the new one has one head with its trunk and tusks at the front and a tail at the back.
 - **Monarch butterflies:** the butterflies fluttering over the trail and through the jungle are now bright orange monarchs with black veins and white-dotted black edges, paler underneath, about half as big again, beating their wings and gliding now and then. Reduce motion slows their wing beat.
