@@ -154,6 +154,41 @@ async function switched(page, act) {
     if (diff2.mean < 0.03 || diff2.mean > 0.97 || diff2.contrast < 0.03) fail('the first-person picture is blank or flat');
     const g3 = await tap();
     if (g3.view !== 'chase' || !g3.fpv3d) fail('a third tap did not come back down behind the animal: ' + JSON.stringify(g3));
+    // free look: a finger held still, then dragged up, tilts the camera up
+    // without hopping; letting go eases it back behind the animal
+    {
+      const cdp = await ctx.newCDPSession(page);
+      const cx = box.x + box.width * 0.5, cy = box.y + box.height * 0.55;
+      const touch = (type, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: cx, y, id: 1 }] });
+      const before = await page.evaluate(() => window.__canopy.game);
+      await touch('touchStart', cy);
+      await page.waitForTimeout(1200);   // longer than the hold, at this browser's few frames a second
+      for (let i = 1; i <= 10; i++) { await touch('touchMove', cy - i * 30); await page.waitForTimeout(60); }
+      let held = before;
+      const t0 = Date.now();
+      while (Date.now() - t0 < 6000) {
+        held = await page.evaluate(() => window.__canopy.game);
+        if (held.looking && held.pitch > before.pitch + 30) break;
+        await page.waitForTimeout(100);
+      }
+      console.log(`free look: hold and drag up 300 px: pitch ${before.pitch} -> ${held.pitch}, looking ${held.looking}`);
+      if (!held.looking || held.pitch < before.pitch + 30) fail('a held finger dragged up did not tilt the camera up: ' + JSON.stringify(held));
+      if (held.row !== before.row) fail(`free look also hopped the animal (row ${before.row} -> ${held.row})`);
+      await touch('touchEnd', cy - 300);
+      let back = held;
+      const t1 = Date.now();
+      while (Date.now() - t1 < 8000) {
+        back = await page.evaluate(() => window.__canopy.game);
+        if (!back.looking) break;
+        await page.waitForTimeout(100);
+      }
+      await page.waitForTimeout(500);
+      back = await page.evaluate(() => window.__canopy.game);
+      console.log(`free look: let go: pitch ${back.pitch}, looking ${back.looking}, row ${back.row}`);
+      if (back.looking || Math.abs(back.pitch - before.pitch) > 3) fail('letting go did not ease back behind the animal: ' + JSON.stringify(back));
+      if (back.row !== before.row) fail(`letting go after a look hopped the animal (row ${before.row} -> ${back.row})`);
+      await cdp.detach();
+    }
     // the X key steps through them too
     for (const want of ['fpv', 'bird', 'chase']) {
       const g = await switched(page, () => page.keyboard.press('x'));
@@ -247,5 +282,5 @@ async function switched(page, act) {
     await browser.close();
     srv.close();
   }
-  if (!process.exitCode) console.log('web smoke: runs start from behind; the three views switch by touch on a phone, by mouse click and with the X key; a first visit opens Home and Play starts the level from behind on a tablet; a promo code typed on a phone opens every jungle');
+  if (!process.exitCode) console.log('web smoke: runs start from behind; hold and drag looks up without hopping; the three views switch by touch on a phone, by mouse click and with the X key; a first visit opens Home and Play starts the level from behind on a tablet; a promo code typed on a phone opens every jungle');
 })();

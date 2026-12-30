@@ -33,6 +33,8 @@ func _ready() -> void:
 	box.add_child(_toggle("Reduce motion", "reduce_motion", "No screen shake. The jump-in dive fades from step to step instead of zooming."))
 	if RemoteConfig.enabled("jump_in"):
 		box.add_child(_toggle("Jump-in dive", "jump_in", "The dive from space before a level: the whole story the first time in each jungle, then two seconds. Tap to skip it."))
+	if RemoteConfig.enabled("free_look") and RemoteConfig.enabled("first_person"):
+		box.add_child(_toggle("Look around", "free_look", "In the 3D views: hold your finger still, then drag up or down to look at your animal's feet or up into the canopy. Let go and the camera goes back behind. On a computer: the mouse wheel or a right-drag.", true))
 	box.add_child(_toggle("Pause when you switch away", "auto_pause", "A call, a notification or another app pauses the run."))
 	box.add_child(_toggle("Per-move timer on harder maps", "move_timer", "Some regions (like Bwindi) time each forward move."))
 	if Ads.enabled:
@@ -319,11 +321,11 @@ func _silly_faces() -> Control:
 	return v
 
 
-func _toggle(label: String, key: String, hint: String) -> Control:
+func _toggle(label: String, key: String, hint: String, on_by_default := false) -> Control:
 	var v := UI.vbox(2)
 	var c := CheckButton.new()
 	c.text = label
-	c.button_pressed = bool(Save.setting(key, false))
+	c.button_pressed = bool(Save.setting(key, on_by_default))
 	c.custom_minimum_size.y = 64
 	c.toggled.connect(func(on): Save.set_setting(key, on))
 	v.add_child(c)

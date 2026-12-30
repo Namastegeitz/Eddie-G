@@ -144,6 +144,19 @@ view, where, steps, status) and `activity/*`.
   `_path()` (`LevelPath`), by setting `home_layout` (Settings "Home layout
   (preview)", switch `home_layout_picker`) or `--home=`. Tests: phase audit
   `--only=start`.
+- **Free look (since 2026-12-31, neural pilot gate 0)**: `WorldView3D`
+  `look_begin/look_by/look_nudge/look_end/look_reset`, applied after the usual
+  camera in `_apply_look()` (chase: the camera swings around the animal, down
+  until it is overhead, up until `LOOK_FLOOR`, then only the gaze lifts; fpv:
+  looking down moves the eye over the body and shows `Player3D`). Pitch
+  `LOOK_MIN`..`LOOK_MAX` (-85..+85). GameScreen: a finger held still
+  `LOOK_HOLD_MS` then dragged (`_look_input()`, `_touch.look`), wheel,
+  right-drag, Page Up/Down, right stick; `can_look()` (3D view, run going,
+  switch `free_look`, setting `free_look` default on). One-time tip (save flag
+  `tip_free_look`, text in onboarding `store_prompts.look_tip`). Pictures:
+  `tools/look_sheet.tscn` + `tools/look_sheet.py`. Tests: phase audit
+  `--only=look`. The pilot's skill is `.claude/skills/neural-rendering`; its
+  reports go in `docs/neural/`.
 - **Promo codes (since 2026-12-28)**: the bar above Home's bottom bar
   (`scripts/ui/promo_bar.gd`, both home layouts) redeems codes from
   `content/store/promo_codes.json` (letters and digits only, any case:
