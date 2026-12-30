@@ -5,10 +5,12 @@ extends Control
 ## on) and the classic one.
 
 var _nudge_shown := false
+var _hook_t := 0.0
 
 
 func _ready() -> void:
 	Sfx.menu_music()
+	set_process(OS.has_feature("web"))
 	if RemoteConfig.enabled("new_home"):
 		match layout():
 			"tidy":
@@ -22,6 +24,23 @@ func _ready() -> void:
 	else:
 		_classic()
 	call_deferred("_nudges")
+
+
+## Web build: tell the page which Home this is and where Play sits, so
+## tools/web_artifact/smoke.js can tap it on a phone as a new player does.
+func _process(dt: float) -> void:
+	_hook_t -= dt
+	if _hook_t > 0.0:
+		return
+	_hook_t = 0.25
+	var w = JavaScriptBridge.get_interface("window")
+	if w == null or w.__canopy == null:
+		return
+	var play: Control = find_child("PlayCard", true, false)
+	var vp := get_viewport_rect().size
+	var c := play.get_global_rect().get_center() if play else Vector2(-1, -1)
+	w.__canopy.home = JSON.stringify({"layout": layout(), "live": find_child("LiveJungle", true, false) != null,
+		"play": [c.x / vp.x, c.y / vp.y]})
 
 
 ## Which friendly layout: "live" (the jungle from behind, the default since

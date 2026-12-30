@@ -239,6 +239,8 @@ func finish(skipped: bool) -> void:
 	var v := Game.dive_view()
 	if v != "":
 		extra["view"] = v
+	if full:
+		extra["dived"] = true      # the jungle's story just played (GameScreen skips its intro card)
 	Game.start_journey(map_id, stage, extra)
 
 

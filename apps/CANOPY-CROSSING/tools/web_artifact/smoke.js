@@ -9,10 +9,12 @@
 // desktop-sized window.
 // The phone and the desktop window open a level straight away (the page's
 // "?level" here adds the game's --skip-tutorial --skip-intros --play=...
-// launch switches), so all three views are there. The tablet opens the page
-// as a first-time visitor does: the tutorial, which keeps to bird's-eye and
-// first person. Last, a phone opens Home, taps the promo code bar, types
-// "Travel" in the page's text box and checks every jungle opens.
+// launch switches), so all three views are there; a run starts in the view
+// from behind (since 2026-12-30). The tablet opens the page as a first-time
+// visitor does: Home, then a finger taps Play, the jungle's dive story is
+// tapped through, and the level starts from behind. Last, a phone opens
+// Home, taps the promo code bar, types "Travel" in the page's text box and
+// checks every jungle opens.
 //   node tools/web_artifact/smoke.js build/web_artifact canopy-crossing.html [shots-dir]
 const http = require('http');
 const fs = require('fs');
@@ -26,7 +28,6 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'applic
 const LEVEL_ARGS = ['--', '--skip-tutorial', '--skip-intros', '--play=journey,amazon,1'];
 const HOME_ARGS = ['--', '--skip-tutorial', '--skip-intros', '--no-nudges', '--screen=home'];
 const ALL_VIEWS = ['bird', 'chase', 'fpv'];
-const TUTORIAL_VIEWS = ['bird', 'fpv'];
 
 function serve() {
   return new Promise(resolve => {
@@ -93,7 +94,7 @@ async function switched(page, act) {
     if (lay.cw > lay.w * 2 + 2) fail(`the canvas is ${lay.cw} px for a ${lay.w} px wide page (more than 2x)`);
     const g0 = await page.evaluate(() => window.__canopy.game);
     const shot0 = await page.screenshot();
-    if (shots) fs.writeFileSync(path.join(shots, 'smoke_bird.png'), shot0);
+    if (shots) fs.writeFileSync(path.join(shots, 'smoke_chase.png'), shot0);
     // tap like a finger, then time how long until the game reports the new
     // view: a slow first switch makes players tap again and flip it back
     const tap = async () => {
@@ -114,15 +115,19 @@ async function switched(page, act) {
       console.log(`tap eye: ${g.view} -> ${settled.view}, ${now.ms} ms after the touch was delivered (this test browser renders in software at a few fps)`);
       return settled;
     };
-    if (g0.view !== 'bird') fail('expected to start in bird\'s-eye, got ' + g0.view);
+    if (g0.view !== 'chase' || !g0.fpv3d) fail('expected a run to start in the view from behind, got ' + JSON.stringify(g0));
     if (JSON.stringify(g0.views) !== JSON.stringify(ALL_VIEWS)) fail('a level should offer bird\'s-eye, from behind and first person, got ' + JSON.stringify(g0.views));
-    // the eye steps through three views: from behind, first person, bird's-eye
+    // the eye steps through three views: first person, bird's-eye, from behind
     const g1 = await tap();
     const shot1 = await page.screenshot();
-    if (shots) fs.writeFileSync(path.join(shots, 'smoke_chase.png'), shot1);
-    if (g1.view !== 'chase' || !g1.fpv3d) fail('a finger tap on the eye button did not switch to the view from behind: ' + JSON.stringify(g1));
+    if (shots) fs.writeFileSync(path.join(shots, 'smoke_fpv.png'), shot1);
+    if (g1.view !== 'fpv' || !g1.fpv3d) fail('a finger tap on the eye button did not switch to first person: ' + JSON.stringify(g1));
     if (g1.row !== g0.row) fail(`the tap also hopped the animal (row ${g0.row} -> ${g1.row})`);
-    // the picture must actually change into a 3D scene
+    const g2 = await tap();
+    const shot2 = await page.screenshot();
+    if (shots) fs.writeFileSync(path.join(shots, 'smoke_bird.png'), shot2);
+    if (g2.view !== 'bird') fail('a second tap did not fly up to bird\'s-eye: ' + JSON.stringify(g2));
+    // each 3D picture must really differ from bird's-eye and show a scene
     const compare = (a, b) => page.evaluate(async ([a, b]) => {
       const load = src => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.src = 'data:image/png;base64,' + src; });
       const [ia, ib] = await Promise.all([load(a), load(b)]);
@@ -139,22 +144,18 @@ async function switched(page, act) {
       const mean = sum / n;
       return { change: d / (n * 3 * 255), mean, contrast: Math.sqrt(Math.max(0, sq / n - mean * mean)) };
     }, [a.toString('base64'), b.toString('base64')]);
-    const diff = await compare(shot0, shot1);
+    const diff = await compare(shot2, shot0);
     console.log('view from behind picture: change %s, mean %s, contrast %s', diff.change.toFixed(3), diff.mean.toFixed(2), diff.contrast.toFixed(3));
-    if (diff.change < 0.05) fail('the screen barely changed after switching to the view from behind');
+    if (diff.change < 0.05) fail('the view from behind barely differs from bird\'s-eye');
     if (diff.mean < 0.03 || diff.mean > 0.97 || diff.contrast < 0.03) fail('the picture from behind is blank or flat');
-    const g2 = await tap();
-    const shot2 = await page.screenshot();
-    if (shots) fs.writeFileSync(path.join(shots, 'smoke_fpv.png'), shot2);
-    if (g2.view !== 'fpv' || !g2.fpv3d) fail('a second tap did not switch to first person: ' + JSON.stringify(g2));
-    const diff2 = await compare(shot0, shot2);
+    const diff2 = await compare(shot2, shot1);
     console.log('first person picture: change %s, mean %s, contrast %s', diff2.change.toFixed(3), diff2.mean.toFixed(2), diff2.contrast.toFixed(3));
-    if (diff2.change < 0.05) fail('the screen barely changed after switching to first person');
+    if (diff2.change < 0.05) fail('first person barely differs from bird\'s-eye');
     if (diff2.mean < 0.03 || diff2.mean > 0.97 || diff2.contrast < 0.03) fail('the first-person picture is blank or flat');
     const g3 = await tap();
-    if (g3.view !== 'bird') fail('a third tap did not fly back up to bird\'s-eye: ' + JSON.stringify(g3));
+    if (g3.view !== 'chase' || !g3.fpv3d) fail('a third tap did not come back down behind the animal: ' + JSON.stringify(g3));
     // the X key steps through them too
-    for (const want of ['chase', 'fpv', 'bird']) {
+    for (const want of ['fpv', 'bird', 'chase']) {
       const g = await switched(page, () => page.keyboard.press('x'));
       console.log(`key X: -> ${g.view}`);
       if (g.view !== want) fail(`pressing X did not switch to ${want}: ` + JSON.stringify(g));
@@ -162,7 +163,7 @@ async function switched(page, act) {
     }
     // a tablet (finger) and a desktop window (mouse click)
     for (const dev of [
-      { name: 'tablet tap (tutorial)', opts: { viewport: { width: 820, height: 1180 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }, how: 'tap', query: '', views: TUTORIAL_VIEWS },
+      { name: 'tablet tap (first visit)', opts: { viewport: { width: 820, height: 1180 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }, how: 'tap', query: '', views: ALL_VIEWS, first: true },
       { name: 'desktop click', opts: { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 }, how: 'click', query: '?level', views: ALL_VIEWS },
     ]) {
       const c2 = await browser.newContext(dev.opts);
@@ -170,12 +171,29 @@ async function switched(page, act) {
       p2.on('pageerror', e => errors.push(e.message));
       await p2.goto(url + dev.query);
       await p2.waitForFunction(() => window.__canopy && window.__canopy.done, null, { timeout: 180000 });
+      if (dev.first) {
+        // a new player opens on Home (no training run) and taps Play
+        await p2.waitForFunction(() => window.__canopy.home && JSON.parse(window.__canopy.home).play[0] > 0, null, { timeout: 60000 });
+        await p2.waitForTimeout(1500);
+        const h = JSON.parse(await p2.evaluate(() => window.__canopy.home));
+        console.log(`${dev.name}: opened on Home (${h.layout}${h.live ? ', the live jungle' : ', the planet'})`);
+        if (await p2.evaluate(() => !!window.__canopy.game)) fail(`${dev.name}: a new player went into a run before Home`);
+        if (h.layout !== 'live') fail(`${dev.name}: expected the live jungle Home, got ${h.layout}`);
+        const bh = await p2.locator('#canvas').boundingBox();
+        await p2.touchscreen.tap(bh.x + h.play[0] * bh.width, bh.y + h.play[1] * bh.height);
+        // the jungle's dive story the first time: a tap skips it
+        for (let k = 0; k < 12 && !(await p2.evaluate(() => !!window.__canopy.game)); k++) {
+          await p2.waitForTimeout(2500);
+          await p2.touchscreen.tap(bh.x + bh.width * 0.5, bh.y + bh.height * 0.4);
+        }
+      }
       await p2.waitForFunction(() => window.__canopy.game && window.__canopy.game.eye[0] > 0 && window.__canopy.game.warm, null, { timeout: 90000 });
       await p2.keyboard.press('F2');
       await p2.waitForTimeout(1500);
       const b2 = await p2.locator('#canvas').boundingBox();
       const start = await p2.evaluate(() => window.__canopy.game);
       if (JSON.stringify(start.views) !== JSON.stringify(dev.views)) fail(`${dev.name}: expected the views ${JSON.stringify(dev.views)}, got ${JSON.stringify(start.views)}`);
+      if (start.view !== 'chase') fail(`${dev.name}: the run should start from behind, got ${start.view}`);
       const order = dev.views;
       const at = Math.max(0, order.indexOf(start.view));
       for (const want of order.map((_, k) => order[(at + k + 1) % order.length])) {
@@ -229,5 +247,5 @@ async function switched(page, act) {
     await browser.close();
     srv.close();
   }
-  if (!process.exitCode) console.log('web smoke: the three views switch by touch on a phone, by mouse click and with the X key; the tutorial\'s two by touch on a tablet; a promo code typed on a phone opens every jungle');
+  if (!process.exitCode) console.log('web smoke: runs start from behind; the three views switch by touch on a phone, by mouse click and with the X key; a first visit opens Home and Play starts the level from behind on a tablet; a promo code typed on a phone opens every jungle');
 })();

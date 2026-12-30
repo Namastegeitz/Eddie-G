@@ -3346,6 +3346,22 @@ func _easy_start() -> void:
 		play.pressed.emit()
 	await get_tree().process_frame
 	check("their first Play goes straight to the level (through the first dive)", Game.current_name in ["dive", "game"] and (Game.current_name == "dive" or String(Game.run_config.get("mode", "")) == "journey"), Game.current_name)
+	if Game.current_name == "dive":
+		Game.current.call("finish", true)
+		await get_tree().process_frame
+		await get_tree().process_frame
+	var g_first: Control = Game.current
+	check("...and after the dive story the run starts at once: no jungle facts card on top (switch dive_replaces_intro; it stays in Pause > About)", Game.current_name == "game" and not bool(g_first.get("blocking")) and g_first.find_children("*", "IntroCard", true, false).is_empty() and "amazon" in Save.data.seen_intro, Game.current_name)
+	Save.data.seen_intro.erase("amazon")
+	RemoteConfig.config.flags["dive_replaces_intro"] = false
+	Game.play_journey("amazon", 0)
+	await get_tree().process_frame
+	if Game.current_name == "dive":
+		Game.current.call("finish", true)
+		await get_tree().process_frame
+		await get_tree().process_frame
+	check("switch dive_replaces_intro off: the facts card shows again", Game.current_name == "game" and bool(Game.current.get("blocking")))
+	RemoteConfig.config.flags["dive_replaces_intro"] = true
 	Save.data.seen_intro = Content.playable_maps()
 	Game.start_journey("amazon", 0)
 	await get_tree().process_frame
