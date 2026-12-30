@@ -77,6 +77,8 @@ func _ready() -> void:
 		await _phase30()
 	if only == 0 or only == 31:
 		await _phase31()
+	if only == 0 or only == 32:
+		await _phase32()
 	finish("phase audit")
 
 
@@ -2790,7 +2792,9 @@ func _phase15() -> void:
 	var twitched := false
 	for i in 720:
 		await get_tree().process_frame
-		sx.append(vis.scale.x)
+		# Run 4: with the skinned body on (Medium), the breath swells the ribs
+		# instead of scaling the whole animal; the rig keeps the breath it read.
+		sx.append(pup._rig._swell if pup._rig != null and pup._rig.on else vis.scale.x)
 		blinks += 1 if pl.visible else 0
 		twitched = twitched or pup._twitch_t > 0.0
 	sx.sort()
@@ -6139,4 +6143,461 @@ func _phase31() -> void:
 	rv.close()
 	await frames(2)
 	SaveSystem.set_setting("touch_controls", "auto")
+	await unload(lvl)
+
+
+
+# --- Phase 32: living creatures - the cat, the dog and the puppy ------------------
+
+## [room, scene size k] for each pet.
+const PETS := {"cat": [&"living_room", 1.0], "dog": [&"living_room", 1.4], "puppy": [&"kitchen", 0.8]}
+
+func _phase32() -> void:
+	print("-- Phase 32: living creatures - the cat, the dog and the puppy (one skinned body, planted paws, gaits, signature moves)")
+	SaveSystem.data = SaveSystem.default_data()
+	SaveSystem.set_setting("quality", "medium")
+	GameManager.apply_quality()
+	Pet.motor_v2 = true
+	for kind: String in PETS.keys():
+		if OS.get_environment("BEV_ONLY_PET") != "" and kind != OS.get_environment("BEV_ONLY_PET"):
+			continue
+		_pet_body_checks(kind, float(PETS[kind][1]))
+		await _pet_motor_checks(kind)
+
+
+## The skinned body as built: one mesh, three materials, every run-3 pivot
+## still there, the hitbox untouched, nothing floating.
+func _pet_body_checks(kind: String, k: float) -> void:
+	var inst := (load("res://scenes/threats/%s.tscn" % kind) as PackedScene).instantiate() as Pet
+	var v := inst.get_node("Visual") as Node3D
+	var sk := v.get_node_or_null("Skeleton") as Skeleton3D
+	var body := sk.get_node_or_null("Body") as MeshInstance3D if sk else null
+	var verts := int(body.get_meta(&"vertices", 0)) if body else 0
+	check(body != null and body.mesh.get_surface_count() == 3 and body.skin != null and body.custom_aabb.size.length() > 10.0 * k
+		and sk.has_meta(&"pet_motor"),
+		"%s: one skinned body, 3 surfaces (fur, skin, eyes), its own bounds (%d vertices, %d bones)" % [kind, verts, sk.get_bone_count() if sk else 0])
+	var missing: PackedStringArray = []
+	for n: String in ["Head", "Tail", "Tail/Tip", "Head/EarL", "Head/EarR", "Head/Lids", "LegFL/Knee", "LegFR/Knee", "LegBL/Knee", "LegBR/Knee"]:
+		if v.get_node_or_null(n) == null:
+			missing.append(n)
+	if kind != "cat" and v.get_node_or_null("Head/Tongue") == null:
+		missing.append("Head/Tongue")
+	check(missing.is_empty(), "%s: the run-3 pivots other code reads are intact %s" % [kind, missing])
+	var cap := (inst.get_node("Shape") as CollisionShape3D).shape as CapsuleShape3D
+	check(cap != null and is_equal_approx(cap.radius, 2.4 * k) and is_equal_approx(cap.height, 10.0 * k),
+		"%s: hitbox unchanged (capsule r %.2f, h %.2f)" % [kind, cap.radius if cap else -1.0, cap.height if cap else -1.0])
+	var mats_ok := true
+	for i in (body.mesh.get_surface_count() if body else 0):
+		var m := body.get_active_material(i) as StandardMaterial3D
+		mats_ok = mats_ok and m != null and not m.uv1_triplanar and not m.uv2_triplanar
+		if i == 0:
+			mats_ok = mats_ok and m.has_meta(&"baked_uv")
+	check(mats_ok, "%s: fur on UVs baked from the rest pose, nothing triplanar on the moving skin" % kind)
+	# Every bone moves some of the body, and no bone's part floats free: each
+	# bone's vertices touch (within 1.5 k) a vertex led by a bone outside its
+	# own branch.
+	var grid := {}
+	var cell := 1.5 * k
+	var by_bone := {}
+	for si in (body.mesh.get_surface_count() if body else 0):
+		var arr := body.mesh.surface_get_arrays(si)
+		var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var bs = arr[Mesh.ARRAY_BONES]
+		var ws = arr[Mesh.ARRAY_WEIGHTS]
+		for i in vs.size():
+			var best := 0
+			for j in 4:
+				if ws[i * 4 + j] > ws[i * 4 + best]:
+					best = j
+			var b: int = bs[i * 4 + best]
+			if not by_bone.has(b):
+				by_bone[b] = []
+			(by_bone[b] as Array).append(vs[i])
+			var gk := Vector3i((vs[i] / cell).floor())
+			if not grid.has(gk):
+				grid[gk] = []
+			(grid[gk] as Array).append([vs[i], b])
+	var floating: PackedStringArray = []
+	var idle: PackedStringArray = []
+	for b in range(1, sk.get_bone_count() if sk else 0):
+		if not by_bone.has(b):
+			if sk.get_bone_children(b).is_empty():
+				idle.append(sk.get_bone_name(b))
+			continue
+		var subtree := {b: true}
+		for c in range(b + 1, sk.get_bone_count()):
+			if subtree.has(sk.get_bone_parent(c)):
+				subtree[c] = true
+		var others := false
+		for o: int in by_bone.keys():
+			others = others or not subtree.has(o)
+		if not others:
+			continue
+		var touching := false
+		for a: Vector3 in by_bone[b]:
+			var at := Vector3i((a / cell).floor())
+			for dx in range(-1, 2):
+				for dy in range(-1, 2):
+					for dz in range(-1, 2):
+						for e: Array in grid.get(at + Vector3i(dx, dy, dz), []):
+							if not subtree.has(int(e[1])) and a.distance_to(e[0] as Vector3) < cell:
+								touching = true
+								break
+						if touching:
+							break
+					if touching:
+						break
+				if touching:
+					break
+			if touching:
+				break
+		if not touching:
+			floating.append(sk.get_bone_name(b))
+	check(floating.is_empty() and idle.is_empty(), "%s: no floating parts, every bone moves a part %s %s" % [kind, floating, idle])
+	inst.free()
+
+
+## Walks the pet by hand (its own AI paused) for `n` frames at `speed`
+## (u/s) turning at `turn` (rad/s), measuring the planted paws.
+func _pet_walk(pet: Pet, speed: float, turn: float, n: int) -> Dictionary:
+	var rig := pet._rig
+	var r := {"slip": 0.0, "floor": 0.0, "steps": 0, "max_swing": 0, "lift": [[], [], [], []], "both": [0, 0, 0, 0], "either": [0, 0, 0, 0],
+		"flex_min": 0.0, "flex_max": 0.0, "scap_min": INF, "scap_max": -INF}
+	var was: Array[bool] = []
+	var touched: Array[Vector3] = []
+	for i in 4:
+		was.append(rig.paw_planted(i))
+		touched.append(rig.paw_floor_world(i))
+	var pairs := [[0, 3], [1, 2], [0, 1], [2, 3]]
+	for f in n:
+		await get_tree().physics_frame
+		var dt := get_physics_process_delta_time()
+		pet.rotation.y += turn * dt
+		var vel := -pet.global_transform.basis.z * speed
+		pet.velocity = vel
+		pet.global_position += vel * dt
+		await get_tree().process_frame
+		var swinging := 0
+		var sw: Array[bool] = []
+		for i in 4:
+			var planted := rig.paw_planted(i)
+			sw.append(not planted)
+			if not planted:
+				swinging += 1
+			var at := rig.paw_floor_world(i)
+			if planted and was[i]:
+				var d := at - touched[i]
+				d.y = 0.0
+				r.slip = maxf(r.slip, d.length())
+				r.floor = maxf(r.floor, absf(at.y - pet.global_position.y))
+			elif planted:
+				touched[i] = at
+			elif was[i]:
+				r.steps += 1
+				(r.lift[i] as Array).append(fposmod(rig.phase, 1.0))
+			was[i] = planted
+		r.max_swing = maxi(r.max_swing, swinging)
+		for pi in pairs.size():
+			var a: int = pairs[pi][0]
+			var b: int = pairs[pi][1]
+			if sw[a] or sw[b]:
+				r.either[pi] += 1
+				if sw[a] and sw[b]:
+					r.both[pi] += 1
+		r.flex_min = minf(r.flex_min, rig.spine_flex)
+		r.flex_max = maxf(r.flex_max, rig.spine_flex)
+		r.scap_min = minf(r.scap_min, rig.legs[0].scap_lift.x)
+		r.scap_max = maxf(r.scap_max, rig.legs[0].scap_lift.x)
+	return r
+
+
+## The average lift-off phase of one leg (circular mean, cycles).
+func _lift_phase(phases: Array) -> float:
+	var sx := 0.0
+	var sy := 0.0
+	for p: float in phases:
+		sx += cos(p * TAU)
+		sy += sin(p * TAU)
+	return fposmod(atan2(sy, sx) / TAU, 1.0)
+
+
+func _phase_gap(a: float, b: float) -> float:
+	var d := fposmod(a - b, 1.0)
+	return minf(d, 1.0 - d)
+
+
+## The lag (frames) at which `b` best follows `a`.
+func _best_lag(a: Array, b: Array, max_lag: int) -> int:
+	var best := 0
+	var best_c := -INF
+	for lag in range(-max_lag, max_lag + 1):
+		var c := 0.0
+		for i in a.size():
+			var j := i + lag
+			if j >= 0 and j < b.size():
+				c += float(a[i]) * float(b[j])
+		if c > best_c:
+			best_c = c
+			best = lag
+	return best
+
+
+func _pet_motor_checks(kind: String) -> void:
+	var room: StringName = PETS[kind][0]
+	var lvl := await load_level(room, &"cockroach")
+	HouseClock.set_hour(13.5)
+	var p := lvl.player
+	p.invuln = 1000.0
+	var pet: Pet = null
+	for t in get_tree().get_nodes_in_group(Phys.GROUP_THREAT):
+		if lvl.is_ancestor_of(t) and t is Pet and (t as Pet).scene_file_path.get_file().get_basename() == kind:
+			pet = t
+			break
+	if pet == null:
+		check(false, "%s: found in %s" % [kind, room])
+		await unload(lvl)
+		return
+	await frames(40)
+	var rig := pet._rig
+	var body := pet.get_node("Visual/Skeleton/Body") as MeshInstance3D
+	var v1 := pet.get_node("Visual/Head") as Node3D
+	var v1_mesh: GeometryInstance3D = null
+	for g in pet._visual.find_children("*", "GeometryInstance3D", true, false):
+		if not pet._visual.get_node("Skeleton").is_ancestor_of(g):
+			v1_mesh = g
+			break
+	check(rig != null and rig.is_v2() and body.visible and v1 != null and v1_mesh != null and not v1_mesh.visible,
+		"%s: Medium draws the skinned body, the run-3 parts hidden (their pivots still posed)" % kind)
+	# A long-running look at the pet going about its day with its own AI.
+	var floor_err := 0.0
+	for f in 480:
+		await get_tree().process_frame
+		if pet.global_position.y < 1.0 and pet.is_on_floor() and pet._perch_state == 0 and pet._pounce == Pet.Pounce.NONE:
+			for i in 4:
+				if rig.paw_planted(i):
+					floor_err = maxf(floor_err, absf(rig.paw_floor_world(i).y - pet.global_position.y))
+	check(floor_err < 0.12 * rig.k, "%s: going about its day, planted paws stay on the floor (%.3f off)" % [kind, floor_err])
+
+	# By hand from here: its AI paused, walked along open floor.
+	pet.set_physics_process(false)
+	pet.mood = Pet.Mood.CALM
+	pet.sleeping = false
+	pet.idle_act = &""
+	pet.stun_time = 0.0
+	rig.lod = false
+	var lane := Vector3(30, 0, 30) if kind != "puppy" else Vector3(60, 0, 64)
+	var body_len := 12.0 * rig.k * pet.scale.x
+	# The rig blends its gaits against the chase speed the level allows now
+	# (hazard speed-ups included), so the test speeds follow it.
+	var sm := pet.speed_mult()
+	var speeds := {"walk": pet.config.patrol_speed * 0.8 * sm, "trot": pet.config.search_speed * 1.05 * sm, "bound": pet.config.chase_speed * sm}
+	var res := {}
+	for g: String in ["walk", "trot", "bound"]:
+		pet.global_position = lane
+		pet.rotation = Vector3(0, PI * 0.5, 0)
+		pet.velocity = Vector3.ZERO
+		pet.reset_physics_interpolation()
+		await frames(2)
+		rig._plant_all()
+		await _pet_walk(pet, float(speeds[g]), 0.0, 40)
+		res[g] = await _pet_walk(pet, float(speeds[g]), 0.0, 150 if g == "walk" else 100)
+		var w: Dictionary = res[g]
+		check(w.slip < 0.05 * body_len and w.floor < 0.12 * rig.k and w.steps >= 6,
+			"%s: %s at %.1f u/s, planted paws slip %.3f (%.1f%% of body length, limit 5%%), %.3f off the floor, %d steps"
+			% [kind, g, float(speeds[g]), w.slip, w.slip / body_len * 100.0, w.floor, w.steps])
+	var wk: Dictionary = res["walk"]
+	var lp: Array[float] = []
+	for i in 4:
+		lp.append(_lift_phase(wk.lift[i]))
+	var min_gap := 1.0
+	for i in 4:
+		for j in range(i + 1, 4):
+			min_gap = minf(min_gap, _phase_gap(lp[i], lp[j]))
+	check(min_gap > 0.15 and wk.max_swing <= 2,
+		"%s: the walk is four separate beats (paws lift %.2f cycles apart at least, never more than %d off the floor)" % [kind, min_gap, wk.max_swing])
+	var trot_r: Dictionary = res["trot"]
+	var diag := (float(trot_r.both[0]) / maxf(trot_r.either[0], 1.0) + float(trot_r.both[1]) / maxf(trot_r.either[1], 1.0)) * 0.5
+	check(diag > 0.6, "%s: the trot moves diagonal pairs together (%.0f%% of their swing shared)" % [kind, diag * 100.0])
+	check(trot_r.scap_max - trot_r.scap_min > 0.04 * rig.k,
+		"%s: trotting, the shoulder blades ride up as each front leg takes the weight (%.2f-%.2f)" % [kind, trot_r.scap_min, trot_r.scap_max])
+	var bd: Dictionary = res["bound"]
+	var hind := float(bd.both[3]) / maxf(bd.either[3], 1.0)
+	var fore := float(bd.both[2]) / maxf(bd.either[2], 1.0)
+	check(hind > 0.5 and fore > 0.5 and bd.flex_max - bd.flex_min > 0.4,
+		"%s: the bound lands the hind pair and the front pair together (%.0f%%, %.0f%%), the spine flexing %.2f rad" % [kind, hind * 100.0, fore * 100.0, bd.flex_max - bd.flex_min])
+
+	# Turning on the spot steps.
+	pet.global_position = lane
+	pet.reset_physics_interpolation()
+	await _pet_walk(pet, 0.0, 0.0, 30)
+	var turn := await _pet_walk(pet, 0.0, 2.2, 60)
+	check(turn.steps >= 4, "%s: turning on the spot, the legs step round (%d steps)" % [kind, turn.steps])
+	await _pet_walk(pet, 0.0, 0.0, 40)
+
+	# Shoulder blades: high when stalking low, settled when standing.
+	var stand_lift := rig.legs[0].scap_lift.x
+	pet.mood = Pet.Mood.ALERT
+	pet.alert.state = AlertState.SEARCHING
+	var stalk := await _pet_walk(pet, 0.0, 0.0, 60)
+	var crouch_lift := maxf(rig.legs[0].scap_lift.x, rig.legs[1].scap_lift.x)
+	if kind == "cat":
+		check(crouch_lift > stand_lift + 0.12 * rig.k, "cat: crouched low, its shoulder blades rise under the fur (%.2f -> %.2f)" % [stand_lift, crouch_lift])
+		# Stalking: the body bobs, the head stays level.
+		var pitch_min := INF
+		var pitch_max := -INF
+		for f in 120:
+			await _pet_walk(pet, 2.5, 0.0, 1)
+			pitch_min = minf(pitch_min, rig.head_world_pitch)
+			pitch_max = maxf(pitch_max, rig.head_world_pitch)
+		check(pitch_max - pitch_min < 0.12 and stalk.slip < 0.05 * body_len,
+			"cat: stalking, its head stays level (pitch varies %.3f rad) while the body moves" % (pitch_max - pitch_min))
+		# The wiggle before the pounce.
+		var before := absf(rig.hip_wiggle)
+		pet._pounce = Pet.Pounce.WINDUP
+		pet._pounce_t = 0.0
+		var wig := 0.0
+		for f in 45:
+			await get_tree().process_frame
+			pet._pounce_t += get_process_delta_time()
+			wig = maxf(wig, absf(rig.hip_wiggle))
+		pet._pounce = Pet.Pounce.NONE
+		check(before < 0.05 and wig > 0.6, "cat: winding up to pounce, its rump wiggles (%.2f, %.2f before)" % [wig, before])
+	pet.mood = Pet.Mood.CALM
+	pet.alert.reset()
+	await _pet_walk(pet, 0.0, 0.0, 30)
+
+	if kind == "dog":
+		# The shake runs nose to tail: the hips follow the head, the ears lag.
+		pet.start_idle_act(&"shake")
+		var head_r: Array[float] = []
+		var hips_r: Array[float] = []
+		var ear_r: Array[float] = []
+		var ear2 := rig.sk.find_bone("EarL2")
+		for f in 50:
+			await get_tree().process_frame
+			pet._act_left = maxf(pet._act_left - get_process_delta_time(), 0.0)
+			head_r.append(rig.bone_global("Head").basis.get_euler().z)
+			hips_r.append(rig.bone_global("Hips").basis.get_euler().z)
+			ear_r.append(rig._pose[ear2].basis.get_euler().z)
+		pet.idle_act = &""
+		var ear_amp := 0.0
+		for e in ear_r:
+			ear_amp = maxf(ear_amp, absf(e))
+		var hips_lag := _best_lag(head_r, hips_r, 5)
+		check(hips_lag > 0 and ear_amp > 0.1, "dog: the shake travels from its head to its hips (%d frames later), the ears flapping behind (%.2f rad)" % [hips_lag, ear_amp])
+		await _pet_walk(pet, 0.0, 0.0, 40)
+	elif kind == "puppy":
+		# Turns at a run: the body swings on past the heading and comes back.
+		await _pet_walk(pet, pet.config.chase_speed, 0.0, 40)
+		await _pet_walk(pet, pet.config.chase_speed, 5.0, 20)
+		var lag_max := 0.0
+		var lag_min := 0.0
+		for f in 45:
+			await _pet_walk(pet, pet.config.chase_speed, 0.0, 1)
+			lag_max = maxf(lag_max, rig.yaw_lag)
+			lag_min = minf(lag_min, rig.yaw_lag)
+		check(lag_max > 0.03 and lag_min < -0.03, "puppy: it overshoots its turns and swings back (%.2f, %.2f rad)" % [lag_min, lag_max])
+		# Trips: a front paw lands across the other.
+		pet.global_position = lane
+		pet.reset_physics_interpolation()
+		rig._plant_all()
+		await _pet_walk(pet, pet.config.chase_speed * 0.7, 0.0, 30)
+		var n0 := rig.trips
+		rig.start_trip()
+		var crossed := false
+		var dipped := 0.0
+		for f in 40:
+			await _pet_walk(pet, pet.config.chase_speed * 0.7, 0.0, 1)
+			for i in 2:
+				var local := pet._visual.global_transform.affine_inverse() * rig.paw_world(i)
+				if rig.paw_planted(i) and rig.legs[i].side * local.x < 0.0:
+					crossed = true
+			dipped = minf(dipped, rig._drop.x)
+		check(rig.trips > n0 and crossed and dipped < -0.05 * rig.k,
+			"puppy: it trips over its own feet - a front paw lands across the other, the chest dips %.2f" % dipped)
+		await _pet_walk(pet, 0.0, 0.0, 60)
+
+	# Sitting: the hind paws stay on the floor, none sinks through it.
+	pet.start_idle_act(&"sit")
+	await frames(70)
+	var sink := 0.0
+	var hind_up := 0.0
+	for i in 4:
+		var y := rig.paw_floor_world(i).y - pet.global_position.y
+		sink = minf(sink, y)
+		if i >= 2:
+			hind_up = maxf(hind_up, y)
+	check(sink > -0.1 * rig.k and hind_up < 0.5 * rig.k, "%s: sitting, no paw sinks through the floor (%.2f), the hind paws on it (%.2f)" % [kind, sink, hind_up])
+	pet.idle_act = &""
+	await frames(40)
+
+	# Attack timing and the warning tells: the same with the rig on and off.
+	pet.set_physics_process(true)
+	var timing := []
+	for on in [true, false]:
+		Pet.motor_v2 = on
+		rig._check = 0.0
+		await frames(5)
+		pet.global_position = lane
+		pet.reset_physics_interpolation()
+		pet.wake_up()
+		pet.stun_time = 0.0
+		pet._attack_cd = 0.0
+		await frames(2)
+		var target := lane - Vector3(pet.config.attack_range * 0.5, 0, 0)
+		# The level speeds hazards up as it goes on, so each try has its own
+		# expected wind-up.
+		var expect := roundi(pet.config.attack_windup / maxf(pet.speed_mult() * pet.boss_speed_mult, 0.01) * 60.0)
+		pet._start_pounce(target)
+		var windup := 0
+		var leap := 0
+		var squash := 1.0
+		var ring := false
+		while pet._pounce == Pet.Pounce.WINDUP and windup < 200:
+			await get_tree().physics_frame
+			windup += 1
+			squash = minf(squash, pet._visual.scale.y)
+			ring = ring or pet._ring.visible
+		while pet._pounce == Pet.Pounce.LEAP and leap < 200:
+			await get_tree().physics_frame
+			leap += 1
+		timing.append([windup, leap, snappedf(squash, 0.01), ring, expect])
+		await frames(60)
+	var t0: Array = timing[0]
+	var t1: Array = timing[1]
+	check(absi(int(t0[0]) - int(t1[0])) <= 1 and absi(int(t0[1]) - int(t1[1])) <= 1 and t0[2] == t1[2] and t0[3] == t1[3]
+		and absi(int(t0[0]) - int(t0[4])) <= 2 and absi(int(t1[0]) - int(t1[4])) <= 2,
+		"%s: the pounce times and tells match with the rig on and off (wind-up %d/%d frames, expected %d/%d, leap %d/%d, squash %.2f/%.2f, ring %s/%s)"
+		% [kind, t0[0], t1[0], t0[4], t1[4], t0[1], t1[1], t0[2], t1[2], t0[3], t1[3]])
+	Pet.motor_v2 = true
+	rig._check = 0.0
+	await frames(5)
+
+	# Off screen: not posed at all.
+	var cam := Camera3D.new()
+	lvl.add_child(cam)
+	cam.look_at_from_position(pet.global_position + Vector3(0, 10, 40), pet.global_position + Vector3(0, 10, 200), Vector3.UP)
+	cam.make_current()
+	await get_tree().process_frame
+	var away := rig._due()
+	cam.look_at_from_position(pet.global_position + Vector3(0, 10, 40), pet.global_position + Vector3(0, 5, 0), Vector3.UP)
+	await get_tree().process_frame
+	var near := rig._due()
+	check(not away and near, "%s: posed every frame on screen near the camera, not at all off screen" % kind)
+	cam.queue_free()
+
+	var med := _draw_count(pet)
+	SaveSystem.set_setting("quality", "low")
+	GameManager.apply_quality()
+	await frames(40)
+	check(not rig.is_v2() and not body.visible and v1_mesh.visible, "%s: Low keeps today's body" % kind)
+	var low := _draw_count(pet)
+	print("     %s: Medium %d meshes / %d surfaces, Low %d meshes / %d surfaces" % [kind, med.x, med.y, low.x, low.y])
+	SaveSystem.set_setting("quality", "medium")
+	GameManager.apply_quality()
+	Pet.motor_v2 = false
+	await frames(40)
+	check(not rig.is_v2() and not body.visible and v1_mesh.visible, "%s: switched off (Pet.motor_v2), today's body" % kind)
+	Pet.motor_v2 = true
+	await frames(40)
 	await unload(lvl)

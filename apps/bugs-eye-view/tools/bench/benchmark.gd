@@ -40,6 +40,7 @@ func _ready() -> void:
 			scene = a.substr(8)
 		elif a == "--creatures=off":
 			BugRig.motor_v2 = false
+			Pet.motor_v2 = false
 		elif a.begins_with("--bug="):
 			bug = StringName(a.substr(6))
 	GameManager.auto_quality_enabled = false

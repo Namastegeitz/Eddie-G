@@ -136,6 +136,13 @@ var _fetch_last_x := 0.0
 var _fetch_last_z := 0.0
 var _fetch_stuck := 0.0
 var _fetch_stuck_s := 0.0
+## Run 4 (phase 3) motor layer: one skinned body posed from the pivots
+## above plus its own gait (Medium and up; see PetRig). Rollback switch:
+static var motor_v2 := true
+var _rig: PetRig = null
+## The last sound from the mouth and how long ago (the rig opens the jaw).
+var voice: StringName = &""
+var voice_t := 99.0
 
 
 func _setup() -> void:
@@ -166,6 +173,8 @@ func _setup() -> void:
 			var leg := _visual.get_node_or_null(l) as Node3D
 			if leg:
 				_legs.append(leg)
+		if _visual.get_node_or_null("Skeleton/Body") != null:
+			_rig = PetRig.new(self)
 
 
 func wake_up() -> void:
@@ -230,9 +239,9 @@ func get_petted(by: Node3D, seconds: float) -> void:
 	idle_act = &"sit"
 	_drink_at = Vector3.INF
 	if barks:
-		AudioManager.play_at(&"sniff", eye_position(), -10.0, 1.2)
+		_voice(&"sniff", eye_position(), -10.0, 1.2)
 	else:
-		AudioManager.play_at(&"meow", eye_position(), -10.0, 1.15)
+		_voice(&"meow", eye_position(), -10.0, 1.15)
 
 
 ## Sets a habit going for a few seconds.
@@ -420,7 +429,7 @@ func _act_tick(delta: float) -> void:
 			_lap_cd -= delta
 			if _lap_cd <= 0.0:
 				_lap_cd = 0.7
-				AudioManager.play_at(&"lap", eye_position(), -8.0, randf_range(0.9, 1.1))
+				_voice(&"lap", eye_position(), -8.0, randf_range(0.9, 1.1))
 		&"dig":
 			_dig_sound -= delta
 			if _dig_sound <= 0.0:
@@ -459,7 +468,7 @@ func _habits_tick(delta: float) -> void:
 			if not barks and scared <= 0.0:
 				scared = 1.0
 				_scare_from = global_position - global_basis.z * 2.0
-				AudioManager.play_at(&"hiss", eye_position(), -8.0, 1.2)
+				_voice(&"hiss", eye_position(), -8.0, 1.2)
 	if wet > 0.0 and not _in_water:
 		wet -= delta
 		if barks and wet <= 3.2 and idle_act != &"shake" and mood != Mood.ALERT:
@@ -473,7 +482,7 @@ func _habits_tick(delta: float) -> void:
 		if vac and alert.state < AlertState.ALERT:
 			if scared <= 0.0 and _vac_voice <= 0.0:
 				_vac_voice = 4.0
-				AudioManager.play_at(&"bark" if barks else &"hiss", eye_position(), -4.0, 1.1)
+				_voice(&"bark" if barks else &"hiss", eye_position(), -4.0, 1.1)
 			scared = maxf(scared, 1.0)
 			_scare_from = vac.global_position
 			stop_playing()
@@ -650,7 +659,7 @@ func _chase(delta: float) -> void:
 		return
 	if barks and _bark_cd <= 0.0:
 		_bark_cd = 4.0
-		AudioManager.play_at(&"bark", eye_position(), 2.0)
+		_voice(&"bark", eye_position(), 2.0)
 		PerceptionSystem.emit_world_noise(global_position, 1.5)
 		for h in get_tree().get_nodes_in_group(Phys.GROUP_HUMAN):
 			(h as Threat).force_alert(AlertState.SEARCHING, target)
@@ -673,7 +682,7 @@ func _start_pounce(target: Vector3, harmless: bool = false) -> void:
 	velocity = Vector3.ZERO
 	if harmless:
 		return
-	AudioManager.play_at(&"hiss" if not barks else &"growl", eye_position(), 0.0)
+	_voice(&"hiss" if not barks else &"growl", eye_position(), 0.0)
 	PerceptionSystem.warn_strike(target, config.attack_windup + leap_time, config.attack_radius)
 
 
@@ -765,7 +774,7 @@ func _perch_tick(delta: float) -> void:
 			if k >= 1.0:
 				var n := _perch.knock_props(global_position)
 				if n > 0:
-					AudioManager.play_at(&"meow", eye_position())
+					_voice(&"meow", eye_position())
 				_perch_state = 3
 				_perch_t = 0.0
 		3:
@@ -793,7 +802,7 @@ func _on_stunned() -> void:
 	_ring.visible = false
 	if _perch_state == 2 or _perch_state == 4:
 		_perch_state = 0
-	AudioManager.play_at(&"yelp" if barks else &"hiss", eye_position())
+	_voice(&"yelp" if barks else &"hiss", eye_position())
 
 
 func _stunned_tick(delta: float) -> void:
@@ -834,7 +843,7 @@ func start_playing(kind: StringName = &"") -> void:
 			play = &""
 			return
 	if barks and kind != &"snap":
-		AudioManager.play_at(&"bark", eye_position(), -8.0, 1.3)
+		_voice(&"bark", eye_position(), -8.0, 1.3)
 
 
 func stop_playing() -> void:
@@ -1006,15 +1015,27 @@ func pestered(_by: BugBase) -> bool:
 	play = &"snap"
 	_snaps = 0
 	_play_t = 4.0
-	AudioManager.play_at(&"meow" if not barks else &"bark", eye_position(), -2.0, 1.4)
+	_voice(&"meow" if not barks else &"bark", eye_position(), -2.0, 1.4)
 	return true
 
 
 # --- Body pose (visual) ---------------------------------------------------------
 
+## A sound from the mouth or nose (bark, meow, hiss, growl, yelp, lap,
+## sniff): played exactly as before; the motor rig (run 4) moves the jaw,
+## tongue or nose for it.
+func _voice(sound: StringName, at: Vector3, volume_db: float = 0.0, pitch: float = 1.0) -> void:
+	AudioManager.play_at(sound, at, volume_db, pitch)
+	voice = sound
+	voice_t = 0.0
+
+
 func _process(delta: float) -> void:
 	if present and is_visible_in_tree():
 		pose_body(delta)
+		voice_t += delta
+		if _rig:
+			_rig.update(delta)
 
 
 ## Walk cycle, tail, ears, head and posture from mood and motion.
@@ -1157,7 +1178,7 @@ func pose_body(delta: float) -> void:
 			_sniff_sound -= delta
 			if _sniff_sound <= 0.0:
 				_sniff_sound = 1.1
-				AudioManager.play_at(&"sniff", eye_position(), -8.0, randf_range(0.9, 1.1))
+				_voice(&"sniff", eye_position(), -8.0, randf_range(0.9, 1.1))
 		elif mood == Mood.CALM and play == &"" and speed < 1.0:
 			hy = sin(_pose_t * 0.7) * 0.4
 			hx = -0.2 if barks and fmod(_pose_t, 5.0) < 2.0 else 0.0
@@ -1225,7 +1246,7 @@ func start_buddy_play(other: Pet) -> bool:
 	var t := randf_range(9.0, 13.0)
 	_begin_buddy(other, &"chase", t)
 	other._begin_buddy(self, &"run", t)
-	AudioManager.play_at(&"bark" if barks else &"meow", eye_position(), -6.0, 1.4)
+	_voice(&"bark" if barks else &"meow", eye_position(), -6.0, 1.4)
 	return true
 
 
@@ -1255,7 +1276,7 @@ func _buddy_tick(delta: float) -> void:
 			buddy.buddy_role = &"chase"
 			buddy._bat_cd = 0.8
 			_flee = Vector3.INF
-			AudioManager.play_at(&"bark" if barks else &"meow", eye_position(), -10.0, 1.5)
+			_voice(&"bark" if barks else &"meow", eye_position(), -10.0, 1.5)
 			if not barks:
 				_start_pounce(buddy.global_position, true)
 			return
@@ -1276,7 +1297,7 @@ func _buddy_tick(delta: float) -> void:
 # --- Reactions to the newer bugs --------------------------------------------------
 
 func _on_dazzled() -> void:
-	AudioManager.play_at(&"yelp" if barks else &"hiss", eye_position(), 0.0, 1.2)
+	_voice(&"yelp" if barks else &"hiss", eye_position(), 0.0, 1.2)
 
 
 ## A stink cloud: it bolts the other way, nose and eyes stinging.
@@ -1291,7 +1312,7 @@ func stink(from: Vector3, seconds: float) -> bool:
 	_scare_from = from
 	blind_time = maxf(blind_time, seconds)
 	alert.lose_track()
-	AudioManager.play_at(&"yelp" if barks else &"hiss", eye_position(), 2.0, 1.3)
+	_voice(&"yelp" if barks else &"hiss", eye_position(), 2.0, 1.3)
 	return true
 
 
@@ -1333,7 +1354,7 @@ func _point_tick(delta: float) -> void:
 	_point_bark -= delta
 	if _point_bark <= 0.0:
 		_point_bark = 1.4
-		AudioManager.play_at(&"bark", eye_position(), 2.0, randf_range(0.95, 1.1))
+		_voice(&"bark", eye_position(), 2.0, randf_range(0.95, 1.1))
 		PerceptionSystem.add_alarm_from_sound(1.5)
 	var p := PerceptionSystem.player
 	# You slipped away (or it gave up): back to normal.
