@@ -5,6 +5,10 @@ extends Control
 ## buttons with a look-speed button beside it, drag anywhere else to look, and
 ## quick taps aim (spider web). Multi-touch safe; everything goes to
 ## InputRouter. Auto-shown on touchscreens.
+## Every finger is tracked by its own index from touch to lift, even while the
+## game is paused or the add-on revolver is open, so a finger lifted then is
+## never lost (the joystick used to stay stuck to it and stop moving the
+## bug). A thumb still on the joystick when play resumes keeps moving.
 
 const ACTIONS: Array[StringName] = [&"primary", &"jump", &"secondary", &"dodge", &"interact", &"sense"]
 const TAP_TIME := 0.25
@@ -14,6 +18,13 @@ const TAP_MOVE := 14.0
 const LOOK_GAIN := 0.6
 ## Look speeds the speed button steps through (the "Touch look speed" setting).
 const LOOK_SPEEDS: Array[float] = [0.5, 0.75, 1.0, 1.5, 2.0]
+## A resting thumb this close to the joystick's centre (share of its radius)
+## does not move the bug; past it the push ramps up from zero.
+const STICK_DEADZONE := 0.12
+## Where a touch starts the joystick: the left half of the screen, below this
+## share of its height (the top is the HUD's).
+const STICK_ZONE_X := 0.5
+const STICK_ZONE_TOP := 0.25
 
 var player: BugBase
 var _labels: Dictionary = {}
@@ -24,6 +35,8 @@ var _held: Dictionary = {}
 var _touch_kind: Dictionary = {}
 var _touch_start: Dictionary = {}
 var _touch_time: Dictionary = {}
+## Last position of every finger that is down (by index).
+var _touch_pos: Dictionary = {}
 var _stick_index := -1
 var _stick_base := Vector2.ZERO
 var _stick_knob := Vector2.ZERO
@@ -51,13 +64,77 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_font = get_theme_default_font()
 	resized.connect(_layout)
+	# Hears lifts while the game is paused too (see the class notes).
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	InputRouter.touch_mode_changed.connect(_on_touch_mode)
+	InputRouter.enabled_changed.connect(_on_input_enabled)
 	visible = InputRouter.is_touch_mode()
 	_layout()
 
 
 func _on_touch_mode(on: bool) -> void:
 	visible = on
+	if not on:
+		reset_touches()
+
+
+func _exit_tree() -> void:
+	if InputRouter.enabled_changed.is_connected(_on_input_enabled):
+		InputRouter.enabled_changed.disconnect(_on_input_enabled)
+	if InputRouter.touch_mode_changed.is_connected(_on_touch_mode):
+		InputRouter.touch_mode_changed.disconnect(_on_touch_mode)
+
+
+func _notification(what: int) -> void:
+	# The phone can swallow lifts while the app is in the background.
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_WM_WINDOW_FOCUS_OUT]:
+		reset_touches()
+
+
+## Game input off (pause, revolver) or back on. Off: held buttons let go
+## (the router already sent their release); the joystick and look stick stay
+## with their fingers. On: they pick up where those fingers are now, and a
+## finger that came down in the meantime on the joystick's side becomes the
+## joystick.
+func _on_input_enabled(on: bool) -> void:
+	if not on:
+		for i: int in _touch_kind.keys():
+			var kind: StringName = _touch_kind[i]
+			if kind in ACTIONS:
+				_held[kind] = false
+				_touch_kind[i] = &"released"
+		queue_redraw()
+		return
+	if _stick_index == -1:
+		for i: int in _touch_kind.keys():
+			if _touch_kind[i] == &"ignored" and _in_stick_zone(_touch_pos.get(i, Vector2(-1, -1))):
+				_start_stick(i, _touch_pos[i])
+				break
+	if _stick_index >= 0:
+		InputRouter.set_touch_move(_stick_vector(_stick_knob - _stick_base))
+	if _look_index >= 0:
+		_set_look_knob(_look_knob)
+	queue_redraw()
+
+
+## Forgets every finger: nothing held, the sticks centred.
+func reset_touches() -> void:
+	for k: StringName in ACTIONS:
+		if bool(_held.get(k, false)):
+			_held[k] = false
+			InputRouter.set_touch_action(k, false)
+	_touch_kind.clear()
+	_touch_start.clear()
+	_touch_time.clear()
+	_touch_pos.clear()
+	_stick_index = -1
+	_look_index = -1
+	_look_knob = look_center
+	_speed_held = false
+	_view_held = false
+	InputRouter.set_touch_move(Vector2.ZERO)
+	InputRouter.set_touch_look_stick(Vector2.ZERO)
+	queue_redraw()
 
 
 func bind_player(p: BugBase) -> void:
@@ -135,16 +212,27 @@ func _button_at(pos: Vector2) -> StringName:
 
 
 func _input(event: InputEvent) -> void:
-	if not visible or not InputRouter.enabled:
-		return
 	if event is InputEventScreenTouch:
 		var t := event as InputEventScreenTouch
 		if t.pressed:
+			if _touch_kind.has(t.index):
+				# A new touch on a finger we thought was still down: its lift
+				# never arrived. Let go of whatever it held first.
+				_on_up(t.index, _touch_pos.get(t.index, t.position))
+			if not visible or not InputRouter.enabled:
+				# Paused or in the revolver: leave the touch to the menus, but
+				# remember the finger so its lift is matched.
+				_touch_kind[t.index] = &"ignored"
+				_touch_pos[t.index] = t.position
+				return
 			_on_down(t.index, t.position)
 		else:
 			_on_up(t.index, t.position)
 	elif event is InputEventScreenDrag:
 		var d := event as InputEventScreenDrag
+		if not _touch_kind.has(d.index):
+			return
+		_touch_pos[d.index] = d.position
 		_on_drag(d.index, d.position, d.relative)
 
 
@@ -152,6 +240,7 @@ func _on_down(i: int, pos: Vector2) -> void:
 	# Leave the top strip (pause button, HUD) to the regular GUI.
 	if pos.y < size.y * 0.12:
 		return
+	_touch_pos[i] = pos
 	var b := _button_at(pos)
 	if b != &"":
 		_touch_kind[i] = b
@@ -173,11 +262,8 @@ func _on_down(i: int, pos: Vector2) -> void:
 		_touch_kind[i] = &"lookstick"
 		_look_index = i
 		_set_look_knob(pos)
-	elif pos.x < size.x * 0.45 and pos.y > size.y * 0.35 and _stick_index == -1:
-		_touch_kind[i] = &"stick"
-		_stick_index = i
-		_stick_base = pos
-		_stick_knob = pos
+	elif _in_stick_zone(pos) and _stick_index == -1:
+		_start_stick(i, pos)
 	else:
 		_touch_kind[i] = &"look"
 		_touch_start[i] = pos
@@ -186,25 +272,51 @@ func _on_down(i: int, pos: Vector2) -> void:
 	queue_redraw()
 
 
+func _in_stick_zone(pos: Vector2) -> bool:
+	return pos.x >= 0.0 and pos.x < size.x * STICK_ZONE_X and pos.y > size.y * STICK_ZONE_TOP
+
+
+func _start_stick(i: int, pos: Vector2) -> void:
+	_touch_kind[i] = &"stick"
+	_stick_index = i
+	_stick_base = pos
+	_stick_knob = pos
+
+
+## Joystick offset (screen pixels) -> move input (x right, y forward), with
+## the dead zone taken out so the push ramps up from zero.
+func _stick_vector(off: Vector2) -> Vector2:
+	var v := off / _stick_r
+	var l := v.length()
+	if l <= STICK_DEADZONE:
+		return Vector2.ZERO
+	v = v / l * minf((l - STICK_DEADZONE) / (1.0 - STICK_DEADZONE), 1.0)
+	return Vector2(v.x, -v.y)
+
+
 func _on_drag(i: int, pos: Vector2, rel: Vector2) -> void:
 	var kind: StringName = _touch_kind.get(i, &"")
+	var live := visible and InputRouter.enabled
 	if kind == &"stick":
-		var off := (pos - _stick_base).limit_length(_stick_r)
+		# Past the rim the base follows the thumb, so turning back is
+		# immediate instead of first crossing the whole stick.
+		var off := pos - _stick_base
+		if off.length() > _stick_r:
+			_stick_base = pos - off.normalized() * _stick_r
+			off = pos - _stick_base
 		_stick_knob = _stick_base + off
-		var v := off / _stick_r
-		InputRouter.set_touch_move(Vector2(v.x, -v.y))
+		InputRouter.set_touch_move(_stick_vector(off) if live else Vector2.ZERO)
 		queue_redraw()
 	elif kind == &"look":
-		InputRouter.add_touch_look(rel * LOOK_GAIN)
+		if live:
+			InputRouter.add_touch_look(rel * LOOK_GAIN)
 	elif kind == &"lookstick":
 		_set_look_knob(pos)
-	elif kind == &"speed" or kind == &"released":
-		pass
-	elif kind != &"":
+	elif kind in ACTIONS:
 		# Slid off a button: release it.
 		if pos.distance_to(_btn_pos[kind]) > float(_btn_r[kind]) * 1.6:
 			_release_button(i, kind)
-	if kind != &"":
+	if kind != &"" and kind != &"ignored" and live:
 		get_viewport().set_input_as_handled()
 
 
@@ -226,11 +338,12 @@ func _on_up(i: int, pos: Vector2) -> void:
 		var start: Vector2 = _touch_start.get(i, pos)
 		if dt <= TAP_TIME and pos.distance_to(start) <= TAP_MOVE:
 			InputRouter.touch_aim(pos)
-	elif kind != &"":
+	elif kind in ACTIONS:
 		_release_button(i, kind)
 	_touch_kind.erase(i)
 	_touch_start.erase(i)
 	_touch_time.erase(i)
+	_touch_pos.erase(i)
 	queue_redraw()
 
 

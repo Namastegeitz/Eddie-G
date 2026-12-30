@@ -2,6 +2,22 @@
 
 Written for players. Newest first.
 
+## Touch controls: a joystick that keeps up - 30 Dec 2026
+- **The joystick no longer gets stuck:** pausing or opening the tool wheel
+  while your thumb was on the joystick, then lifting it, could leave the
+  joystick dead until you left the level (touching it turned the camera
+  instead). Every finger is now followed from touch to lift, whatever else
+  is happening.
+- **Keep moving through everything:** hold a button, drag to look or use the
+  look stick with other fingers and the joystick keeps going. Close the tool
+  wheel or come back from pause with your thumb still down and you carry on
+  moving.
+- **Smoother stick:** a resting thumb no longer makes your bug creep; push
+  past the edge and the stick follows your thumb, so turning back is
+  instant; and it starts anywhere on the left side below the top bar.
+- **Tool wheel:** one tap on a tool turns it to the top; it no longer fires
+  it straight away.
+
 ## Living creatures, part 2: the other seven bugs - 29 Dec 2026 (in testing)
 Every bug now has one smooth body with real joints, feet that grip the floor
 and step when it turns, a move of its own and a habit you'll only catch if

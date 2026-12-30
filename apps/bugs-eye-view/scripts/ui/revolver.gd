@@ -158,7 +158,10 @@ func _input(event: InputEvent) -> void:
 			JOY_BUTTON_B, JOY_BUTTON_DPAD_UP, JOY_BUTTON_START:
 				close()
 		get_viewport().set_input_as_handled()
-	elif event is InputEventMouseButton and event.pressed:
+	elif event is InputEventMouseButton and event.pressed and event.device != InputEvent.DEVICE_ID_EMULATION:
+		# (A tap arrives twice: as a touch, handled below, and as a mouse
+		# click copied from it, skipped here: one tap chose a chamber and
+		# then fired it.)
 		var mb := event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_WHEEL_UP:
 			turn(-1)

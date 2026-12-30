@@ -8,6 +8,8 @@ signal action_released(action: StringName)
 signal aim_at_screen(screen_pos: Vector2)
 signal pause_requested
 signal touch_mode_changed(enabled: bool)
+## Game input switched on or off (pause, the add-on revolver, level end).
+signal enabled_changed(on: bool)
 
 const PREFIX := "bev_"
 const GAME_ACTIONS: Array[StringName] = [&"jump", &"primary", &"secondary", &"interact", &"dodge", &"sense"]
@@ -205,6 +207,7 @@ func is_touch_mode() -> bool:
 
 
 func set_enabled(on: bool) -> void:
+	var changed := on != enabled
 	enabled = on
 	if not on:
 		_touch_move = Vector2.ZERO
@@ -216,6 +219,8 @@ func set_enabled(on: bool) -> void:
 				action_released.emit(a)
 		_touch_held.clear()
 	_update_mouse_mode()
+	if changed:
+		enabled_changed.emit(on)
 
 
 func _update_mouse_mode() -> void:

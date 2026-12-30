@@ -75,6 +75,8 @@ func _ready() -> void:
 		await _phase29()
 	if only == 0 or only == 30:
 		await _phase30()
+	if only == 0 or only == 31:
+		await _phase31()
 	finish("phase audit")
 
 
@@ -5984,3 +5986,157 @@ func _v1_part(v: Node3D) -> GeometryInstance3D:
 		if g.get_parent() == v:
 			return g
 	return null
+
+
+func _phase31() -> void:
+	print("-- Phase 31: touch - the joystick keeps working alongside other fingers, pause and the revolver")
+	SaveSystem.data = SaveSystem.default_data()
+	SaveSystem.set_setting("touch_controls", "on")
+	var lvl := await load_level(&"kitchen", &"cockroach")
+	HouseClock.set_hour(13.5)
+	var p := lvl.player
+	p.invuln = 1000.0
+	await frames(5)
+	var tc: TouchControls = null
+	var rv: Revolver = null
+	var pause_btn: Button = null
+	for n in lvl.find_children("*", "Control", true, false):
+		if n is TouchControls:
+			tc = n
+		elif n is Revolver:
+			rv = n
+		elif n is Button and (n as Button).text == "II":
+			pause_btn = n
+	check(tc != null and rv != null and pause_btn != null, "touch controls, the revolver and the pause button are there")
+	var stick := Vector2(tc.size.x * 0.15, tc.size.y * 0.85)
+	var up := stick + Vector2(0, -80)
+	var mv := func() -> float: return InputRouter.get_move_vector().y
+	var fwd := func() -> bool: return InputRouter.get_move_vector().y > 0.5
+
+	# A second finger holds an action button: the joystick keeps moving.
+	touch(0, stick, true)
+	drag(0, up, Vector2(0, -80))
+	await frames(2)
+	var hop: Vector2 = tc._btn_pos[&"dodge"]
+	touch(1, hop, true)
+	await frames(5)
+	var both: bool = fwd.call() and InputRouter.is_held(&"dodge")
+	touch(1, hop, false)
+	await frames(3)
+	check(both and fwd.call() and not InputRouter.is_held(&"dodge"),
+		"holding a button with another finger: the joystick keeps moving, the button holds and lets go")
+
+	# A second finger drags to look, then holds the look stick, while moving.
+	var yaw0 := lvl.camera.yaw
+	var at := Vector2(tc.size.x * 0.6, tc.size.y * 0.4)
+	touch(2, at, true)
+	drag(2, at + Vector2(100, 0), Vector2(100, 0))
+	await frames(30)
+	touch(2, at + Vector2(100, 0), false)
+	var turned := absf(lvl.camera.yaw - yaw0)
+	touch(2, tc.look_center, true)
+	drag(2, tc.look_center + Vector2(tc.look_radius, 0), Vector2(tc.look_radius, 0))
+	await frames(20)
+	var turned2 := absf(lvl.camera.yaw - yaw0)
+	check(turned > 0.1 and turned2 > turned + 0.05 and fwd.call(),
+		"looking with another finger (drag, then the look stick) while the joystick keeps moving (%.2f, %.2f rad)" % [turned, turned2])
+	touch(2, tc.look_center + Vector2(tc.look_radius, 0), false)
+	await frames(2)
+
+	# The pause button with another finger; the joystick finger lifts while
+	# paused; after resuming, a new touch drives the joystick again.
+	var pc := pause_btn.get_global_rect().get_center()
+	touch(1, pc, true)
+	await frames(2)
+	touch(1, pc, false)
+	await frames(3)
+	var paused := GameManager.state == GameManager.State.PAUSED
+	touch(0, up, false)
+	await frames(2)
+	GameManager.toggle_pause()
+	await frames(3)
+	touch(0, stick, true)
+	drag(0, up, Vector2(0, -80))
+	await frames(3)
+	check(paused and fwd.call(),
+		"pause with another finger, lift the joystick while paused: after resuming the joystick works (%.2f; it stayed stuck)" % mv.call())
+
+	# The revolver opens with the thumb still on the joystick: when it
+	# closes the thumb keeps moving, without having to move first.
+	rv.open()
+	await frames(5)
+	var off_in := InputRouter.get_move_vector().length() < 0.01
+	rv.close()
+	await frames(3)
+	check(off_in and fwd.call(), "the revolver stops the bug; closing it, the thumb still on the joystick keeps moving (%.2f)" % mv.call())
+
+	# Lifted inside the revolver: a new touch starts the joystick.
+	rv.open()
+	await frames(5)
+	touch(0, up, false)
+	await frames(2)
+	rv.close()
+	await frames(3)
+	var idle := InputRouter.get_move_vector().length() < 0.01
+	touch(4, stick, true)
+	drag(4, stick + Vector2(80, 0), Vector2(80, 0))
+	await frames(3)
+	check(idle and InputRouter.get_move_vector().x > 0.5 and tc._touch_kind.get(4, &"") == &"stick",
+		"a finger lifted inside the revolver is let go: the next touch is the joystick again")
+
+	# A lift that never arrives (the same finger index touches again).
+	touch(4, stick, true)
+	drag(4, up, Vector2(0, -80))
+	await frames(3)
+	check(fwd.call() and tc._stick_index == 4, "a touch whose lift was lost does not jam the joystick")
+	touch(4, up, false)
+	await frames(2)
+
+	# The app losing focus forgets every finger.
+	touch(0, stick, true)
+	drag(0, up, Vector2(0, -80))
+	await frames(2)
+	tc.notification(Control.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	await frames(2)
+	check(InputRouter.get_move_vector().length() < 0.01 and tc._stick_index == -1 and tc._touch_kind.is_empty(),
+		"leaving the app lets go of the joystick")
+	touch(0, up, false)
+	await frames(2)
+
+	# Feel: a resting thumb does not creep; past the rim the base follows, so
+	# turning back is immediate; it starts higher up the left side too.
+	touch(0, stick, true)
+	drag(0, stick + Vector2(0, -5), Vector2(0, -5))
+	await frames(2)
+	var rest := InputRouter.get_move_vector().length()
+	drag(0, stick + Vector2(tc._stick_r * 3.0, 0), Vector2(tc._stick_r * 3.0, 0))
+	await frames(2)
+	# The base followed out to 2 radii; back to 1.6 points left (a fixed base
+	# would still push full right).
+	drag(0, stick + Vector2(tc._stick_r * 1.6, 0), Vector2(-tc._stick_r * 1.4, 0))
+	await frames(2)
+	var back := InputRouter.get_move_vector().x
+	touch(0, stick + Vector2(tc._stick_r * 1.6, 0), false)
+	await frames(2)
+	check(rest < 0.01 and back < -0.2, "a 5-pixel push does not move (%.2f); pulled past the rim and back, it turns back at once (%.2f)" % [rest, back])
+	var high := Vector2(tc.size.x * 0.3, tc.size.y * 0.3)
+	touch(0, high, true)
+	await frames(2)
+	check(tc._touch_kind.get(0, &"") == &"stick", "a touch high on the left side starts the joystick")
+	touch(0, high, false)
+	await frames(2)
+
+	# One tap on a revolver chamber turns it to the top; it does not fire.
+	rv.open()
+	await frames(40)
+	var target := (lvl.chamber + 2) % AddOns.CHAMBERS
+	var cp := rv.chamber_pos(target)
+	touch(0, cp, true)
+	await frames(2)
+	touch(0, cp, false)
+	await frames(3)
+	check(rv.is_open and lvl.chamber == target, "one tap on a chamber turns it to the top without firing it (open %s, chamber %d of %d)" % [rv.is_open, lvl.chamber, target])
+	rv.close()
+	await frames(2)
+	SaveSystem.set_setting("touch_controls", "auto")
+	await unload(lvl)

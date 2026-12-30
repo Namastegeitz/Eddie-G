@@ -183,7 +183,9 @@ func _gradient(vertical: bool, from_top: bool = false) -> GradientTexture2D:
 func _unhandled_input(event: InputEvent) -> void:
 	if not HomeDiorama.hero_cycle_enabled:
 		return
-	var tap := (event is InputEventMouseButton and (event as InputEventMouseButton).pressed) \
+	# (A mouse click copied from a touch is skipped: the touch counts once.)
+	var tap := (event is InputEventMouseButton and (event as InputEventMouseButton).pressed \
+			and event.device != InputEvent.DEVICE_ID_EMULATION) \
 		or (event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed)
 	if tap:
 		diorama.next_hero()
