@@ -1,0 +1,15 @@
+{
+  "name": "@clc/core-audio",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "AudioWorklet oscillator bank, buses, binaural/monaural/isochronic, hemispheric suite, Ratio Composer, Headphone Check (spec 4).",
+  "exports": {
+    ".": "./src/index.ts",
+    "./worklet": "./src/worklet.ts",
+    "./engine": "./src/engine.ts"
+  },
+  "dependencies": {
+    "@clc/core-safety": "workspace:*"
+  }
+}

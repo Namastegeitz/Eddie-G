@@ -1,0 +1,32 @@
+{
+  "note": "Shared protocol test vectors. packages/core-protocol (TypeScript) and firmware/chamber-esp32 (C++, native tests) both check every case: valid messages normalize to `out`, invalid ones fail with `error`.",
+  "cases": [
+    { "name": "hello", "in": { "v": 1, "type": "hello" }, "out": { "v": 1, "type": "hello" } },
+    { "name": "status", "in": { "v": 1, "type": "status" }, "out": { "v": 1, "type": "status" } },
+    { "name": "heartbeat", "in": { "v": 1, "type": "heartbeat", "t": 123456 }, "out": { "v": 1, "type": "heartbeat", "t": 123456 } },
+    { "name": "spec drive example", "in": { "v": 1, "type": "drive", "tones": [{ "f": 40.0, "a": 0.3, "wave": "sine" }], "ramp_ms": 800 },
+      "out": { "v": 1, "type": "drive", "tones": [{ "f": 40, "a": 0.3, "wave": "sine" }], "ramp_ms": 800 } },
+    { "name": "drive clamps frequency, amplitude, ramp and unknown wave", "in": { "v": 1, "type": "drive", "tones": [{ "f": 2000, "a": 3, "wave": "saw" }, { "f": 1, "a": -1 }], "ramp_ms": 1 },
+      "out": { "v": 1, "type": "drive", "tones": [{ "f": 1440, "a": 1, "wave": "sine" }, { "f": 5, "a": 0, "wave": "sine" }], "ramp_ms": 20 } },
+    { "name": "drive top of the range (1440 Hz) is kept", "in": { "v": 1, "type": "drive", "tones": [{ "f": 1440, "a": 0.2, "wave": "soft-square" }, { "f": 720.5, "a": 0.1 }], "ramp_ms": 800 },
+      "out": { "v": 1, "type": "drive", "tones": [{ "f": 1440, "a": 0.2, "wave": "soft-square" }, { "f": 720.5, "a": 0.1, "wave": "sine" }], "ramp_ms": 800 } },
+    { "name": "drive default ramp, lab flag kept", "in": { "v": 1, "type": "drive", "tones": [{ "f": 50, "a": 0.5, "wave": "triangle" }], "lab": true },
+      "out": { "v": 1, "type": "drive", "tones": [{ "f": 50, "a": 0.5, "wave": "triangle" }], "ramp_ms": 800, "lab": true } },
+    { "name": "drive empty tones (silence)", "in": { "v": 1, "type": "drive", "tones": [] }, "out": { "v": 1, "type": "drive", "tones": [], "ramp_ms": 800 } },
+    { "name": "too many tones", "in": { "v": 1, "type": "drive", "tones": [{ "f": 40 }, { "f": 41 }, { "f": 42 }, { "f": 43 }, { "f": 44 }] }, "error": "too_many_tones" },
+    { "name": "tone without a frequency", "in": { "v": 1, "type": "drive", "tones": [{ "a": 0.5 }] }, "error": "bad_tones" },
+    { "name": "spec light example", "in": { "v": 1, "type": "light", "scene": { "mode": "palette", "colors": ["#1a0b3d", "#3B82F6"], "fade_ms": 1500 } },
+      "out": { "v": 1, "type": "light", "scene": { "mode": "palette", "colors": ["#1a0b3d", "#3b82f6"], "fade_ms": 1500, "brightness": 1, "n": 6, "hz": 40 } } },
+    { "name": "light fade is at least 333 ms (flicker guard)", "in": { "v": 1, "type": "light", "scene": { "mode": "pattern", "n": 20, "fade_ms": 10, "brightness": 2 } },
+      "out": { "v": 1, "type": "light", "scene": { "mode": "pattern", "colors": [], "fade_ms": 333, "brightness": 1, "n": 12, "hz": 40 } } },
+    { "name": "light octave colour", "in": { "v": 1, "type": "light", "scene": { "mode": "octave", "hz": 432 } },
+      "out": { "v": 1, "type": "light", "scene": { "mode": "octave", "colors": [], "fade_ms": 1500, "brightness": 1, "n": 6, "hz": 432 } } },
+    { "name": "bad light mode (no strobe mode exists)", "in": { "v": 1, "type": "light", "scene": { "mode": "strobe" } }, "error": "bad_mode" },
+    { "name": "bad colour", "in": { "v": 1, "type": "light", "scene": { "mode": "palette", "colors": ["red"] } }, "error": "bad_color" },
+    { "name": "stop fade is at least 2 s", "in": { "v": 1, "type": "stop", "fade_ms": 100 }, "out": { "v": 1, "type": "stop", "fade_ms": 2000 } },
+    { "name": "stop default", "in": { "v": 1, "type": "stop" }, "out": { "v": 1, "type": "stop", "fade_ms": 2000 } },
+    { "name": "wrong version", "in": { "v": 2, "type": "hello" }, "error": "bad_version" },
+    { "name": "unknown type", "in": { "v": 1, "type": "reboot" }, "error": "unknown_type" },
+    { "name": "not an object", "in": [1, 2, 3], "error": "not_object" }
+  ]
+}
