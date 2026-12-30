@@ -1,0 +1,10 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[resource]
+vertex_color_use_as_albedo = true
+roughness = 0.08
+rim_enabled = true
+rim = 0.3
+rim_tint = 0.6
+clearcoat_enabled = true
+clearcoat_roughness = 0.03

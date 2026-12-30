@@ -102,7 +102,10 @@ func surface(material: Material, uv1_unit: float, uv2_unit: float) -> int:
 ## opts:
 ##   color_fn: Callable(p_part: Vector3, n_visual: Vector3, p_visual: Vector3) -> Color
 ##   shade:    underside darkening, 0..1 (default 0.25)
-##   uv:       "planar" (default; axis "x"|"y"|"z") or "wrap" (needs wrap_len, wrap_circ)
+##   uv:       "planar" (default; axis "x"|"y"|"z"), "wrap" (needs wrap_len, wrap_circ;
+##             the part's own UVs run round it and along it) or "box" (each
+##             triangle projected along its own main axis; vertices split where
+##             the axis changes, so nothing smears on a round part)
 ##   uv2_fixed: Vector2 - every vertex samples this point of the UV2 map
 ##   jitter:   random tilt of each normal (faceted sparkle on eyes)
 ##   weights_fn: Callable(p_visual: Vector3) -> [PackedInt32Array bones, PackedFloat32Array weights]
@@ -128,6 +131,43 @@ func part(s: int, m: Mesh, pivot: Node3D, xf: Transform3D, color: Color, opts: D
 	var jitter := float(opts.get("jitter", 0.0))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(opts.get("seed", 7)) + vertex_count
+	# Box projection: split the vertices where neighbouring triangles face
+	# along different axes, and remember each vertex's axis.
+	var box_axis := PackedByteArray()
+	if uv_mode == "box":
+		var tri := idx if not idx.is_empty() else PackedInt32Array(range(verts.size()))
+		var nv := PackedVector3Array()
+		var nn := PackedVector3Array()
+		var nu := PackedVector2Array()
+		var nc := PackedColorArray()
+		var ni := PackedInt32Array()
+		var seen := {}
+		for t in range(0, tri.size(), 3):
+			var fsum := Vector3.ZERO
+			for c in 3:
+				var vi := tri[t + c]
+				fsum += (nb * norms[vi]).normalized() if vi < norms.size() else Vector3.UP
+			var fa := fsum.abs()
+			var ax := 0 if fa.x >= fa.y and fa.x >= fa.z else (1 if fa.y >= fa.z else 2)
+			for c in 3:
+				var vi := tri[t + c]
+				var key := vi * 3 + ax
+				if not seen.has(key):
+					seen[key] = nv.size()
+					nv.append(verts[vi])
+					if vi < norms.size():
+						nn.append(norms[vi])
+					if vi < uvs.size():
+						nu.append(uvs[vi])
+					if vi < cols.size():
+						nc.append(cols[vi])
+					box_axis.append(ax)
+				ni.append(int(seen[key]))
+		verts = nv
+		norms = nn
+		uvs = nu
+		cols = nc
+		idx = ni
 	var base := int(sd["n"])
 	var bones_rigid := PackedInt32Array([bidx, 0, 0, 0])
 	var w_rigid := PackedFloat32Array([1.0, 0.0, 0.0, 0.0])
@@ -150,9 +190,12 @@ func part(s: int, m: Mesh, pivot: Node3D, xf: Transform3D, color: Color, opts: D
 			b = Vector2(uvs[i].x * maxf(1.0, roundf(circ / u2)), uvs[i].y * length / u2)
 		else:
 			var q := Vector2(p.x, p.z)
-			if axis == "x":
+			var ax := axis
+			if not box_axis.is_empty():
+				ax = ["x", "y", "z"][box_axis[i]]
+			if ax == "x":
 				q = Vector2(p.z, p.y)
-			elif axis == "z":
+			elif ax == "z":
 				q = Vector2(p.x, p.y)
 			a = q / u1
 			b = q / u2

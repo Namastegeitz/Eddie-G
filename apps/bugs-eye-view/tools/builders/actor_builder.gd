@@ -892,6 +892,9 @@ static func pet(force: bool, path: String, config: String, color: String, size: 
 			mesh(knee, "Toe", sphere(0.28 * k), lower, Vector3((t - 1) * 0.36 * k, -1.85 * k, -0.95 * k), Vector3.ZERO, Vector3(1, 0.8, 1.1))
 	for n: Node in _pivots(v):
 		merge_meshes(n)
+	# Run 4 (phase 3): one skinned body over the same Visual, for Medium and
+	# up (PetRig shows one body or the other).
+	PetBody.build(v, "puppy" if node_name == "Puppy" else ("dog" if is_dog else "cat"), k)
 	add_skin(v, "pet_dog" if is_dog else "pet_cat", Vector3(5.5, 10.0, 18.0) * k, Vector3(0, 5.0 * k, 0.5))
 	var agent := NavigationAgent3D.new()
 	agent.name = "Agent"

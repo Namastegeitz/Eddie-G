@@ -69,6 +69,8 @@ const TEXTURED := {
 	"roach_skin": ["chitin", 1.0, 0.6], "roach_shell": ["chitin", 1.0, 0.35],
 	"bug_skin": ["chitin", 1.0, 0.6], "bug_shell": ["chitin", 1.0, 0.35], "bug_matte": ["chitin", 1.0, 0.8],
 	"bug_gloss": ["chitin", 1.0, 0.2],
+	# Run 4 skinned pets (phase 3): fur on baked UVs.
+	"pet_fur": ["fur", 1.0, 0.9],
 	# Household props
 	"toy_paint": ["wood", 6.0, 0.3], "pinecone": ["wood", 3.0, 0.9], "bookbinding": ["fabric", 4.0, 0.4],
 	"lemon": ["skin", 1.2, 0.5], "cork": ["stone", 2.0, 0.8], "spoon_wood": ["wood", 6.0, 0.4],
@@ -85,11 +87,12 @@ const SHEEN := {
 	"ladybug_red": 0.35, "ladybug_black": 0.3, "firefly_body": 0.3, "firefly_orange": 0.3,
 	"roach_skin": 0.3, "roach_shell": 0.35,
 	"bug_skin": 0.3, "bug_shell": 0.35, "bug_matte": 0.25, "bug_gloss": 0.45, "bug_wing": 0.5,
+	"pet_fur": 0.45, "pet_skin": 0.15, "pet_eye": 0.3,
 }
 ## Skinned bodies (run 4): one white material per surface, colour in the
 ## vertex colours, chitin and mud on UVs baked from the rest pose (texture
 ## space, so scale 1, no triplanar: triplanar would swim on a moving skin).
-const BAKED_UV := ["roach_skin", "roach_shell", "bug_skin", "bug_shell", "bug_matte", "bug_gloss"]
+const BAKED_UV := ["roach_skin", "roach_shell", "bug_skin", "bug_shell", "bug_matte", "bug_gloss", "pet_fur"]
 ## Floors and walls are seen at a low angle from bug height: keep them sharp.
 const ANISOTROPIC := ["tile", "wood", "dark_wood", "carpet", "rug", "grass", "soil", "patio", "wall_paint", "wall_blue", "fence"]
 
@@ -370,6 +373,11 @@ static func materials(force: bool) -> void:
 		"bug_gloss": _mat(Color(1.0, 1.0, 1.0), 0.06),
 		"bug_wing": _mat(Color(1.0, 1.0, 1.0, 1.0), 0.12, 0.0, true),
 		"bug_glow": _mat(Color(1.0, 1.0, 1.0), 0.35, 0.0, false, false, Color(0.72, 1.0, 0.22, 2.6)),
+		# The pets' skinned bodies (phase 3): fur, bare skin (nose, pads,
+		# inner ears, tongue, claws, collar) and wet eyes.
+		"pet_fur": _mat(Color(1.0, 1.0, 1.0), 0.88),
+		"pet_skin": _mat(Color(1.0, 1.0, 1.0), 0.45),
+		"pet_eye": _mat(Color(1.0, 1.0, 1.0), 0.08),
 	}
 	for k: String in defs.keys():
 		var mat: StandardMaterial3D = defs[k]
@@ -394,6 +402,10 @@ static func materials(force: bool) -> void:
 				mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 		if MUD.has(k):
 			_mud(mat, MUD[k])
+		if k == "pet_eye":
+			mat.clearcoat_enabled = true
+			mat.clearcoat = 1.0
+			mat.clearcoat_roughness = 0.03
 		if k == "bug_gloss":
 			# A ladybug's dome: a clear varnish over the colour.
 			mat.clearcoat_enabled = true
