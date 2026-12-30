@@ -1607,11 +1607,18 @@ func _phase9() -> void:
 	await unload(lvl)
 	lvl = await load_level(&"kitchen", &"fly")
 	var fl := lvl.player as Fly
+	fl.invuln = 1000.0
+	# Where a middle foot sits standing, then in flight (in the body's own
+	# space): today's rig tucks the leg, motor v2 lets it hang in close.
+	var fank := fl.get_node("Visual/LegR2/Knee/Ankle") as Node3D
+	fl.teleport_to(Transform3D(Basis.IDENTITY, Vector3(40, 0.8, 30)))
+	await frames(60)
+	var stand := fl.visual.global_transform.affine_inverse() * fank.global_position
 	fl.teleport_to(Transform3D(Basis.IDENTITY, Vector3(0, 20, 10)))
 	fl.take_off()
 	await frames(30)
-	var fleg := fl.get_node("Visual/LegR2") as Node3D
-	check(absf(fleg.rotation.z - float(fleg.get_meta(&"base_z"))) > 0.3, "the fly tucks its legs in flight")
+	var fly_at := fl.visual.global_transform.affine_inverse() * fank.global_position
+	check(fl.flying and stand.distance_to(fly_at) > 0.08, "the fly tucks its legs in flight (a foot moved %.2f)" % stand.distance_to(fly_at))
 	await unload(lvl)
 
 	# Bug food.
@@ -5848,6 +5855,24 @@ func _skinned_body_checks(id: String, surfaces: int, names: Array) -> void:
 	inst.free()
 
 
+## Visible meshes and surfaces (each surface is a draw) under a bug (the
+## invulnerability blink on its Visual ignored).
+func _draw_count(p: Node3D) -> Vector2i:
+	var n := Vector2i.ZERO
+	var vis := p.get_node("Visual")
+	for gi in p.find_children("*", "MeshInstance3D", true, false):
+		var mi := gi as MeshInstance3D
+		var shown := mi.mesh != null
+		var at: Node = mi
+		while shown and at != p:
+			if at != vis and at is Node3D and not (at as Node3D).visible:
+				shown = false
+			at = at.get_parent()
+		if shown:
+			n += Vector2i(1, mi.mesh.get_surface_count())
+	return n
+
+
 func _phase30() -> void:
 	print("-- Phase 30: living creatures - the other bugs (skinned bodies, planted feet, signature moves)")
 	SaveSystem.data = SaveSystem.default_data()
@@ -5933,10 +5958,13 @@ func _phase30() -> void:
 					seen = rig._sig
 			check(seen != "", "%s: its signature move plays when %s goes off (%s)" % [id, spec[3], seen])
 		await frames(120)
+		var med := _draw_count(p)
 		SaveSystem.set_setting("quality", "low")
 		GameManager.apply_quality()
 		await frames(40)
 		check(not rig.is_v2() and not body.visible and v1.visible, "%s: Low keeps today's body" % id)
+		var low := _draw_count(p)
+		print("     %s: Medium %d meshes / %d surfaces, Low %d meshes / %d surfaces" % [id, med.x, med.y, low.x, low.y])
 		SaveSystem.set_setting("quality", "medium")
 		GameManager.apply_quality()
 		BugRig.motor_v2 = false

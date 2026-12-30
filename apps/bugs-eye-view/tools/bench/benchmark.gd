@@ -9,6 +9,7 @@ extends TestBase
 ## Args: --out=FILE  --frames=N (default 600)  --rooms=kitchen,backyard
 ##       --quality=low|medium|high|ultra (default medium)
 ##       --creatures=off (run 4 creature flags off: today's bodies and motion)
+##       --bug=ID (the bug you play, default cockroach)
 
 var out := ""
 var n_frames := 600
@@ -18,6 +19,7 @@ var warmup := true
 ## "rooms" (default) or "menu" (the home screen; run it rendered).
 var scene := "rooms"
 var _times: PackedFloat64Array = []
+var bug: StringName = &"cockroach"
 
 
 func _ready() -> void:
@@ -38,14 +40,17 @@ func _ready() -> void:
 			scene = a.substr(8)
 		elif a == "--creatures=off":
 			BugRig.motor_v2 = false
+		elif a.begins_with("--bug="):
+			bug = StringName(a.substr(6))
 	GameManager.auto_quality_enabled = false
 	GameManager.guides_enabled = false  # the how-to card pauses the game
 	SaveSystem.save_path = "user://bench_save.json"
 	SaveSystem.data = SaveSystem.default_data()
+	SaveSystem.unlock_bug(bug)
 	SaveSystem.set_setting("quality", quality)
 	GameManager.apply_quality()
 	var result := {"godot": Engine.get_version_info().string, "headless": DisplayServer.get_name() == "headless",
-		"quality": quality, "frames": n_frames, "warmup": warmup, "creatures": BugRig.motor_v2, "rooms": {}}
+		"quality": quality, "frames": n_frames, "warmup": warmup, "creatures": BugRig.motor_v2, "bug": bug, "rooms": {}}
 	if scene == "menu":
 		result["menu"] = await _bench_menu()
 	else:
@@ -61,7 +66,7 @@ func _ready() -> void:
 
 func _bench_room(room: StringName) -> Dictionary:
 	var t0 := Time.get_ticks_usec()
-	var lvl := await load_level(room, &"cockroach")
+	var lvl := await load_level(room, bug)
 	var t1 := Time.get_ticks_usec()
 	var warm_frames := 0
 	if warmup:

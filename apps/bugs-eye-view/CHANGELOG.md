@@ -2,6 +2,40 @@
 
 Written for players. Newest first.
 
+## Living creatures, part 2: the other seven bugs - 29 Dec 2026 (in testing)
+Every bug now has one smooth body with real joints, feet that grip the floor
+and step when it turns, a move of its own and a habit you'll only catch if
+you stop and watch.
+- **Ant:** a glossy three-part body, elbowed antennae and a thin waist.
+  Decoys make it curl its gaster down to lay a scent trail while its
+  antennae drum the floor; now and then it taps the floor with its antenna
+  tips, checking the trail it walked.
+- **Stink bug:** a shield-shaped back with pointed shoulders, a marbled
+  shell, a pale-spotted triangle and smoky wing tips. Stink makes it crouch,
+  rise on straight legs with its rear tipped up and shudder as the cloud
+  goes off; now and then it drums a message into the floor with its belly.
+- **Ladybug:** a wide glossy dome with seven spots. Hold Shell up and
+  everything folds away under the dome; hold jump in the air and the wing
+  cases swing open while the wings blur underneath. After landing it tidies
+  its wings: the cases crack open and the wing tips peek out and tuck back in.
+- **Cricket:** a saddle-shaped back, long feelers and big folded hind legs.
+  It coils down while a leap charges and kicks out hard on release; Chirp
+  lifts its wing covers. Standing still, it draws each long feeler back
+  along its body.
+- **Spider:** eight glossy eyes, blue-green fangs, a leaf-patterned
+  abdomen and long banded legs. Sense makes it splay and sink, front legs
+  raised to listen; now and then it drums its palps on the floor.
+- **Fly:** huge red-brown eyes, a silver face stripe, stiff bristles and
+  clear veined wings. Standing still, it rubs its front feet together and
+  wipes its eyes; now and then it dabs the floor with its proboscis to
+  taste it. On take-off its legs kick down, then dangle.
+- **Firefly:** a rose-orange hood, saw-toothed antennae and a lantern that
+  flares when you Flash. Its hind wings fold away under the wing cases when
+  it lands; left alone, it polishes its lantern with its back legs.
+- **Feet stay on the ground:** a foot standing on something that disappears
+  (an eaten crumb, a pushed item) now steps down to the floor.
+- Medium quality and up; Low keeps the old look and cost.
+
 ## Living creatures, part 1: the cockroach - 28 Dec 2026 (in testing)
 - **A cockroach that walks like one:** its feet now grip the floor and stay
   put while the body moves over them - three legs down, three swinging, in
