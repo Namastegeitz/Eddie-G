@@ -552,10 +552,24 @@
       "cost": 5,
       "step": "preview",
       "t": 1794458194
+    },
+    {
+      "asset": "fauna_elephant",
+      "balance_before": 1005,
+      "cost": 20,
+      "step": "preview",
+      "t": 1798582179
+    },
+    {
+      "asset": "fauna_elephant",
+      "balance_before": 985,
+      "cost": 10,
+      "step": "refine",
+      "t": 1798582356
     }
   ],
   "_spent": {
-    "fauna": 485,
+    "fauna": 515,
     "scenery": 690
   },
   "animal_orangutan": {
@@ -640,22 +654,22 @@
     "textured": true
   },
   "fauna_elephant": {
-    "bytes": 6883020,
-    "bytes_optimized": 786204,
+    "bytes": 10692284,
+    "bytes_optimized": 488560,
     "done": true,
-    "preview_id": "01a1cad3-bba4-7725-be8f-40c584aaf759",
-    "prompt": "An African forest elephant walking: grey wrinkled skin, rounded ears, straight downward-pointing tusks, trunk hanging down, four thick legs mid-stride, short tail. Photorealistic, highly detailed, game-ready single object on its own, no ground plane, no background.",
-    "refine_id": "01a1cad4-b640-757e-8bd4-6c251567fe73",
+    "preview_id": "01a2c3da-1651-70c1-abda-d18402004938",
+    "prompt": "One single African forest elephant walking, seen whole: exactly one head with its trunk hanging down and two straight downward-pointing tusks at the front, rounded ears, a rounded rump with a short thin tail at the back, grey wrinkled skin, four thick legs mid-stride. Photorealistic, highly detailed, game-ready single object on its own, no ground plane, no background.",
+    "refine_id": "01a2c3dc-cc46-753a-a97b-a1b8f524e817",
     "textured": true
   },
   "fauna_kangaroo": {
-    "preview_id": "01a1ce0b-14dc-72e1-b3ad-32768deb3b33",
-    "prompt": "A red kangaroo mid-hop: powerful hind legs bent and pushing off, long thick tail held out straight behind for balance, short front arms tucked in, upright ears, reddish-tan fur with a pale belly. Photorealistic, highly detailed, game-ready single object on its own, no ground plane, no background.",
-    "done": true,
-    "textured": false,
     "bytes": 343684,
     "bytes_optimized": 249240,
-    "note": "shape only: the shared Meshy account ran out of credits before the texture step; coloured in game by a fur shader (content/models.json 'fur')"
+    "done": true,
+    "note": "shape only: the shared Meshy account ran out of credits before the texture step; coloured in game by a fur shader (content/models.json 'fur')",
+    "preview_id": "01a1ce0b-14dc-72e1-b3ad-32768deb3b33",
+    "prompt": "A red kangaroo mid-hop: powerful hind legs bent and pushing off, long thick tail held out straight behind for balance, short front arms tucked in, upright ears, reddish-tan fur with a pale belly. Photorealistic, highly detailed, game-ready single object on its own, no ground plane, no background.",
+    "textured": false
   },
   "fauna_land_crab": {
     "bytes": 9637500,

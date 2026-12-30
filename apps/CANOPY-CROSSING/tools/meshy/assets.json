@@ -15,7 +15,7 @@
     "refine": 10
   },
   "budgets": {
-    "fauna": 500,
+    "fauna": 560,
     "scenery": 755
   },
   "assets": [
@@ -45,7 +45,9 @@
       "group": "fauna",
       "tier": 1,
       "target_polycount": 14000,
-      "prompt": "An African forest elephant walking: grey wrinkled skin, rounded ears, straight downward-pointing tusks, trunk hanging down, four thick legs mid-stride, short tail."
+      "prompt": "One single African forest elephant walking, seen whole: exactly one head with its trunk hanging down and two straight downward-pointing tusks at the front, rounded ears, a rounded rump with a short thin tail at the back, grey wrinkled skin, four thick legs mid-stride.",
+      "symmetry_mode": "off",
+      "_note": "2026-12-29: remade. The first one (symmetry auto) came out with a head at both ends; Eddie approved up to 60 more credits for a one-headed elephant."
     },
     {
       "id": "fauna_boar",

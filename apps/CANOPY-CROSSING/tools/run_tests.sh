@@ -40,6 +40,12 @@ if git ls-files -z . | xargs -0 grep -nIE 'AIza[0-9A-Za-z_-]{35}|-----BEGIN [A-Z
 else
   echo "no secrets found"
 fi
+echo "== animal step rigs match their models (tools/walk_rigs.py --check)"
+if python3 -c "import numpy" 2> /dev/null; then
+  python3 tools/walk_rigs.py --check || fail=1
+else
+  echo "(skipped: needs numpy)"
+fi
 if [ "${VISUAL:-0}" = "1" ]; then
   echo "== key screens at 3 sizes (visual regression)"
   python3 tools/visual_check.py || fail=1
