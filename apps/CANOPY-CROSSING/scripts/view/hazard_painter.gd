@@ -1031,11 +1031,10 @@ static func _crab(ci: CanvasItem, cl: Dictionary, L: float, T: float, dir: int, 
 ## Harmless wildlife on the banks: coquí frogs, hermit crabs, butterflies,
 ## perched birds, lizards and beetles. Purely for looks; kind/colour come
 ## from the map's "trail_critters".
-## A monarch from above (switch monarch_butterflies): orange wings with a
-## black, white-dotted edge and black veins, opening and closing.
-static func _monarch(ci: CanvasItem, c0: Vector2, T: float, flap: float) -> void:
-	var o := Color("f5821f")
-	var blk := Color("1a120c")
+## A butterfly from above (switch monarch_butterflies): a monarch (orange
+## wings with a black, white-dotted edge and black veins) in the Americas, or
+## the jungle's own colours elsewhere, opening and closing.
+static func _monarch(ci: CanvasItem, c0: Vector2, T: float, flap: float, o := Color("f5821f"), blk := Color("1a120c"), dots := true) -> void:
 	var open := 0.3 + flap * 0.7
 	for s in [-1.0, 1.0]:
 		var fw := c0 + Vector2(s * T * 0.05 * open, -T * 0.012)
@@ -1047,8 +1046,9 @@ static func _monarch(ci: CanvasItem, c0: Vector2, T: float, flap: float) -> void
 		if Draw.detail > 0 and open > 0.5:
 			Draw.line(ci, c0 + Vector2(s * T * 0.01, -T * 0.01), fw + Vector2(s * T * 0.035 * open, -T * 0.012), blk, 1.2, true)
 			Draw.line(ci, c0 + Vector2(s * T * 0.01, T * 0.01), hw + Vector2(s * T * 0.022 * open, T * 0.018), blk, 1.2, true)
-			Draw.ellipse(ci, fw + Vector2(s * T * 0.05 * open, -T * 0.02), 1.3, 1.3, Color.WHITE)
-			Draw.ellipse(ci, hw + Vector2(s * T * 0.03 * open, T * 0.024), 1.2, 1.2, Color.WHITE)
+			if dots:
+				Draw.ellipse(ci, fw + Vector2(s * T * 0.05 * open, -T * 0.02), 1.3, 1.3, Color.WHITE)
+				Draw.ellipse(ci, hw + Vector2(s * T * 0.03 * open, T * 0.024), 1.2, 1.2, Color.WHITE)
 	Draw.line(ci, c0 + Vector2(0, -T * 0.045), c0 + Vector2(0, T * 0.05), blk, 2.5, true)
 
 
@@ -1078,8 +1078,12 @@ static func draw_critter(ci: CanvasItem, kind: String, col: Color, T: float, t: 
 		"butterfly":
 			var c0 := Vector2(sin(t * 0.7 + ph) * T * 0.3, cos(t * 0.9 + ph * 1.3) * T * 0.18 - T * 0.15)
 			var flap := absf(sin(t * 12.0 + ph))
-			if Monarch3D.on():
+			if Monarch3D.monarchs_here():
 				_monarch(ci, c0, T * 1.4, flap)
+				return
+			if Monarch3D.on():
+				# the jungle's own butterfly, in the same bigger style
+				_monarch(ci, c0, T * 1.4, flap, col, col.darkened(0.75), false)
 				return
 			for s in [-1.0, 1.0]:
 				Draw.ellipse(ci, c0 + Vector2(s * T * 0.05 * (0.3 + flap), -T * 0.01), T * 0.05 * (0.3 + flap), T * 0.045, col)

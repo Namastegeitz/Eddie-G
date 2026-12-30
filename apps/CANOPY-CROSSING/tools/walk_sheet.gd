@@ -177,7 +177,7 @@ func _sheet_2d(out: String, only: Array, frames: int, cell: Vector2i) -> void:
 
 func _sheet_monarch(out: String, frames: int, cell: Vector2i) -> void:
 	var vp := SubViewport.new()
-	vp.size = Vector2i(cell.x * frames, cell.y * 2)
+	vp.size = Vector2i(cell.x * frames, cell.y * 3)
 	vp.own_world_3d = true
 	vp.msaa_3d = Viewport.MSAA_4X
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
@@ -198,8 +198,8 @@ func _sheet_monarch(out: String, frames: int, cell: Vector2i) -> void:
 	root.add_child(sun)
 	var cam := Camera3D.new()
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
-	cam.size = 1.0
-	cam.position = Vector3(float(frames) * 0.5 * 0.5, 0.25, 3.0)
+	cam.size = 1.5
+	cam.position = Vector3(float(frames) * 0.5 * 0.5, 0.0, 3.0)
 	root.add_child(cam)
 	for r in 2:
 		for c in frames:
@@ -211,6 +211,25 @@ func _sheet_monarch(out: String, frames: int, cell: Vector2i) -> void:
 			m.position = Vector3(c * 0.5 + 0.25, 0.5 - r * 0.5, 0)
 			m.rotation = Vector3(deg_to_rad(65) if r == 0 else deg_to_rad(10), deg_to_rad(180) if r == 0 else deg_to_rad(90), 0)
 			root.add_child(m)
+	# third row: the other jungles' own butterflies in the same style
+	var kinds := ["morpho", "swallowtail", "birdwing", "glasswing", "owl_butterfly"]
+	Monarch3D._american = false
+	for c in mini(frames, kinds.size() + 1):
+		var m2 := MeshInstance3D.new()
+		m2.mesh = Monarch3D.mesh(0.34)
+		m2.material_override = Monarch3D.material()
+		m2.set_instance_shader_parameter("flap_seed", 2.0)
+		if c < kinds.size():
+			var cols: Array = Scenery3D.FAUNA[kinds[c]].colors
+			Monarch3D.paint(m2, Color(String(cols[0])), Color(String(cols[1])))
+		else:
+			# a trail butterfly in its jungle's colour (Congo)
+			var cc := Color("#f0c030")
+			Monarch3D.paint(m2, cc, cc.darkened(0.75))
+		m2.position = Vector3(c * 0.5 + 0.25, -0.5, 0)
+		m2.rotation = Vector3(deg_to_rad(65), deg_to_rad(180), 0)
+		root.add_child(m2)
+	Monarch3D._american = true
 	for f in 6:
 		await RenderingServer.frame_post_draw
 	vp.get_texture().get_image().save_png(out)

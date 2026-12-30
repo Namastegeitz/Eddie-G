@@ -1,13 +1,16 @@
 class_name Monarch3D
 extends RefCounted
-## Monarch butterflies for the 3D views (remote switch "monarch_butterflies"):
-## orange wings with black veins and a white-dotted black border
-## (assets/world/monarch_wing.png, drawn by tools/make_monarch.py), paler
-## underneath, a little glow so they stay vivid in the shade, and about 1.4x
-## the size of the butterflies they replace. One mesh and one shared material
-## for every butterfly: the wings flap in the vertex shader (beats, then a
-## glide now and then), each butterfly on its own beat, so flying adds no
-## draw calls. Reduce motion slows the beat.
+## Butterflies for the 3D views (remote switch "monarch_butterflies"): about
+## 1.4x the size of the old ones, wings beating and gliding. In the American
+## jungles they are monarchs: orange wings with black veins and a
+## white-dotted black border (assets/world/monarch_wing.png, drawn by
+## tools/make_monarch.py). Everywhere else they keep the jungle's own
+## butterflies (Scenery3D.FAUNA colours, or the trail's colour): the same
+## wing picture with the orange swapped for the species' colour and the black
+## for its edge colour. Paler underneath, a little glow so they stay vivid in
+## the shade. One mesh and one shared material for every butterfly: the wings
+## flap in the vertex shader, each butterfly on its own beat, so flying adds
+## no draw calls. Reduce motion slows the beat.
 
 const WING := "res://assets/world/monarch_wing.png"
 ## how much bigger than the butterflies they replace
@@ -17,8 +20,38 @@ static var _mat: ShaderMaterial
 static var _meshes := {}
 
 
+# the jungle being played: monarchs only where they really live
+static var _american := true
+
+
 static func on() -> bool:
 	return RemoteConfig.enabled("monarch_butterflies") and ResourceLoader.exists(WING)
+
+
+## Set by both views' setup for the jungle being played.
+static func set_map(map: Dictionary) -> void:
+	_american = american(map)
+
+
+## The Americas (where monarchs live): by the jungle's longitude.
+static func american(map: Dictionary) -> bool:
+	var lon := float(map.get("lon", 0.0))
+	return lon > -170.0 and lon < -30.0
+
+
+## Monarchs here (switch on and an American jungle)?
+static func monarchs_here() -> bool:
+	return on() and _american
+
+
+## Colours one butterfly (a MeshInstance3D or a MultiMeshInstance3D): a
+## monarch, or the given species colour with its edge colour.
+static func paint(n: GeometryInstance3D, wing := Color(0, 0, 0, 0), edge := Color(0.08, 0.06, 0.05)) -> void:
+	if monarchs_here() or wing.a <= 0.0:
+		n.set_instance_shader_parameter("wing_tint", Vector4.ZERO)
+	else:
+		n.set_instance_shader_parameter("wing_tint", Vector4(wing.r, wing.g, wing.b, 1.0))
+		n.set_instance_shader_parameter("wing_edge", Vector4(edge.r, edge.g, edge.b, 1.0))
 
 
 ## A monarch `span` wide (wing tip to wing tip), head toward -Z, wings
@@ -93,6 +126,10 @@ uniform sampler2D wing_tex : source_color, filter_linear_mipmap, repeat_disable;
 uniform float flap_rate = 8.5;
 uniform float flap_amp = 1.15;
 instance uniform float flap_seed = 0.0;
+// another species (a = 1): its wing colour (in place of the orange) and its
+// edge colour (in place of the black); a = 0 keeps the monarch
+instance uniform vec4 wing_tint = vec4(0.0);
+instance uniform vec4 wing_edge = vec4(0.08, 0.06, 0.05, 1.0);
 
 void vertex() {
 	// each butterfly beats on its own: a seed per butterfly (per copy in a
@@ -122,6 +159,15 @@ void fragment() {
 	} else {
 		vec4 t = texture(wing_tex, UV);
 		vec3 c = t.rgb;
+		if (wing_tint.a > 0.5) {
+			// orange panels take the species' colour (keeping their light and
+			// shade), black veins and border take its edge colour, dots stay
+			float panel = smoothstep(0.25, 0.6, t.r - t.b);
+			float shade = clamp(t.g / 0.5, 0.7, 1.4);
+			float dark = 1.0 - smoothstep(0.08, 0.3, max(t.r, max(t.g, t.b)));
+			c = mix(c, wing_tint.rgb * shade, panel);
+			c = mix(c, wing_edge.rgb, dark);
+		}
 		if (!FRONT_FACING) {
 			// a monarch is paler, more yellow, underneath
 			c = mix(c, c * vec3(1.05, 1.0, 0.7) + vec3(0.1, 0.08, 0.02), 0.55);

@@ -3252,6 +3252,21 @@ func _monarchs() -> void:
 	Save.set_setting("reduce_motion", false)
 	var busy := float(Monarch3D.material().get_shader_parameter("flap_rate"))
 	check("Reduce motion slows the wing beat (no flicker either way)", calm < busy * 0.5 and busy <= 10.0)
+	# monarchs only in the Americas; elsewhere the jungle's own butterflies
+	var am := Monarch3D.american(Content.maps.get("amazon", {})) and Monarch3D.american(Content.maps.get("el_yunque", {})) and Monarch3D.american(Content.maps.get("atlantic_forest", {}))
+	var not_am := not Monarch3D.american(Content.maps.get("congo", {})) and not Monarch3D.american(Content.maps.get("borneo", {})) and not Monarch3D.american(Content.maps.get("daintree", {})) and not Monarch3D.american(Content.maps.get("masoala", {}))
+	var n_am := 0
+	for mid in Content.maps:
+		if Monarch3D.american(Content.maps[mid]):
+			n_am += 1
+	Monarch3D.set_map(Content.maps.get("congo", {}))
+	var fx3 := Scenery3D._fauna_node(root, "swallowtail", rng)
+	var tint: Vector4 = (fx3.node as GeometryInstance3D).get_instance_shader_parameter("wing_tint")
+	var sw := Color(String(Scenery3D.FAUNA.swallowtail.colors[0]))
+	Monarch3D.set_map(Content.maps.get("amazon", {}))
+	var fx4 := Scenery3D._fauna_node(root, "morpho", rng)
+	var tint4: Vector4 = (fx4.node as GeometryInstance3D).get_instance_shader_parameter("wing_tint")
+	check("monarchs only in the American jungles (%d of %d); Africa, Asia, Australia and Madagascar keep their own colours, same size and flight" % [n_am, Content.maps.size()], am and not_am and n_am >= 7 and n_am < Content.maps.size() and String(fx3.kind) == "monarch" and tint.w > 0.5 and is_equal_approx(tint.x, sw.r) and tint4.w < 0.5, "tint %s, amazon %s" % [tint, tint4])
 	RemoteConfig.config.flags["monarch_butterflies"] = false
 	var fx2 := Scenery3D._fauna_node(root, "morpho", rng)
 	check("switch monarch_butterflies off: the jungle's own butterflies come back", String(fx2.kind) == "butterfly")

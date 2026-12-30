@@ -114,7 +114,11 @@ view, where, steps, status) and `activity/*`.
   the vertex shader, a seed per butterfly from the instance uniform or the
   MultiMesh custom data), 1.4x the old size, for the scenery fauna
   (`Scenery3D._fauna_node`, kind "monarch") and the trail critters; 2D:
-  `HazardPainter._monarch`. Remote switch `monarch_butterflies`. Tests: phase
+  `HazardPainter._monarch`. Monarchs only in the American jungles
+  (`Monarch3D.american(map)`, by longitude; set per run by `set_map()` in both
+  views' `setup`); elsewhere the same wings take the species' colours
+  (`Monarch3D.paint()`, instance uniforms `wing_tint`/`wing_edge`). Remote
+  switch `monarch_butterflies`. Tests: phase
   audit `--only=monarch`. The elephant model was remade (one head).
 - **Promo codes (since 2026-12-28)**: the bar above Home's bottom bar
   (`scripts/ui/promo_bar.gd`, both home layouts) redeems codes from
