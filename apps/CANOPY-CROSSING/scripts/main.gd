@@ -39,8 +39,11 @@ func _ready() -> void:
 		return
 	# Developer / capture hooks: --fresh, --skip-tutorial, --skip-intros,
 	# --screen=<name>, --play=<mode>,<map>,<stage>,<animal>, --autoplay,
-	# --give=<berries>, --graphics=<auto|ultra|high|medium|low> (this launch
+	# --give=<berries>, --assume-gpu, --graphics=<auto|ultra|high|medium|low> (this launch
 	# only, above), --no-nudges (home opens without its pop-up cards)
+	# --assume-gpu: start runs from behind even on a software renderer (captures)
+	if args.has("--assume-gpu"):
+		Game.assume_gpu = true
 	if args.has("--fresh"):
 		Save.wipe()
 	if args.has("--skip-tutorial"):

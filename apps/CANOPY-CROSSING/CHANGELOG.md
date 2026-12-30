@@ -4,6 +4,31 @@ What changed for players, newest first. Version numbers follow
 `MAJOR.MINOR.PATCH`; every store build also gets a build number (the commit
 count, set by the release workflow).
 
+## Unreleased: an easier start
+
+- The game opens on Home, always, and a new player plays straight away: no
+  training run first (Eddie's choice). Their first run gives the training's
+  welcome gift (250 Berries). The training stays in Settings > Replay the
+  tutorial, and switch `training_first` puts it back in front of the first
+  Play. Switch `open_home`.
+- Home is the live jungle: your next level in 3D from behind, your animal
+  waiting at the start while the animals cross, the title and a row with the
+  film and what's on at the top, Play, Fly / Endless / Daily, the promo bar
+  and the bottom bar. Play (or a tap on the jungle) goes straight into the
+  level from behind, after the jungle's first dive story. Low graphics or no
+  graphics chip: the planet instead. Switch `live_home`.
+- Every run starts in the view from behind (Journey, Endless, Daily, the
+  training run, and the jump-in dive lands there). The eye button still
+  switches views; Settings > "Start every run" can go back to the last view
+  used. Not on a machine without a graphics chip, where 3D is too slow.
+  Switch `start_from_behind`.
+- The bottom bar (Home, World, Animals, Store, Pass) is on every main screen,
+  the screen you are on lit, so anything is one tap away. Switch
+  `bottom_bar_everywhere`.
+- Settings > "Home layout (preview)": the live jungle, today's earlier home,
+  A "Tidy" and C "Level path" (the jungle's levels as stepping stones), while
+  choosing. Switch `home_layout_picker`.
+
 ## Unreleased: animals that really walk, one elephant, monarchs
 
 - Monarchs only where they really live: the seven American jungles. In

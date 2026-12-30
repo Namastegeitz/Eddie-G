@@ -168,6 +168,9 @@ func _build_view() -> void:
 	# before the view from behind, so that older setting still counts)
 	var start := String(cfg.get("view", ""))
 	if start == "" and not autoplay:
+		# every run starts from behind (Game.start_view), else the last view
+		start = Game.start_view()
+	if start == "" and not autoplay:
 		start = String(Save.setting("run_view", ""))
 		if start == "" and bool(Save.setting("first_person", false)):
 			start = "fpv"
@@ -513,11 +516,11 @@ func _web_state(dt: float, now := false) -> void:
 
 ## The views the eye button steps through, in order: bird's-eye, from
 ## behind, first person (the tutorial keeps to bird's-eye and first person,
-## the two it teaches). Remote switches can turn the 3D views off.
+## the two it teaches, unless runs start from behind). Remote switches can turn the 3D views off.
 func views() -> Array:
 	var out := ["bird"]
 	if RemoteConfig.enabled("first_person"):
-		if RemoteConfig.enabled("chase_view") and cfg.get("mode", "") != "tutorial":
+		if RemoteConfig.enabled("chase_view") and (cfg.get("mode", "") != "tutorial" or Game.start_view() != ""):
 			out.append("chase")
 		out.append("fpv")
 	return out
@@ -1037,6 +1040,14 @@ func _settle(won: bool) -> Dictionary:
 		if cfg.mode == "tutorial":
 			earned += 250
 			extra.append("Welcome gift: 250 Berries")
+		elif not bool(Save.data.get("tutorial_done", false)) and RemoteConfig.enabled("open_home"):
+			# a new player who went straight from Home into a level (no
+			# training run) gets the training's welcome gift on their first run
+			earned += 250
+			extra.append("Welcome gift: 250 Berries")
+			Save.data.tutorial_done = true
+			Save.mark()
+			Analytics.funnel("tutorial_skipped")
 		if cfg.mode == "daily" and not bool(Save.data.daily_challenge.get("rewarded", false)) and int(Save.data.daily_challenge.get("day", -1)) in [-1, Progress.today()]:
 			earned += 50
 			Save.data.daily_challenge["rewarded"] = true
@@ -1178,6 +1189,8 @@ func _cond(c: String) -> bool:
 		return view == "fpv"
 	if c == "birdseye":
 		return view == "bird"
+	if c == "chase":
+		return view == "chase"
 	if c == "next_covered":
 		return world.lane(sim.row + 1).covered
 	if c == "" or c == "start":

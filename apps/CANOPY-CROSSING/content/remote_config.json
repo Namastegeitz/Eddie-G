@@ -17,7 +17,13 @@
     "jump_in": true,
     "promo_codes": true,
     "animal_steps": true,
-    "monarch_butterflies": true
+    "monarch_butterflies": true,
+    "open_home": true,
+    "start_from_behind": true,
+    "bottom_bar_everywhere": true,
+    "home_layout_picker": true,
+    "live_home": true,
+    "training_first": false
   },
   "min_build": 0,
   "latest_build": 0,
