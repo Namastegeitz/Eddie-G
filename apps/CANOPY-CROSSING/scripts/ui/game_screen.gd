@@ -96,7 +96,14 @@ func _ready() -> void:
 		tutorial_steps = Content.onboarding.get("tutorial", {}).get("steps", [])
 		_start()
 	elif not String(map.id) in Save.data.seen_intro and not autoplay:
-		_intro_card(true)
+		# right after the jungle's whole dive story, its facts card would be a
+		# second intro in a row: straight into play (still in Pause > About)
+		if cfg.get("dived", false) and RemoteConfig.enabled("dive_replaces_intro"):
+			Save.data.seen_intro.append(String(map.id))
+			Save.mark()
+			_start()
+		else:
+			_intro_card(true)
 	else:
 		_start()
 

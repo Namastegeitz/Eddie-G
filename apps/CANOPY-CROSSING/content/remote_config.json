@@ -23,7 +23,8 @@
     "bottom_bar_everywhere": true,
     "home_layout_picker": true,
     "live_home": true,
-    "training_first": false
+    "training_first": false,
+    "dive_replaces_intro": true
   },
   "min_build": 0,
   "latest_build": 0,

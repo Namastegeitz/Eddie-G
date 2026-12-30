@@ -17,6 +17,9 @@ count, set by the release workflow).
   and the bottom bar. Play (or a tap on the jungle) goes straight into the
   level from behind, after the jungle's first dive story. Low graphics or no
   graphics chip: the planet instead. Switch `live_home`.
+- No second intro: right after a jungle's dive story, its facts card no
+  longer stops the first run (it is still in Pause > About). Switch
+  `dive_replaces_intro`.
 - Every run starts in the view from behind (Journey, Endless, Daily, the
   training run, and the jump-in dive lands there). The eye button still
   switches views; Settings > "Start every run" can go back to the last view

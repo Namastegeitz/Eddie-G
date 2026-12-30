@@ -138,7 +138,9 @@ view, where, steps, status) and `activity/*`.
   the player never moved, the picture ending 420 px above the bottom so your
   animal stands over the Play card; the planet (`Hero`) on Low or without a
   GPU. Its Play passes `{"straight": true}` to `Game.play_journey()` (no dive
-  once the jungle's story is seen). Other layouts: `_friendly()`, `_tidy()`,
+  once the jungle's story is seen); after the whole story the run skips the
+  jungle's `IntroCard` (`dived` in the run config, switch
+  `dive_replaces_intro`). Other layouts: `_friendly()`, `_tidy()`,
   `_path()` (`LevelPath`), by setting `home_layout` (Settings "Home layout
   (preview)", switch `home_layout_picker`) or `--home=`. Tests: phase audit
   `--only=start`.
