@@ -78,6 +78,8 @@ func _ready() -> void:
 				await _animal_steps()
 			"monarch":
 				await _monarchs()
+			"start":
+				await _easy_start()
 		print("phase audit (%s): %d passed, %d failed" % [only, passed, failed])
 		Save.wipe()
 		Save.path = real_save
@@ -103,6 +105,7 @@ func _ready() -> void:
 	await _promo()
 	await _animal_steps()
 	await _monarchs()
+	await _easy_start()
 	await _stability()
 	await _play_store()
 	_phase8()
@@ -2264,6 +2267,7 @@ class FakeCrashlytics extends RefCounted:
 func _opening() -> void:
 	begin("New opening: friendly home, free flight, jump-in dive")
 	Save.wipe()
+	Save.set_setting("home_layout", "friendly")     # this section checks the 2026-12 friendly layout
 	Save.data.tutorial_done = true
 	Save.data.seen_intro = Content.playable_maps()
 	var main: Control = load("res://scenes/main.tscn").instantiate()
@@ -3320,3 +3324,186 @@ func _monarch_in_run() -> Dictionary:
 		if monarchs > 0:
 			break
 	return {"ok": monarchs > 0 and boxes == 0, "detail": "%s: %d monarchs, %d old wings" % [map_id, monarchs, boxes]}
+
+
+## Opens on Home, every run starts from behind, the bottom bar everywhere,
+## and the Home layout prototypes (2026-12-30).
+func _easy_start() -> void:
+	begin("Easy start: Home first, runs from behind, the bottom bar everywhere")
+	Save.wipe()
+	var main: Control = load("res://scenes/main.tscn").instantiate()
+	add_child(main)
+	await get_tree().process_frame
+	# a brand-new player opens on Home and plays straight away (Eddie's
+	# choice: no training run first; switch training_first brings it back)
+	Game.boot()
+	await get_tree().process_frame
+	var h: Control = Game.current
+	check("a new player opens on Home, no pop-ups, no training run (switches open_home on, training_first off)", Game.current_name == "home" and not Game.needs_training() and not Game.has_modal())
+	check("Home is the live jungle by default (switch live_home); without a graphics chip, the planet instead", HomeScreenScript().layout() == "live" and h.find_child("TapToPlay", true, false) != null and h.find_child("PlayCard", true, false) != null)
+	var play: Button = h.find_child("PlayCard", true, false)
+	if play:
+		play.pressed.emit()
+	await get_tree().process_frame
+	check("their first Play goes straight to the level (through the first dive)", Game.current_name in ["dive", "game"] and (Game.current_name == "dive" or String(Game.run_config.get("mode", "")) == "journey"), Game.current_name)
+	Save.data.seen_intro = Content.playable_maps()
+	Game.start_journey("amazon", 0)
+	await get_tree().process_frame
+	var g0: Control = Game.current
+	var first: Dictionary = g0.call("_settle", false)
+	check("their first run gives the training's welcome gift (250 Berries) and counts as onboarded", "Welcome gift: 250 Berries" in first.get("extra", []) and bool(Save.data.tutorial_done), str(first.get("extra", [])))
+	var second: Dictionary = g0.call("_settle", false)
+	check("...only once", not "Welcome gift: 250 Berries" in second.get("extra", []))
+	# the training run is still there, behind the switch (first let that
+	# ended run close: it settles once more on its way out)
+	Game.goto("home")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	Save.data.tutorial_done = false
+	RemoteConfig.config.flags["training_first"] = true
+	Game.goto("home")
+	await get_tree().process_frame
+	h = Game.current
+	play = h.find_child("PlayCard", true, false)
+	var said := ""
+	if play:
+		for l in play.find_children("*", "Label", true, false):
+			said += (l as Label).text + " "
+	check("switch training_first on: the Play card says the first go is a one-minute training run", play != null and "training" in said, said)
+	if play:
+		play.pressed.emit()
+	await get_tree().process_frame
+	check("...and the first Play starts the training run", Game.current_name == "game" and String(Game.run_config.get("mode", "")) == "tutorial", "%s %s" % [Game.current_name, Game.run_config])
+	RemoteConfig.config.flags["training_first"] = false
+	RemoteConfig.config.flags["open_home"] = false
+	Save.data.tutorial_done = false
+	Game.boot()
+	await get_tree().process_frame
+	check("switch open_home off: a new player starts in the training run as before", Game.current_name == "game" and String(Game.run_config.get("mode", "")) == "tutorial")
+	RemoteConfig.config.flags["open_home"] = true
+	Save.data.tutorial_done = true
+	Save.data.seen_intro = Content.playable_maps()
+	# the start view
+	var gpu := Game.assume_gpu
+	Game.assume_gpu = false
+	var soft := Game.start_view()
+	Game.assume_gpu = true
+	var behind := Game.start_view()
+	Save.set_setting("start_view", "last")
+	var last := Game.start_view()
+	Save.set_setting("start_view", "behind")
+	RemoteConfig.config.flags["start_from_behind"] = false
+	var off := Game.start_view()
+	RemoteConfig.config.flags["start_from_behind"] = true
+	check("every run starts from behind; the setting 'Last view used' and the switch start_from_behind turn it off", behind == "chase" and last == "" and off == "", "%s %s %s" % [behind, last, off])
+	check("not on a machine without a graphics chip, or with no screen (3D too slow to start in there)", soft == "" or (not Gfx.software() and DisplayServer.get_name() != "headless"))
+	check("the jump-in dive lands from behind too", Game.dive_view() == "chase")
+	Save.set_setting("run_view", "fpv")
+	Game.start_journey("amazon", 0)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var gs: Control = Game.current
+	check("a Journey level starts from behind, even if you last played in first person", Game.current_name == "game" and String(gs.get("view")) == "chase", String(gs.get("view")))
+	Game.start_tutorial()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	gs = Game.current
+	check("the training run starts from behind too, and can still show all three views", String(gs.get("view")) == "chase" and (gs.call("views") as Array).size() == 3)
+	var steps: Array = Content.onboarding.tutorial.steps
+	var look := steps.filter(func(st): return String(st.id) == "look_around")
+	var fp := steps.filter(func(st): return String(st.id) == "first_person")
+	check("its tips fit the view: from behind it points at the eye button; the canopy tip is for bird's-eye", look.size() == 1 and String(look[0].trigger).begins_with("chase") and fp.size() == 1 and String(fp[0].trigger).begins_with("birdseye"))
+	Game.assume_gpu = gpu
+	# the bottom bar on every main screen
+	var missing := []
+	for scr in ["world", "animals", "store", "pass", "settings"]:
+		Game.goto(scr)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		var bar: Control = Game.current.find_child("NavBar", true, false)
+		if bar == null:
+			missing.append(scr)
+			continue
+		var lit: Button = bar.find_child("Tab_" + scr, true, false)
+		if scr != "settings" and (lit == null or lit.pressed.get_connections().size() > 0):
+			missing.append(scr + " (not lit)")
+		# nothing hides under the bar
+		var content: Control = Game.current.get_child(0)
+		for c in Game.current.get_children():
+			if c is MarginContainer:
+				content = c
+				break
+		if content.get_global_rect().end.y > bar.get_global_rect().position.y + 1.0:
+			missing.append(scr + " (covered)")
+	check("the bottom bar is on World, Animals, Store, Pass and Settings, the screen you are on lit, nothing hidden under it", missing.is_empty(), str(missing))
+	Game.goto("world")
+	await get_tree().process_frame
+	var tab: Button = Game.current.find_child("Tab_animals", true, false)
+	if tab:
+		tab.pressed.emit()
+	await get_tree().process_frame
+	check("one tap on the bar goes straight to another screen (World to Animals)", Game.current_name == "animals")
+	RemoteConfig.config.flags["bottom_bar_everywhere"] = false
+	Game.goto("world")
+	await get_tree().process_frame
+	check("switch bottom_bar_everywhere off: World has only its Back button again", Game.current.find_child("NavBar", true, false) == null)
+	RemoteConfig.config.flags["bottom_bar_everywhere"] = true
+	Game.goto("settings")
+	await get_tree().process_frame
+	var sb: Button = Game.current.find_child("Start_last", true, false)
+	if sb:
+		sb.button_pressed = true
+	check("Settings: 'Start every run' from behind or in the last view used", sb != null and String(Save.setting("start_view", "")) == "last")
+	Save.set_setting("start_view", "behind")
+	# the Home layouts Eddie is choosing between
+	var want := {"tidy": ["PlayCard", "Tiles", "NavBar"], "live": ["PlayCard", "TapToPlay", "Tiles", "NavBar"], "path": ["LevelPath", "Tiles", "NavBar"]}
+	var bad := []
+	for lay in want:
+		Save.set_setting("home_layout", lay)
+		Game.goto("home")
+		await get_tree().process_frame
+		for key in want[lay]:
+			if Game.current.find_child(key, true, false) == null:
+				bad.append(lay + ":" + key)
+	check("the three Home layouts build (tidy, live jungle, level path)", bad.is_empty(), str(bad))
+	var gpu2 := Game.assume_gpu
+	Game.assume_gpu = true
+	Save.set_setting("home_layout", "live")
+	Game.goto("home")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var lj: Control = Game.current.find_child("LiveJungle", true, false)
+	var t0: float = lj.get("sim").wt if lj else 0.0
+	var r0: int = lj.get("sim").row if lj else -1
+	for i in 3:
+		await get_tree().process_frame
+	check("live jungle: your next level in 3D from behind, the animals moving, your animal waiting at the start", lj != null and lj.get("wv3") != null and String(lj.get("wv3").mode) == "chase" and lj.get("sim").wt > t0 and lj.get("sim").row == r0)
+	Save.set_flag("dive_amazon")
+	var lp_play: Button = Game.current.find_child("PlayCard", true, false)
+	if lp_play:
+		lp_play.pressed.emit()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	check("live jungle: Play goes straight into the level from behind (no dive once its story is seen)", Game.current_name == "game" and String(Game.current.get("view")) == "chase", Game.current_name)
+	Game.assume_gpu = gpu2
+	Save.set_setting("home_layout", "path")
+	Game.goto("home")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var lp: Control = Game.current.find_child("LevelPath", true, false)
+	if lp:
+		var ev := InputEventMouseButton.new()
+		ev.button_index = MOUSE_BUTTON_LEFT
+		ev.pressed = true
+		ev.position = lp.call("stone", 0)
+		lp.call("_gui_input", ev)
+	await get_tree().process_frame
+	check("level path: tapping the glowing stone plays that level", Game.current_name in ["dive", "game"])
+	Save.set_setting("home_layout", "friendly")
+	main.queue_free()
+	Game.goto("home")
+	await get_tree().process_frame
+
+
+func HomeScreenScript() -> Script:
+	return load("res://scripts/ui/home_screen.gd")

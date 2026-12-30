@@ -79,7 +79,8 @@ view, where, steps, status) and `activity/*`.
 - **Three views**: bird's-eye (2D `WorldView`), from behind (`WorldView3D`
   mode "chase", with your animal built by `scripts/view/player_3d.gd`) and
   first person (mode "fpv"). The eye button, X/V and gamepad Y step through
-  them (`GameScreen.views()`; the tutorial keeps to bird and fpv). Launch
+  them (`GameScreen.views()`; the tutorial keeps to bird and fpv unless runs
+  start from behind). Launch
   straight into one with `--play=... --chase` or `--fpv`. Remote switches:
   `first_person` (all 3D) and `chase_view`. The benchmark, perf gate and
   visual check cover all three.
@@ -120,6 +121,27 @@ view, where, steps, status) and `activity/*`.
   (`Monarch3D.paint()`, instance uniforms `wing_tint`/`wing_edge`). Remote
   switch `monarch_butterflies`. Tests: phase
   audit `--only=monarch`. The elephant model was remade (one head).
+- **Easy start (since 2026-12-30)**: `Game.boot()` opens Home always (switch
+  `open_home`). No training run first (Eddie's choice): `Game.needs_training()`
+  is true only with switch `training_first` (off as shipped); otherwise a new
+  player's first run gives the welcome gift and sets `tutorial_done`
+  (`GameScreen._settle`). `Game.start_view()` = "chase" (switch
+  `start_from_behind`, setting `start_view` "behind"/"last"; "" without
+  `Game.has_gpu()`: software renderer or headless, unless `Game.assume_gpu` /
+  `--assume-gpu`): GameScreen starts there (not for autoplay, so the benchmark
+  and perf gate are unchanged), `dive_view()` lands there, the tutorial allows
+  it (its `look_around` step; the canopy tip only in bird's-eye). `NavBar`
+  (`scripts/ui/nav_bar.gd`): the bottom bar, `NavBar.attach()` on World,
+  Animals, Store, Pass, Settings (switch `bottom_bar_everywhere`). Home is the
+  live jungle (`home_screen.gd` `_live()`, switch `live_home`): `LiveJungle`
+  is the next level's `WorldView3D` in chase mode, the level clock running,
+  the player never moved, the picture ending 420 px above the bottom so your
+  animal stands over the Play card; the planet (`Hero`) on Low or without a
+  GPU. Its Play passes `{"straight": true}` to `Game.play_journey()` (no dive
+  once the jungle's story is seen). Other layouts: `_friendly()`, `_tidy()`,
+  `_path()` (`LevelPath`), by setting `home_layout` (Settings "Home layout
+  (preview)", switch `home_layout_picker`) or `--home=`. Tests: phase audit
+  `--only=start`.
 - **Promo codes (since 2026-12-28)**: the bar above Home's bottom bar
   (`scripts/ui/promo_bar.gd`, both home layouts) redeems codes from
   `content/store/promo_codes.json` (letters and digits only, any case:

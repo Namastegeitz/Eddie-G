@@ -27,6 +27,7 @@ func _ready() -> void:
 	var m := UI.margin(root, 24, int(UI.safe_top(self)) + 16, 24, 24)
 	m.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(m)
+	NavBar.attach(self, m, "world")     # the bottom bar (switch bottom_bar_everywhere)
 	root.add_child(TopBar.make(self, true, "World"))
 	var seg := UI.hbox(8)
 	for md in ["journey", "endless"]:

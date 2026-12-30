@@ -9,6 +9,7 @@ func _ready() -> void:
 	var m := UI.margin(root, 24, int(UI.safe_top(self)) + 16, 24, 24)
 	m.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(m)
+	NavBar.attach(self, m, "")     # the bottom bar (switch bottom_bar_everywhere)
 	root.add_child(TopBar.make(self, true, "Settings"))
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -21,6 +22,10 @@ func _ready() -> void:
 	box.add_child(_slider("Sound effects", "sfx"))
 	box.add_child(_music_style())
 	box.add_child(_quality())
+	if RemoteConfig.enabled("home_layout_picker") and RemoteConfig.enabled("new_home"):
+		box.add_child(_home_layout())
+	if RemoteConfig.enabled("start_from_behind") and RemoteConfig.enabled("chase_view") and RemoteConfig.enabled("first_person"):
+		box.add_child(_start_view())
 	box.add_child(_fpv_view())
 	box.add_child(_toggle("Haptics", "haptics", "Light vibration on hops and hits."))
 	box.add_child(_toggle("Left-handed controls", "left_handed", "Ability button on the left."))
@@ -116,6 +121,68 @@ func _music_style() -> Control:
 
 
 ## First-person view: how much you see to the sides, above and ahead.
+## Home layout (preview, switch home_layout_picker): today's home or one of
+## the three prototypes Eddie is choosing between.
+func _home_layout() -> Control:
+	var v := UI.vbox(6)
+	v.add_child(UI.label("Home layout (preview)", 28))
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 8)
+	var group := ButtonGroup.new()
+	var cur := String(Save.setting("home_layout", "friendly"))
+	for st in [["friendly", "Today's home"], ["tidy", "A: Tidy"], ["live", "B: Live jungle"], ["path", "C: Level path"]]:
+		var b := Button.new()
+		b.name = "Home_" + String(st[0])
+		b.text = String(st[1])
+		b.toggle_mode = true
+		b.button_group = group
+		b.button_pressed = String(st[0]) == cur
+		b.custom_minimum_size = Vector2(0, 64)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.add_theme_font_size_override("font_size", 24)
+		b.toggled.connect(func(on):
+			if on:
+				Save.set_setting("home_layout", String(st[0]))
+				Analytics.event("settings_home_layout", {"layout": String(st[0])}))
+		grid.add_child(b)
+	v.add_child(grid)
+	var hint := UI.label("Try each one: tap Home on the bottom bar to see it.", 20, UI.MUTED)
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(hint)
+	return v
+
+
+## Start runs: from behind (the default) or in the view you last used.
+func _start_view() -> Control:
+	var v := UI.vbox(6)
+	v.add_child(UI.label("Start every run", 28))
+	var row := UI.hbox(8)
+	var group := ButtonGroup.new()
+	var cur := String(Save.setting("start_view", "behind"))
+	for st in [["behind", "From behind"], ["last", "Last view used"]]:
+		var b := Button.new()
+		b.name = "Start_" + String(st[0])
+		b.text = String(st[1])
+		b.toggle_mode = true
+		b.button_group = group
+		b.button_pressed = String(st[0]) == cur
+		b.custom_minimum_size = Vector2(0, 64)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.add_theme_font_size_override("font_size", 24)
+		b.toggled.connect(func(on):
+			if on:
+				Save.set_setting("start_view", String(st[0]))
+				Analytics.event("settings_start_view", {"view": String(st[0])}))
+		row.add_child(b)
+	v.add_child(row)
+	var hint := UI.label("The eye button still switches views during a run.", 20, UI.MUTED)
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(hint)
+	return v
+
+
 func _fpv_view() -> Control:
 	var v := UI.vbox(6)
 	v.add_child(UI.label("First-person view", 28))
