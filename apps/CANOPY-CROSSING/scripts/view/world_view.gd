@@ -38,6 +38,7 @@ func setup(run: RunSim, animal_def: Dictionary, look: Dictionary, trail_def: Dic
 	sim = run
 	map = run.world.map
 	Terrain.set_growth(run.world.gen)
+	Monarch3D.set_map(run.world.map)
 	pal = map.get("palette", {})
 	animal = animal_def
 	look_override = look
