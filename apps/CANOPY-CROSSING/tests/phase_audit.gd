@@ -80,6 +80,8 @@ func _ready() -> void:
 				await _monarchs()
 			"start":
 				await _easy_start()
+			"look":
+				await _free_look()
 		print("phase audit (%s): %d passed, %d failed" % [only, passed, failed])
 		Save.wipe()
 		Save.path = real_save
@@ -106,6 +108,7 @@ func _ready() -> void:
 	await _animal_steps()
 	await _monarchs()
 	await _easy_start()
+	await _free_look()
 	await _stability()
 	await _play_store()
 	_phase8()
@@ -3518,6 +3521,180 @@ func _easy_start() -> void:
 	Save.set_setting("home_layout", "friendly")
 	main.queue_free()
 	Game.goto("home")
+	await get_tree().process_frame
+
+
+
+## Free look (gate 0 of the neural pilot, 2026-12-31): in the 3D views a
+## finger held still then dragged tilts the camera from -85 to +85 degrees,
+## while a quick tap still hops and a swipe still hops that way; letting go
+## eases back to the view from behind. Portrait and landscape.
+func _free_look() -> void:
+	begin("Free look: hold and drag to look down at your feet or up at the canopy; taps and swipes still hop")
+	Save.wipe()
+	Save.data.tutorial_done = true
+	Save.data.seen_intro = Content.playable_maps()
+	for shape_v in [Vector2(720, 1280), Vector2(1280, 720)]:
+		var shape: Vector2 = shape_v
+		var tag := "portrait" if shape.y > shape.x else "landscape"
+		var holder := Control.new()
+		holder.size = shape
+		add_child(holder)
+		var gs: Control = load("res://scripts/ui/game_screen.gd").new()
+		gs.setup({"mode": "journey", "map": "amazon", "stage": 0, "seed": 7, "animal": "poison_dart_frog"})
+		holder.add_child(gs)
+		gs.size = shape
+		for i in 4:
+			await get_tree().process_frame
+		gs.set_view("chase", false)
+		var wv3: WorldView3D = gs.wv3
+		for i in 20:
+			gs._update_views(1.0 / 60.0)
+		var sim: RunSim = gs.sim
+		var cam: Camera3D = wv3.cam
+		var vp := Vector2(wv3.vp3.size)
+		var mid := shape * Vector2(0.5, 0.45)
+		var touch := func(pos: Vector2, pressed: bool):
+			var e := InputEventScreenTouch.new()
+			e.position = pos
+			e.pressed = pressed
+			gs._unhandled_input(e)
+		var drag := func(pos: Vector2):
+			var e := InputEventScreenDrag.new()
+			e.position = pos
+			gs._unhandled_input(e)
+		var settle := func():
+			for i in 90:
+				if not sim.hopping:
+					break
+				sim.step(1.0 / 60.0)
+		var on_screen := func(p: Vector3) -> bool:
+			if cam.is_position_behind(p):
+				return false
+			var q := cam.unproject_position(p)
+			return q.x >= 0.0 and q.y >= 0.0 and q.x <= vp.x and q.y <= vp.y
+		check("%s: a run can look around in the view from behind (switch free_look, setting on)" % tag, gs.can_look() and gs.view == "chase")
+		var base: float = cam.rotation_degrees.x
+		# a quick tap still hops
+		touch.call(mid, true)
+		touch.call(mid, false)
+		check("%s: a quick tap still hops forward, and the camera does not look" % tag, sim.hopping and not wv3.looking())
+		settle.call()
+		# a quick swipe still hops that way
+		touch.call(mid, true)
+		drag.call(mid + Vector2(70, 0))
+		touch.call(mid + Vector2(70, 0), false)
+		check("%s: a quick swipe still hops that way" % tag, sim.hopping and not wv3.looking())
+		settle.call()
+		var row0: int = sim.row
+		var x0: float = sim.x
+		# hold still, then drag up a third of the screen: look up, no hop
+		touch.call(mid, true)
+		gs._touch.time = Time.get_ticks_msec() - gs.LOOK_HOLD_MS - 30
+		gs._look_input(1.0 / 60.0)
+		check("%s: a finger held still starts the look" % tag, wv3.look_hold)
+		drag.call(mid - Vector2(0, shape.y / 3.0))
+		for i in 40:
+			gs._update_views(1.0 / 60.0)
+		var want := clampf(base + 60.0, -85.0, 85.0)
+		check("%s: dragging up a third of the screen tilts the camera up 60 degrees" % tag, absf(cam.rotation_degrees.x - want) < 1.5, "%.1f, wanted %.1f" % [cam.rotation_degrees.x, want])
+		# all the way up: the canopy and sky, the camera kept above the ground
+		drag.call(mid - Vector2(0, shape.y * 3.0))
+		for i in 40:
+			gs._update_views(1.0 / 60.0)
+		var fwd := -cam.global_transform.basis.z
+		check("%s: up to +85 degrees and no further: looking up into the canopy and sky" % tag, absf(cam.rotation_degrees.x - 85.0) < 0.6 and fwd.y > 0.99, "%.1f" % cam.rotation_degrees.x)
+		check("%s: ...with the camera still above the ground" % tag, cam.position.y >= wv3._stand + wv3.LOOK_FLOOR - 0.02, "%.2f" % cam.position.y)
+		# all the way down: over your animal, its feet in view
+		drag.call(mid + Vector2(0, shape.y * 6.0))
+		for i in 40:
+			gs._update_views(1.0 / 60.0)
+		var feet: Vector3 = wv3.player.global_position
+		check("%s: down to -85 degrees and no further" % tag, absf(cam.rotation_degrees.x + 85.0) < 0.6, "%.1f" % cam.rotation_degrees.x)
+		check("%s: ...looking down at your animal with its feet in view" % tag, on_screen.call(feet) and on_screen.call(feet + Vector3(0, 0.3, 0)))
+		check("%s: looking never moves your animal" % tag, sim.row == row0 and is_equal_approx(sim.x, x0) and not sim.hopping)
+		# let go: back behind your animal
+		touch.call(mid + Vector2(0, shape.y * 6.0), false)
+		check("%s: letting go after a look does not hop" % tag, not sim.hopping)
+		for i in 60:
+			gs._update_views(1.0 / 60.0)
+		check("%s: letting go eases back to the view from behind" % tag, not wv3.looking() and absf(cam.rotation_degrees.x - base) < 2.0, "%.1f vs %.1f" % [cam.rotation_degrees.x, base])
+		# a slow tap (held, never dragged) still hops
+		touch.call(mid, true)
+		gs._touch.time = Time.get_ticks_msec() - gs.LOOK_HOLD_MS - 30
+		gs._look_input(1.0 / 60.0)
+		touch.call(mid, false)
+		check("%s: a slow tap (held, not dragged) still hops" % tag, sim.hopping)
+		settle.call()
+		for i in 60:
+			gs._update_views(1.0 / 60.0)
+		# first person: looking down shows your body and feet
+		gs.set_view("fpv", false)
+		for i in 10:
+			gs._update_views(1.0 / 60.0)
+		check("%s: first person hides your animal until you look down" % tag, wv3.player == null or not wv3.player.visible)
+		touch.call(mid, true)
+		gs._touch.time = Time.get_ticks_msec() - gs.LOOK_HOLD_MS - 30
+		gs._look_input(1.0 / 60.0)
+		drag.call(mid + Vector2(0, shape.y * 6.0))
+		for i in 40:
+			gs._update_views(1.0 / 60.0)
+		feet = wv3.player.global_position if wv3.player else Vector3.ZERO
+		check("%s: first person looking down (-85): your animal's body and feet in view" % tag, wv3.player != null and wv3.player.visible and absf(cam.rotation_degrees.x + 85.0) < 0.6 and on_screen.call(feet))
+		drag.call(mid - Vector2(0, shape.y * 6.0))
+		for i in 40:
+			gs._update_views(1.0 / 60.0)
+		fwd = -cam.global_transform.basis.z
+		check("%s: first person looking up (+85): the canopy and sky, your animal hidden again" % tag, fwd.y > 0.99 and not wv3.player.visible)
+		touch.call(mid, false)
+		for i in 60:
+			gs._update_views(1.0 / 60.0)
+		check("%s: first person: letting go eases back" % tag, not wv3.looking() and not wv3.player.visible)
+		# the mouse wheel looks on a computer, then eases back by itself
+		var wheel := InputEventMouseButton.new()
+		wheel.button_index = MOUSE_BUTTON_WHEEL_UP
+		wheel.pressed = true
+		gs._unhandled_input(wheel)
+		for i in 20:
+			gs._update_views(1.0 / 60.0)
+		check("%s: the mouse wheel tilts the view" % tag, wv3.looking())
+		for i in 150:
+			gs._update_views(1.0 / 60.0)
+		check("%s: ...and it eases back by itself" % tag, not wv3.looking())
+		# bird's-eye: a held drag is a swipe, as before
+		gs.set_view("bird", false)
+		check("%s: no free look in bird's-eye" % tag, not gs.can_look())
+		holder.queue_free()
+		await get_tree().process_frame
+	# switches
+	RemoteConfig.config.flags["free_look"] = false
+	var gs2: Control = load("res://scripts/ui/game_screen.gd").new()
+	gs2.setup({"mode": "journey", "map": "amazon", "stage": 0, "seed": 7, "animal": "poison_dart_frog"})
+	add_child(gs2)
+	for i in 3:
+		await get_tree().process_frame
+	gs2.set_view("chase", false)
+	check("remote switch free_look off: no free look", not gs2.can_look())
+	RemoteConfig.config.flags["free_look"] = true
+	Save.set_setting("free_look", false)
+	check("setting Look around off: no free look", not gs2.can_look())
+	Save.set_setting("free_look", true)
+	# a finger down when the run stops (its lift never arrives) must not
+	# start a look once the run goes on
+	var press := InputEventScreenTouch.new()
+	press.position = Vector2(360, 600)
+	press.pressed = true
+	gs2._unhandled_input(press)
+	gs2.blocking = true
+	gs2._look_input(1.0 / 60.0)
+	gs2.blocking = false
+	gs2._touch.time = Time.get_ticks_msec() - 5000
+	gs2._look_input(1.0 / 60.0)
+	check("a press the run never saw lifted (it stopped meanwhile) does not start a look later", not gs2.wv3.look_hold and not gs2._touch.active)
+	gs2.sim.row = 3
+	gs2._look_input(1.0 / 60.0)
+	check("a few hops into the first 3D run, a tip says how to look around (once)", Save.flag("tip_free_look") and "look around" in String(gs2.toast.text), String(gs2.toast.text))
+	gs2.queue_free()
 	await get_tree().process_frame
 
 

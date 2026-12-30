@@ -36,7 +36,15 @@ var tut_done := {}
 var autoplay := false
 var bot_plan: Array = []
 var bot_steps := 999
-var _touch := {"active": false, "start": Vector2.ZERO, "time": 0.0, "fired": false}
+var _touch := {"active": false, "start": Vector2.ZERO, "time": 0.0, "fired": false, "look": false, "moved": 0.0, "last": Vector2.ZERO, "index": 0}
+## Free look (3D views): a finger held this long without moving starts it,
+## then a drag tilts the camera (a quick tap still hops, a swipe still hops
+## that way). A full-height drag turns the view LOOK_PER_SCREEN degrees.
+const LOOK_HOLD_MS := 320
+const LOOK_STILL_PX := 14.0
+const LOOK_PER_SCREEN := 180.0
+var _mouse_look := false
+var _pad_look := false
 
 var lbl_rows: Label
 var lbl_best: Label
@@ -414,12 +422,12 @@ func _update_hud() -> void:
 			b.modulate.a = 1.0 if a2.uses_left != 0 else 0.4
 
 
-func _toast(text: String, c := Color.WHITE) -> void:
+func _toast(text: String, c := Color.WHITE, hold := 0.9) -> void:
 	toast.text = text
 	toast.add_theme_color_override("font_color", c)
 	toast.modulate.a = 1.0
 	var tw := create_tween()
-	tw.tween_interval(0.9)
+	tw.tween_interval(hold)
 	tw.tween_property(toast, "modulate:a", 0.0, 0.4)
 
 
@@ -433,6 +441,7 @@ func _start() -> void:
 
 
 func _process(dt: float) -> void:
+	_look_input(dt)
 	if not started or paused or blocking or finished:
 		_update_views(dt)
 		return
@@ -518,7 +527,9 @@ func _web_state(dt: float, now := false) -> void:
 	_web_t = 0.25
 	var vs := get_viewport_rect().size
 	var eye := eye_btn.get_global_rect().get_center() / vs if eye_btn else Vector2(-1, -1)
-	JavaScriptBridge.eval("window.__canopy && (window.__canopy.game = {view: '%s', views: %s, row: %d, eye: [%.4f, %.4f], scene: '%s', fpv3d: %s, warm: %s});" % [view, JSON.stringify(views()), sim.row, eye.x, eye.y, world.lane(sim.row).scene, "true" if (wv3 != null and wv3.is_visible_in_tree()) else "false", "true" if fpv_warm else "false"], true)
+	var in3d := wv3 != null and wv3.is_visible_in_tree()
+	var pitch := wv3.cam.rotation_degrees.x if in3d else 0.0
+	JavaScriptBridge.eval("window.__canopy && (window.__canopy.game = {view: '%s', views: %s, row: %d, eye: [%.4f, %.4f], scene: '%s', fpv3d: %s, warm: %s, pitch: %.1f, looking: %s});" % [view, JSON.stringify(views()), sim.row, eye.x, eye.y, world.lane(sim.row).scene, "true" if in3d else "false", "true" if fpv_warm else "false", pitch, "true" if (in3d and wv3.looking()) else "false"], true)
 
 
 ## The views the eye button steps through, in order: bird's-eye, from
@@ -541,6 +552,52 @@ func next_view() -> String:
 
 func toggle_view() -> void:
 	set_view(next_view())
+
+
+## Whether a hold-and-drag (or wheel, right-drag, stick) looks around now:
+## in a 3D view, while the run is going. Remote switch free_look and the
+## setting "Look around".
+func can_look() -> bool:
+	return view != "bird" and wv3 != null and wv3.is_visible_in_tree() and started and not paused \
+		and not blocking and not finished and not autoplay and RemoteConfig.enabled("free_look") \
+		and bool(Save.setting("free_look", true))
+
+
+## Each frame: a finger held still long enough starts the look; the right
+## stick tilts it; anything that stops the run lets it go.
+func _look_input(dt: float) -> void:
+	if wv3 == null:
+		return
+	if not can_look():
+		if wv3.look_hold:
+			wv3.look_end()
+		_touch.look = false
+		_mouse_look = false
+		_pad_look = false
+		# touches are dropped while the run is stopped (a lift included), so
+		# forget the finger: a stale press must never start a look later
+		if not started or paused or blocking or finished or autoplay:
+			_touch.active = false
+		return
+	# once, a few hops into a player's first 3D run: how to look around
+	if sim.row >= 3 and not Save.flag("tip_free_look"):
+		Save.set_flag("tip_free_look")
+		_toast(String(Content.onboarding.get("store_prompts", {}).get("look_tip", {}).get("text", "Hold, then drag to look around")), Color.WHITE, 3.5)
+	if _touch.active and not _touch.fired and not _touch.look and _touch.moved <= LOOK_STILL_PX \
+			and Time.get_ticks_msec() - int(_touch.time) >= LOOK_HOLD_MS:
+		_touch.look = true
+		_touch.look_moved = 0.0
+		wv3.look_begin()
+		Sfx.haptic(12)
+	var ry := Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y)
+	if absf(ry) > 0.25:
+		if not _pad_look:
+			_pad_look = true
+			wv3.look_begin()
+		wv3.look_by(-ry * 140.0 * dt)
+	elif _pad_look:
+		_pad_look = false
+		wv3.look_end()
 
 
 func _ensure_wv3() -> void:
@@ -770,6 +827,11 @@ func _unhandled_input(event: InputEvent) -> void:
 				if not blocking:
 					Game.restart_run()
 				return
+			KEY_PAGEUP, KEY_PAGEDOWN:
+				if can_look():
+					wv3.look_nudge(10.0 if event.keycode == KEY_PAGEUP else -10.0)
+					get_viewport().set_input_as_handled()
+				return
 			KEY_X, KEY_V:
 				# step to the next view, like the eye button (any time the
 				# button itself could be tapped)
@@ -818,17 +880,50 @@ func _unhandled_input(event: InputEvent) -> void:
 			JOY_BUTTON_START:
 				_pause()
 		return
+	# free look on a computer: the mouse wheel, a right-button drag, Page Up/Down
+	if event is InputEventMouseButton and can_look():
+		match event.button_index:
+			MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN:
+				if event.pressed:
+					wv3.look_nudge(7.0 if event.button_index == MOUSE_BUTTON_WHEEL_UP else -7.0)
+				return
+			MOUSE_BUTTON_RIGHT:
+				_mouse_look = event.pressed
+				if event.pressed:
+					wv3.look_begin()
+				else:
+					wv3.look_end()
+				return
+	if event is InputEventMouseMotion and _mouse_look:
+		wv3.look_by(-event.relative.y * LOOK_PER_SCREEN / maxf(1.0, size.y))
+		return
 	if event is InputEventScreenTouch:
 		if event.pressed:
+			if _touch.active and event.index != int(_touch.index):
+				return
 			if _over_hud(event.position):
 				return
-			_touch = {"active": true, "start": event.position, "time": Time.get_ticks_msec(), "fired": false}
-		elif _touch.active:
-			if not _touch.fired and not _over_hud(event.position):
+			_touch = {"active": true, "start": event.position, "time": Time.get_ticks_msec(), "fired": false,
+				"look": false, "moved": 0.0, "last": event.position, "index": event.index, "look_moved": 0.0}
+		elif _touch.active and event.index == int(_touch.index):
+			if _touch.look:
+				wv3.look_end()
+				# held a little long but never dragged: it was a slow tap
+				if float(_touch.look_moved) < 10.0 and Time.get_ticks_msec() - int(_touch.time) < 700:
+					sim.hop(Vector2i(0, 1))
+			elif not _touch.fired and not _over_hud(event.position):
 				sim.hop(Vector2i(0, 1))
 			_touch.active = false
-	elif event is InputEventScreenDrag and _touch.active and not _touch.fired:
+			_touch.look = false
+	elif event is InputEventScreenDrag and _touch.active and event.index == int(_touch.index) and _touch.look:
+		var dy: float = float(_touch.last.y) - event.position.y
+		_touch.last = event.position
+		_touch.look_moved = float(_touch.look_moved) + absf(dy)
+		wv3.look_by(dy * LOOK_PER_SCREEN / maxf(1.0, size.y))
+	elif event is InputEventScreenDrag and _touch.active and event.index == int(_touch.index) and not _touch.fired:
 		var d: Vector2 = event.position - _touch.start
+		_touch.moved = maxf(float(_touch.moved), d.length())
+		_touch.last = event.position
 		if d.length() > 36.0:
 			_touch.fired = true
 			if absf(d.x) > absf(d.y):

@@ -4,6 +4,24 @@ What changed for players, newest first. Version numbers follow
 `MAJOR.MINOR.PATCH`; every store build also gets a build number (the commit
 count, set by the release workflow).
 
+## Unreleased: look around (neural pilot, gate 0)
+
+- Free look in the 3D views: hold your finger still for a third of a second,
+  then drag up or down to tilt the camera from -85° (down at your animal's
+  feet) to +85° (up into the canopy and sky). From behind, the camera swings
+  around your animal; in first person, looking down shows your own legs and
+  feet. Let go and it eases back behind your animal (at once with Reduce
+  motion). A quick tap still hops and a swipe still hops that way; a held
+  tap that never drags still hops. On a computer: the mouse wheel, a
+  right-drag or Page Up/Down; on a gamepad: the right stick. A one-time tip
+  explains it a few hops into the first 3D run. Settings > "Look around";
+  remote switch `free_look`. Looks only: nothing in the run reads it.
+- Neural-rendering pilot (skill `.claude/skills/neural-rendering`), reports in
+  `docs/neural/`: gate 0 (`gate0.md`, free look), gate 1 (`baseline.md`, the
+  inventory and baseline: 75.03 MB first visit, engine 39.51 MB, game data
+  35.19 MB; helpers in `tools/neural/`) and gate 2 (`assessment.md`, the
+  rebuild plan; nothing in it is applied until Eddie approves it).
+
 ## Unreleased: an easier start
 
 - The game opens on Home, always, and a new player plays straight away: no

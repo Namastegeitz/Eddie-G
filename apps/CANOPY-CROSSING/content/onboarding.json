@@ -189,6 +189,9 @@
     "canopy_tip": {
       "text": "Dense canopy ahead: tap the eye to see under the leaves",
       "scene_text": "{scene} ahead: tap the eye to see under the leaves"
+    },
+    "look_tip": {
+      "text": "Tip: hold your finger still, then drag up or down to look around"
     }
   },
   "nudges": {

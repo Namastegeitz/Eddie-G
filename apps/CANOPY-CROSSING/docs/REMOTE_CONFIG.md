@@ -35,6 +35,7 @@ file on the project's GitHub Pages site (no extra service, free).
 | `monarch_butterflies` | Each jungle's own butterflies come back (blue morphos, swallowtails and the rest) at their old size, and the trail's butterflies go back to two flat wings |
 | `open_home` | A new player starts in the training run again instead of on Home |
 | `training_first` | Off as shipped. On: a new player's first Play runs the one-minute training first (the Play card says so); off, they go straight into the level and get the welcome gift on their first run |
+| `free_look` | No free look in the 3D views: a held drag is a swipe again, and the Settings switch "Look around" is hidden |
 | `dive_replaces_intro` | A jungle's facts card shows again at the start of its first run, right after its dive story (it is always in Pause > About) |
 | `live_home` | Home is the 2026-12 friendly layout again instead of the live jungle (a layout picked in Settings stays) |
 | `start_from_behind` | Runs start in the view you last played in again (and the jump-in dive lands in first person); the "Start every run" setting is hidden |
