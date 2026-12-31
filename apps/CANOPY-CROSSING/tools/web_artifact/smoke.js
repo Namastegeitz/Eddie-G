@@ -1,15 +1,15 @@
 #!/usr/bin/env node
 // Web build smoke test, run by tools/build_web.sh after every web build.
 // Serves the packaged build, opens it in a phone-sized touch browser, taps
-// the eye button the way a finger does, and checks that the view from behind
-// and first person really show (the game reports its view, and the picture
+// the eye button the way a finger does, and checks that the view from behind,
+// the angled trail view and first person really show (the game reports its view, and the picture
 // changes to a 3D scene), that the tap did not also hop the animal, and that
-// a third tap goes back to bird's-eye. Then the X key steps through the
+// the taps go round to bird's-eye and back behind the animal. Then the X key steps through the
 // views, a tablet's finger taps do too, and so does a mouse click on a
 // desktop-sized window.
 // The phone and the desktop window open a level straight away (the page's
 // "?level" here adds the game's --skip-tutorial --skip-intros --play=...
-// launch switches), so all three views are there; a run starts in the view
+// launch switches), so all four views are there; a run starts in the view
 // from behind (since 2026-12-30). The tablet opens the page as a first-time
 // visitor does: Home, then a finger taps Play, the jungle's dive story is
 // tapped through, and the level starts from behind. Last, a phone opens
@@ -27,7 +27,7 @@ const shots = process.argv[4] || '';
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm', '.png': 'image/png' };
 const LEVEL_ARGS = ['--', '--skip-tutorial', '--skip-intros', '--play=journey,amazon,1'];
 const HOME_ARGS = ['--', '--skip-tutorial', '--skip-intros', '--no-nudges', '--screen=home'];
-const ALL_VIEWS = ['bird', 'chase', 'fpv'];
+const ALL_VIEWS = ['bird', 'chase', 'angled', 'fpv'];
 
 function serve() {
   return new Promise(resolve => {
@@ -116,8 +116,13 @@ async function switched(page, act) {
       return settled;
     };
     if (g0.view !== 'chase' || !g0.fpv3d) fail('expected a run to start in the view from behind, got ' + JSON.stringify(g0));
-    if (JSON.stringify(g0.views) !== JSON.stringify(ALL_VIEWS)) fail('a level should offer bird\'s-eye, from behind and first person, got ' + JSON.stringify(g0.views));
-    // the eye steps through three views: first person, bird's-eye, from behind
+    if (JSON.stringify(g0.views) !== JSON.stringify(ALL_VIEWS)) fail('a level should offer bird\'s-eye, from behind, angled and first person, got ' + JSON.stringify(g0.views));
+    // the eye steps through four views: angled, first person, bird's-eye, from behind
+    const ga = await tap();
+    const shotA = await page.screenshot();
+    if (shots) fs.writeFileSync(path.join(shots, 'smoke_angled.png'), shotA);
+    if (ga.view !== 'angled' || !ga.fpv3d) fail('a finger tap on the eye button did not switch to the angled trail view: ' + JSON.stringify(ga));
+    if (ga.row !== g0.row) fail(`the tap also hopped the animal (row ${g0.row} -> ${ga.row})`);
     const g1 = await tap();
     const shot1 = await page.screenshot();
     if (shots) fs.writeFileSync(path.join(shots, 'smoke_fpv.png'), shot1);
@@ -152,8 +157,12 @@ async function switched(page, act) {
     console.log('first person picture: change %s, mean %s, contrast %s', diff2.change.toFixed(3), diff2.mean.toFixed(2), diff2.contrast.toFixed(3));
     if (diff2.change < 0.05) fail('first person barely differs from bird\'s-eye');
     if (diff2.mean < 0.03 || diff2.mean > 0.97 || diff2.contrast < 0.03) fail('the first-person picture is blank or flat');
+    const diff3 = await compare(shot2, shotA);
+    console.log('angled trail picture: change %s, mean %s, contrast %s', diff3.change.toFixed(3), diff3.mean.toFixed(2), diff3.contrast.toFixed(3));
+    if (diff3.change < 0.05) fail('the angled trail view barely differs from bird\'s-eye');
+    if (diff3.mean < 0.03 || diff3.mean > 0.97 || diff3.contrast < 0.03) fail('the angled trail picture is blank or flat');
     const g3 = await tap();
-    if (g3.view !== 'chase' || !g3.fpv3d) fail('a third tap did not come back down behind the animal: ' + JSON.stringify(g3));
+    if (g3.view !== 'chase' || !g3.fpv3d) fail('a fourth tap did not come back down behind the animal: ' + JSON.stringify(g3));
     // free look: a finger held still, then dragged up, tilts the camera up
     // without hopping; letting go eases it back behind the animal
     {
@@ -190,7 +199,7 @@ async function switched(page, act) {
       await cdp.detach();
     }
     // the X key steps through them too
-    for (const want of ['fpv', 'bird', 'chase']) {
+    for (const want of ['angled', 'fpv', 'bird', 'chase']) {
       const g = await switched(page, () => page.keyboard.press('x'));
       console.log(`key X: -> ${g.view}`);
       if (g.view !== want) fail(`pressing X did not switch to ${want}: ` + JSON.stringify(g));
@@ -282,5 +291,5 @@ async function switched(page, act) {
     await browser.close();
     srv.close();
   }
-  if (!process.exitCode) console.log('web smoke: runs start from behind; hold and drag looks up without hopping; the three views switch by touch on a phone, by mouse click and with the X key; a first visit opens Home and Play starts the level from behind on a tablet; a promo code typed on a phone opens every jungle');
+  if (!process.exitCode) console.log('web smoke: runs start from behind; hold and drag looks up without hopping; the four views switch by touch on a phone, by mouse click and with the X key; a first visit opens Home and Play starts the level from behind on a tablet; a promo code typed on a phone opens every jungle');
 })();
