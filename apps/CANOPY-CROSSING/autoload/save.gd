@@ -13,6 +13,10 @@ signal changed
 
 const PATH := "user://canopy_save.json"
 const BACKUP := "user://canopy_save.bak.json"
+## The desktop shortcut's brand-new game (web page "#fresh", launch flag
+## --new-game, remote switch fresh_shortcut): a save of its own, begun again
+## each time, so every player's saved game on this device stays as it was.
+const FRESH := "user://canopy_save_fresh.json"
 const VERSION := 2
 
 var data: Dictionary = {}
@@ -185,6 +189,27 @@ func flush() -> void:
 	if path == Accounts.save_path():
 		Accounts.note_save(data)
 		Accounts.backend.push(Accounts.active_id, text)
+
+
+## Play a brand-new game in the fresh save (see FRESH). The device's
+## settings (graphics, sound) come along; the players' list and every
+## player's save are not touched.
+func start_fresh() -> void:
+	var keep := {}
+	for k in Accounts.DEVICE_SETTINGS:
+		if data.get("settings", {}).has(k):
+			keep[k] = data.settings[k]
+	path = FRESH
+	data = defaults()
+	_migrate()
+	for k in keep:
+		data.settings[k] = keep[k]
+	flush()
+	changed.emit()
+
+
+func is_fresh() -> bool:
+	return path == FRESH
 
 
 func wipe() -> void:

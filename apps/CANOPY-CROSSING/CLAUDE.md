@@ -131,8 +131,13 @@ view, where, steps, status) and `activity/*`.
   `tools/walk_sheet.tscn` takes `--yaw=`/`--pitch=`. Crocodiles:
   `scripts/view/swim.gd` (`Swim`, switch `croc_swim`). Angled trail view:
   GameScreen view `"angled"` = WorldView3D mode "chase" with `angled`
-  (`ANGLED` framing; switch `angled_view`; launch with `--angled`). Tests:
-  phase audit `--only=legs`, `--only=swim`, `--only=angled`.
+  (`ANGLED` framing; switch `angled_view`; launch with `--angled`). The
+  desktop shortcut's brand-new game: the web page turns `#fresh` into
+  `--new-game` (`tools/web_artifact/canopy-crossing.html`), `main.gd` calls
+  `Save.start_fresh()` (its own file `Save.FRESH`, begun again each time,
+  device settings kept, the players' list untouched; switch
+  `fresh_shortcut`). Tests: phase audit `--only=legs`, `--only=swim`,
+  `--only=angled`, `--only=fresh`.
 - **Monarch butterflies (since 2026-12-29)**: `scripts/view/monarch_3d.gd`
   (`Monarch3D`): one mesh and one shared material (wing picture
   `assets/world/monarch_wing.png` from `tools/make_monarch.py`; flapping in

@@ -29,8 +29,11 @@ count, set by the release workflow).
   swimming fast, and a wake.
 - **The angled trail view**: a fourth view on the eye button (after the view
   from behind), up and off to the side, looking along the trail at a slant.
+- **The desktop shortcut starts a brand-new game** again (the web page
+  opened with `#fresh`): it plays in a save of its own, begun again each
+  time, so every player's saved game on the device stays as it was.
 - Looks only: every level plays exactly as before. Remote switches
-  `animal_legs`, `croc_swim` and `angled_view`.
+  `animal_legs`, `croc_swim`, `angled_view` and `fresh_shortcut`.
 
 ## Unreleased: Gold and Diamonds, a saved game for each player, and the Endless Challenge
 

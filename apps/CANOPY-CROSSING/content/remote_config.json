@@ -35,7 +35,8 @@
     "endless_challenge": true,
     "croc_swim": true,
     "animal_legs": true,
-    "angled_view": true
+    "angled_view": true,
+    "fresh_shortcut": true
   },
   "min_build": 0,
   "latest_build": 0,

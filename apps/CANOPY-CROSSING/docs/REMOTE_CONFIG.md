@@ -51,6 +51,7 @@ file on the project's GitHub Pages site (no extra service, free).
 | `croc_swim` | Crocodiles and caimans go back to the old dive (a quick drop and pop-up) and stiff lunge: no slow sink and slow rise, no swimming tail and paddling legs, no wake |
 | `animal_legs` | Fewer legs move: your own animal's legs and arms stop stepping on each hop (the old tuck of the feet comes back), the animals without a model lose their stepping legs, the tiger stops galloping as it charges, and snakes and tigers strike with the older smooth lunge |
 | `angled_view` | No angled trail view: the eye button steps through bird's-eye, behind and first person again |
+| `fresh_shortcut` | The desktop shortcut (the web page opened with `#fresh`, or `--new-game`) opens the player's own saved game instead of a brand-new one |
 
 A switch only turns an existing feature off or back on. Never use it to
 reveal something new: App Review guideline 2.5.19 forbids hidden or dormant
