@@ -11,7 +11,7 @@ import { getSkin } from './skins.js';
 import { applySkin, flashMaterial, updateSkinFx, setAura, refreshSkinExtras } from './skinlook.js';
 import { buildGear, updateGearFx } from './gear.js';
 import { getItem, GEAR_SLOTS } from './shop.js';
-import { addRim, rimAll, bakeStatic, tuftGeometry, canvas as makeCanvas } from './gfx.js';
+import { addRim, rimAll, bakeStatic, mergeGeometries, tuftGeometry, canvas as makeCanvas } from './gfx.js';
 import { TAU, clamp01, smooth, outBack, hump, JOINTS, SIDE, newPose, resetPose, setFace, setHand } from './posekit.js';
 import { SPECIES, speciesFor } from './species.js';
 import { SIGNATURES, GROOVES } from './signatures.js';
@@ -387,6 +387,8 @@ export class Monkey {
   constructor({ outlines = true } = {}) {
     this.outlines = true; // always built; setOutlines() shows or hides them
     this.outlinesOn = outlines;
+    this.lightOn = false; // Settings > Display > Lighter monkey (used on Low and Medium)
+    this.light = false; // wearing the lighter shapes right now
     this.root = new THREE.Group();
     this.root.name = 'monkey';
     this.j = {};
@@ -431,19 +433,57 @@ export class Monkey {
   }
 
   /** Cached geometry: sphere, capsule or tuft, smoother the bigger it is. */
-  geo(kind, a, b = 0, extra = 0) {
-    const key = `${kind}:${a}:${b}:${extra}`;
+  geo(kind, a, b = 0, extra = 0, light = false) {
+    const key = `${kind}:${a}:${b}:${extra}${light ? ':light' : ''}`;
     let g = this.geoCache.get(key);
     if (!g) {
       if (kind === 'sph') {
         const r = a;
-        const [w, h] = r >= 0.4 ? [48, 32] : r >= 0.2 ? [32, 22] : r >= 0.1 ? [24, 16] : [16, 10];
+        const [w, h] = light ? (r >= 0.4 ? [32, 22] : r >= 0.2 ? [22, 14] : r >= 0.1 ? [16, 10] : [12, 7])
+          : r >= 0.4 ? [48, 32] : r >= 0.2 ? [32, 22] : r >= 0.1 ? [24, 16] : [16, 10];
         g = new THREE.SphereGeometry(a + extra, w, h);
       } else if (kind === 'cap') g = new THREE.CapsuleGeometry(a + extra, b, 6, a >= 0.1 ? 24 : 14);
       else if (kind === 'tuft') g = tuftGeometry(a + extra, b + extra * 1.6, 12);
+      if (!light) g.userData.recipe = [kind, a, b, extra];
       this.geoCache.set(key, g);
     }
     return g;
+  }
+
+  /** The same mesh with about two-thirds of the detail in its spheres, or null if it has none. */
+  lightGeometry(mesh) {
+    const one = mesh.geometry.userData.recipe;
+    if (one) return one[0] === 'sph' ? this.geo(...one, true) : null;
+    if (!mesh.userData.parts || !mesh.userData.parts.some((p) => p.recipe[0] === 'sph')) return null;
+    const copies = mesh.userData.parts.map(({ recipe, at }) => this.geo(...recipe, true).clone().applyMatrix4(at));
+    return mergeGeometries(copies);
+  }
+
+  /**
+   * Swap the body between its full and lighter shapes. Lighter ones are built the
+   * first time they're needed. If that ever fails, the full monkey stays.
+   */
+  setLight(on) {
+    if (on === this.light || (on && this.lightFailed)) return;
+    const swaps = [];
+    try {
+      this.root.traverse((o) => {
+        if (!o.isMesh) return;
+        const u = o.userData;
+        if (on && u.lightGeo === undefined) u.lightGeo = this.lightGeometry(o);
+        if (on ? u.lightGeo : u.fullGeo) swaps.push(o);
+      });
+    } catch (e) {
+      this.lightFailed = true;
+      console.warn('Lighter monkey unavailable, keeping the full one:', e);
+      return;
+    }
+    for (const o of swaps) {
+      const was = o.geometry;
+      if (on) { o.userData.fullGeo = was; o.geometry = o.userData.lightGeo; } else { o.geometry = o.userData.fullGeo; o.userData.fullGeo = null; }
+      was.dispose(); // frees its graphics memory; it uploads again if it's needed again
+    }
+    this.light = on;
   }
 
   /** Add a shape (with its outline shell) to a parent group. */
@@ -1014,6 +1054,7 @@ export class Monkey {
   setQuality(level, Q) {
     this.level = level;
     if (Q) this.setOutlines(Q.outlines);
+    this.setLight(this.lightOn && (level === 'low' || level === 'medium'));
   }
 
   applyLook(equipped) {

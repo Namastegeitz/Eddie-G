@@ -35,6 +35,8 @@ export const DEFAULT_SETTINGS = {
   keys: null, // custom keyboard keys per move, e.g. { LA: 'j' } (null = Q W E / A S D)
   gamepad: true, // a game controller can play and move around the menus
   crashReports: true, // only used in builds where a crash service is set up
+  autoSharpness: false, // Auto graphics: lower the sharpness (85%, 70%) before dropping to Medium (Build One, 31 Dec 2026)
+  lightMonkey: false, // Low and Medium graphics: the monkey is built from fewer triangles (Build One, 31 Dec 2026)
   askRating: true, // phone apps: may show the store's rating box after a cleared level
 };
 

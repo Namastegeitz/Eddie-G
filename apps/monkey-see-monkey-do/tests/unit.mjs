@@ -293,7 +293,7 @@ check('monthly limit allows within it', Save.overLimit({ micros: 4990000, curren
   check('old save: fur colours become skins', d.owned.skin.includes('rainbow') && d.equipped.skin === 'rainbow' && !('fur' in d.owned));
   check('old save: gear kept', d.owned.hat.includes('party') && d.equipped.hat === 'party');
   check('old save: settings kept', d.settings.music === 0.4 && d.settings.naming === 'monkey' && d.settings.timer === 'relaxed' && d.settings.quality === 'low' && d.settings.latencyMs === 40 && d.settings.reduceMotion === true);
-  check('old save: new settings start at their no-change defaults', d.settings.prepareMaps === true && d.settings.fpsCap === 0 && d.settings.renderScale === 1 && d.settings.keys === null && d.settings.gamepad === true && d.settings.crashReports === true && d.settings.askRating === true);
+  check('old save: new settings start at their no-change defaults', d.settings.prepareMaps === true && d.settings.fpsCap === 0 && d.settings.renderScale === 1 && d.settings.keys === null && d.settings.gamepad === true && d.settings.crashReports === true && d.settings.askRating === true && d.settings.autoSharpness === false && d.settings.lightMonkey === false);
   check('old save: stats kept', d.stats.mixups['LA>RA'] === 2 && d.tutorialDone === true);
   check('old save: level unlocks follow the stars', Save.unlockedLevel() === 4);
   const again = JSON.parse(Buffer.from(Save.exportCode(), 'base64').toString('utf8'));
@@ -427,6 +427,83 @@ check('monthly limit allows within it', Save.overLimit({ micros: 4990000, curren
     }
     check(`${id}: groove can't be mistaken for a dance move`, arms <= 0.3 && nod <= 0.12 && lift <= 0.05 && gy <= 0.06, `arms ${arms.toFixed(2)}, nod ${nod.toFixed(2)}, lift ${lift.toFixed(2)}, height ${gy.toFixed(3)}`);
   }
+}
+
+// ---------------------------------------------------------------- Auto graphics steps (Build One)
+{
+  const { autoSteps, stepIndex, stepsKey, nextStep, probeStep, watchStep } = await import('../js/autoquality.js');
+  const names = (o) => autoSteps(o).map((s) => `${s.level}@${s.scale}`).join(' ');
+  check('auto steps: off = High, Medium, Low as before', names({ dpr: 3 }) === 'high@1 medium@1 low@1');
+  check('auto steps: on, phone screen = sharpness first', names({ sharpnessFirst: true, dpr: 3 }) === 'high@1 high@0.85 high@0.7 medium@1 low@1');
+  check('auto steps: on, ordinary monitor = never under one pixel per point', names({ sharpnessFirst: true, dpr: 1 }) === 'high@1 medium@1 low@1' && names({ sharpnessFirst: true, dpr: 1.25 }) === 'high@1 high@0.85 medium@1 low@1');
+  check('auto steps: a sharpness the player already chose is skipped', names({ sharpnessFirst: true, dpr: 2, userScale: 0.85 }) === 'high@1 high@0.7 medium@1 low@1' && names({ sharpnessFirst: true, dpr: 2, userScale: 0.7 }) === 'high@1 medium@1 low@1');
+
+  // Play Auto to the end on a pretend device: fps(step) is what it would measure there.
+  const settle = (steps, fps, target = 38) => {
+    let i = 0, prev = null, n = 0;
+    for (; n < 20; n++) { const r = probeStep(steps, i, prev, fps(steps[i]), target); i = r.i; prev = r.prev; if (r.done) return { at: `${steps[i].level}@${steps[i].scale}`, capped: r.capped, windows: n + 1 }; }
+    return { at: 'never settled', windows: n };
+  };
+  // the exact decisions js/main.js made before Build One (1.1.0, commit 0f855f5)
+  const before = (fps, target = 38) => {
+    let level = 'high', prev = null;
+    for (let n = 1; ; n++) {
+      const f = fps({ level, scale: 1 });
+      if (prev && prev.fps >= 20 && f < prev.fps * 1.05) return { at: `${prev.level}@1`, capped: true, windows: n };
+      if (f < target && level !== 'low') { prev = { level, fps: f }; level = level === 'high' ? 'medium' : 'low'; } else return { at: `${level}@1`, capped: false, windows: n };
+    }
+  };
+  const rnd = makeRng(20261231);
+  let same = 0, worse = 0, stuck = 0, softer = 0;
+  const N = 5000;
+  for (let k = 0; k < N; k++) {
+    // a random device: a fixed cost, a cost per pixel and a cost for High's extras, with a screen limit
+    const fixed = rnd() * 40, pixel = rnd() * 60, extras = rnd() * 20, cap = rnd() < 0.25 ? 30 : 60, target = rnd() < 0.2 ? 24 : 38;
+    const px = { high: 4, medium: 2.25, low: 1 }, ex = { high: 1, medium: 0.4, low: 0 };
+    const fps = (s) => Math.min(cap, 1000 / (fixed * (s.level === 'low' ? 0.6 : 1) + pixel * px[s.level] / 4 * s.scale ** 2 + extras * ex[s.level]));
+    const old = before(fps, target), off = settle(autoSteps({ dpr: 3 }), fps, target), on = settle(autoSteps({ sharpnessFirst: true, dpr: 3 }), fps, target);
+    if (JSON.stringify(old) === JSON.stringify(off)) same++;
+    if (on.at === 'never settled') stuck++;
+    // never leave a device slower than before unless it reaches the target anyway
+    const F = (at) => { const [level, sc] = at.split('@'); return fps({ level, scale: +sc }); };
+    if (F(on.at) < Math.min(target, F(old.at)) * 0.999) worse++;
+    if (on.at.startsWith('high@0') && !old.at.startsWith('high')) softer++;
+  }
+  check(`auto steps: off makes the same choice as before on ${N} pretend devices`, same === N, `${same} of ${N}`);
+  check('auto steps: on always settles', stuck === 0, stuck);
+  check('auto steps: on never leaves a device slower than before and under its target', worse === 0, `${worse} of ${N}`);
+  check('auto steps: on keeps High on some devices that used to drop', softer > 0, softer);
+
+  const S = autoSteps({ sharpnessFirst: true, dpr: 3 });
+  check('auto steps: far too slow goes straight to Medium', S[nextStep(S, 0, 15, 38)].level === 'medium');
+  check('auto steps: 85% is skipped when it can\'t be enough', S[nextStep(S, 0, 22, 38)].scale === 0.7 && S[nextStep(S, 0, 33, 38)].scale === 0.85);
+  const slowParts = settle(S, (s) => ({ high: 30, medium: 45, low: 60 })[s.level]);
+  check('auto steps: when softer doesn\'t help, Medium is still tried', slowParts.at === 'medium@1' && !slowParts.capped, JSON.stringify(slowParts));
+  const saver = settle(S, () => 30);
+  check('auto steps: a 30 frames-a-second screen goes back to full High', saver.at === 'high@1' && saver.capped, JSON.stringify(saver));
+  check('auto steps: a Sharpness or screen change is noticed', stepsKey(S) !== stepsKey(autoSteps({ sharpnessFirst: true, dpr: 3, userScale: 0.7 })) && stepsKey(S) !== stepsKey(autoSteps({ sharpnessFirst: true, dpr: 1 })) && stepsKey(autoSteps({ dpr: 3 })) === stepsKey(autoSteps({ dpr: 3, userScale: 0.7 })));
+
+  // while playing: with the setting off, the same steps at the same windows as before Build One
+  {
+    const off = autoSteps({ dpr: 3 });
+    let same2 = 0;
+    for (let k = 0; k < 2000; k++) {
+      const seq = Array.from({ length: 12 }, () => 10 + rnd() * 25);
+      let lv = 'high', slowN = 0; const was = [];
+      for (const f of seq) { if (lv === 'low') break; slowN = f < 24 ? slowN + 1 : 0; let step = false; if (slowN >= 2) { lv = lv === 'high' ? 'medium' : 'low'; slowN = 0; step = true; } was.push(`${lv}${step ? '+30' : ''}`); }
+      let i = 0, w = { slow: 0, soft: null }; const is = [];
+      for (const f of seq) { if (off[i].level === 'low') break; const r = watchStep(off, i, w, f, 24); i = r.i; w = { slow: r.slow, soft: r.soft }; is.push(`${off[i].level}${r.cooldown ? `+${r.cooldown}` : ''}`); }
+      if (was.join() === is.join()) same2++;
+    }
+    check('auto while playing: off is the same as before', same2 === 2000, `${same2} of 2000`);
+  }
+  const w1 = watchStep(S, 0, { slow: 1, soft: null }, 20, 24);
+  check('auto while playing: softens first, quietly', S[w1.i].scale === 0.85 && w1.soft === 20 && w1.cooldown === 2 && w1.say === null, JSON.stringify(w1));
+  const w2 = watchStep(S, w1.i, w1, 20.4, 24);
+  check('auto while playing: softening didn\'t help, so Medium comes next window', S[w2.i].level === 'medium' && w2.say === 'level' && w2.cooldown === 30, JSON.stringify(w2));
+  const w3 = watchStep(S, w1.i, w1, 27, 24);
+  check('auto while playing: softening helped, so it stays and says so', w3.i === w1.i && w3.say === 'soft' && w3.slow === 0 && w3.soft === null, JSON.stringify(w3));
+  check('auto steps: finds its place after a setting changes', stepIndex(autoSteps({ dpr: 3 }), 'high', 0.7) === 0 && stepIndex(S, 'high', 0.7) === 2 && stepIndex(S, 'low', 1) === 4);
 }
 
 console.log(`${pass} passed, ${fail} failed`);

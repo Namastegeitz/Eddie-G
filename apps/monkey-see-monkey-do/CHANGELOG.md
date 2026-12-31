@@ -17,6 +17,10 @@ Written for players. The newest version is at the top.
   letters (if you had turned them on or off, that choice is kept).
 
 **New**
+- **Two settings for slower devices** (Settings > Display, both off unless you
+  turn them on). **Soften first**: with Auto graphics, the picture gets a little
+  softer before shadows and scenery are switched off. **Lighter monkey**: on Low
+  and Medium the monkey is drawn with less round detail.
 - **Signature moves**: every animal has a move only it can pull off, and so do
   the Robo-Monkey, the Ghost and the Ninja. The tiger pounces and roars, the
   panda rolls right over, the cheetah sprints on the spot, the dragon breathes

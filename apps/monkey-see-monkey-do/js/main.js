@@ -9,6 +9,7 @@ import { UI } from './ui.js';
 import { Game } from './game.js';
 import { Input } from './input.js';
 import { setupPlatform } from './native.js';
+import { autoSteps, stepIndex, stepsKey, probeStep, watchStep } from './autoquality.js';
 import { Billing } from './billing.js';
 import { purchaseDone } from './storeui.js';
 import { installSafetyNet, recordError } from './safety.js';
@@ -77,6 +78,7 @@ async function boot() {
   app.billing = new Billing();
 
   let lastQuality = null;
+  let lastSoftenFirst = null;
   app.applySettings = () => {
     const st = Save.settings;
     audio.setVolumes(st.music, st.sfx);
@@ -85,17 +87,44 @@ async function boot() {
     document.body.classList.toggle('reduce-motion', !!st.reduceMotion);
     stage.reduceMotion = !!st.reduceMotion || matchMedia('(prefers-reduced-motion: reduce)').matches;
     monkey.danceAmp = st.reduceMotion ? 0.5 : 1;
+    monkey.lightOn = st.lightMonkey === true;
+    if (lastSoftenFirst !== null && lastSoftenFirst !== st.autoSharpness) app.restartAuto();
+    lastSoftenFirst = st.autoSharpness;
     if (st.quality !== lastQuality) {
       lastQuality = st.quality;
       app.setLevel(st.quality === 'auto' ? app.autoLevel : st.quality);
-    }
-    stage.setRenderScale(st.renderScale || 1);
+    } else monkey.setQuality(stage.level, QUALITY[stage.level]);
+    app.applySharpness();
     Crash.apply();
     ui.relabelPad();
   };
 
   // Graphics level actually in use (Auto starts at High and steps down if frames are slow)
   app.autoLevel = 'high';
+  app.autoScale = 1; // Auto's own sharpness step (only with "Soften first" on)
+  app.autoSteps = () => autoSteps({ sharpnessFirst: Save.settings.autoSharpness === true, userScale: Save.settings.renderScale || 1, dpr: window.devicePixelRatio || 1, maxDpr: QUALITY.high.dpr });
+  app.applySharpness = () => {
+    const st = Save.settings;
+    const auto = st.quality === 'auto' && st.autoSharpness === true ? app.autoScale : 1;
+    stage.setRenderScale(Math.min(st.renderScale || 1, auto));
+  };
+  /** Move Auto to one of its steps (js/autoquality.js). */
+  app.setAutoStep = (step) => {
+    const levelChanged = step.level !== app.autoLevel;
+    app.autoLevel = step.level;
+    app.autoScale = step.scale;
+    if (levelChanged) app.setLevel(step.level);
+    app.applySharpness();
+    return levelChanged;
+  };
+  /** Start Auto again from the top (after its setting changes). */
+  app.restartAuto = () => {
+    app.autoLevel = 'high';
+    app.autoScale = 1;
+    lastQuality = null;
+    if (app.gfxProbe) Object.assign(app.gfxProbe, { t: 0, n: 0, slow: 0, done: false, capped: false, prev: null, key: null, skip: 1 });
+    if (app.gfxWatch) Object.assign(app.gfxWatch, { t: 0, n: 0, slowWindows: 0, soft: null, cooldown: 0 });
+  };
   app.setLevel = (level) => {
     stage.setQuality(level);
     monkey.setQuality(stage.level, QUALITY[stage.level]);
@@ -208,7 +237,7 @@ async function boot() {
   app.gfxProbe = probe; // visible in the console for checking
   // Auto keeps watching while you play: if frames stay slow for 10 seconds
   // (a phone heating up), step down one more level, at most every 30 seconds.
-  const watch = { t: 0, n: 0, slowWindows: 0, cooldown: 0 };
+  const watch = { t: 0, n: 0, slowWindows: 0, soft: null, key: null, cooldown: 0 };
   app.gfxWatch = watch;
   let lastDraw = 0;
   const frame = () => {
@@ -250,22 +279,25 @@ async function boot() {
         if (probe.t >= 3) {
           // average frame rate over the window (frames can arrive in bursts, so count them, don't time each one)
           probe.fps = probe.n / probe.t;
-          if (probe.prev && probe.prev.fps >= 20 && probe.fps < probe.prev.fps * 1.05) {
-            // a lower level didn't help: the browser is capping the frame rate
-            // (battery saver, a 30 Hz screen), not the graphics. Go back up and stay.
-            app.autoLevel = probe.prev.level;
-            app.setLevel(app.autoLevel);
-            probe.capped = true;
-            probe.done = true;
-          } else if (probe.fps < target && app.autoLevel !== 'low') {
-            probe.prev = { level: app.autoLevel, fps: probe.fps };
-            app.autoLevel = app.autoLevel === 'high' ? 'medium' : 'low';
-            app.setLevel(app.autoLevel);
-            probe.skip = 1.2; // let the new level's shaders compile before measuring
+          const steps = app.autoSteps();
+          const at = stepIndex(steps, app.autoLevel, app.autoScale);
+          const key = stepsKey(steps);
+          if (probe.key && probe.key !== key) {
+            // Sharpness (or the screen) changed while measuring: this window mixes two
+            // pictures and probe.prev belongs to the old steps, so measure again
+            probe.prev = null;
+            probe.skip = 0.5;
           } else {
-            probe.done = true;
-            if (app.autoLevel === 'low') ui.toast('Graphics set to Low for smoother play. Change it in Settings.');
+            const r = probeStep(steps, at, probe.prev, probe.fps, target);
+            probe.prev = r.prev;
+            probe.capped = r.capped;
+            probe.done = r.done;
+            if (r.i !== at) {
+              app.setAutoStep(steps[r.i]);
+              probe.skip = 1.2; // let the new level's shaders compile before measuring
+            } else if (app.autoLevel === 'low') ui.toast('Graphics set to Low for smoother play. Change it in Settings.');
           }
+          probe.key = key;
           probe.t = 0; probe.n = 0; probe.slow = 0;
         }
       }
@@ -277,14 +309,17 @@ async function boot() {
         watch.n++;
         if (watch.t >= 5) {
           watch.fps = watch.n / watch.t;
-          watch.slowWindows = watch.fps < (cap ? cap * 0.75 : 24) ? watch.slowWindows + 1 : 0;
-          if (watch.slowWindows >= 2) {
-            app.autoLevel = app.autoLevel === 'high' || app.autoLevel === 'ultra' ? 'medium' : 'low';
-            app.setLevel(app.autoLevel);
-            ui.toast(`Graphics lowered to ${app.autoLevel === 'medium' ? 'Medium' : 'Low'} to keep play smooth.`);
-            watch.slowWindows = 0;
-            watch.cooldown = 30;
-          }
+          const steps = app.autoSteps();
+          const key = stepsKey(steps);
+          const at = stepIndex(steps, app.autoLevel, app.autoScale);
+          const r = watchStep(steps, at, { slow: watch.slowWindows, soft: watch.key === key ? watch.soft : null }, watch.fps, cap ? cap * 0.75 : 24);
+          watch.key = key;
+          watch.slowWindows = r.slow;
+          watch.soft = r.soft;
+          watch.cooldown = r.cooldown;
+          if (r.i !== at) app.setAutoStep(steps[r.i]);
+          if (r.say === 'level') ui.toast(`Graphics lowered to ${app.autoLevel === 'medium' ? 'Medium' : 'Low'} to keep play smooth.`);
+          else if (r.say === 'soft') ui.toast('Picture softened a little to keep play smooth.');
           watch.t = 0; watch.n = 0;
         }
       }

@@ -44,6 +44,7 @@ python3 -m http.server 8765 --bind 127.0.0.1 &            # source
 node tests/unit.mjs              # rules, saves, keys, controller mapping (seconds)
 node tests/smoke.js              # build starts, plays, controller works (1 min)
 node tests/acceptance.js         # full play-through on the source (25-40 min)
+node tests/build_one.js          # Soften first + Lighter monkey: effect and fallbacks (1 min)
 node tests/devices.js            # phone/tablet/laptop sizes on the build (ONLY=<name> for some)
 node tests/benchmark.js          # performance vs tests/benchmark-baseline.json (fails if 5% worse)
 SITE=https://namastegeitz.github.io/Eddie-G/ node tests/beta_site.js   # the live beta link

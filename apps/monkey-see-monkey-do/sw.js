@@ -5,7 +5,7 @@
 'use strict';
 
 // PRECACHE-START (generated, do not edit by hand)
-const VERSION = "f860aef8471b";
+const VERSION = "f63c310aa192";
 const PRECACHE = [
   "./",
   "manifest.webmanifest",
@@ -22,27 +22,37 @@ const PRECACHE = [
   "assets/icons/icon.svg",
   "css/game.css",
   "js/audio.js",
+  "js/autoquality.js",
   "js/billing.js",
+  "js/crash.js",
+  "js/foliage.js",
   "js/game.js",
+  "js/gamepad.js",
   "js/gear.js",
   "js/gfx.js",
   "js/input.js",
+  "js/keys.js",
   "js/levels.js",
   "js/main.js",
   "js/monkey.js",
   "js/moves.js",
   "js/native.js",
   "js/patterns.js",
+  "js/posekit.js",
   "js/rules.js",
+  "js/safety.js",
   "js/save.js",
   "js/shop.js",
+  "js/signatures.js",
   "js/skinlook.js",
   "js/skins.js",
+  "js/species.js",
   "js/stage.js",
   "js/store.js",
   "js/storeui.js",
   "js/ui.js",
   "js/wardrobe.js",
+  "js/vendor/sentry.min.js",
   "js/vendor/three.module.min.js",
   "index.html"
 ];

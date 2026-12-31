@@ -220,6 +220,7 @@ measured and why: [UPGRADE_REPORT.md](UPGRADE_REPORT.md). Store package:
 - **Custom keyboard keys** (Settings > Controls > Keyboard keys).
 - **Graphics:** Medium selectable, Sharpness, Frame-rate cap, Auto that keeps
   watching, and maps got ready ahead (no pause when a new map first opens).
+  Off by default: Soften first (`js/autoquality.js`) and Lighter monkey.
 - **Safety net:** every error is logged on the device (Settings > Help and
   privacy > Report a problem); a GPU reset pauses and carries on.
 - **Crash reports:** Sentry and Firebase Crashlytics are built in and off until

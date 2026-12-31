@@ -129,6 +129,8 @@ const SETTINGS = [
     { key: 'reduceMotion', type: 'toggle', label: 'Reduce motion', help: 'No camera shake, less confetti, calmer menus.' },
     { key: 'quality', type: 'seg', label: 'Graphics', options: [['auto', 'Auto'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['ultra', 'Ultra']], help: 'Auto starts at High and steps down (Medium, then Low) if your device struggles, and keeps watching while you play. Low: no outlines or shadows, plain scenery. Medium: outlines, grass and flowers, no shadows. High: sharp, soft shadows, full scenery. Ultra: full phone resolution and finer shadows (uses the most battery).' },
     { key: 'renderScale', type: 'seg', label: 'Sharpness', options: [[1, '100%'], [0.85, '85%'], [0.7, '70%']], help: 'Lower draws fewer pixels: smoother and cooler on older phones, a slightly softer picture.' },
+    { key: 'autoSharpness', type: 'toggle', label: 'Soften first', help: 'For Auto graphics. If your device struggles, the picture gets a little softer (85%, then 70% sharpness) before shadows and scenery are switched off. For phones, tablets and high-resolution screens; an ordinary PC monitor has no sharpness to spare, so nothing changes there.' },
+    { key: 'lightMonkey', type: 'toggle', label: 'Lighter monkey', help: 'On Low and Medium graphics the monkey is drawn with less round detail, which is a little smoother on older devices. High and Ultra look the same.' },
     { key: 'fpsCap', type: 'seg', label: 'Frame rate', options: [[0, 'Max'], [60, '60'], [30, '30']], help: 'Max follows your screen (up to 120 on fast screens). 30 saves the most battery. Timing and scoring are the same at any frame rate.' },
     { key: 'prepareMaps', type: 'toggle', label: 'Get maps ready ahead', help: 'Builds the next map while you read the results, so it opens without a pause. Turn off to save memory on very old phones.' },
   ] },
@@ -1489,6 +1491,8 @@ export class UI {
         <li>Ultra: up to ${QUALITY.ultra.dpr}x (a phone's full sharpness) and finer shadows. Uses the most battery.</li>
         <li>While you play, Auto keeps watching: if frames stay slow for about 10 seconds (a phone getting warm), it lowers the graphics one more step and tells you.</li>
         <li>Sharpness (100%, 85%, 70%) draws fewer pixels for a smoother, cooler game on older devices. Frame rate (Max, 60, 30) caps how often the picture is drawn to save battery.</li>
+        <li>Soften first (off unless you turn it on) makes Auto try High at 85% and then 70% sharpness before Medium, so shadows and scenery stay longer. It skips a step that would be too soft for your screen or wouldn't help enough.</li>
+        <li>Lighter monkey (off unless you turn it on) draws the monkey with less round detail on Low and Medium. High and Ultra don't change.</li>
         <li>Get maps ready ahead builds the next map while you read your results, so new maps open without a pause.</li>
         <li>Graphics never change timing, scoring or difficulty.</li>
       </ul>

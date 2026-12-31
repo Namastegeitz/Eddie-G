@@ -159,6 +159,8 @@ export function bakeStatic(group, { shallow = false } = {}) {
         _rel.multiplyMatrices(_inv, c.matrixWorld);
         const g = c.geometry.clone();
         g.applyMatrix4(_rel);
+        // how this shape was made, so a lighter copy can be built later (js/monkey.js setLight)
+        g.userData = c.geometry.userData.recipe ? { recipe: c.geometry.userData.recipe, at: _rel.clone() } : {};
         for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv', 'color'].includes(k)) g.deleteAttribute(k);
         buckets.get(key).items.push(g);
         victims.push(c);
@@ -186,6 +188,7 @@ export function bakeStatic(group, { shallow = false } = {}) {
       mesh.renderOrder = b.order || 0;
       mesh.userData.baked = true;
       if (b.outline) mesh.userData.outline = true;
+      if (chunk.every((g) => g.userData.recipe)) mesh.userData.parts = chunk.map((g) => g.userData);
       group.add(mesh);
       made.push(mesh);
       for (const g of chunk) g.dispose();
