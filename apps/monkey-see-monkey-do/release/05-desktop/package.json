@@ -21,6 +21,7 @@
   "build": {
     "appId": "com.namastegeitz.monkeydo",
     "publish": null,
+    "electronLanguages": ["en-US"],
     "productName": "Monkey See, Monkey Do",
     "copyright": "Monkey See, Monkey Do",
     "directories": { "output": "dist", "buildResources": "build" },
