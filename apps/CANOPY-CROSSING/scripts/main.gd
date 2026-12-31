@@ -40,6 +40,7 @@ func _ready() -> void:
 	if args.has("--no-boot"):
 		return
 	# Developer / capture hooks: --fresh, --skip-tutorial, --skip-intros,
+	# --new-game (a brand-new game in its own save: the web page's #fresh),
 	# --screen=<name>, --play=<mode>,<map>,<stage>,<animal>, --autoplay,
 	# --give=<gold>, --assume-gpu, --graphics=<auto|ultra|high|medium|low> (this launch
 	# only, above), --no-nudges (home opens without its pop-up cards)
@@ -48,6 +49,11 @@ func _ready() -> void:
 		Game.assume_gpu = true
 	if args.has("--fresh"):
 		Save.wipe()
+	# --new-game: the desktop shortcut's brand-new game, in a save of its own
+	var new_game := args.has("--new-game") and RemoteConfig.enabled("fresh_shortcut")
+	if new_game:
+		Save.start_fresh()
+		Store.share_device_products()
 	if args.has("--skip-tutorial"):
 		Save.data.tutorial_done = true
 		Save.mark()
@@ -75,5 +81,5 @@ func _ready() -> void:
 			Game.start_run(cfg)
 			return
 	Game.boot()
-	if not args.has("--no-nudges"):
+	if not args.has("--no-nudges") and not new_game:
 		Game.ask_players_on_start()

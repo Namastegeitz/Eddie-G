@@ -103,6 +103,8 @@ func _ready() -> void:
 				await _animal_legs()
 			"angled":
 				await _angled_view()
+			"fresh":
+				_fresh_game()
 			"monarch":
 				await _monarchs()
 			"start":
@@ -148,6 +150,7 @@ func _ready() -> void:
 	await _swim()
 	await _animal_legs()
 	await _angled_view()
+	_fresh_game()
 	await _monarchs()
 	await _easy_start()
 	await _free_look()
@@ -3556,6 +3559,43 @@ func _angled_view() -> void:
 	check("switch angled_view off: the eye button skips it", not ("angled" in gs2.views()))
 	gs2.free()
 	RemoteConfig.config.flags.erase("angled_view")
+
+
+func _fresh_game() -> void:
+	begin("The desktop shortcut's brand-new game (switch fresh_shortcut)")
+	check("switch fresh_shortcut ships on", RemoteConfig.enabled("fresh_shortcut"))
+	var old_path := Save.path
+	var old_data: Dictionary = Save.data.duplicate(true)
+	var mine := "user://test_fresh_player.json"
+	Save.path = mine
+	Save.data = Save.defaults()
+	Save.data.gold = 777
+	Save.data.tutorial_done = true
+	Save.data.settings.music = 0.3
+	Save.flush()
+	var before := FileAccess.get_file_as_string(mine)
+	var index_before := JSON.stringify(Accounts.index)
+	Save.start_fresh()
+	check("a brand-new game plays in a save of its own", Save.is_fresh() and Save.path == Save.FRESH and Save.path != mine)
+	check("...starting over: no Gold earned, the first run still to come", int(Save.data.gold) == int(Save.defaults().gold) and not bool(Save.data.get("tutorial_done", false)), "gold %d" % int(Save.data.gold))
+	check("...with this device's settings (sound, graphics)", is_equal_approx(float(Save.data.settings.get("music", -1.0)), 0.3))
+	Save.data.gold = 5
+	Save.flush()
+	check("the player's own saved game is not touched", FileAccess.get_file_as_string(mine) == before and before.length() > 100)
+	check("...nor the list of players", JSON.stringify(Accounts.index) == index_before)
+	check("the brand-new game is saved as it goes", int(JSON.parse_string(FileAccess.get_file_as_string(Save.FRESH)).get("gold", -1)) == 5)
+	Save.start_fresh()
+	check("the shortcut begins again each time", int(Save.data.gold) == int(Save.defaults().gold) and Save.is_fresh())
+	if FileAccess.file_exists("res://project.godot"):
+		var page := FileAccess.get_file_as_string("res://tools/web_artifact/canopy-crossing.html")
+		var boot := FileAccess.get_file_as_string("res://scripts/main.gd")
+		check("the web page turns #fresh into --new-game, and the game reads it", "#fresh" in page and "--new-game" in page and "--new-game" in boot and "start_fresh" in boot)
+	for p in [Save.FRESH, Save.FRESH.get_basename() + ".bak.json", mine, mine.get_basename() + ".bak.json"]:
+		if FileAccess.file_exists(p):
+			DirAccess.remove_absolute(p)
+	Save.path = old_path
+	Save.data = old_data
+	check("back to the player's own save afterwards", not Save.is_fresh())
 
 
 func _swim() -> void:

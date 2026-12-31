@@ -1,4 +1,5 @@
 <title>Canopy Crossing</title>
+<meta name="claude:search" content="A playable jungle crossing game. Hop a rainforest animal across logs, rivers and ant trails, by tap, swipe or keyboard. Four views: bird's-eye, behind, angled trail and first person. Every animal walks on its own legs; crocodiles swim, sink and rise slowly.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -226,7 +227,7 @@ body {
   function crashed(err) {
     const msg = err && err.message ? err.message : String(err);
     document.getElementById("crash-text").textContent =
-      "The game stopped (" + msg + "). Reload to carry on - your progress is saved.";
+      "The game stopped (" + msg + "). Reload to " + (location.hash.toLowerCase() === "#fresh" ? "start a new game." : "carry on - your progress is saved.");
     document.getElementById("crash").hidden = false;
   }
   function looksFatal(msg) {
@@ -251,6 +252,14 @@ body {
       reload.hidden = false;
     }
   }, 5000);
+
+  // The desktop shortcut opens this page with #fresh: a brand-new game at the
+  // main screen. It plays in a save of its own (Save.start_fresh), so the
+  // progress saved in this browser stays as it was.
+  const isFresh = function () { return location.hash.toLowerCase() === "#fresh"; };
+  const fresh = isFresh();
+  if (fresh) GODOT_CONFIG.args = GODOT_CONFIG.args.concat(GODOT_CONFIG.args.length ? [] : ["--"], ["--new-game"]);
+  window.addEventListener("hashchange", function () { if (isFresh() && !fresh) location.reload(); });
 
   let engine;
   try {
