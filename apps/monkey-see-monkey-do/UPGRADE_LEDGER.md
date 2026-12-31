@@ -212,4 +212,8 @@ new value. Details and numbers: `UPGRADE_REPORT.md`.
   axis), frame strips front and three-quarter, floor and framing measured on
   the real model (the ninja's flip was raised after its head dipped 10 cm into
   the floor upside down), a real-time run with sound (no errors).
-- Store "What's new" names the robot and the ghost. Still 1.1.0 build 2.
+- Also passed: smoke, acceptance 43/43, benchmark (at or better than the
+  baseline). Picture strip: `upgrade-shots/signature-moves-robot-ghost-ninja.png`.
+- Store "What's new" names the robot and the ghost. Still 1.1.0 build 2; the
+  kit bundle was rebuilt, re-signed with the upload key and passed bundletool.
+  Not published (beta link and game page still have the 19 Dec build).
