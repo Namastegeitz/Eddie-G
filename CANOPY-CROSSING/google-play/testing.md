@@ -8,10 +8,10 @@
   - [ ] It installs from the Play link and starts; the tutorial plays.
   - [ ] All three views (eye button): bird's-eye, from behind, first person.
   - [ ] Store: prices show in your currency (not "Unavailable"; if so, the products aren't created or active yet).
-  - [ ] Buy a map pack, an animal pack and an Amber pack with "Test card, always approves"; each unlocks once.
+  - [ ] Buy a map pack, an animal pack and a Diamond pack with "Test card, always approves"; each unlocks once.
   - [ ] "Always declines" shows a friendly message and unlocks nothing.
   - [ ] "Slow test card" says the purchase is waiting, then unlocks a few minutes later (reopen the game).
-  - [ ] Settings > Restore purchases after uninstalling and reinstalling brings back the packs (Amber isn't restored: it was used up when it was added).
+  - [ ] Settings > Restore purchases after uninstalling and reinstalling brings back the packs (Diamonds aren't restored: they were used up when they were added).
   - [ ] Settings > Privacy policy and Terms of use open and read well.
   - [ ] Leaving the app mid-run (a call, the home button) pauses it.
   - [ ] Play Console > **Pre-launch report** (runs automatically on Google's test phones): no crashes, no accessibility blockers.

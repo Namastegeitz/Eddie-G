@@ -73,7 +73,7 @@ func _classic() -> void:
 	title.add_theme_color_override("font_outline_color", Color("0a2012"))
 	root.add_child(title)
 	var a := Content.animal(String(Save.data.equipped_animal))
-	var skin := String(Save.data.equipped_skin.get(String(a.id), ""))
+	var skin := Economy.worn_skin(String(a.id))
 	if skin == "" and ModelView.has_for(String(a.id)):
 		# the detailed 3D model, turning and breathing
 		var mv := ModelView.make(String(a.id), Vector2(360, 340))
@@ -185,7 +185,7 @@ func _friendly() -> void:
 	# Endless and Daily
 	var row := UI.hbox(14)
 	var dc := Progress.daily_challenge()
-	for it in [["infinity", "Endless", "No finish line", Color("245c3a"), func(): Game.goto("world", {"mode": "endless"})],
+	for it in [["infinity", "Endless", "How far can you go?" if RemoteConfig.enabled("endless_challenge") else "No finish line", Color("245c3a"), func(): Game.goto("world", {"mode": "endless"})],
 			["calendar", "Daily", "Today: %s" % String(Content.map(String(dc.get("map", ""))).get("name", "")), Color("1e5670"), func(): Game.start_daily()]]:
 		var b := _card(it[3], 110, it[4])
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -458,7 +458,7 @@ func _tiles(h: int, glass := false) -> Control:
 	var items := []
 	if RemoteConfig.enabled("free_flight"):
 		items.append(["rocket", "Fly", "to the planet", Color("12304f"), func(): Game.goto("flight", {"from": "home"})])
-	items.append(["infinity", "Endless", "no finish line", Color("245c3a"), func(): Game.goto("world", {"mode": "endless"})])
+	items.append(["infinity", "Endless", "how far can you go?" if RemoteConfig.enabled("endless_challenge") else "no finish line", Color("245c3a"), func(): Game.goto("world", {"mode": "endless"})])
 	items.append(["calendar", "Daily", String(Content.map(String(dc.get("map", ""))).get("name", "")), Color("1e5670"), func(): Game.start_daily()])
 	for it in items:
 		var col: Color = it[3]
@@ -721,7 +721,7 @@ class Hero extends Control:
 		chip.add_child(UI.label("%s · level %d" % [String(a.get("name", "")), Skills.level_of(String(a.get("id", "")))], 22, UI.TEXT, true))
 		chip.position = Vector2(0, 288)
 		add_child(chip)
-		var skin := String(Save.data.equipped_skin.get(String(a.get("id", "")), ""))
+		var skin := Economy.worn_skin(String(a.get("id", "")))
 		var who: Control
 		if skin == "" and ModelView.has_for(String(a.get("id", ""))):
 			who = ModelView.make(String(a.id), Vector2(260, 240))
@@ -813,9 +813,9 @@ class Stones extends Control:
 func _status_line() -> String:
 	var parts := []
 	if Store.is_weekend():
-		parts.append(String(Content.live_ops.get("weekend", {}).get("label", "Weekend: 2x Berries")))
-	if int(Save.data.berry_doubler_until) > int(Time.get_unix_time_from_system()):
-		parts.append("Berry Doubler active")
+		parts.append(String(Content.live_ops.get("weekend", {}).get("label", "Weekend: 2x Gold")))
+	if int(Save.data.get("gold_doubler_until", 0)) > int(Time.get_unix_time_from_system()):
+		parts.append("Gold Doubler active")
 	var aow := Store.animal_of_week()
 	if aow != "":
 		parts.append("Animal of the week: %s" % String(Content.animal(aow).name))
@@ -831,12 +831,14 @@ func _nudges() -> void:
 	_nudge_shown = true
 	if _update_prompt():
 		return
+	if _economy_news():
+		return
 	if Progress.daily_reward_ready() and bool(Save.data.get("tutorial_done", false)):
 		var entry := Progress.daily_reward()
 		var nd: Dictionary = Content.onboarding.get("nudges", {}).get("daily_reward", {})
 		var card := PromptCard.make(String(nd.get("title", "Daily reward")),
 			String(nd.get("text", "")).format({"day": int(entry.get("day", 1))}) + "\n\n" + _reward_text(entry.get("reward", {})),
-			[{"id": "claim", "text": "Claim", "color": UI.ACCENT}, {"id": "later", "text": "Later"}], Widgets.CurrencyIcon.new("berries", 90))
+			[{"id": "claim", "text": "Claim", "color": UI.ACCENT}, {"id": "later", "text": "Later"}], Widgets.CurrencyIcon.new(_reward_icon(entry.get("reward", {})), 90))
 		card.closed.connect(func(c):
 			if c == "claim":
 				Progress.claim_daily_reward()
@@ -846,10 +848,10 @@ func _nudges() -> void:
 		return
 	# First unlock guide: right after the tutorial, point at the animals.
 	if bool(Save.data.get("tutorial_done", false)) and Save.data.owned_animals.size() <= Content.starters().size() \
-			and Economy.berries() >= 250 and not Save.flag("guide_first_unlock"):
+			and Economy.gold() >= int(Content.rarities.get("common", {}).get("gold", 125)) and not Save.flag("guide_first_unlock"):
 		Save.set_flag("guide_first_unlock")
-		var card2 := PromptCard.make("Unlock a new animal", "You have %d Berries — enough for a Common animal. Each one crosses differently." % Economy.berries(),
-			[{"id": "go", "text": "Choose an animal", "color": UI.ACCENT}, {"id": "later", "text": "Later"}], Widgets.CurrencyIcon.new("berries", 90))
+		var card2 := PromptCard.make("Unlock a new animal", "You have %d Gold, enough for a Common animal. Each one crosses differently." % Economy.gold(),
+			[{"id": "go", "text": "Choose an animal", "color": UI.ACCENT}, {"id": "later", "text": "Later"}], Widgets.CurrencyIcon.new("gold", 90))
 		card2.closed.connect(func(c):
 			if c == "go":
 				Game.goto("animals", {"filter_affordable": true}))
@@ -892,11 +894,34 @@ func _update_prompt() -> bool:
 	return true
 
 
+## Once, after the update that brought Gold and Diamonds (Save version 2):
+## what the old balances became. True if shown.
+func _economy_news() -> bool:
+	var n: Dictionary = Save.data.get("economy_news", {})
+	if n.is_empty() or Save.flag("seen_economy_news"):
+		return false
+	Save.set_flag("seen_economy_news")
+	var lines := ["Canopy Crossing now has Gold and Diamonds. Nothing you had is lost:"]
+	if int(n.get("berries", 0)) > 1:
+		lines.append("• Your %d Berries became %d Gold (2 Berries = 1 Gold, and every old price was halved too)." % [int(n.berries), int(n.gold)])
+	if int(n.get("amber", 0)) > 0:
+		lines.append("• Your %d Amber became %d Diamonds." % [int(n.amber), int(n.diamonds)])
+	lines.append("From now on, Berries and Amber are what you pick up on the trail. Trade them for Gold in the store.")
+	Game.modal(PromptCard.make("Gold and Diamonds", "\n".join(lines), [{"id": "ok", "text": "Great", "color": UI.ACCENT}], Widgets.CurrencyIcon.new("gold", 90)))
+	return true
+
+
+static func _reward_icon(r: Dictionary) -> String:
+	for cur in ["gold", "diamonds", "berries", "amber"]:
+		if r.has(cur):
+			return cur
+	return "heart" if String(r.get("item", "")) == "extra_life" else "gold"
+
+
 static func _reward_text(r: Dictionary) -> String:
-	if r.has("berries"):
-		return "+%d Berries" % int(r.berries)
-	if r.has("amber"):
-		return "+%d Amber" % int(r.amber)
+	for cur in Economy.CURRENCIES:
+		if r.has(cur):
+			return "+" + Economy.label(int(r[cur]), cur)
 	if r.has("item"):
 		return "+%d %s" % [int(r.get("count", 1)), String(Content.consumable(String(r.item)).get("name", r.item))]
 	if r.has("animal"):

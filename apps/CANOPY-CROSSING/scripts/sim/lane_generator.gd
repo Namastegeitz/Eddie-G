@@ -629,8 +629,15 @@ func _free_col(lane: Lane) -> int:
 	return -1
 
 
+## One random draw whatever the pool, so hazards and layouts stay the same;
+## only which pickup appears changes (figs, mangoes, passion fruit and cacao
+## pods since 2026-12-31, remote switch more_collectibles).
 func _pick_item() -> String:
-	var items: Array = Content.collectibles.get("items", [])
+	var items: Array = []
+	var more := RemoteConfig.enabled("more_collectibles")
+	for it in Content.collectibles.get("items", []):
+		if more or not it.has("since"):
+			items.append(it)
 	var total := 0.0
 	for it in items:
 		total += float(it.weight)

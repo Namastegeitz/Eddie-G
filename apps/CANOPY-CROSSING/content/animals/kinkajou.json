@@ -7,8 +7,8 @@
   "pack": "monteverde",
   "rarity": "rare",
   "unlock": {
-    "type": "berries",
-    "price": 600
+    "type": "gold",
+    "price": 300
   },
   "starter": false,
   "ability": {

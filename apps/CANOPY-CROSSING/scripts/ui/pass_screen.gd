@@ -102,10 +102,9 @@ func _row(tier: Dictionary) -> Control:
 
 class HomeScreenText:
 	static func reward(r: Dictionary) -> String:
-		if r.has("berries"):
-			return "%d Berries" % int(r.berries)
-		if r.has("amber"):
-			return "%d Amber" % int(r.amber)
+		for cur in Economy.CURRENCIES:
+			if r.has(cur):
+				return Economy.label(int(r[cur]), cur)
 		if r.has("item"):
 			return "%d× %s" % [int(r.get("count", 1)), String(Content.consumable(String(r.item)).get("name", r.item))]
 		if r.has("animal"):

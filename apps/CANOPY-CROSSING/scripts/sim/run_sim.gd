@@ -807,7 +807,7 @@ func _respawn() -> void:
 	_fx("respawn")
 
 
-## Continue after the last life is gone (Revive item, Amber or an ad).
+## Continue after the last life is gone (Revive item, Diamonds or an ad).
 func revive() -> void:
 	if state != "dead":
 		return

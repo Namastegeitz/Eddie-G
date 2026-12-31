@@ -83,6 +83,9 @@ func _draw() -> void:
 			Draw.ellipse_line(self, P.call(0.5, 0.5), s * 0.4, s * 0.4, color, w)
 			Draw.ellipse_line(self, P.call(0.5, 0.5), s * 0.16, s * 0.4, color, w * 0.8)
 			Draw.line(self, P.call(0.1, 0.5), P.call(0.9, 0.5), color, w * 0.8)
+		"person":
+			Draw.ellipse(self, P.call(0.5, 0.3), s * 0.18, s * 0.18, color)
+			Draw.poly(self, PackedVector2Array([P.call(0.16, 0.92), P.call(0.2, 0.68), P.call(0.34, 0.56), P.call(0.66, 0.56), P.call(0.8, 0.68), P.call(0.84, 0.92)]), color)
 		"paw":
 			Draw.ellipse(self, P.call(0.5, 0.66), s * 0.2, s * 0.17, color)
 			for c in [Vector2(0.2, 0.42), Vector2(0.38, 0.24), Vector2(0.62, 0.24), Vector2(0.8, 0.42)]:

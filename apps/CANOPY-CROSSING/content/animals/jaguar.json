@@ -9,7 +9,8 @@
   "unlock": {
     "type": "pack",
     "pack": "amazon",
-    "amber": 150
+    "diamonds": 150,
+    "gold": 1500
   },
   "starter": false,
   "ability": {

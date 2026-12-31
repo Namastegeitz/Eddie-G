@@ -25,7 +25,14 @@
     "live_home": true,
     "training_first": false,
     "dive_replaces_intro": true,
-    "free_look": true
+    "free_look": true,
+    "player_accounts": true,
+    "trading_post": true,
+    "diamond_exchange": true,
+    "early_unlocks": true,
+    "more_collectibles": true,
+    "free_diamonds": true,
+    "endless_challenge": true
   },
   "min_build": 0,
   "latest_build": 0,

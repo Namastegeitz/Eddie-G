@@ -13,7 +13,7 @@ every Journey stage is still beatable with the free Poison Dart Frog.
   "id": "ocelot", "number": 51, "name": "Ocelot",
   "region": "amazon", "home": "Amazon Basin", "pack": "amazon",
   "rarity": "rare",
-  "unlock": {"type": "berries", "price": 600},
+  "unlock": {"type": "gold", "price": 300},
   "ability": {"name": "Pounce", "summary": "Sprint dash (2 tiles)",
               "modules": [{"module": "dash", "tiles": 2, "cooldown": 6.0}]},
   "stats": {"hop_time": 0.13, "hitbox": 0.58},
@@ -27,8 +27,9 @@ every Journey stage is still beatable with the free Poison Dart Frog.
 }
 ```
 
-- **unlock.type**: `free` (starter), `berries`, `amber`, or `pack` (comes with
-  its `pack`'s map pack / animal pack; `"amber": 150` sells it alone).
+- **unlock.type**: `free` (starter), `gold`, `diamonds` (with an optional
+  `"gold"` price as the other way to pay), or `pack` (comes with its `pack`'s
+  map pack / animal pack; `"gold": 1500, "diamonds": 150` sells it alone).
 - **pack**: which regional pack bundles it. Packs are store products whose
   grants select animals by field (`{"type": "animals", "where": {"pack": "amazon"}}`),
   so a new animal joins its pack automatically.
@@ -241,7 +242,7 @@ results card says.
 - `water_restarts_run` (default `true`): falling into the water (open water,
   a platform that dives, slipping off, a flooding tide) starts the run over
   from the beginning of the same stage. No life is used and there's no
-  revive offer; Berries collected so far are kept and the run is recorded.
+  revive offer; Berries and Amber picked up so far are kept and the run is recorded.
   Other hazards (traffic, predators, quicksand, gullies, being carried
   off-screen) still cost a life. Set it to `false` for the old behaviour.
 - `restart_delay`: seconds of splash before the restart (default 1.2).
@@ -254,7 +255,7 @@ results card says.
 ## Skill levels: `content/skills.json`
 
 Every animal's signature ability levels up from 1 to `max_level` (5) with
-Berries (`cost`: Berries to reach each level). Runs use the animal's level.
+Gold (`cost`: Gold to reach each level). Runs use the animal's level.
 `rules` says how each ability-module parameter changes per level; a module
 parameter with no rule never changes. Rule fields:
 
@@ -273,9 +274,11 @@ first module, which the `hop_scale` rule shortens a little each level
 ## Store, live ops, seasons, onboarding
 
 - `content/store/catalog.json`: real-money `products` (type, price_usd,
-  store ids, `grants`), Berry/Amber `consumables`, `cosmetics`, `exchange`.
-  Grant types: flag, amber, berries, animal, animals (by filter), map, maps,
-  pass_premium, item, cosmetic.
+  store ids, `legacy_ids`, `grants`), Gold/Diamond `consumables`, `cosmetics`,
+  `trading` (Berries/Amber for Gold), `exchange` (Diamonds for Gold),
+  `early_unlock`, `run_gold`, `sandbox_prices` (see `docs/ECONOMY.md`).
+  Grant types: flag, gold, diamonds, berries, amber, animal, animals (by
+  filter), map, maps, pass_premium, item, cosmetic.
 - `content/store/live_ops.json`: daily deal pool, weekend multiplier, animal
   of the week rules, seasons (dates, featured region, pass file).
 - `content/store/daily_rewards.json`: the 7-day cycle.

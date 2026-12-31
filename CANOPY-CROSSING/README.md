@@ -30,7 +30,7 @@ is built by GitHub Actions from that folder; it's too big for git.
 
 ## Ready (done by Claude)
 
-- ✅ The game buys through Google Play (Godot Google Play Billing 3.3.0, Play Billing Library 9.1.0): Google's prices in the player's currency, purchases that wait for payment, consumable Amber, Restore purchases, a new pass product per season, and no "free sandbox" in the store build.
+- ✅ The game buys through Google Play (Godot Google Play Billing 3.3.0, Play Billing Library 9.1.0): Google's prices in the player's currency, purchases that wait for payment, consumable Diamonds, Restore purchases, a new pass product per season, and no "free sandbox" in the store build.
 - ✅ Ads switched off for good: no Remove Ads item, no video buttons, no ad setting, no advertising ID.
 - ✅ Privacy policy and terms of use inside the game (Settings), and online on GitHub Pages.
 - ✅ Version 1.0.0, target Android 16 (API 36), 16 KB memory pages; a test bundle built and passed every Play pre-check on 14 Dec 2026.

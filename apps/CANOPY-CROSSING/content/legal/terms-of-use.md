@@ -1,6 +1,6 @@
 # Canopy Crossing terms of use
 
-Last updated: 14 December 2026
+Last updated: 31 December 2026
 
 These terms are between you and {developer}, the developer of Canopy Crossing. Contact: {email}. By playing the game you agree to them. If you are a child, please read them with a parent or guardian.
 
@@ -10,10 +10,10 @@ You may play Canopy Crossing for your own, non-commercial enjoyment. Please don'
 
 ## Purchases and virtual items
 
-- Amber, Berries, animals, maps, packs and the Expedition Pass are virtual items. They have no money value, can't be exchanged for money and can only be used in the game.
+- Gold, Diamonds, Berries, Amber, animals, maps, packs and the Expedition Pass are virtual items. They have no money value, can't be exchanged for money and can only be used in the game.
 - Purchases are made through Google Play (or the store you got the game from), and that store's terms and refund policy apply. Nothing in these terms takes away your rights under the consumer law of your country.
 - One-time items (map packs, animal packs, bundles) stay yours: use Settings > Restore purchases to get them back on a new device signed in to the same store account.
-- Amber is used up when you spend it. The Expedition Pass unlocks the premium rewards of the current season only; each season's pass is sold separately.
+- Diamonds and Gold are used up when you spend them (Diamonds bought with money stay with the player who bought them; jungle and animal packs open for every player on the device). The Expedition Pass unlocks the premium rewards of the current season only; each season's pass is sold separately.
 - Children should ask a parent or guardian before buying anything.
 
 ## Changes to the game

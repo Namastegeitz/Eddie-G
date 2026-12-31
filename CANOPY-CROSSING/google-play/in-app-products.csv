@@ -1,5 +1,5 @@
 product_id,name,description,price_usd,kind
-starter_bundle,Starter Bundle,"300 Amber, 3 animals and the Congo Basin map.",4.99,"Bought once, kept forever"
+starter_bundle,Starter Bundle,"300 Diamonds, 3 animals and the Congo Basin map.",4.99,"Bought once, kept forever"
 mega_bundle,Mega Bundle,Every current map and every animal.,24.99,"Bought once, kept forever"
 expedition_pass.expedition_borneo,Expedition Pass (Borneo Expedition),Unlock the premium reward track for this season.,7.99,Bought once per season (2026-12-01 to 2027-01-31)
 animals_amazon,Amazon Animal Pack,Every animal from the Amazon pack.,3.99,"Bought once, kept forever"
@@ -30,7 +30,7 @@ map_maya_forest,Maya Forest Map Pack,The Maya Forest scene: 10 levels and its ha
 map_khao_sok,Khao Sok Map Pack,The Khao Sok scene: 10 levels and its hazards.,2.99,"Bought once, kept forever"
 map_cardamom,Cardamom Mountains Map Pack,"The Cardamom Mountains scene: 10 levels, its waterfalls, hazards and wildlife.",2.99,"Bought once, kept forever"
 map_el_yunque,El Yunque Map Pack,"The El Yunque scene: 10 levels, its waterfalls, hazards and wildlife.",2.99,"Bought once, kept forever"
-amber_100,100 Amber,Premium currency.,0.99,Consumable (the game uses it up: can be bought again)
-amber_550,550 Amber,Premium currency.,4.99,Consumable (the game uses it up: can be bought again)
-amber_1200,1200 Amber,Premium currency.,9.99,Consumable (the game uses it up: can be bought again)
-amber_3000,3000 Amber,Premium currency.,19.99,Consumable (the game uses it up: can be bought again)
+amber_100,100 Diamonds,Diamonds: the game's premium currency. Spend them or trade them for Gold.,0.99,Consumable (the game uses it up: can be bought again)
+amber_550,550 Diamonds,Diamonds: the game's premium currency. Spend them or trade them for Gold.,4.99,Consumable (the game uses it up: can be bought again)
+amber_1200,1200 Diamonds,Diamonds: the game's premium currency. Spend them or trade them for Gold.,9.99,Consumable (the game uses it up: can be bought again)
+amber_3000,3000 Diamonds,Diamonds: the game's premium currency. Spend them or trade them for Gold.,19.99,Consumable (the game uses it up: can be bought again)

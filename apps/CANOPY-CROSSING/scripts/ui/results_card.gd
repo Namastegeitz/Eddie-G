@@ -3,13 +3,21 @@ extends Control
 ## End of a run: what happened, what you earned, and where to go next.
 
 
-static func make(screen, won: bool, rows: int, berries: int, amber: int, rec: Dictionary, extra: Array) -> ResultsCard:
+## `settled` is GameScreen._settle's result: {"earned" (Gold), "pay"
+## (Economy.run_gold breakdown), "berries", "amber" (picked up), "rec", "extra"}.
+static func make(screen, won: bool, rows: int, settled: Dictionary) -> ResultsCard:
 	var c := ResultsCard.new()
-	c._build(screen, won, rows, berries, amber, rec, extra)
+	c._build(screen, won, rows, settled)
 	return c
 
 
-func _build(screen, won: bool, rows: int, berries: int, amber: int, rec: Dictionary, extra: Array) -> void:
+func _build(screen, won: bool, rows: int, settled: Dictionary) -> void:
+	var gold := int(settled.get("earned", 0))
+	var berries := int(settled.get("berries", 0))
+	var amber := int(settled.get("amber", 0))
+	var pay: Dictionary = settled.get("pay", {})
+	var rec: Dictionary = settled.get("rec", {})
+	var extra: Array = settled.get("extra", [])
 	var cfg: Dictionary = screen.cfg
 	var map: Dictionary = screen.map
 	var sim: RunSim = screen.sim
@@ -52,28 +60,55 @@ func _build(screen, won: bool, rows: int, berries: int, amber: int, rec: Diction
 	add_row.call("Score", str(sim.score))
 	if cfg.mode == "endless":
 		add_row.call("Best", "%d rows" % Progress.best_rows(String(map.id)))
-	var mult := Economy.berry_multiplier()
-	add_row.call("Berries", "+%d%s" % [berries, ("  (x%s)" % str(mult)) if mult > 1.0 else ""], Color("ff9a9a"))
+	var mult := float(pay.get("mult", 1.0))
+	add_row.call("Gold", "+%d%s" % [gold, ("  (x%s)" % str(mult)) if mult > 1.0 else ""], Color("ffd86a"))
+	add_row.call("Berries", "+%d" % berries, Color("ff9a9a"))
 	if amber > 0:
 		add_row.call("Amber", "+%d" % amber, UI.AMBER)
 	if int(rec.get("xp", 0)) > 0:
 		add_row.call("Pass XP", "+%d" % int(rec.xp), Color("9ad8ff"))
 	box.add_child(stats)
+	if cfg.mode != "tutorial" and not pay.is_empty():
+		var parts := []
+		if int(pay.get("clear", 0)) > 0:
+			parts.append("%s %d" % ["first clear" if pay.get("first", false) else "level clear", int(pay.clear)])
+		parts.append("distance %d" % int(pay.get("distance", 0)))
+		var why := "Gold: " + " + ".join(parts)
+		if int(pay.get("reduced", 0)) > 0:
+			why += ". Today's replay Gold is used up, so this run paid a quarter. First clears still pay in full."
+		box.add_child(UI.wrap_label(why, 21, UI.MUTED, HORIZONTAL_ALIGNMENT_CENTER))
+		var jar := Widgets.JarMeter.new(Vector2(520, 64))
+		jar.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		box.add_child(jar)
+		var tv := Economy.trade_value()
+		if int(tv.gold) > 0 and RemoteConfig.enabled("trading_post"):
+			var tb := UI.button("Trade %s%s for %s" % [Economy.label(int(tv.berries), "berries") if int(tv.berries) > 0 else "", (" + " if int(tv.berries) > 0 and int(tv.amber) > 0 else "") + (Economy.label(int(tv.amber), "amber") if int(tv.amber) > 0 else ""), Economy.label(int(tv.gold), "gold")], func(): pass, UI.GOLD, 24, 72)
+			tb.name = "TradeNow"
+			tb.pressed.connect(func():
+				var got := Economy.trade_all()
+				tb.disabled = true
+				tb.text = "Traded! +%d Gold" % got if got > 0 else "Nothing to trade"
+				if got > 0:
+					Sfx.play("purchase"))
+			box.add_child(tb)
 	for e in extra:
 		box.add_child(UI.label(String(e), 26, Color("9cf06a"), true, HORIZONTAL_ALIGNMENT_CENTER))
-	if rec.get("new_best", false) and cfg.mode != "tutorial":
+	var challenge: bool = cfg.mode == "endless" and rec.has("board") and RemoteConfig.enabled("endless_challenge")
+	if challenge:
+		_challenge(box, rec.board, map, rows)
+	elif rec.get("new_best", false) and cfg.mode != "tutorial":
 		box.add_child(UI.label("New best!", 34, Color("9cf06a"), true, HORIZONTAL_ALIGNMENT_CENTER))
-	if berries > 0 and cfg.mode != "tutorial" and Ads.rewards_offered():
-		var dbl := UI.button("Watch a video: double to %d Berries" % (berries * 2), func(): pass, UI.BLUE, 26, 80)
+	if gold > 0 and cfg.mode != "tutorial" and Ads.rewards_offered():
+		var dbl := UI.button("Watch a video: double to %d Gold" % (gold * 2), func(): pass, UI.BLUE, 26, 80)
 		dbl.pressed.connect(func():
 			dbl.disabled = true
-			screen.double_berries(berries, func(ok):
-				dbl.text = "Doubled! +%d Berries" % berries if ok else "No reward this time"))
+			screen.double_gold(gold, func(ok):
+				dbl.text = "Doubled! +%d Gold" % gold if ok else "No reward this time"))
 		box.add_child(dbl)
 	var row := UI.hbox(12)
 	match String(cfg.mode):
 		"tutorial":
-			box.add_child(UI.wrap_label("Spend your Berries on a new animal, then pick a region to explore.", 26, UI.TEXT, HORIZONTAL_ALIGNMENT_CENTER))
+			box.add_child(UI.wrap_label("Spend your Gold on a new animal, then pick a region to explore.", 26, UI.TEXT, HORIZONTAL_ALIGNMENT_CENTER))
 			var go := UI.button("Meet the animals", func(): screen.leave("animals"), UI.ACCENT, 32, 96)
 			box.add_child(go)
 			return
@@ -112,3 +147,28 @@ func _build(screen, won: bool, rows: int, berries: int, amber: int, rec: Diction
 	panel.modulate.a = 0.0
 	create_tween().tween_property(panel, "modulate:a", 1.0, 0.3)
 	Sfx.play("results" if won else "fail_jingle")
+
+
+## Endless Challenge: where this run lands on the player's own board, and a
+## button to see it.
+func _challenge(box: VBoxContainer, bd: Dictionary, map: Dictionary, rows: int) -> void:
+	var where := String(map.get("name", ""))
+	var prev := int(bd.get("previous_best", 0))
+	var msg := ""
+	var col := Color("9cf06a")
+	if bool(bd.get("jungle_best", false)) and prev > 0:
+		msg = "New personal best in %s! (was %d rows)" % [where, prev]
+	elif bool(bd.get("jungle_best", false)):
+		msg = "Your first Endless run in %s. Now beat it!" % where
+	elif int(bd.get("place", 0)) > 0:
+		msg = "Your #%d best run in %s. Best: %d rows (%d to beat it)." % [int(bd.place), where, prev, prev - rows + 1]
+		col = UI.TEXT
+	else:
+		msg = "Best in %s: %d rows. %d more to beat it." % [where, prev, prev - rows + 1]
+		col = UI.TEXT
+	var l := UI.wrap_label(msg, 28 if col != UI.TEXT else 24, col, HORIZONTAL_ALIGNMENT_CENTER)
+	l.name = "ChallengeResult"
+	box.add_child(l)
+	var b := UI.button("My best runs", func(): Game.modal(BestRunsCard.make(String(map.get("id", "")), String(bd.get("entry", {}).get("id", "")))), UI.GOLD, 26, 76)
+	b.name = "BestRuns"
+	box.add_child(b)

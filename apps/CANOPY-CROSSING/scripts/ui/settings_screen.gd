@@ -18,6 +18,8 @@ func _ready() -> void:
 	var box := UI.vbox(14)
 	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(box)
+	if RemoteConfig.enabled("player_accounts"):
+		_players(box)
 	box.add_child(_slider("Music", "music"))
 	box.add_child(_slider("Sound effects", "sfx"))
 	box.add_child(_music_style())
@@ -51,11 +53,13 @@ func _ready() -> void:
 		Store.restore()
 		Game.modal(PromptCard.make("Restore purchases", "Asked the store for your purchases. Anything found is restored.", [{"id": "ok", "text": "OK"}])), UI.PANEL_3, 26, 80))
 	box.add_child(UI.button("Reset all progress", func():
-		var card := PromptCard.make("Reset everything?", "Animals, maps, Berries and Amber you earned will be wiped. Purchases can be restored afterwards.",
+		var card := PromptCard.make("Reset everything?", "This player's levels, animals, Gold, Diamonds, Berries, Amber and best runs will be wiped. Other players on this device keep theirs. Jungle and animal packs bought with money stay.",
 			[{"id": "reset", "text": "Reset", "color": UI.DANGER}, {"id": "cancel", "text": "Cancel"}])
 		card.closed.connect(func(c):
 			if c == "reset":
 				Save.wipe()
+				Store.share_device_products()     # packs bought on this device stay open
+				Save.flush()
 				Game.boot())
 		Game.modal(card), Color("5a2a22"), 26, 80))
 	box.add_child(UI.button("Credits and licences", func(): Game.modal(_credits_card()), UI.PANEL_3, 26, 80))
@@ -66,6 +70,63 @@ func _ready() -> void:
 	var dbg := UI.label("Analytics events this session: %d · billing: %s · ads: %s" % [Analytics.buffer.size(), Store.backend.name_label, Ads.backend], 20, UI.MUTED)
 	dbg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(dbg)
+
+
+## Players on this device: who is playing, switch, add, rename, remove.
+func _players(box: VBoxContainer) -> void:
+	box.add_child(UI.label("Players", 30, UI.ACCENT, true))
+	var who := UI.label("Playing as %s · %d player%s on this device" % [Accounts.active_name(), Accounts.count(), "" if Accounts.count() == 1 else "s"], 26, UI.TEXT, true)
+	who.name = "PlayingAs"
+	box.add_child(who)
+	box.add_child(UI.wrap_label("Each player has their own saved game. Jungle and animal packs bought with money are shared by everyone on this device; Diamonds stay with the player who bought them. Names stay on this device.", 21, UI.MUTED))
+	var row := UI.hbox(10)
+	var sw := UI.button("Switch player", func(): Game.modal(PlayersCard.make()), UI.ACCENT, 24, 76)
+	sw.name = "SwitchPlayer"
+	sw.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(sw)
+	var rn := UI.button("Rename", func():
+		PlayersCard.ask_name("Rename %s" % Accounts.active_name(), Accounts.active_name(), func(t: String, cancelled: bool):
+			if cancelled:
+				return
+			var r := Accounts.rename(Accounts.active_id, t)
+			Game.goto("settings", {}, false)
+			if String(r.get("note", "")) != "":
+				Game.modal(PromptCard.make("Renamed", String(r.note), [{"id": "ok", "text": "OK"}]))), UI.PANEL_3, 24, 76)
+	rn.name = "RenamePlayer"
+	rn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(rn)
+	box.add_child(row)
+	if Accounts.count() > 1:
+		var rm := UI.button("Remove a player", func(): Game.modal(_remove_card()), Color("5a2a22"), 24, 72)
+		rm.name = "RemovePlayer"
+		box.add_child(rm)
+		var ask := CheckButton.new()
+		ask.text = "Ask who's playing when the game opens"
+		ask.button_pressed = bool(Accounts.index.get("ask_on_start", true))
+		ask.add_theme_font_size_override("font_size", 24)
+		ask.toggled.connect(func(on): Accounts.set_ask_on_start(on))
+		box.add_child(ask)
+
+
+func _remove_card() -> PromptCard:
+	var btns := []
+	for p in Accounts.players():
+		if String(p.id) != Accounts.active_id:
+			btns.append({"id": String(p.id), "text": "Remove %s" % String(p.name), "color": Color("7a3a2a")})
+	btns.append({"id": "cancel", "text": "Cancel"})
+	var card := PromptCard.make("Remove a player", "Pick a player to remove (you can't remove the one playing now).", btns)
+	card.closed.connect(func(id):
+		if id == "cancel":
+			return
+		var p := Accounts.find(id)
+		var sure := PromptCard.make("Remove %s?" % String(p.get("name", "")), "Their levels, Gold, Diamonds, animals and settings leave this device. Purchases made with money stay on the device for everyone.",
+			[{"id": "yes", "text": "Remove", "color": UI.DANGER}, {"id": "no", "text": "Keep"}])
+		sure.closed.connect(func(c):
+			if c == "yes":
+				Accounts.remove(id)
+				Game.goto("settings", {}, false))
+		Game.modal(sure))
+	return card
 
 
 func _slider(label: String, key: String) -> Control:

@@ -34,12 +34,14 @@ func _ready() -> void:
 			Gfx.forced = a.substr(11)
 	Gfx.apply(get_tree())
 	Store.confirm_requested.connect(func(p): Game.modal(SandboxSheet.make(p)))
+	# packs another player on this device bought with money are this player's too
+	Store.share_device_products()
 	var args := OS.get_cmdline_user_args()
 	if args.has("--no-boot"):
 		return
 	# Developer / capture hooks: --fresh, --skip-tutorial, --skip-intros,
 	# --screen=<name>, --play=<mode>,<map>,<stage>,<animal>, --autoplay,
-	# --give=<berries>, --assume-gpu, --graphics=<auto|ultra|high|medium|low> (this launch
+	# --give=<gold>, --assume-gpu, --graphics=<auto|ultra|high|medium|low> (this launch
 	# only, above), --no-nudges (home opens without its pop-up cards)
 	# --assume-gpu: start runs from behind even on a software renderer (captures)
 	if args.has("--assume-gpu"):
@@ -54,7 +56,7 @@ func _ready() -> void:
 		Save.mark()
 	for a in args:
 		if a.begins_with("--give="):
-			Economy.add("berries", int(a.substr(7)), "dev")
+			Economy.add("gold", int(a.substr(7)), "dev")
 		if a.begins_with("--day="):
 			Progress.day_override = int(a.substr(6))
 	for a in args:
@@ -73,3 +75,5 @@ func _ready() -> void:
 			Game.start_run(cfg)
 			return
 	Game.boot()
+	if not args.has("--no-nudges"):
+		Game.ask_players_on_start()

@@ -1,10 +1,12 @@
 extends Control
 ## The store, built from content/store/catalog.json and live_ops.json:
-## featured deals, animal packs, map packs, Amber, power-ups, cosmetics and
+## featured deals, animal packs, jungle packs, Gold (the Trading Post for
+## trail pickups, and Diamond trades), Diamond packs, power-ups, looks and
 ## the Expedition Pass. Real-money products go through the billing backend
-## (sandbox sheet in this build); Berries/Amber items are bought directly.
+## (a clearly marked test sheet in builds without real payments); Gold and
+## Diamond items are bought directly.
 
-const SECTIONS := [["featured", "Featured"], ["animals", "Animals"], ["maps", "Maps"], ["amber", "Amber"], ["items", "Power-ups"], ["cosmetics", "Looks"]]
+const SECTIONS := [["featured", "Featured"], ["gold", "Gold"], ["diamonds", "Diamonds"], ["animals", "Animals"], ["maps", "Jungles"], ["items", "Power-ups"], ["cosmetics", "Looks"]]
 
 var args: Dictionary = {}
 var section := "featured"
@@ -17,6 +19,8 @@ var focus := ""
 func setup(a: Dictionary) -> void:
 	args = a
 	section = String(a.get("section", "featured"))
+	if section == "amber":
+		section = "diamonds"     # the old Amber tab is now Diamonds
 	focus = String(a.get("focus", ""))
 	if focus != "":
 		var p := Content.product(focus)
@@ -48,7 +52,7 @@ func _ready() -> void:
 		trow.add_child(b)
 		tabs[key] = b
 	if Store.is_sandbox():
-		root.add_child(UI.label("Sandbox build: purchases are simulated, no money is charged.", 20, Color("9ad8ff"), false, HORIZONTAL_ALIGNMENT_CENTER))
+		root.add_child(UI.label("Test build: real-money purchases are simulated, nothing is charged.", 20, Color("9ad8ff"), false, HORIZONTAL_ALIGNMENT_CENTER))
 	scroll = ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -70,7 +74,8 @@ func _on_purchase(id: String, ok: bool, msg: String) -> void:
 	elif ok:
 		var p := Content.product(id)
 		Sfx.play("purchase")
-		Game.modal(PromptCard.make("Thank you!", "%s is yours." % String(p.get("title", id)), [{"id": "ok", "text": "Great", "color": UI.ACCENT}], Widgets.CurrencyIcon.new("amber", 90)))
+		var gem := String(p.get("section", "")) == "diamonds"
+		Game.modal(PromptCard.make("Thank you!", "%s %s yours." % [String(p.get("title", id)), "are" if gem else "is"], [{"id": "ok", "text": "Great", "color": UI.ACCENT}], Widgets.CurrencyIcon.new("diamonds" if gem else "gold", 90)))
 	elif msg != "" and msg != "Purchase cancelled.":
 		Game.modal(PromptCard.make("Purchase didn't go through", msg, [{"id": "ok", "text": "OK"}]))
 	_show(section)
@@ -81,6 +86,7 @@ func _show(s: String) -> void:
 	for k in tabs:
 		UI.paint(tabs[k], UI.ACCENT if k == s else UI.PANEL_2)
 	for ch in content.get_children():
+		content.remove_child(ch)      # gone at once, so the new page's names stay as given
 		ch.queue_free()
 	match s:
 		"featured":
@@ -91,19 +97,13 @@ func _show(s: String) -> void:
 		"maps":
 			for p in Store.products("maps"):
 				content.add_child(_product_card(p))
-		"amber":
-			for p in Store.products("amber"):
+		"gold":
+			_gold_page()
+		"diamonds":
+			content.add_child(UI.wrap_label("Diamonds are the premium currency. Trade them for Gold on the Gold page, or spend them on looks and power-ups.", 22, UI.MUTED))
+			for p in Store.products("diamonds"):
 				content.add_child(_product_card(p))
-			content.add_child(UI.label("Swap Amber for Berries", 30, UI.ACCENT, true))
-			var ex: Array = Content.catalog.get("exchange", [])
-			for i in ex.size():
-				var e: Dictionary = ex[i]
-				var b := UI.button("%d Amber for %d Berries" % [int(e.amber), int(e.berries)], func():
-					if Economy.exchange(i):
-						Sfx.play("purchase")
-						_show(section), UI.PANEL_3, 26, 80)
-				b.disabled = Economy.amber() < int(e.amber)
-				content.add_child(b)
+			content.add_child(UI.wrap_label("A few Diamonds are free: day 7 of the daily rewards, finishing a jungle for the first time, and the welcome gift.", 21, Color("9fd8ff")))
 		"items":
 			for c in Content.catalog.get("consumables", []):
 				content.add_child(_consumable_card(c))
@@ -162,8 +162,8 @@ func _product_card(p: Dictionary) -> Control:
 	var h := UI.hbox(12)
 	if p.has("map"):
 		h.add_child(Widgets.Flag.new(String(p.map), Vector2(56, 40)))
-	elif String(p.get("section", "")) == "amber":
-		h.add_child(Widgets.CurrencyIcon.new("amber", 56))
+	elif String(p.get("section", "")) == "diamonds":
+		h.add_child(Widgets.CurrencyIcon.new("diamonds", 56))
 	var tv := UI.vbox(2)
 	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var title := UI.label(String(p.title), 30, UI.TEXT, true)
@@ -207,7 +207,96 @@ func _product_card(p: Dictionary) -> Control:
 	var buy := UI.button(label, func(): Store.purchase(String(p.id)), UI.PANEL_3 if owned else UI.ACCENT, 28, 80)
 	buy.disabled = owned and String(p.get("type", "")) != "consumable"
 	v.add_child(buy)
+	if p.has("map") and Economy.can_buy_jungle(String(p.map)):
+		# open just the jungle early with Gold or Diamonds (no animals)
+		v.add_child(_early_jungle_row(String(p.map)))
 	return card
+
+
+func _early_jungle_row(map_id: String) -> Control:
+	var row := UI.hbox(10)
+	var price := Economy.unlock_price("jungle")
+	for cur in ["gold", "diamonds"]:
+		if not price.has(cur):
+			continue
+		var b := UI.button("Open now · %s" % Economy.label(int(price[cur]), cur), func():
+			if Economy.buy_jungle(map_id, cur):
+				Sfx.play("purchase")
+				Game.modal(PromptCard.make("Jungle open!", "%s is open. Its levels start from level 1." % String(Content.map(map_id).get("name", map_id)),
+					[{"id": "ok", "text": "Great", "color": UI.ACCENT}], Widgets.Flag.new(map_id, Vector2(120, 86))))
+			else:
+				_show(cur)
+			_show(section), UI.GOLD if cur == "gold" else UI.BLUE, 22, 72)
+		b.name = "OpenJungle_" + cur
+		b.disabled = not Economy.can_afford(Economy.price_in(price, cur))
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(b)
+	return row
+
+
+## The Gold page: the jar of trail pickups, the Trading Post and Diamond trades.
+func _gold_page() -> void:
+	content.add_child(UI.wrap_label("Gold opens animals, jungles, levels, looks and power-ups early. You earn it by clearing levels (most for a first clear), by how far you run, and by trading what you pick up on the trail.", 22, UI.MUTED))
+	if RemoteConfig.enabled("trading_post"):
+		_trading_post()
+	if RemoteConfig.enabled("diamond_exchange"):
+		_diamond_trades()
+	var al := Economy.allowance_today()
+	content.add_child(UI.wrap_label("Today's Gold from replays and endless runs: %d of %d (after that, runs pay a quarter until tomorrow). First clears always pay in full." % [al.used, al.cap], 20, UI.MUTED))
+
+
+func _trading_post() -> void:
+	var pouch := _card()
+	var pv := UI.vbox(8)
+	pouch.add_child(pv)
+	var head := UI.hbox(10)
+	head.add_child(Widgets.CurrencyIcon.new("berries", 50))
+	head.add_child(UI.label(Economy.label(Economy.berries(), "berries"), 28, UI.TEXT, true))
+	head.add_child(UI.spacer(16, 1))
+	head.add_child(Widgets.CurrencyIcon.new("amber", 50))
+	head.add_child(UI.label(Economy.label(Economy.amber(), "amber"), 28, UI.TEXT, true))
+	pv.add_child(UI.label("Your trail pouch", 30, UI.ACCENT, true))
+	pv.add_child(head)
+	pv.add_child(Widgets.JarMeter.new())
+	var tv := Economy.trade_value()
+	var all := UI.button("Trade all for %s" % Economy.label(int(tv.gold), "gold") if int(tv.gold) > 0 else "Pick up %d more Berries to trade" % (Economy.jar().need - Economy.jar().have), func():
+		var got := Economy.trade_all()
+		if got > 0:
+			Sfx.play("purchase")
+		_show(section), UI.GOLD if int(tv.gold) > 0 else UI.PANEL_3, 26, 80)
+	all.name = "TradeAll"
+	all.disabled = int(tv.gold) <= 0
+	pv.add_child(all)
+	content.add_child(pouch)
+	content.add_child(UI.label("Trading Post", 30, UI.ACCENT, true))
+	var lots: Array = Content.catalog.get("trading", [])
+	for i in lots.size():
+		var lot: Dictionary = lots[i]
+		var cur := "berries" if lot.has("berries") else "amber"
+		var b := UI.button("%s  →  %s" % [Economy.label(int(lot[cur]), cur), Economy.label(int(lot.gold), "gold")], func():
+			if Economy.trade(i):
+				Sfx.play("purchase")
+			_show(section), UI.PANEL_3, 26, 76)
+		b.name = "Trade_%d" % i
+		b.disabled = not Economy.can_afford({cur: int(lot[cur])})
+		content.add_child(b)
+
+
+func _diamond_trades() -> void:
+	content.add_child(UI.label("Diamonds for Gold", 30, UI.ACCENT, true))
+	content.add_child(UI.wrap_label("1 Diamond = 10 Gold, with a bonus on bigger trades.", 22, UI.MUTED))
+	var ex: Array = Content.catalog.get("exchange", [])
+	for i in ex.size():
+		var e: Dictionary = ex[i]
+		var extra := int(e.gold) - int(e.diamonds) * 10
+		var b2 := UI.button("%s  →  %s%s" % [Economy.label(int(e.diamonds), "diamonds"), Economy.label(int(e.gold), "gold"), "  (+%d bonus)" % extra if extra > 0 else ""], func():
+			if Economy.exchange(i):
+				Sfx.play("purchase")
+			_show(section), UI.BLUE, 26, 76)
+		b2.name = "Exchange_%d" % i
+		b2.disabled = Economy.diamonds() < int(e.diamonds)
+		content.add_child(b2)
+	content.add_child(UI.button("Get Diamonds", func(): _show("diamonds"), UI.PANEL_2, 24, 70))
 
 
 func _consumable_card(c: Dictionary) -> Control:
@@ -225,19 +314,20 @@ func _consumable_card(c: Dictionary) -> Control:
 	v.add_child(h)
 	var row := UI.hbox(10)
 	var price := Store.consumable_price(String(c.id))
-	for cur in ["berries", "amber"]:
+	for cur in ["gold", "diamonds"]:
 		if not price.has(cur):
 			continue
-		var b := UI.button("%d %s" % [int(price[cur]), "Berries" if cur == "berries" else "Amber"], func():
+		var b := UI.button(Economy.label(int(price[cur]), cur), func():
 			if Economy.buy_consumable(String(c.id), cur):
 				Sfx.play("purchase")
-				_show(section), UI.ACCENT if cur == "berries" else UI.AMBER, 24, 72)
+				_show(section), UI.GOLD if cur == "gold" else UI.BLUE, 24, 72)
+		b.name = "Buy_%s_%s" % [String(c.id), cur]
 		b.disabled = not Economy.can_afford({cur: int(price[cur])})
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(b)
 	v.add_child(row)
-	if String(c.id) == "berry_doubler" and int(Save.data.berry_doubler_until) > int(Time.get_unix_time_from_system()):
-		var left := (int(Save.data.berry_doubler_until) - int(Time.get_unix_time_from_system())) / 3600
+	if String(c.id) == "gold_doubler" and int(Save.data.get("gold_doubler_until", 0)) > int(Time.get_unix_time_from_system()):
+		var left := (int(Save.data.gold_doubler_until) - int(Time.get_unix_time_from_system())) / 3600
 		v.add_child(UI.label("Active: %d h left" % left, 22, Color("9cf06a")))
 	return card
 
@@ -273,19 +363,33 @@ func _cosmetic_card(c: Dictionary) -> Control:
 				Save.mark()
 				_show(section), UI.PANEL_3 if on else UI.ACCENT, 24, 72))
 		else:
-			h.add_child(UI.label("Owned", 24, Color("9cf06a"), true))
+			var on2 := String(Save.data.equipped_skin.get(String(c.animal), "")) == String(c.skin)
+			h.add_child(UI.button("Wearing" if on2 else "Wear", func():
+				if on2:
+					Save.data.equipped_skin.erase(String(c.animal))
+				else:
+					Save.data.equipped_skin[String(c.animal)] = String(c.skin)
+				Save.mark()
+				_show(section), UI.PANEL_3 if on2 else UI.ACCENT, 24, 72))
 	else:
 		var price := Store.cosmetic_price(String(c.id))
-		var b := UI.button("%d Amber" % int(price.get("amber", 0)), func():
-			if Economy.buy_cosmetic(String(c.id)):
-				Sfx.play("purchase")
-				if c.type == "skin":
-					Save.data.equipped_skin[String(c.animal)] = String(c.skin)
-					Save.mark()
-				_show(section)
-			else:
-				_show("amber"), UI.AMBER, 24, 72)
-		h.add_child(b)
+		var bv := UI.vbox(6)
+		for cur in ["gold", "diamonds"]:
+			if not price.has(cur):
+				continue
+			var b := UI.button(Economy.label(int(price[cur]), cur), func():
+				if Economy.buy_cosmetic(String(c.id), cur):
+					Sfx.play("purchase")
+					if c.type == "skin":
+						Save.data.equipped_skin[String(c.animal)] = String(c.skin)
+						Save.mark()
+					_show(section)
+				else:
+					_show(cur), UI.GOLD if cur == "gold" else UI.BLUE, 22, 64)
+			b.name = "Buy_%s_%s" % [String(c.id), cur]
+			b.custom_minimum_size.x = 190
+			bv.add_child(b)
+		h.add_child(bv)
 	return card
 
 
@@ -300,8 +404,8 @@ func _deal_card(d: Dictionary) -> Control:
 		"consumable":
 			var c := Content.consumable(String(d.id))
 			var price := Store.consumable_price(String(d.id))
-			var cur := String(d.get("currency", "berries"))
-			title = "%s · %d %s" % [String(c.name), int(price.get(cur, 0)), "Berries" if cur == "berries" else "Amber"]
+			var cur := String(d.get("currency", "gold"))
+			title = "%s · %s" % [String(c.name), Economy.label(int(price.get(cur, 0)), cur)]
 			act = func():
 				if Economy.buy_consumable(String(d.id), cur):
 					Sfx.play("purchase")
@@ -313,7 +417,8 @@ func _deal_card(d: Dictionary) -> Control:
 			act = func(): Game.goto("animals", {"animal": String(d.id)})
 		"cosmetic":
 			var cc := Content.cosmetic(String(d.id))
-			title = "%s %s · %d Amber" % [String(cc.name), {"trail": "trail", "emote": "emote", "flag": "flag", "skin": "skin"}.get(String(cc.type), ""), int(Store.cosmetic_price(String(d.id)).get("amber", 0))]
+			var cp := Store.cosmetic_price(String(d.id))
+			title = "%s %s · %s" % [String(cc.name), {"trail": "trail", "emote": "emote", "flag": "flag", "skin": "skin"}.get(String(cc.type), ""), Economy.label(int(cp.get("gold", 0)), "gold") if cp.has("gold") else Economy.label(int(cp.get("diamonds", 0)), "diamonds")]
 			act = func():
 				if Economy.buy_cosmetic(String(d.id)):
 					Sfx.play("purchase")
