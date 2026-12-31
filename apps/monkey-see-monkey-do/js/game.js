@@ -828,7 +828,7 @@ export class Game {
     }
   }
 
-  /** Dust, sparks and sound for the animals' signature moves. */
+  /** Dust, sparks and sound for the signature moves (js/signatures.js). */
   signatureFx(e) {
     const m = this.monkey;
     const st = this.stage;
@@ -845,6 +845,14 @@ export class Game {
       case 'sparkle': st.sparks(m.hornWorld(), `hsl(${Math.floor(Math.random() * 360)}, 90%, 65%)`, 0.6); break;
       case 'splash': feet(); st.sparks(m.anchorWorld('LL'), '#8fe0ff', 0.8); st.sparks(m.anchorWorld('RL'), '#bfefff', 0.8); break;
       case 'dizzy': st.dizzy(1.0); break;
+      // the Robo-Monkey, Ghost and Ninja
+      case 'powerdown': this.audio.sfx('powerdown'); break;
+      case 'boot': st.sparks(m.hornWorld(), '#4fd8ff', 0.5); this.audio.sfx('beep'); break;
+      case 'ding': this.audio.sfx('ding'); break;
+      case 'vanish': st.sparks(m.anchorWorld('FL'), '#d8ecff', 0.4); this.audio.sfx('whoosh'); break;
+      case 'boo': st.punch(0.5); this.audio.sfx('boo'); break;
+      case 'smoke': feet(); st.sparks(m.anchorWorld('FL'), '#c9c9d6', e.soft ? 0.4 : 0.6); this.audio.sfx('puff'); break;
+      case 'chop': this.audio.sfx('whoosh'); break;
       default: break;
     }
   }

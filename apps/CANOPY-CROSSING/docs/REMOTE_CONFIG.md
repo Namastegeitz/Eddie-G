@@ -33,6 +33,21 @@ file on the project's GitHub Pages site (no extra service, free).
 | `promo_codes` | No promo code bar on Home, and codes are refused (Google Play and App Store builds never show it anyway: their prices stay) |
 | `animal_steps` | Animals crossing the lanes go back to the older bounce and swinging legs (the 3D models keep their plain materials, and the bird's-eye legs follow the clock instead of the distance walked) |
 | `monarch_butterflies` | Each jungle's own butterflies come back (blue morphos, swallowtails and the rest) at their old size, and the trail's butterflies go back to two flat wings |
+| `open_home` | A new player starts in the training run again instead of on Home |
+| `training_first` | Off as shipped. On: a new player's first Play runs the one-minute training first (the Play card says so); off, they go straight into the level and get the welcome gift on their first run |
+| `free_look` | No free look in the 3D views: a held drag is a swipe again, and the Settings switch "Look around" is hidden |
+| `dive_replaces_intro` | A jungle's facts card shows again at the start of its first run, right after its dive story (it is always in Pause > About) |
+| `live_home` | Home is the 2026-12 friendly layout again instead of the live jungle (a layout picked in Settings stays) |
+| `start_from_behind` | Runs start in the view you last played in again (and the jump-in dive lands in first person); the "Start every run" setting is hidden |
+| `bottom_bar_everywhere` | Only Home has the bottom bar; World, Animals, Store, Pass and Settings have just their Back button |
+| `home_layout_picker` | The "Home layout (preview)" choice is hidden from Settings (anyone who picked a layout keeps it) |
+| `player_accounts` | No "Who's playing?" (at start, on Home or in Settings): the game plays as whichever player was last chosen, with that player's save |
+| `trading_post` | No Trading Post: Berries and Amber stay in the pouch until it's back (nothing is lost), and the results card has no Trade now |
+| `diamond_exchange` | No Diamonds-for-Gold trades on the Gold page (Diamonds still buy looks, revives and power-ups) |
+| `early_unlocks` | Levels and jungles can't be opened early with Gold or Diamonds (anything already opened stays open) |
+| `more_collectibles` | No figs, passion fruit, mangoes or cacao pods on the trail: the older pickups only (same hazards and layouts either way) |
+| `free_diamonds` | No 10 Diamonds for finishing a jungle |
+| `endless_challenge` | Endless goes back to the plain "BEST n": no best runs list, no "to go" count or milestones, no best-runs line on the results card (runs are still recorded) |
 
 A switch only turns an existing feature off or back on. Never use it to
 reveal something new: App Review guideline 2.5.19 forbids hidden or dormant

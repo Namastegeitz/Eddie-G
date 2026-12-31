@@ -9,6 +9,7 @@ func _ready() -> void:
 	var m := UI.margin(root, 24, int(UI.safe_top(self)) + 16, 24, 24)
 	m.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(m)
+	NavBar.attach(self, m, "")     # the bottom bar (switch bottom_bar_everywhere)
 	root.add_child(TopBar.make(self, true, "Settings"))
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -17,10 +18,16 @@ func _ready() -> void:
 	var box := UI.vbox(14)
 	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(box)
+	if RemoteConfig.enabled("player_accounts"):
+		_players(box)
 	box.add_child(_slider("Music", "music"))
 	box.add_child(_slider("Sound effects", "sfx"))
 	box.add_child(_music_style())
 	box.add_child(_quality())
+	if RemoteConfig.enabled("home_layout_picker") and RemoteConfig.enabled("new_home"):
+		box.add_child(_home_layout())
+	if RemoteConfig.enabled("start_from_behind") and RemoteConfig.enabled("chase_view") and RemoteConfig.enabled("first_person"):
+		box.add_child(_start_view())
 	box.add_child(_fpv_view())
 	box.add_child(_toggle("Haptics", "haptics", "Light vibration on hops and hits."))
 	box.add_child(_toggle("Left-handed controls", "left_handed", "Ability button on the left."))
@@ -28,6 +35,8 @@ func _ready() -> void:
 	box.add_child(_toggle("Reduce motion", "reduce_motion", "No screen shake. The jump-in dive fades from step to step instead of zooming."))
 	if RemoteConfig.enabled("jump_in"):
 		box.add_child(_toggle("Jump-in dive", "jump_in", "The dive from space before a level: the whole story the first time in each jungle, then two seconds. Tap to skip it."))
+	if RemoteConfig.enabled("free_look") and RemoteConfig.enabled("first_person"):
+		box.add_child(_toggle("Look around", "free_look", "In the 3D views: hold your finger still, then drag up or down to look at your animal's feet or up into the canopy. Let go and the camera goes back behind. On a computer: the mouse wheel or a right-drag.", true))
 	box.add_child(_toggle("Pause when you switch away", "auto_pause", "A call, a notification or another app pauses the run."))
 	box.add_child(_toggle("Per-move timer on harder maps", "move_timer", "Some regions (like Bwindi) time each forward move."))
 	if Ads.enabled:
@@ -44,11 +53,13 @@ func _ready() -> void:
 		Store.restore()
 		Game.modal(PromptCard.make("Restore purchases", "Asked the store for your purchases. Anything found is restored.", [{"id": "ok", "text": "OK"}])), UI.PANEL_3, 26, 80))
 	box.add_child(UI.button("Reset all progress", func():
-		var card := PromptCard.make("Reset everything?", "Animals, maps, Berries and Amber you earned will be wiped. Purchases can be restored afterwards.",
+		var card := PromptCard.make("Reset everything?", "This player's levels, animals, Gold, Diamonds, Berries, Amber and best runs will be wiped. Other players on this device keep theirs. Jungle and animal packs bought with money stay.",
 			[{"id": "reset", "text": "Reset", "color": UI.DANGER}, {"id": "cancel", "text": "Cancel"}])
 		card.closed.connect(func(c):
 			if c == "reset":
 				Save.wipe()
+				Store.share_device_products()     # packs bought on this device stay open
+				Save.flush()
 				Game.boot())
 		Game.modal(card), Color("5a2a22"), 26, 80))
 	box.add_child(UI.button("Credits and licences", func(): Game.modal(_credits_card()), UI.PANEL_3, 26, 80))
@@ -59,6 +70,63 @@ func _ready() -> void:
 	var dbg := UI.label("Analytics events this session: %d · billing: %s · ads: %s" % [Analytics.buffer.size(), Store.backend.name_label, Ads.backend], 20, UI.MUTED)
 	dbg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(dbg)
+
+
+## Players on this device: who is playing, switch, add, rename, remove.
+func _players(box: VBoxContainer) -> void:
+	box.add_child(UI.label("Players", 30, UI.ACCENT, true))
+	var who := UI.label("Playing as %s · %d player%s on this device" % [Accounts.active_name(), Accounts.count(), "" if Accounts.count() == 1 else "s"], 26, UI.TEXT, true)
+	who.name = "PlayingAs"
+	box.add_child(who)
+	box.add_child(UI.wrap_label("Each player has their own saved game. Jungle and animal packs bought with money are shared by everyone on this device; Diamonds stay with the player who bought them. Names stay on this device.", 21, UI.MUTED))
+	var row := UI.hbox(10)
+	var sw := UI.button("Switch player", func(): Game.modal(PlayersCard.make()), UI.ACCENT, 24, 76)
+	sw.name = "SwitchPlayer"
+	sw.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(sw)
+	var rn := UI.button("Rename", func():
+		PlayersCard.ask_name("Rename %s" % Accounts.active_name(), Accounts.active_name(), func(t: String, cancelled: bool):
+			if cancelled:
+				return
+			var r := Accounts.rename(Accounts.active_id, t)
+			Game.goto("settings", {}, false)
+			if String(r.get("note", "")) != "":
+				Game.modal(PromptCard.make("Renamed", String(r.note), [{"id": "ok", "text": "OK"}]))), UI.PANEL_3, 24, 76)
+	rn.name = "RenamePlayer"
+	rn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(rn)
+	box.add_child(row)
+	if Accounts.count() > 1:
+		var rm := UI.button("Remove a player", func(): Game.modal(_remove_card()), Color("5a2a22"), 24, 72)
+		rm.name = "RemovePlayer"
+		box.add_child(rm)
+		var ask := CheckButton.new()
+		ask.text = "Ask who's playing when the game opens"
+		ask.button_pressed = bool(Accounts.index.get("ask_on_start", true))
+		ask.add_theme_font_size_override("font_size", 24)
+		ask.toggled.connect(func(on): Accounts.set_ask_on_start(on))
+		box.add_child(ask)
+
+
+func _remove_card() -> PromptCard:
+	var btns := []
+	for p in Accounts.players():
+		if String(p.id) != Accounts.active_id:
+			btns.append({"id": String(p.id), "text": "Remove %s" % String(p.name), "color": Color("7a3a2a")})
+	btns.append({"id": "cancel", "text": "Cancel"})
+	var card := PromptCard.make("Remove a player", "Pick a player to remove (you can't remove the one playing now).", btns)
+	card.closed.connect(func(id):
+		if id == "cancel":
+			return
+		var p := Accounts.find(id)
+		var sure := PromptCard.make("Remove %s?" % String(p.get("name", "")), "Their levels, Gold, Diamonds, animals and settings leave this device. Purchases made with money stay on the device for everyone.",
+			[{"id": "yes", "text": "Remove", "color": UI.DANGER}, {"id": "no", "text": "Keep"}])
+		sure.closed.connect(func(c):
+			if c == "yes":
+				Accounts.remove(id)
+				Game.goto("settings", {}, false))
+		Game.modal(sure))
+	return card
 
 
 func _slider(label: String, key: String) -> Control:
@@ -116,6 +184,68 @@ func _music_style() -> Control:
 
 
 ## First-person view: how much you see to the sides, above and ahead.
+## Home layout (preview, switch home_layout_picker): today's home or one of
+## the three prototypes Eddie is choosing between.
+func _home_layout() -> Control:
+	var v := UI.vbox(6)
+	v.add_child(UI.label("Home layout (preview)", 28))
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 8)
+	var group := ButtonGroup.new()
+	var cur := String(Save.setting("home_layout", "friendly"))
+	for st in [["friendly", "Today's home"], ["tidy", "A: Tidy"], ["live", "B: Live jungle"], ["path", "C: Level path"]]:
+		var b := Button.new()
+		b.name = "Home_" + String(st[0])
+		b.text = String(st[1])
+		b.toggle_mode = true
+		b.button_group = group
+		b.button_pressed = String(st[0]) == cur
+		b.custom_minimum_size = Vector2(0, 64)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.add_theme_font_size_override("font_size", 24)
+		b.toggled.connect(func(on):
+			if on:
+				Save.set_setting("home_layout", String(st[0]))
+				Analytics.event("settings_home_layout", {"layout": String(st[0])}))
+		grid.add_child(b)
+	v.add_child(grid)
+	var hint := UI.label("Try each one: tap Home on the bottom bar to see it.", 20, UI.MUTED)
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(hint)
+	return v
+
+
+## Start runs: from behind (the default) or in the view you last used.
+func _start_view() -> Control:
+	var v := UI.vbox(6)
+	v.add_child(UI.label("Start every run", 28))
+	var row := UI.hbox(8)
+	var group := ButtonGroup.new()
+	var cur := String(Save.setting("start_view", "behind"))
+	for st in [["behind", "From behind"], ["last", "Last view used"]]:
+		var b := Button.new()
+		b.name = "Start_" + String(st[0])
+		b.text = String(st[1])
+		b.toggle_mode = true
+		b.button_group = group
+		b.button_pressed = String(st[0]) == cur
+		b.custom_minimum_size = Vector2(0, 64)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.add_theme_font_size_override("font_size", 24)
+		b.toggled.connect(func(on):
+			if on:
+				Save.set_setting("start_view", String(st[0]))
+				Analytics.event("settings_start_view", {"view": String(st[0])}))
+		row.add_child(b)
+	v.add_child(row)
+	var hint := UI.label("The eye button still switches views during a run.", 20, UI.MUTED)
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(hint)
+	return v
+
+
 func _fpv_view() -> Control:
 	var v := UI.vbox(6)
 	v.add_child(UI.label("First-person view", 28))
@@ -252,11 +382,11 @@ func _silly_faces() -> Control:
 	return v
 
 
-func _toggle(label: String, key: String, hint: String) -> Control:
+func _toggle(label: String, key: String, hint: String, on_by_default := false) -> Control:
 	var v := UI.vbox(2)
 	var c := CheckButton.new()
 	c.text = label
-	c.button_pressed = bool(Save.setting(key, false))
+	c.button_pressed = bool(Save.setting(key, on_by_default))
 	c.custom_minimum_size.y = 64
 	c.toggled.connect(func(on): Save.set_setting(key, on))
 	v.add_child(c)

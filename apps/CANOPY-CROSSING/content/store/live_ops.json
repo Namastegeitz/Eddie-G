@@ -6,31 +6,31 @@
         "kind": "consumable",
         "id": "shield_totem",
         "discount": 0.5,
-        "currency": "berries"
+        "currency": "gold"
       },
       {
         "kind": "consumable",
         "id": "extra_life",
         "discount": 0.5,
-        "currency": "berries"
+        "currency": "gold"
       },
       {
         "kind": "consumable",
         "id": "vine_grapple",
         "discount": 0.4,
-        "currency": "berries"
+        "currency": "gold"
       },
       {
         "kind": "consumable",
         "id": "time_slow",
         "discount": 0.4,
-        "currency": "berries"
+        "currency": "gold"
       },
       {
         "kind": "consumable",
-        "id": "berry_doubler",
+        "id": "gold_doubler",
         "discount": 0.25,
-        "currency": "amber"
+        "currency": "diamonds"
       },
       {
         "kind": "animal",
@@ -59,8 +59,8 @@
       6,
       0
     ],
-    "berry_multiplier": 2.0,
-    "label": "Weekend: 2x Berries"
+    "label": "Weekend: 2x Gold",
+    "gold_multiplier": 2.0
   },
   "animal_of_week": {
     "discount": 0.3,

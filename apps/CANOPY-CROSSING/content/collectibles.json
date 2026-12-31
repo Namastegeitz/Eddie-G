@@ -42,7 +42,8 @@
         "colors": {
           "body": "#f6c826",
           "leaf": "#3a9a3a"
-        }
+        },
+        "sparkle": true
       }
     },
     {
@@ -51,7 +52,7 @@
       "reward": {
         "amber": 1
       },
-      "weight": 0.06,
+      "weight": 0.3,
       "art": {
         "painter": "amber",
         "colors": {
@@ -59,6 +60,89 @@
           "shine": "#fff0b0"
         }
       }
+    },
+    {
+      "id": "fig",
+      "name": "Wild fig",
+      "reward": {
+        "berries": 2
+      },
+      "weight": 4,
+      "art": {
+        "painter": "fruit",
+        "size": [
+          0.15,
+          0.18
+        ],
+        "colors": {
+          "body": "#7a3e7c",
+          "leaf": "#3a9a3a"
+        }
+      },
+      "since": "2026-12-31"
+    },
+    {
+      "id": "passion_fruit",
+      "name": "Passion fruit",
+      "reward": {
+        "berries": 4
+      },
+      "weight": 2,
+      "art": {
+        "painter": "fruit",
+        "size": [
+          0.17,
+          0.17
+        ],
+        "colors": {
+          "body": "#5b2b63",
+          "leaf": "#3a9a3a",
+          "spots": "#e6c7ef"
+        }
+      },
+      "since": "2026-12-31"
+    },
+    {
+      "id": "mango",
+      "name": "Mango",
+      "reward": {
+        "berries": 5
+      },
+      "weight": 1.4,
+      "art": {
+        "painter": "fruit",
+        "size": [
+          0.16,
+          0.22
+        ],
+        "colors": {
+          "body": "#f59c2a",
+          "blush": "#e2483a",
+          "leaf": "#3a9a3a"
+        }
+      },
+      "since": "2026-12-31"
+    },
+    {
+      "id": "cacao_pod",
+      "name": "Cacao pod",
+      "reward": {
+        "berries": 6
+      },
+      "weight": 1,
+      "art": {
+        "painter": "fruit",
+        "size": [
+          0.14,
+          0.24
+        ],
+        "ribs": true,
+        "colors": {
+          "body": "#c96f2c",
+          "leaf": "#4f8a32"
+        }
+      },
+      "since": "2026-12-31"
     }
   ],
   "bonus": {

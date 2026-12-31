@@ -5,15 +5,54 @@ extends Control
 ## on) and the classic one.
 
 var _nudge_shown := false
+var _hook_t := 0.0
 
 
 func _ready() -> void:
 	Sfx.menu_music()
+	set_process(OS.has_feature("web"))
 	if RemoteConfig.enabled("new_home"):
-		_friendly()
+		match layout():
+			"tidy":
+				_tidy()
+			"live":
+				_live()
+			"path":
+				_path()
+			_:
+				_friendly()
 	else:
 		_classic()
 	call_deferred("_nudges")
+
+
+## Web build: tell the page which Home this is and where Play sits, so
+## tools/web_artifact/smoke.js can tap it on a phone as a new player does.
+func _process(dt: float) -> void:
+	_hook_t -= dt
+	if _hook_t > 0.0:
+		return
+	_hook_t = 0.25
+	var w = JavaScriptBridge.get_interface("window")
+	if w == null or w.__canopy == null:
+		return
+	var play: Control = find_child("PlayCard", true, false)
+	var vp := get_viewport_rect().size
+	var c := play.get_global_rect().get_center() if play else Vector2(-1, -1)
+	w.__canopy.home = JSON.stringify({"layout": layout(), "live": find_child("LiveJungle", true, false) != null,
+		"play": [c.x / vp.x, c.y / vp.y]})
+
+
+## Which friendly layout: "live" (the jungle from behind, the default since
+## 2026-12-30, switch "live_home"), "friendly" (2026-12), or the other
+## prototypes "tidy" and "path" (the level path). Setting "home_layout"
+## (Settings > Home layout); for captures, --home=<name>.
+static func layout() -> String:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--home="):
+			return a.substr(7)
+	# Eddie chose the live jungle (2026-12-30); remote switch "live_home"
+	return String(Save.setting("home_layout", "live" if RemoteConfig.enabled("live_home") else "friendly"))
 
 
 ## The home screen before the 2026-12 friendly redesign (remote switch
@@ -34,7 +73,7 @@ func _classic() -> void:
 	title.add_theme_color_override("font_outline_color", Color("0a2012"))
 	root.add_child(title)
 	var a := Content.animal(String(Save.data.equipped_animal))
-	var skin := String(Save.data.equipped_skin.get(String(a.id), ""))
+	var skin := Economy.worn_skin(String(a.id))
 	if skin == "" and ModelView.has_for(String(a.id)):
 		# the detailed 3D model, turning and breathing
 		var mv := ModelView.make(String(a.id), Vector2(360, 340))
@@ -117,37 +156,7 @@ func _friendly() -> void:
 	if Store.promo_offered():
 		hero.custom_minimum_size.y -= 92     # room for the promo bar, so a phone screen still fits without scrolling
 	root.add_child(hero)
-	var next := next_level()
-	var mp := Content.map(String(next.map))
-	var stages: Array = mp.get("stages", [])
-	var lvl := int(next.stage)
-	# Play: your next level, through the jump-in dive
-	var play := _card(UI.ACCENT, 196, func(): Game.play_journey(String(next.map), lvl))
-	play.name = "PlayCard"
-	var pv := UI.vbox(14)
-	pv.alignment = BoxContainer.ALIGNMENT_CENTER
-	var ph := UI.hbox(20)
-	var disc := PanelContainer.new()
-	disc.add_theme_stylebox_override("panel", UI.box(UI.BG, 48, 0, Color.TRANSPARENT, 0))
-	disc.custom_minimum_size = Vector2(96, 96)
-	var pic := Icon.new("play", UI.ACCENT, Vector2(44, 44))
-	pic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	pic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	disc.add_child(pic)
-	ph.add_child(disc)
-	var pt := UI.vbox(0)
-	pt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	pt.alignment = BoxContainer.ALIGNMENT_CENTER
-	pt.add_child(UI.label("Play", 54, Color("0c2618"), true))
-	var sub := UI.label("%s · Level %d: %s" % [String(mp.get("name", "")), lvl + 1, String(stages[lvl].get("name", "")) if lvl < stages.size() else ""], 26, Color("0c2618"), true)
-	sub.clip_text = true
-	sub.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	pt.add_child(sub)
-	ph.add_child(pt)
-	pv.add_child(ph)
-	pv.add_child(Stones.new(stages.size(), Progress.stages_cleared(String(next.map)), lvl))
-	_fill(play, pv, 26)
-	root.add_child(play)
+	root.add_child(_play_card(196))
 	# free flight
 	if RemoteConfig.enabled("free_flight"):
 		var fly := _card(Color("12304f"), 112, func(): Game.goto("flight", {"from": "home"}), Color("3a8fd8"))
@@ -176,7 +185,7 @@ func _friendly() -> void:
 	# Endless and Daily
 	var row := UI.hbox(14)
 	var dc := Progress.daily_challenge()
-	for it in [["infinity", "Endless", "No finish line", Color("245c3a"), func(): Game.goto("world", {"mode": "endless"})],
+	for it in [["infinity", "Endless", "How far can you go?" if RemoteConfig.enabled("endless_challenge") else "No finish line", Color("245c3a"), func(): Game.goto("world", {"mode": "endless"})],
 			["calendar", "Daily", "Today: %s" % String(Content.map(String(dc.get("map", ""))).get("name", "")), Color("1e5670"), func(): Game.start_daily()]]:
 		var b := _card(it[3], 110, it[4])
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -213,6 +222,279 @@ func _friendly() -> void:
 	if Store.promo_offered():
 		outer.add_child(UI.margin(PromoBar.make(self), 24, 6, 24, 10))
 	outer.add_child(_nav_bar())
+
+
+## The big yellow Play card: your next level (through the jump-in dive), its
+## jungle and the level stones. A new player's first Play runs the training.
+func _play_card(min_h: int, straight := false) -> Button:
+	var next := next_level()
+	var mp := Content.map(String(next.map))
+	var stages: Array = mp.get("stages", [])
+	var lvl := int(next.stage)
+	# Play: your next level, through the jump-in dive
+	var play := _card(UI.ACCENT, min_h, func(): Game.play_journey(String(next.map), lvl, {"straight": straight}))
+	play.name = "PlayCard"
+	var pv := UI.vbox(14)
+	pv.alignment = BoxContainer.ALIGNMENT_CENTER
+	var ph := UI.hbox(20)
+	var disc := PanelContainer.new()
+	disc.add_theme_stylebox_override("panel", UI.box(UI.BG, 48, 0, Color.TRANSPARENT, 0))
+	disc.custom_minimum_size = Vector2(96, 96)
+	var pic := Icon.new("play", UI.ACCENT, Vector2(44, 44))
+	pic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	pic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	disc.add_child(pic)
+	ph.add_child(disc)
+	var pt := UI.vbox(0)
+	pt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pt.alignment = BoxContainer.ALIGNMENT_CENTER
+	pt.add_child(UI.label("Play", 54, Color("0c2618"), true))
+	var sub_text := "%s · Level %d: %s" % [String(mp.get("name", "")), lvl + 1, String(stages[lvl].get("name", "")) if lvl < stages.size() else ""]
+	if Game.needs_training():
+		sub_text = "First time? A one-minute training run"
+	var sub := UI.label(sub_text, 26, Color("0c2618"), true)
+	sub.clip_text = true
+	sub.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	pt.add_child(sub)
+	ph.add_child(pt)
+	pv.add_child(ph)
+	pv.add_child(Stones.new(stages.size(), Progress.stages_cleared(String(next.map)), lvl))
+	_fill(play, pv, 26)
+	return play
+
+
+# ------------------------------------------------------------ prototypes
+
+## Prototype A, "Tidy": the friendly home with less on it. The title, your
+## animal and the planet; one line of what's on; Play; three tiles.
+func _tidy() -> void:
+	var bg := ColorRect.new()
+	bg.color = UI.BG
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(bg)
+	var outer := UI.vbox(0)
+	outer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(outer)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	outer.add_child(scroll)
+	var root := UI.vbox(18)
+	root.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	root.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var rm := UI.margin(root, 24, int(UI.safe_top(self)) + 10, 24, 12)
+	rm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rm.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.add_child(rm)
+	root.add_child(_top_row())
+	var hero := Hero.new()
+	hero.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	root.add_child(hero)
+	var on := _status_line().split("  ·  ", false)
+	if not on.is_empty():
+		var line := UI.label("★  " + String(on[0]), 22, Color("ffd98a"), true, HORIZONTAL_ALIGNMENT_CENTER)
+		line.clip_text = true
+		line.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		root.add_child(line)
+	root.add_child(_play_card(196))
+	root.add_child(_tiles(150))
+	_bottom(outer)
+
+
+## Prototype B, "Live jungle": the home is the jungle itself, seen from
+## behind, your animal waiting at the start of your next level while the
+## animals cross ahead. Play starts it from the same spot. A machine without
+## a graphics chip (or Low graphics) shows the planet instead.
+func _live() -> void:
+	var bg := ColorRect.new()
+	bg.color = UI.BG
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(bg)
+	var next := next_level()
+	if not Game.has_gpu() or Gfx.level() == "low":
+		var hero := Hero.new()
+		hero.set_anchors_preset(Control.PRESET_TOP_WIDE)
+		hero.offset_top = UI.safe_top(self) + 100
+		hero.offset_left = 24
+		hero.offset_right = -24
+		add_child(hero)
+	else:
+		var live := LiveJungle.new(String(next.map), int(next.stage))
+		live.name = "LiveJungle"
+		live.set_anchors_preset(Control.PRESET_FULL_RECT)
+		# end the 3D picture above the buttons, so your animal stands just
+		# over the Play card instead of behind it
+		live.offset_bottom = -420
+		add_child(live)
+	# shade at the top and bottom so the words and buttons stay easy to read
+	for top in [true, false]:
+		var g := Gradient.new()
+		g.set_color(0, Color(0.02, 0.07, 0.04, 0.85))
+		g.set_color(1, Color(0.02, 0.07, 0.04, 0.0))
+		var gt := GradientTexture2D.new()
+		gt.gradient = g
+		gt.fill_from = Vector2(0.5, 0.0 if top else 1.0)
+		gt.fill_to = Vector2(0.5, 1.0 if top else 0.0)
+		var shade := TextureRect.new()
+		shade.texture = gt
+		shade.stretch_mode = TextureRect.STRETCH_SCALE
+		shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		shade.set_anchors_preset(Control.PRESET_TOP_WIDE if top else Control.PRESET_BOTTOM_WIDE)
+		if top:
+			shade.offset_bottom = 300
+		else:
+			shade.offset_top = -560
+		add_child(shade)
+	var outer := UI.vbox(0)
+	outer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(outer)
+	var head := UI.vbox(2)
+	outer.add_child(UI.margin(head, 24, int(UI.safe_top(self)) + 10, 24, 0))
+	head.add_child(_top_row())
+	var title := UI.label("Canopy Crossing", 64, UI.ACCENT, true)
+	title.add_theme_constant_override("outline_size", 12)
+	title.add_theme_color_override("font_outline_color", Color("0a2012"))
+	head.add_child(title)
+	var a := Content.animal(String(Save.data.equipped_animal))
+	head.add_child(UI.label("%s at %s" % [String(a.get("name", "")), String(Content.map(String(next.map)).get("name", ""))], 26, UI.TEXT, true))
+	# what's on and the film, in one small row that slides sideways
+	var chips_sc := ScrollContainer.new()
+	chips_sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	chips_sc.custom_minimum_size.y = 62
+	var chips := UI.hbox(10)
+	var film := UI.button("▶  Film: The Bee and the Giraffe", func(): Game.goto("film"), Color(0.05, 0.16, 0.09, 0.85), 20, 54)
+	chips.add_child(film)
+	for part in _status_line().split("  ·  ", false):
+		var chip := UI.panel(Color(0.23, 0.16, 0.06, 0.85), 26, 12)
+		chip.add_child(UI.label(part, 20, Color("ffd98a"), true))
+		chips.add_child(chip)
+	chips_sc.add_child(chips)
+	head.add_child(chips_sc)
+	# the open jungle: a tap there plays too
+	var open := Button.new()
+	open.name = "TapToPlay"
+	open.flat = true
+	open.focus_mode = Control.FOCUS_NONE
+	open.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	open.tooltip_text = "Play"
+	open.pressed.connect(func():
+		Sfx.play("tap")
+		_play_next())
+	outer.add_child(open)
+	var foot := UI.vbox(14)
+	outer.add_child(UI.margin(foot, 24, 0, 24, 10))
+	foot.add_child(_play_card(176, true))
+	foot.add_child(_tiles(118, true))
+	_bottom(outer)
+
+
+## Prototype C, "Level path": your jungle's levels as stepping stones up a
+## winding trail, your animal on the next one. Tap a stone you have reached
+## to play it; the arrows change jungle.
+func _path() -> void:
+	var bg := ColorRect.new()
+	bg.color = Color("0d2a19")
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(bg)
+	var outer := UI.vbox(0)
+	outer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(outer)
+	var root := UI.vbox(12)
+	root.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var rm := UI.margin(root, 24, int(UI.safe_top(self)) + 10, 24, 10)
+	rm.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	outer.add_child(rm)
+	root.add_child(_top_row())
+	var next := next_level()
+	var mid := String(next.map)
+	var mp := Content.map(mid)
+	# the jungle switcher
+	var sw := UI.hbox(10)
+	var maps := Content.playable_maps()
+	var at := maps.find(mid)
+	var step := func(d: int):
+		var nm := String(maps[wrapi(at + d, 0, maps.size())])
+		Save.data.selected_map = nm
+		Save.mark()
+		Game.goto("home", {}, false)
+	var prev := UI.button("‹", func(): step.call(-1), Color(0.02, 0.08, 0.05, 0.6), 40, 84)
+	prev.custom_minimum_size.x = 84
+	sw.add_child(prev)
+	var nv := UI.vbox(0)
+	nv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	nv.alignment = BoxContainer.ALIGNMENT_CENTER
+	nv.add_child(UI.label(String(mp.get("name", "")), 38, UI.ACCENT, true, HORIZONTAL_ALIGNMENT_CENTER))
+	var tier := String(Content.tier(Content.tier_of(mp)).get("name", "")) if Content.has_method("tier") else ""
+	nv.add_child(UI.label("%s%s · %d of %d levels" % [tier + " · " if tier != "" else "", String(mp.get("location", "")), Progress.stages_cleared(mid), mp.get("stages", []).size()], 22, Color("cfe3c8"), false, HORIZONTAL_ALIGNMENT_CENTER))
+	sw.add_child(nv)
+	var nxt := UI.button("›", func(): step.call(1), Color(0.02, 0.08, 0.05, 0.6), 40, 84)
+	nxt.custom_minimum_size.x = 84
+	sw.add_child(nxt)
+	root.add_child(sw)
+	var hint := UI.label("Tap the glowing stone to play", 22, Color("ffd98a"), true, HORIZONTAL_ALIGNMENT_CENTER)
+	root.add_child(hint)
+	var path := LevelPath.new(mid, int(next.stage))
+	path.name = "LevelPath"
+	path.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	root.add_child(path)
+	root.add_child(_tiles(104, true))
+	_bottom(outer)
+
+
+## Currencies on the left, the gear on the right.
+func _top_row() -> Control:
+	var top := TopBar.make(self, false)
+	var gear := Icon.button("gear", func(): Game.goto("settings"), Color(0.02, 0.08, 0.05, 0.55), 88.0, UI.TEXT, "Settings")
+	gear.name = "Gear"
+	top.add_child(gear)
+	return top
+
+
+## Fly, Endless and Daily as three tiles side by side.
+func _tiles(h: int, glass := false) -> Control:
+	var row := UI.hbox(12)
+	row.name = "Tiles"
+	var dc := Progress.daily_challenge()
+	var items := []
+	if RemoteConfig.enabled("free_flight"):
+		items.append(["rocket", "Fly", "to the planet", Color("12304f"), func(): Game.goto("flight", {"from": "home"})])
+	items.append(["infinity", "Endless", "how far can you go?" if RemoteConfig.enabled("endless_challenge") else "no finish line", Color("245c3a"), func(): Game.goto("world", {"mode": "endless"})])
+	items.append(["calendar", "Daily", String(Content.map(String(dc.get("map", ""))).get("name", "")), Color("1e5670"), func(): Game.start_daily()])
+	for it in items:
+		var col: Color = it[3]
+		if glass:
+			col = Color(col, 0.82)
+		var b := _card(col, h, it[4])
+		b.name = "Tile" + String(it[1])
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var v := UI.vbox(2)
+		v.alignment = BoxContainer.ALIGNMENT_CENTER
+		var ic := Icon.new(String(it[0]), UI.TEXT, Vector2(40, 40) if h < 130 else Vector2(48, 48))
+		ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		v.add_child(ic)
+		v.add_child(UI.label(String(it[1]), 28, UI.TEXT, true, HORIZONTAL_ALIGNMENT_CENTER))
+		if h >= 130:
+			var sl := UI.label(String(it[2]), 20, Color("d4e2d0"), false, HORIZONTAL_ALIGNMENT_CENTER)
+			sl.clip_text = true
+			sl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			v.add_child(sl)
+		_fill(b, v, 8)
+		row.add_child(b)
+	return row
+
+
+## The promo bar (where offered) and the bottom bar.
+func _bottom(outer: Control) -> void:
+	if Store.promo_offered():
+		outer.add_child(UI.margin(PromoBar.make(self), 24, 6, 24, 10))
+	outer.add_child(_nav_bar())
+
+
+## Play your next level straight from the live jungle (the training first
+## only with the switch "training_first").
+func _play_next() -> void:
+	var next := next_level()
+	Game.play_journey(String(next.map), int(next.stage), {"straight": true})
 
 
 ## The jungle and level the Play card starts: your selected jungle if you
@@ -258,48 +540,141 @@ static func _ignore(c: Control) -> void:
 			_ignore(ch)
 
 
-## Home, World, Animals, Store, Pass (with a badge when rewards wait).
+## The bottom bar (NavBar), Home lit.
 func _nav_bar() -> Control:
-	var bar := PanelContainer.new()
-	var sb := UI.box(Color("08190f"), 0, 0, Color.TRANSPARENT, 0)
-	sb.border_width_top = 2
-	sb.border_color = Color("1d3f2b")
-	bar.add_theme_stylebox_override("panel", sb)
-	bar.name = "NavBar"
-	var h := UI.hbox(4)
-	bar.add_child(UI.margin(h, 10, 10, 10, 22))
-	var claim := Progress.claimable_count()
-	for it in [["home", "Home", ""], ["globe", "World", "world"], ["paw", "Animals", "animals"], ["bag", "Store", "store"], ["pass", "Pass", "pass"]]:
-		var target := String(it[2])
-		var here := target == ""
-		var col := UI.ACCENT if here else Color("cfdccb")
-		var b := Button.new()
-		b.flat = true
-		b.custom_minimum_size = Vector2(0, 104)
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.tooltip_text = String(it[1])
-		b.add_theme_stylebox_override("focus", UI.box(Color.TRANSPARENT, 18, 3, UI.TEXT, 0))
-		var v := UI.vbox(4)
-		v.alignment = BoxContainer.ALIGNMENT_CENTER
-		var ic := Icon.new(String(it[0]), col, Vector2(44, 44))
-		ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		v.add_child(ic)
-		v.add_child(UI.label(String(it[1]), 22, col, true, HORIZONTAL_ALIGNMENT_CENTER))
-		v.set_anchors_preset(Control.PRESET_FULL_RECT)
-		_ignore(v)
-		b.add_child(v)
-		if target == "pass" and claim > 0:
-			var badge := UI.panel(UI.DANGER, 16, 6)
-			badge.add_child(UI.label(str(claim), 18, Color.WHITE, true, HORIZONTAL_ALIGNMENT_CENTER))
-			badge.position = Vector2(76, 2)
-			_ignore(badge)
-			b.add_child(badge)
-		if not here:
-			b.pressed.connect(func():
-				Sfx.play("tap")
-				Game.goto(target))
-		h.add_child(b)
-	return bar
+	return NavBar.make("home")
+
+
+## Prototype B's backdrop: your next level in 3D, seen from behind, the
+## animals crossing ahead while your animal waits at the start (the level's
+## clock runs; nobody moves the player, so nothing can hurt it).
+class LiveJungle extends Control:
+	var sim: RunSim
+	var wv3: WorldView3D
+	var map_id := ""
+	var stage := 0
+
+	func _init(m: String, st: int) -> void:
+		map_id = m
+		stage = st
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _ready() -> void:
+		var world := World.new()
+		world.setup(Content.map(map_id), "journey", stage, absi(hash([map_id, stage, "journey"])) % 1000000)
+		var a := Content.animal(String(Save.data.equipped_animal))
+		sim = RunSim.new()
+		sim.setup(world, a, {"lives": 3})
+		wv3 = WorldView3D.new()
+		wv3.setup(sim, a)
+		add_child(wv3)
+		wv3.set_mode("chase")
+		wv3.visible = true
+		wv3.update_view(0.016)
+
+	func _process(dt: float) -> void:
+		if sim == null:
+			return
+		sim.wt += dt
+		sim.vt = sim.wt
+		wv3.update_view(dt)
+
+
+## Prototype C's trail: the jungle's levels as stones from the bottom up,
+## cleared ones gold, the next one glowing with your animal on it, the rest
+## waiting. Tap a stone you have reached to play it.
+class LevelPath extends Control:
+	var map_id := ""
+	var n := 10
+	var cleared := 0
+	var cur := 0
+	var owned := true
+	var t := 0.0
+	var who: Control
+
+	func _init(m: String, current: int) -> void:
+		map_id = m
+		n = Content.map(m).get("stages", []).size()
+		cleared = Progress.stages_cleared(m)
+		cur = current
+		owned = Save.owns_map(m)
+		custom_minimum_size = Vector2(0, 360)
+
+	func _ready() -> void:
+		var a := Content.animal(String(Save.data.equipped_animal))
+		var pr := Widgets.Portrait.new(a, Vector2(96, 96))
+		pr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		who = pr
+		add_child(pr)
+		resized.connect(queue_redraw)
+
+	func stone(i: int) -> Vector2:
+		var top := 56.0
+		var bottom := size.y - 52.0
+		var y := bottom - (bottom - top) * float(i) / float(maxi(1, n - 1))
+		# a snake up the screen: middle, right, middle, left, ...
+		var x := size.x * 0.5 + sin(float(i) * PI * 0.5) * size.x * 0.28
+		return Vector2(x, y)
+
+	func _process(dt: float) -> void:
+		t += dt
+		if who:
+			var p := stone(cur)
+			var bob := 0.0 if bool(Save.setting("reduce_motion", false)) else sin(t * 3.0) * 4.0
+			who.position = p - Vector2(48, 112 + bob)
+		queue_redraw()
+
+	func _draw() -> void:
+		# leaves along the sides of the trail
+		for k in 12:
+			var lx := (0.03 if k % 2 == 0 else 0.97) * size.x
+			var ly := size.y * (float(k) + 0.5) / 12.0
+			var dir := Vector2(1.0 if k % 2 == 0 else -1.0, -0.45 + 0.25 * sin(float(k) * 1.7))
+			Draw.leaf(self, Vector2(lx, ly), dir.normalized(), 70.0, 26.0, Color("1d4a2c"))
+		# the trail between the stones
+		for i in n - 1:
+			var p0 := stone(i)
+			var p1 := stone(i + 1)
+			var done := i < cleared
+			for d in 7:
+				var q := p0.lerp(p1, (float(d) + 0.5) / 7.0)
+				Draw.ellipse(self, q, 6, 6, Color("ffd34d", 0.8) if done else Color("2f5e3e"))
+		var font := UI.font(true)
+		for i in n:
+			var c := stone(i)
+			var r := 34.0
+			var fill := Color("2a4a36")
+			var ink := Color("8fb39a")
+			if i < cleared:
+				fill = Color("f2c230")
+				ink = Color("0c2618")
+			if i == cur and owned:
+				var pulse := 0.0 if bool(Save.setting("reduce_motion", false)) else (sin(t * 2.5) * 0.5 + 0.5)
+				Draw.ellipse(self, c, r + 10 + pulse * 6, r + 10 + pulse * 6, Color(UI.ACCENT, 0.25))
+				fill = UI.ACCENT
+				ink = Color("0c2618")
+				r = 40.0
+			Draw.ellipse(self, c + Vector2(0, 5), r, r * 0.9, Color(0, 0, 0, 0.3))
+			Draw.ellipse(self, c, r, r, fill)
+			var txt := str(i + 1)
+			var fs := 30 if r < 40 else 34
+			var tw := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+			draw_string(font, c + Vector2(-tw * 0.5, fs * 0.36), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ink)
+		if not owned:
+			var msg := "Beat the jungle before this one to open it"
+			var mw := font.get_string_size(msg, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
+			draw_string(font, Vector2(size.x * 0.5 - mw * 0.5, size.y * 0.5), msg, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, UI.TEXT)
+
+	func _gui_input(e: InputEvent) -> void:
+		if not owned:
+			return
+		if (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT) or (e is InputEventScreenTouch and e.pressed):
+			for i in n:
+				if i <= maxi(cur, cleared) and e.position.distance_to(stone(i)) < 52.0:
+					Sfx.play("tap")
+					Game.play_journey(map_id, i)
+					accept_event()
+					return
 
 
 ## The top of the friendly home: the title, the real Earth rising over the
@@ -346,7 +721,7 @@ class Hero extends Control:
 		chip.add_child(UI.label("%s · level %d" % [String(a.get("name", "")), Skills.level_of(String(a.get("id", "")))], 22, UI.TEXT, true))
 		chip.position = Vector2(0, 288)
 		add_child(chip)
-		var skin := String(Save.data.equipped_skin.get(String(a.get("id", "")), ""))
+		var skin := Economy.worn_skin(String(a.get("id", "")))
 		var who: Control
 		if skin == "" and ModelView.has_for(String(a.get("id", ""))):
 			who = ModelView.make(String(a.id), Vector2(260, 240))
@@ -438,9 +813,9 @@ class Stones extends Control:
 func _status_line() -> String:
 	var parts := []
 	if Store.is_weekend():
-		parts.append(String(Content.live_ops.get("weekend", {}).get("label", "Weekend: 2x Berries")))
-	if int(Save.data.berry_doubler_until) > int(Time.get_unix_time_from_system()):
-		parts.append("Berry Doubler active")
+		parts.append(String(Content.live_ops.get("weekend", {}).get("label", "Weekend: 2x Gold")))
+	if int(Save.data.get("gold_doubler_until", 0)) > int(Time.get_unix_time_from_system()):
+		parts.append("Gold Doubler active")
 	var aow := Store.animal_of_week()
 	if aow != "":
 		parts.append("Animal of the week: %s" % String(Content.animal(aow).name))
@@ -456,12 +831,14 @@ func _nudges() -> void:
 	_nudge_shown = true
 	if _update_prompt():
 		return
+	if _economy_news():
+		return
 	if Progress.daily_reward_ready() and bool(Save.data.get("tutorial_done", false)):
 		var entry := Progress.daily_reward()
 		var nd: Dictionary = Content.onboarding.get("nudges", {}).get("daily_reward", {})
 		var card := PromptCard.make(String(nd.get("title", "Daily reward")),
 			String(nd.get("text", "")).format({"day": int(entry.get("day", 1))}) + "\n\n" + _reward_text(entry.get("reward", {})),
-			[{"id": "claim", "text": "Claim", "color": UI.ACCENT}, {"id": "later", "text": "Later"}], Widgets.CurrencyIcon.new("berries", 90))
+			[{"id": "claim", "text": "Claim", "color": UI.ACCENT}, {"id": "later", "text": "Later"}], Widgets.CurrencyIcon.new(_reward_icon(entry.get("reward", {})), 90))
 		card.closed.connect(func(c):
 			if c == "claim":
 				Progress.claim_daily_reward()
@@ -471,10 +848,10 @@ func _nudges() -> void:
 		return
 	# First unlock guide: right after the tutorial, point at the animals.
 	if bool(Save.data.get("tutorial_done", false)) and Save.data.owned_animals.size() <= Content.starters().size() \
-			and Economy.berries() >= 250 and not Save.flag("guide_first_unlock"):
+			and Economy.gold() >= int(Content.rarities.get("common", {}).get("gold", 125)) and not Save.flag("guide_first_unlock"):
 		Save.set_flag("guide_first_unlock")
-		var card2 := PromptCard.make("Unlock a new animal", "You have %d Berries — enough for a Common animal. Each one crosses differently." % Economy.berries(),
-			[{"id": "go", "text": "Choose an animal", "color": UI.ACCENT}, {"id": "later", "text": "Later"}], Widgets.CurrencyIcon.new("berries", 90))
+		var card2 := PromptCard.make("Unlock a new animal", "You have %d Gold, enough for a Common animal. Each one crosses differently." % Economy.gold(),
+			[{"id": "go", "text": "Choose an animal", "color": UI.ACCENT}, {"id": "later", "text": "Later"}], Widgets.CurrencyIcon.new("gold", 90))
 		card2.closed.connect(func(c):
 			if c == "go":
 				Game.goto("animals", {"filter_affordable": true}))
@@ -517,11 +894,34 @@ func _update_prompt() -> bool:
 	return true
 
 
+## Once, after the update that brought Gold and Diamonds (Save version 2):
+## what the old balances became. True if shown.
+func _economy_news() -> bool:
+	var n: Dictionary = Save.data.get("economy_news", {})
+	if n.is_empty() or Save.flag("seen_economy_news"):
+		return false
+	Save.set_flag("seen_economy_news")
+	var lines := ["Canopy Crossing now has Gold and Diamonds. Nothing you had is lost:"]
+	if int(n.get("berries", 0)) > 1:
+		lines.append("• Your %d Berries became %d Gold (2 Berries = 1 Gold, and every old price was halved too)." % [int(n.berries), int(n.gold)])
+	if int(n.get("amber", 0)) > 0:
+		lines.append("• Your %d Amber became %d Diamonds." % [int(n.amber), int(n.diamonds)])
+	lines.append("From now on, Berries and Amber are what you pick up on the trail. Trade them for Gold in the store.")
+	Game.modal(PromptCard.make("Gold and Diamonds", "\n".join(lines), [{"id": "ok", "text": "Great", "color": UI.ACCENT}], Widgets.CurrencyIcon.new("gold", 90)))
+	return true
+
+
+static func _reward_icon(r: Dictionary) -> String:
+	for cur in ["gold", "diamonds", "berries", "amber"]:
+		if r.has(cur):
+			return cur
+	return "heart" if String(r.get("item", "")) == "extra_life" else "gold"
+
+
 static func _reward_text(r: Dictionary) -> String:
-	if r.has("berries"):
-		return "+%d Berries" % int(r.berries)
-	if r.has("amber"):
-		return "+%d Amber" % int(r.amber)
+	for cur in Economy.CURRENCIES:
+		if r.has(cur):
+			return "+" + Economy.label(int(r[cur]), cur)
 	if r.has("item"):
 		return "+%d %s" % [int(r.get("count", 1)), String(Content.consumable(String(r.item)).get("name", r.item))]
 	if r.has("animal"):

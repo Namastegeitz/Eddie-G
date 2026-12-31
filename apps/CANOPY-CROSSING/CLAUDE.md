@@ -79,7 +79,8 @@ view, where, steps, status) and `activity/*`.
 - **Three views**: bird's-eye (2D `WorldView`), from behind (`WorldView3D`
   mode "chase", with your animal built by `scripts/view/player_3d.gd`) and
   first person (mode "fpv"). The eye button, X/V and gamepad Y step through
-  them (`GameScreen.views()`; the tutorial keeps to bird and fpv). Launch
+  them (`GameScreen.views()`; the tutorial keeps to bird and fpv unless runs
+  start from behind). Launch
   straight into one with `--play=... --chase` or `--fpv`. Remote switches:
   `first_person` (all 3D) and `chase_view`. The benchmark, perf gate and
   visual check cover all three.
@@ -120,6 +121,73 @@ view, where, steps, status) and `activity/*`.
   (`Monarch3D.paint()`, instance uniforms `wing_tint`/`wing_edge`). Remote
   switch `monarch_butterflies`. Tests: phase
   audit `--only=monarch`. The elephant model was remade (one head).
+- **Easy start (since 2026-12-30)**: `Game.boot()` opens Home always (switch
+  `open_home`). No training run first (Eddie's choice): `Game.needs_training()`
+  is true only with switch `training_first` (off as shipped); otherwise a new
+  player's first run gives the welcome gift and sets `tutorial_done`
+  (`GameScreen._settle`). `Game.start_view()` = "chase" (switch
+  `start_from_behind`, setting `start_view` "behind"/"last"; "" without
+  `Game.has_gpu()`: software renderer or headless, unless `Game.assume_gpu` /
+  `--assume-gpu`): GameScreen starts there (not for autoplay, so the benchmark
+  and perf gate are unchanged), `dive_view()` lands there, the tutorial allows
+  it (its `look_around` step; the canopy tip only in bird's-eye). `NavBar`
+  (`scripts/ui/nav_bar.gd`): the bottom bar, `NavBar.attach()` on World,
+  Animals, Store, Pass, Settings (switch `bottom_bar_everywhere`). Home is the
+  live jungle (`home_screen.gd` `_live()`, switch `live_home`): `LiveJungle`
+  is the next level's `WorldView3D` in chase mode, the level clock running,
+  the player never moved, the picture ending 420 px above the bottom so your
+  animal stands over the Play card; the planet (`Hero`) on Low or without a
+  GPU. Its Play passes `{"straight": true}` to `Game.play_journey()` (no dive
+  once the jungle's story is seen); after the whole story the run skips the
+  jungle's `IntroCard` (`dived` in the run config, switch
+  `dive_replaces_intro`). Other layouts: `_friendly()`, `_tidy()`,
+  `_path()` (`LevelPath`), by setting `home_layout` (Settings "Home layout
+  (preview)", switch `home_layout_picker`) or `--home=`. Tests: phase audit
+  `--only=start`.
+- **Free look (since 2026-12-31, neural pilot gate 0)**: `WorldView3D`
+  `look_begin/look_by/look_nudge/look_end/look_reset`, applied after the usual
+  camera in `_apply_look()` (chase: the camera swings around the animal, down
+  until it is overhead, up until `LOOK_FLOOR`, then only the gaze lifts; fpv:
+  looking down moves the eye over the body and shows `Player3D`). Pitch
+  `LOOK_MIN`..`LOOK_MAX` (-85..+85). GameScreen: a finger held still
+  `LOOK_HOLD_MS` then dragged (`_look_input()`, `_touch.look`), wheel,
+  right-drag, Page Up/Down, right stick; `can_look()` (3D view, run going,
+  switch `free_look`, setting `free_look` default on). One-time tip (save flag
+  `tip_free_look`, text in onboarding `store_prompts.look_tip`). Pictures:
+  `tools/look_sheet.tscn` + `tools/look_sheet.py`. Tests: phase audit
+  `--only=look`. The pilot's skill is `.claude/skills/neural-rendering`; its
+  reports go in `docs/neural/`.
+- **Gold and Diamonds (since 2026-12-31)**: `autoload/economy.gd`. Gold
+  (earned: `run_gold()` first clear 20, replay 5, 1 per 10 rows, 250 a day
+  for replays/endless/daily then a quarter; weekend and Gold Doubler 2x) and
+  Diamonds (packs `diamonds_*`, Play/App Store ids kept as `amber_*` via
+  `store_ids`, `legacy_ids` for old saves and receipts). Berries and Amber are
+  trail pickups traded at the Trading Post (`trade()`, `trade_all()`,
+  `jar()`); `exchange()` is Diamonds for Gold; early unlocks
+  `buy_level()`/`buy_jungle()` (`mp.bought`, `Progress.stage_won()` with
+  `mp.won`). Rates in `content/store/catalog.json` (`trading`, `exchange`,
+  `early_unlock`, `run_gold`, `sandbox_prices`). Save VERSION 2: `Save._to_gold_and_diamonds()`
+  converts once and keeps `.v1.json`. `Economy.worn_skin()` shows a skin
+  only if owned. Switches `trading_post`, `diamond_exchange`, `early_unlocks`,
+  `more_collectibles` (new fruit carries `"since"`; `_pick_item()` still draws
+  once, so layouts are identical), `free_diamonds`. Report and rates:
+  `docs/ECONOMY.md`. Tests: `--only=economy`.
+- **Players (since 2026-12-31)**: local profiles, `autoload/accounts.gd`
+  (before Save) and `scripts/platform/account_backend.gd` (the server seam:
+  `pull`/`push`/`read_index`/`write_index`). `user://players.json`; player 1
+  keeps `canopy_save.json`, others `canopy_save_pN.json`. Device settings and
+  money-bought packs (`device_products`, `Store.share_device_products()`) are
+  shared; Diamonds and the pass stay with the buyer. UI: `PlayersCard`, the
+  chip on Home's top bar, Settings > Players, the start-up picker in
+  `main.gd`. Switch `player_accounts`. `docs/ACCOUNTS.md`. Tests:
+  `--only=accounts` (the audit points `Accounts.backend` at `test_*` files).
+- **Endless Challenge (since 2026-12-31)**: the personal leaderboard
+  `scripts/sim/leaderboard.gd` (`Leaderboard`, in each player's
+  `Save.data.scores.endless`, filled by `Progress.record_run`), the seam
+  `scripts/platform/leaderboard_backend.gd` (local only; no online board
+  yet), `BestRunsCard`, `GameScreen._challenge_hud()`, `ResultsCard._challenge()`,
+  `WorldMap._challenge()`. Switch `endless_challenge`. `docs/LEADERBOARD.md`.
+  Tests: `--only=challenge`.
 - **Promo codes (since 2026-12-28)**: the bar above Home's bottom bar
   (`scripts/ui/promo_bar.gd`, both home layouts) redeems codes from
   `content/store/promo_codes.json` (letters and digits only, any case:

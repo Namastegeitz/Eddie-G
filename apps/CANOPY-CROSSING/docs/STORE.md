@@ -7,7 +7,7 @@ content/store/catalog.json ──► Store (autoload) ──► BillingBackend
                                    │                 ├─ mock_billing.gd        (default: sandbox sheet, receipts file)
                                    │                 ├─ google_play_billing.gd (GodotGooglePlayBilling plugin)
                                    │                 └─ app_store_billing.gd   (godot-ios-plugins InAppStore)
-                                   └─ grant_product(): animals, maps, Amber, flags, pass, cosmetics
+                                   └─ grant_product(): animals, maps, Diamonds, Gold, flags, pass, cosmetics
 Ads (autoload) ── mock test cards by default, scripts/platform/admob_ads.gd for AdMob
 Analytics (autoload) ── user://analytics.jsonl + optional HTTP endpoint
 ```
@@ -26,7 +26,7 @@ feature `play`, which switches the store to `platform` mode: purchases go
 through `google_play_billing.gd` and the GodotGooglePlayBilling 3.3.0 plugin
 (Play Billing Library 9.1.0). Prices are Google's (shown as "..." while they
 load and "Unavailable" for anything Play doesn't sell); purchases waiting for
-payment unlock when Google confirms them; Amber is consumed before it's added;
+payment unlock when Google confirms them; Diamond packs are consumed before they're added;
 everything else is acknowledged and restored with Settings > Restore purchases.
 The season pass is a new Play product each season:
 `expedition_pass.<pass id from live_ops.json>`. Step-by-step store setup:
@@ -47,7 +47,8 @@ store account, so **Restore purchases** works after a reinstall or a reset.
 2. Set `canopy/billing/backend = platform`.
 3. In Play Console, create in-app products whose ids match
    `store_ids.google` in the catalog (defaults to the product id, e.g.
-   `map_congo`, `amber_550`). `amber_*` are consumable; the rest are
+   `map_congo`, `amber_550`). `amber_*` are the Diamond packs (ids kept from
+   when the currency was called Amber) and consumable; the rest are
    one-time (the pass is one-time per season id).
 4. Upload a signed AAB to an internal testing track, add license testers,
    and test: buy a map pack, kill and relaunch, reinstall and **Restore**.
@@ -63,7 +64,7 @@ store account, so **Restore purchases** works after a reinstall or a reset.
 
 ## Ads
 
-- Rewarded videos are opt-in only: revive, double a run's Berries.
+- Rewarded videos are opt-in only: revive, double a run's Gold.
 - Interstitials only between runs, every 3rd finished run, never in the
   first 3 runs, never with Remove Ads.
 - Nothing is shown during a run (`Ads.in_run`), checked by the tests.

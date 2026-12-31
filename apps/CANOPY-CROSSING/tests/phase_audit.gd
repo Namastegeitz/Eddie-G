@@ -18,14 +18,35 @@ func check(name: String, ok: bool, detail := "") -> void:
 		print("  FAIL [%s] %s %s" % [section, name, detail])
 
 
+func _clean_test_accounts(tb: AccountBackend) -> void:
+	var dir := DirAccess.open("user://")
+	if dir == null:
+		return
+	for f in dir.get_files():
+		if f.begins_with("test_players") or f.begins_with("test_save_p") or f.begins_with("test_save.") and (".v1" in f or ".removed" in f):
+			dir.remove(f)
+
+
 func begin(s: String) -> void:
 	section = s
+	# purchases recorded for the device by an earlier section don't carry over
+	if Accounts.index.has("device_products"):
+		Accounts.index.device_products = []
 	print("== " + s)
 
 
 func _ready() -> void:
 	fast = OS.get_cmdline_user_args().has("--fast")
 	var real_save := Save.path
+	# player accounts on their own test files, so nothing touches a real save
+	var real_accounts := Accounts.backend
+	var tb := AccountBackend.new()
+	tb.index_path = "user://test_players.json"
+	tb.first_save = "user://test_save.json"
+	tb.save_pattern = "user://test_save_%s.json"
+	_clean_test_accounts(tb)
+	Accounts.backend = tb
+	Accounts.load_index()
 	Save.path = "user://test_save.json"
 	(Store.backend as Object).set("RECEIPTS", "user://test_receipts.json")
 	if Store.backend.has_method("clear_receipts"):
@@ -78,8 +99,24 @@ func _ready() -> void:
 				await _animal_steps()
 			"monarch":
 				await _monarchs()
+			"start":
+				await _easy_start()
+			"look":
+				await _free_look()
+			"economy":
+				_economy()
+				await _economy_ui()
+			"accounts":
+				_accounts()
+				await _accounts_ui()
+			"challenge":
+				_challenge()
+				await _challenge_ui()
 		print("phase audit (%s): %d passed, %d failed" % [only, passed, failed])
 		Save.wipe()
+		_clean_test_accounts(Accounts.backend)
+		Accounts.backend = real_accounts
+		Accounts.load_index()
 		Save.path = real_save
 		Save.load_game()
 		get_tree().quit(1 if failed > 0 else 0)
@@ -103,10 +140,24 @@ func _ready() -> void:
 	await _promo()
 	await _animal_steps()
 	await _monarchs()
+	await _easy_start()
+	await _free_look()
+	# these three log many events; phase 8 checks the earlier ones (the log keeps 300)
+	var keep_log := Analytics.buffer.duplicate()
+	_economy()
+	await _economy_ui()
+	_accounts()
+	await _accounts_ui()
+	_challenge()
+	await _challenge_ui()
+	Analytics.buffer = keep_log
 	await _stability()
 	await _play_store()
 	_phase8()
 	Save.wipe()
+	_clean_test_accounts(Accounts.backend)
+	Accounts.backend = real_accounts
+	Accounts.load_index()
 	Save.path = real_save
 	Save.load_game()
 	print("phase audit: %d passed, %d failed" % [passed, failed])
@@ -650,7 +701,7 @@ func _phase2() -> void:
 
 
 ## Skill upgrades: rules valid, every ability improves level by level, the
-## run uses the saved level, and upgrading spends Berries.
+## run uses the saved level, and upgrading spends Gold.
 func _skills() -> void:
 	begin("Skill upgrades")
 	var top := Skills.max_level()
@@ -699,10 +750,10 @@ func _skills() -> void:
 			locked = aid2
 			break
 	var poor := not Skills.upgrade(starter)
-	Economy.add("berries", Skills.next_cost(1), "test")
+	Economy.add("gold", Skills.next_cost(1), "test")
 	var ok_up := Skills.upgrade(starter)
-	check("upgrading spends the Berries and saves the level", poor and ok_up and Skills.level_of(starter) == 2 and Economy.berries() == 0)
-	Economy.add("berries", 99999, "test")
+	check("upgrading spends the Gold and saves the level", poor and ok_up and Skills.level_of(starter) == 2 and Economy.gold() == 0)
+	Economy.add("gold", 99999, "test")
 	var not_owned := locked == "" or not Skills.upgrade(locked)
 	while Skills.upgrade(starter):
 		pass
@@ -912,27 +963,29 @@ func _write(path: String, data: Dictionary) -> void:
 func _phase4() -> void:
 	begin("Phase 4 economy and save")
 	Save.wipe()
-	check("fresh save: 0 Berries, 0 Amber", Economy.berries() == 0 and Economy.amber() == 0)
-	var earned := Economy.run_berries(12, 40, false)
-	check("runs earn Berries", earned >= 12)
-	Economy.add("berries", 300, "test")
-	check("cannot unlock a Rare with 300 Berries", not Economy.unlock_animal("capybara"))
-	check("unlock a Common with Berries", Economy.unlock_animal("sun_bear") and Save.owns_animal("sun_bear"))
-	check("price was charged", Economy.berries() == 300 - int(Economy.animal_offer("kinkajou").price.berries) * 0 - (250 if Store.animal_discount("sun_bear") == 0.0 else int(roundf(250 * (1.0 - Store.animal_discount("sun_bear"))))))
-	Economy.add("amber", 700, "test")
-	check("unlock a Legendary with Amber", Economy.unlock_animal("harpy_eagle") and Save.owns_animal("harpy_eagle"))
-	check("pack animal unlockable alone with Amber", Economy.unlock_animal("jaguar"))
-	check("buy a consumable with Berries", Economy.buy_consumable("shield_totem", "berries") or Economy.berries() < 150)
-	Economy.add("berries", 500, "test")
-	check("buy a consumable", Economy.buy_consumable("extra_life", "berries") and Save.item_count("extra_life") >= 1)
-	check("buy a cosmetic with Amber", Economy.buy_cosmetic("trail_leaves"))
-	check("exchange Amber for Berries", Economy.exchange(0))
-	var before := {"b": Economy.berries(), "a": Economy.amber()}
+	check("fresh save: 0 Gold, 0 Diamonds, 0 Berries, 0 Amber", Economy.gold() == 0 and Economy.diamonds() == 0 and Economy.berries() == 0 and Economy.amber() == 0)
+	var pay := Economy.run_gold(40, false, false, "journey")
+	check("runs earn Gold for distance", int(pay.paid) >= 4, str(pay))
+	Economy.add("gold", 150, "test")
+	check("cannot unlock a Rare with 150 Gold", not Economy.unlock_animal("capybara"))
+	check("unlock a Common with Gold", Economy.unlock_animal("sun_bear") and Save.owns_animal("sun_bear"))
+	check("price was charged", Economy.gold() == 150 - (125 if Store.animal_discount("sun_bear") == 0.0 else int(roundf(125 * (1.0 - Store.animal_discount("sun_bear"))))), str(Economy.gold()))
+	Economy.add("diamonds", 700, "test")
+	check("unlock a Legendary with Diamonds", Economy.unlock_animal("harpy_eagle") and Save.owns_animal("harpy_eagle"))
+	check("pack animal unlockable alone with Diamonds", Economy.unlock_animal("jaguar", "diamonds"))
+	check("buy a consumable with Gold", Economy.buy_consumable("shield_totem", "gold") or Economy.gold() < 75)
+	Economy.add("gold", 500, "test")
+	check("buy a consumable", Economy.buy_consumable("extra_life", "gold") and Save.item_count("extra_life") >= 1)
+	check("buy a cosmetic with Diamonds", Economy.buy_cosmetic("trail_leaves", "diamonds"))
+	check("exchange Diamonds for Gold", Economy.exchange(0))
+	Economy.add("berries", 7, "test")
+	Economy.add("amber", 2, "test")
+	var before := {"g": Economy.gold(), "d": Economy.diamonds(), "b": Economy.berries(), "a": Economy.amber()}
 	Save.flush()
 	Save.data = {}
 	Save.load_game()
 	check("relaunch: unlocks persist", Save.owns_animal("sun_bear") and Save.owns_animal("harpy_eagle"))
-	check("relaunch: currencies persist", Economy.berries() == before.b and Economy.amber() == before.a)
+	check("relaunch: currencies persist", Economy.gold() == before.g and Economy.diamonds() == before.d and Economy.berries() == before.b and Economy.amber() == before.a)
 	check("relaunch: inventory and cosmetics persist", Save.item_count("extra_life") >= 1 and "trail_leaves" in Save.data.owned_cosmetics)
 	var r := Progress.record_run({"map": "amazon", "mode": "journey", "stage": 0, "rows": 26, "score": 120, "won": true, "cause": "", "collected": 4})
 	check("clearing stage 1 unlocks stage 2", r.stage_cleared and Progress.stage_unlocked("amazon", 1))
@@ -968,8 +1021,10 @@ func _phase5() -> void:
 	var sim := _run(w)
 	_steps(sim, 1.0)
 	check("...and play it", sim.t > 0.9)
-	Store.purchase("amber_550")
-	check("consumable Amber pack", Economy.amber() == 550)
+	Store.purchase("diamonds_550")
+	check("consumable Diamond pack", Economy.diamonds() == 550)
+	Store.purchase("amber_100")
+	check("an old Amber pack id still grants its Diamonds", Economy.diamonds() == 650)
 	Store.purchase("remove_ads")
 	check("Remove Ads sets the flag", Save.flag("remove_ads") and Ads.ads_removed())
 	Store.purchase("expedition_pass")
@@ -992,7 +1047,7 @@ func _phase5() -> void:
 	check("wipe removes purchases", not Save.owns_map("congo"))
 	Store.restore()
 	check("restore brings back non-consumables", Save.owns_map("congo") and Save.flag("remove_ads"))
-	check("restore does not re-grant Amber packs", Economy.amber() == 0)
+	check("restore does not re-grant Diamond packs", Economy.diamonds() == 0)
 	# downloadable content pack
 	var zp := ZIPPacker.new()
 	zp.open("user://test_pack.zip")
@@ -1013,7 +1068,7 @@ func _phase5() -> void:
 	scr.setup({"focus": "map_bwindi"})
 	add_child(scr)
 	await get_tree().process_frame
-	for sec in ["featured", "animals", "maps", "amber", "items", "cosmetics"]:
+	for sec in ["featured", "gold", "diamonds", "animals", "maps", "items", "cosmetics"]:
 		scr._show(sec)
 		await get_tree().process_frame
 	check("store sections build", scr.content.get_child_count() > 0)
@@ -1064,7 +1119,7 @@ func _phase6() -> void:
 	check("no \"Wait for the gap\" box over the road", not steps_seen.has("Wait for the gap"), str(steps_seen.keys()))
 	check("tutorial teaches first-person view at the canopy", steps_seen.has("Thick canopy hides the trail. Tap the eye to see through your animal's eyes"), str(steps_seen.keys()))
 	check("tutorial completes", Save.data.tutorial_done)
-	check("welcome gift covers a first unlock", Economy.berries() >= 250, str(Economy.berries()))
+	check("welcome gift covers a first unlock", Economy.gold() >= 125 and Economy.diamonds() >= 10, "%d Gold %d Diamonds" % [Economy.gold(), Economy.diamonds()])
 	tut.queue_free()
 	await get_tree().process_frame
 	check("first unlock works", Economy.unlock_animal("kookaburra"))
@@ -1087,7 +1142,7 @@ func _phase6() -> void:
 	gs.sim.lives = 1
 	gs.sim._die("crushed", "mover", "logging_truck", "Flattened")
 	gs._process(1.0 / 60.0)
-	check("fail offers a revive (Amber / video)", gs.blocking and gs.overlay.get_child_count() >= 1)
+	check("fail offers a revive (Diamonds / video)", gs.blocking and gs.overlay.get_child_count() >= 1)
 	gs._on_revive_choice("ad", 1)
 	check("rewarded video revives", gs.sim.state == "play")
 	gs.queue_free()
@@ -1110,7 +1165,7 @@ func _phase6() -> void:
 	first.sim._lethal("drowned", "water", "floating_log", "Splash!")
 	first._process(1.0 / 60.0)
 	check("water restart: no revive card", first.overlay.get_child_count() == 0 and first.blocking)
-	check("water restart: run recorded and Berries kept", int(Save.data.stats.runs) == runs0 + 1 and Economy.berries() > berries0)
+	check("water restart: run recorded and picked-up Berries kept", int(Save.data.stats.runs) == runs0 + 1 and Economy.berries() == berries0 + 6)
 	await get_tree().create_timer(float(Content.rules.get("restart_delay", 1.2)) + 0.4).timeout
 	await get_tree().process_frame
 	var again = Game.current
@@ -1139,7 +1194,7 @@ func _phase6() -> void:
 	check("3 daily deals", d1.size() == 3)
 	check("deals are stable within a day", str(d1) == str(Store.daily_deals()))
 	Progress.day_override = day_of_week(6)
-	check("Saturday is a 2x Berries weekend", Store.is_weekend() and Economy.berry_multiplier() >= 2.0)
+	check("Saturday is a 2x Gold weekend", Store.is_weekend() and Economy.gold_multiplier() >= 2.0)
 	Progress.day_override = day_of_week(2)
 	check("Tuesday is not", not Store.is_weekend())
 	var aow := Store.animal_of_week()
@@ -2264,6 +2319,7 @@ class FakeCrashlytics extends RefCounted:
 func _opening() -> void:
 	begin("New opening: friendly home, free flight, jump-in dive")
 	Save.wipe()
+	Save.set_setting("home_layout", "friendly")     # this section checks the 2026-12 friendly layout
 	Save.data.tutorial_done = true
 	Save.data.seen_intro = Content.playable_maps()
 	var main: Control = load("res://scenes/main.tscn").instantiate()
@@ -2860,7 +2916,7 @@ func _phase8() -> void:
 	Ads.rewarded("double_rewards", func(ok): shown[0] = ok)
 	check("opt-in rewarded videos still work with Remove Ads", shown[0])
 	Store.backend.auto_confirm = true
-	Store.purchase("amber_100")
+	Store.purchase("diamonds_100")
 	var gs: Control = load("res://scripts/ui/game_screen.gd").new()
 	gs.setup({"mode": "endless", "map": "amazon", "stage": 0, "seed": 1, "animal": "poison_dart_frog"})
 	Save.data.seen_intro.append("amazon")
@@ -2987,12 +3043,12 @@ func _play_store() -> void:
 	check("a pending payment grants nothing yet and says so", not "map_borneo" in got and "pending" in String(fails[-1][1]))
 	got.clear()
 	gp.call("_on_purchase_updated", {"response_code": 0, "purchases": [{"purchase_token": "tok-amb", "product_ids": ["amber_100"], "purchase_state": 1, "is_acknowledged": false}]})
-	check("Amber is consumed first and granted only when Play confirms", got.is_empty() and fake.consumed == ["tok-amb"])
+	check("Diamonds (Play id amber_100, kept from before) are consumed first and granted only when Play confirms", got.is_empty() and fake.consumed == ["tok-amb"])
 	gp.call("_on_consumed", {"response_code": 0, "token": "tok-amb"})
 	gp.call("_on_consumed", {"response_code": 0, "token": "tok-amb"})
-	check("...then granted exactly once", got == ["amber_100"], str(got))
+	check("...then granted exactly once", got == ["diamonds_100"], str(got))
 	gp.call("_on_purchase_updated", {"response_code": 1, "debug_message": ""})
-	check("cancelling says so and grants nothing", String(fails[-1][1]) == "Purchase cancelled." and got == ["amber_100"])
+	check("cancelling says so and grants nothing", String(fails[-1][1]) == "Purchase cancelled." and got == ["diamonds_100"])
 	Save.data.owned_products = []
 	gp.restore()
 	gp.call("_on_query_purchases", {"response_code": 0, "purchases": [
@@ -3320,3 +3376,1050 @@ func _monarch_in_run() -> Dictionary:
 		if monarchs > 0:
 			break
 	return {"ok": monarchs > 0 and boxes == 0, "detail": "%s: %d monarchs, %d old wings" % [map_id, monarchs, boxes]}
+
+
+## Opens on Home, every run starts from behind, the bottom bar everywhere,
+## and the Home layout prototypes (2026-12-30).
+func _easy_start() -> void:
+	begin("Easy start: Home first, runs from behind, the bottom bar everywhere")
+	Save.wipe()
+	var main: Control = load("res://scenes/main.tscn").instantiate()
+	add_child(main)
+	await get_tree().process_frame
+	# a brand-new player opens on Home and plays straight away (Eddie's
+	# choice: no training run first; switch training_first brings it back)
+	Game.boot()
+	await get_tree().process_frame
+	var h: Control = Game.current
+	check("a new player opens on Home, no pop-ups, no training run (switches open_home on, training_first off)", Game.current_name == "home" and not Game.needs_training() and not Game.has_modal())
+	check("Home is the live jungle by default (switch live_home); without a graphics chip, the planet instead", HomeScreenScript().layout() == "live" and h.find_child("TapToPlay", true, false) != null and h.find_child("PlayCard", true, false) != null)
+	var play: Button = h.find_child("PlayCard", true, false)
+	if play:
+		play.pressed.emit()
+	await get_tree().process_frame
+	check("their first Play goes straight to the level (through the first dive)", Game.current_name in ["dive", "game"] and (Game.current_name == "dive" or String(Game.run_config.get("mode", "")) == "journey"), Game.current_name)
+	if Game.current_name == "dive":
+		Game.current.call("finish", true)
+		await get_tree().process_frame
+		await get_tree().process_frame
+	var g_first: Control = Game.current
+	check("...and after the dive story the run starts at once: no jungle facts card on top (switch dive_replaces_intro; it stays in Pause > About)", Game.current_name == "game" and not bool(g_first.get("blocking")) and g_first.find_children("*", "IntroCard", true, false).is_empty() and "amazon" in Save.data.seen_intro, Game.current_name)
+	Save.data.seen_intro.erase("amazon")
+	RemoteConfig.config.flags["dive_replaces_intro"] = false
+	Game.play_journey("amazon", 0)
+	await get_tree().process_frame
+	if Game.current_name == "dive":
+		Game.current.call("finish", true)
+		await get_tree().process_frame
+		await get_tree().process_frame
+	check("switch dive_replaces_intro off: the facts card shows again", Game.current_name == "game" and bool(Game.current.get("blocking")))
+	RemoteConfig.config.flags["dive_replaces_intro"] = true
+	Save.data.seen_intro = Content.playable_maps()
+	Game.start_journey("amazon", 0)
+	await get_tree().process_frame
+	var g0: Control = Game.current
+	var first: Dictionary = g0.call("_settle", false)
+	check("their first run gives the training's welcome gift (150 Gold, 10 Diamonds) and counts as onboarded", "Welcome gift: 150 Gold and 10 Diamonds" in first.get("extra", []) and bool(Save.data.tutorial_done), str(first.get("extra", [])))
+	var second: Dictionary = g0.call("_settle", false)
+	check("...only once", not "Welcome gift: 150 Gold and 10 Diamonds" in second.get("extra", []))
+	# the training run is still there, behind the switch (first let that
+	# ended run close: it settles once more on its way out)
+	Game.goto("home")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	Save.data.tutorial_done = false
+	RemoteConfig.config.flags["training_first"] = true
+	Game.goto("home")
+	await get_tree().process_frame
+	h = Game.current
+	play = h.find_child("PlayCard", true, false)
+	var said := ""
+	if play:
+		for l in play.find_children("*", "Label", true, false):
+			said += (l as Label).text + " "
+	check("switch training_first on: the Play card says the first go is a one-minute training run", play != null and "training" in said, said)
+	if play:
+		play.pressed.emit()
+	await get_tree().process_frame
+	check("...and the first Play starts the training run", Game.current_name == "game" and String(Game.run_config.get("mode", "")) == "tutorial", "%s %s" % [Game.current_name, Game.run_config])
+	RemoteConfig.config.flags["training_first"] = false
+	RemoteConfig.config.flags["open_home"] = false
+	Save.data.tutorial_done = false
+	Game.boot()
+	await get_tree().process_frame
+	check("switch open_home off: a new player starts in the training run as before", Game.current_name == "game" and String(Game.run_config.get("mode", "")) == "tutorial")
+	RemoteConfig.config.flags["open_home"] = true
+	Save.data.tutorial_done = true
+	Save.data.seen_intro = Content.playable_maps()
+	# the start view
+	var gpu := Game.assume_gpu
+	Game.assume_gpu = false
+	var soft := Game.start_view()
+	Game.assume_gpu = true
+	var behind := Game.start_view()
+	Save.set_setting("start_view", "last")
+	var last := Game.start_view()
+	Save.set_setting("start_view", "behind")
+	RemoteConfig.config.flags["start_from_behind"] = false
+	var off := Game.start_view()
+	RemoteConfig.config.flags["start_from_behind"] = true
+	check("every run starts from behind; the setting 'Last view used' and the switch start_from_behind turn it off", behind == "chase" and last == "" and off == "", "%s %s %s" % [behind, last, off])
+	check("not on a machine without a graphics chip, or with no screen (3D too slow to start in there)", soft == "" or (not Gfx.software() and DisplayServer.get_name() != "headless"))
+	check("the jump-in dive lands from behind too", Game.dive_view() == "chase")
+	Save.set_setting("run_view", "fpv")
+	Game.start_journey("amazon", 0)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var gs: Control = Game.current
+	check("a Journey level starts from behind, even if you last played in first person", Game.current_name == "game" and String(gs.get("view")) == "chase", String(gs.get("view")))
+	Game.start_tutorial()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	gs = Game.current
+	check("the training run starts from behind too, and can still show all three views", String(gs.get("view")) == "chase" and (gs.call("views") as Array).size() == 3)
+	var steps: Array = Content.onboarding.tutorial.steps
+	var look := steps.filter(func(st): return String(st.id) == "look_around")
+	var fp := steps.filter(func(st): return String(st.id) == "first_person")
+	check("its tips fit the view: from behind it points at the eye button; the canopy tip is for bird's-eye", look.size() == 1 and String(look[0].trigger).begins_with("chase") and fp.size() == 1 and String(fp[0].trigger).begins_with("birdseye"))
+	Game.assume_gpu = gpu
+	# the bottom bar on every main screen
+	var missing := []
+	for scr in ["world", "animals", "store", "pass", "settings"]:
+		Game.goto(scr)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		var bar: Control = Game.current.find_child("NavBar", true, false)
+		if bar == null:
+			missing.append(scr)
+			continue
+		var lit: Button = bar.find_child("Tab_" + scr, true, false)
+		if scr != "settings" and (lit == null or lit.pressed.get_connections().size() > 0):
+			missing.append(scr + " (not lit)")
+		# nothing hides under the bar
+		var content: Control = Game.current.get_child(0)
+		for c in Game.current.get_children():
+			if c is MarginContainer:
+				content = c
+				break
+		if content.get_global_rect().end.y > bar.get_global_rect().position.y + 1.0:
+			missing.append(scr + " (covered)")
+	check("the bottom bar is on World, Animals, Store, Pass and Settings, the screen you are on lit, nothing hidden under it", missing.is_empty(), str(missing))
+	Game.goto("world")
+	await get_tree().process_frame
+	var tab: Button = Game.current.find_child("Tab_animals", true, false)
+	if tab:
+		tab.pressed.emit()
+	await get_tree().process_frame
+	check("one tap on the bar goes straight to another screen (World to Animals)", Game.current_name == "animals")
+	RemoteConfig.config.flags["bottom_bar_everywhere"] = false
+	Game.goto("world")
+	await get_tree().process_frame
+	check("switch bottom_bar_everywhere off: World has only its Back button again", Game.current.find_child("NavBar", true, false) == null)
+	RemoteConfig.config.flags["bottom_bar_everywhere"] = true
+	Game.goto("settings")
+	await get_tree().process_frame
+	var sb: Button = Game.current.find_child("Start_last", true, false)
+	if sb:
+		sb.button_pressed = true
+	check("Settings: 'Start every run' from behind or in the last view used", sb != null and String(Save.setting("start_view", "")) == "last")
+	Save.set_setting("start_view", "behind")
+	# the Home layouts Eddie is choosing between
+	var want := {"tidy": ["PlayCard", "Tiles", "NavBar"], "live": ["PlayCard", "TapToPlay", "Tiles", "NavBar"], "path": ["LevelPath", "Tiles", "NavBar"]}
+	var bad := []
+	for lay in want:
+		Save.set_setting("home_layout", lay)
+		Game.goto("home")
+		await get_tree().process_frame
+		for key in want[lay]:
+			if Game.current.find_child(key, true, false) == null:
+				bad.append(lay + ":" + key)
+	check("the three Home layouts build (tidy, live jungle, level path)", bad.is_empty(), str(bad))
+	var gpu2 := Game.assume_gpu
+	Game.assume_gpu = true
+	Save.set_setting("home_layout", "live")
+	Game.goto("home")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var lj: Control = Game.current.find_child("LiveJungle", true, false)
+	var t0: float = lj.get("sim").wt if lj else 0.0
+	var r0: int = lj.get("sim").row if lj else -1
+	for i in 3:
+		await get_tree().process_frame
+	check("live jungle: your next level in 3D from behind, the animals moving, your animal waiting at the start", lj != null and lj.get("wv3") != null and String(lj.get("wv3").mode) == "chase" and lj.get("sim").wt > t0 and lj.get("sim").row == r0)
+	Save.set_flag("dive_amazon")
+	var lp_play: Button = Game.current.find_child("PlayCard", true, false)
+	if lp_play:
+		lp_play.pressed.emit()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	check("live jungle: Play goes straight into the level from behind (no dive once its story is seen)", Game.current_name == "game" and String(Game.current.get("view")) == "chase", Game.current_name)
+	Game.assume_gpu = gpu2
+	Save.set_setting("home_layout", "path")
+	Game.goto("home")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var lp: Control = Game.current.find_child("LevelPath", true, false)
+	if lp:
+		var ev := InputEventMouseButton.new()
+		ev.button_index = MOUSE_BUTTON_LEFT
+		ev.pressed = true
+		ev.position = lp.call("stone", 0)
+		lp.call("_gui_input", ev)
+	await get_tree().process_frame
+	check("level path: tapping the glowing stone plays that level", Game.current_name in ["dive", "game"])
+	Save.set_setting("home_layout", "friendly")
+	main.queue_free()
+	Game.goto("home")
+	await get_tree().process_frame
+
+
+
+## Free look (gate 0 of the neural pilot, 2026-12-31): in the 3D views a
+## finger held still then dragged tilts the camera from -85 to +85 degrees,
+## while a quick tap still hops and a swipe still hops that way; letting go
+## eases back to the view from behind. Portrait and landscape.
+func _free_look() -> void:
+	begin("Free look: hold and drag to look down at your feet or up at the canopy; taps and swipes still hop")
+	Save.wipe()
+	Save.data.tutorial_done = true
+	Save.data.seen_intro = Content.playable_maps()
+	for shape_v in [Vector2(720, 1280), Vector2(1280, 720)]:
+		var shape: Vector2 = shape_v
+		var tag := "portrait" if shape.y > shape.x else "landscape"
+		var holder := Control.new()
+		holder.size = shape
+		add_child(holder)
+		var gs: Control = load("res://scripts/ui/game_screen.gd").new()
+		gs.setup({"mode": "journey", "map": "amazon", "stage": 0, "seed": 7, "animal": "poison_dart_frog"})
+		holder.add_child(gs)
+		gs.size = shape
+		for i in 4:
+			await get_tree().process_frame
+		gs.set_view("chase", false)
+		var wv3: WorldView3D = gs.wv3
+		for i in 20:
+			gs._update_views(1.0 / 60.0)
+		var sim: RunSim = gs.sim
+		var cam: Camera3D = wv3.cam
+		var vp := Vector2(wv3.vp3.size)
+		var mid := shape * Vector2(0.5, 0.45)
+		var touch := func(pos: Vector2, pressed: bool):
+			var e := InputEventScreenTouch.new()
+			e.position = pos
+			e.pressed = pressed
+			gs._unhandled_input(e)
+		var drag := func(pos: Vector2):
+			var e := InputEventScreenDrag.new()
+			e.position = pos
+			gs._unhandled_input(e)
+		var settle := func():
+			for i in 90:
+				if not sim.hopping:
+					break
+				sim.step(1.0 / 60.0)
+		var on_screen := func(p: Vector3) -> bool:
+			if cam.is_position_behind(p):
+				return false
+			var q := cam.unproject_position(p)
+			return q.x >= 0.0 and q.y >= 0.0 and q.x <= vp.x and q.y <= vp.y
+		check("%s: a run can look around in the view from behind (switch free_look, setting on)" % tag, gs.can_look() and gs.view == "chase")
+		var base: float = cam.rotation_degrees.x
+		# a quick tap still hops
+		touch.call(mid, true)
+		touch.call(mid, false)
+		check("%s: a quick tap still hops forward, and the camera does not look" % tag, sim.hopping and not wv3.looking())
+		settle.call()
+		# a quick swipe still hops that way
+		touch.call(mid, true)
+		drag.call(mid + Vector2(70, 0))
+		touch.call(mid + Vector2(70, 0), false)
+		check("%s: a quick swipe still hops that way" % tag, sim.hopping and not wv3.looking())
+		settle.call()
+		var row0: int = sim.row
+		var x0: float = sim.x
+		# hold still, then drag up a third of the screen: look up, no hop
+		touch.call(mid, true)
+		gs._touch.time = Time.get_ticks_msec() - gs.LOOK_HOLD_MS - 30
+		gs._look_input(1.0 / 60.0)
+		check("%s: a finger held still starts the look" % tag, wv3.look_hold)
+		drag.call(mid - Vector2(0, shape.y / 3.0))
+		for i in 40:
+			gs._update_views(1.0 / 60.0)
+		var want := clampf(base + 60.0, -85.0, 85.0)
+		check("%s: dragging up a third of the screen tilts the camera up 60 degrees" % tag, absf(cam.rotation_degrees.x - want) < 1.5, "%.1f, wanted %.1f" % [cam.rotation_degrees.x, want])
+		# all the way up: the canopy and sky, the camera kept above the ground
+		drag.call(mid - Vector2(0, shape.y * 3.0))
+		for i in 40:
+			gs._update_views(1.0 / 60.0)
+		var fwd := -cam.global_transform.basis.z
+		check("%s: up to +85 degrees and no further: looking up into the canopy and sky" % tag, absf(cam.rotation_degrees.x - 85.0) < 0.6 and fwd.y > 0.99, "%.1f" % cam.rotation_degrees.x)
+		check("%s: ...with the camera still above the ground" % tag, cam.position.y >= wv3._stand + wv3.LOOK_FLOOR - 0.02, "%.2f" % cam.position.y)
+		# all the way down: over your animal, its feet in view
+		drag.call(mid + Vector2(0, shape.y * 6.0))
+		for i in 40:
+			gs._update_views(1.0 / 60.0)
+		var feet: Vector3 = wv3.player.global_position
+		check("%s: down to -85 degrees and no further" % tag, absf(cam.rotation_degrees.x + 85.0) < 0.6, "%.1f" % cam.rotation_degrees.x)
+		check("%s: ...looking down at your animal with its feet in view" % tag, on_screen.call(feet) and on_screen.call(feet + Vector3(0, 0.3, 0)))
+		check("%s: looking never moves your animal" % tag, sim.row == row0 and is_equal_approx(sim.x, x0) and not sim.hopping)
+		# let go: back behind your animal
+		touch.call(mid + Vector2(0, shape.y * 6.0), false)
+		check("%s: letting go after a look does not hop" % tag, not sim.hopping)
+		for i in 60:
+			gs._update_views(1.0 / 60.0)
+		check("%s: letting go eases back to the view from behind" % tag, not wv3.looking() and absf(cam.rotation_degrees.x - base) < 2.0, "%.1f vs %.1f" % [cam.rotation_degrees.x, base])
+		# a slow tap (held, never dragged) still hops
+		touch.call(mid, true)
+		gs._touch.time = Time.get_ticks_msec() - gs.LOOK_HOLD_MS - 30
+		gs._look_input(1.0 / 60.0)
+		touch.call(mid, false)
+		check("%s: a slow tap (held, not dragged) still hops" % tag, sim.hopping)
+		settle.call()
+		for i in 60:
+			gs._update_views(1.0 / 60.0)
+		# first person: looking down shows your body and feet
+		gs.set_view("fpv", false)
+		for i in 10:
+			gs._update_views(1.0 / 60.0)
+		check("%s: first person hides your animal until you look down" % tag, wv3.player == null or not wv3.player.visible)
+		touch.call(mid, true)
+		gs._touch.time = Time.get_ticks_msec() - gs.LOOK_HOLD_MS - 30
+		gs._look_input(1.0 / 60.0)
+		drag.call(mid + Vector2(0, shape.y * 6.0))
+		for i in 40:
+			gs._update_views(1.0 / 60.0)
+		feet = wv3.player.global_position if wv3.player else Vector3.ZERO
+		check("%s: first person looking down (-85): your animal's body and feet in view" % tag, wv3.player != null and wv3.player.visible and absf(cam.rotation_degrees.x + 85.0) < 0.6 and on_screen.call(feet))
+		drag.call(mid - Vector2(0, shape.y * 6.0))
+		for i in 40:
+			gs._update_views(1.0 / 60.0)
+		fwd = -cam.global_transform.basis.z
+		check("%s: first person looking up (+85): the canopy and sky, your animal hidden again" % tag, fwd.y > 0.99 and not wv3.player.visible)
+		touch.call(mid, false)
+		for i in 60:
+			gs._update_views(1.0 / 60.0)
+		check("%s: first person: letting go eases back" % tag, not wv3.looking() and not wv3.player.visible)
+		# the mouse wheel looks on a computer, then eases back by itself
+		var wheel := InputEventMouseButton.new()
+		wheel.button_index = MOUSE_BUTTON_WHEEL_UP
+		wheel.pressed = true
+		gs._unhandled_input(wheel)
+		for i in 20:
+			gs._update_views(1.0 / 60.0)
+		check("%s: the mouse wheel tilts the view" % tag, wv3.looking())
+		for i in 150:
+			gs._update_views(1.0 / 60.0)
+		check("%s: ...and it eases back by itself" % tag, not wv3.looking())
+		# bird's-eye: a held drag is a swipe, as before
+		gs.set_view("bird", false)
+		check("%s: no free look in bird's-eye" % tag, not gs.can_look())
+		holder.queue_free()
+		await get_tree().process_frame
+	# switches
+	RemoteConfig.config.flags["free_look"] = false
+	var gs2: Control = load("res://scripts/ui/game_screen.gd").new()
+	gs2.setup({"mode": "journey", "map": "amazon", "stage": 0, "seed": 7, "animal": "poison_dart_frog"})
+	add_child(gs2)
+	for i in 3:
+		await get_tree().process_frame
+	gs2.set_view("chase", false)
+	check("remote switch free_look off: no free look", not gs2.can_look())
+	RemoteConfig.config.flags["free_look"] = true
+	Save.set_setting("free_look", false)
+	check("setting Look around off: no free look", not gs2.can_look())
+	Save.set_setting("free_look", true)
+	# a finger down when the run stops (its lift never arrives) must not
+	# start a look once the run goes on
+	var press := InputEventScreenTouch.new()
+	press.position = Vector2(360, 600)
+	press.pressed = true
+	gs2._unhandled_input(press)
+	gs2.blocking = true
+	gs2._look_input(1.0 / 60.0)
+	gs2.blocking = false
+	gs2._touch.time = Time.get_ticks_msec() - 5000
+	gs2._look_input(1.0 / 60.0)
+	check("a press the run never saw lifted (it stopped meanwhile) does not start a look later", not gs2.wv3.look_hold and not gs2._touch.active)
+	gs2.sim.row = 3
+	gs2._look_input(1.0 / 60.0)
+	check("a few hops into the first 3D run, a tip says how to look around (once)", Save.flag("tip_free_look") and "look around" in String(gs2.toast.text), String(gs2.toast.text))
+	gs2.queue_free()
+	await get_tree().process_frame
+
+
+func HomeScreenScript() -> Script:
+	return load("res://scripts/ui/home_screen.gd")
+
+
+# ====================================================================== economy
+## Gold and Diamonds (2026-12-31): earning, the daily allowance, the Trading
+## Post, Diamonds for Gold, early unlocks, Diamond packs, the v1 save
+## conversion, no double buys or negative balances, and the shop on a phone.
+func _economy() -> void:
+	begin("Gold and Diamonds: earn, trade, exchange, early unlocks, packs")
+	Save.wipe()
+	Progress.day_override = day_of_week(2)     # a Tuesday: no weekend 2x
+	var cat: Dictionary = Content.catalog
+	# --- rates and prices
+	var ex: Array = cat.get("exchange", [])
+	var rises := ex.size() == 4
+	for i in range(1, ex.size()):
+		rises = rises and float(ex[i].gold) / float(ex[i].diamonds) > float(ex[i - 1].gold) / float(ex[i - 1].diamonds)
+	check("Diamonds for Gold: 10 = 100 up to 300 = 3,750, bigger trades give more per Diamond", rises and int(ex[0].diamonds) == 10 and int(ex[0].gold) == 100 and int(ex[3].gold) == 3750, str(ex))
+	var packs := []
+	for p in cat.products:
+		if String(p.id).begins_with("diamonds_"):
+			packs.append([float(p.price_usd), int(p.grants[0].amount), Array(p.get("legacy_ids", []))])
+	check("4 Diamond packs, $0.99 = 100 to $19.99 = 3,000, each keeping its old Amber product id", str(packs) == str([[0.99, 100, ["amber_100"]], [4.99, 550, ["amber_550"]], [9.99, 1200, ["amber_1200"]], [19.99, 3000, ["amber_3000"]]]), str(packs))
+	check("an old Amber product id finds its Diamond pack", String(Content.product("amber_550").get("id", "")) == "diamonds_550")
+	check("test-build prices in the player's currency (EUR, GBP, JPY; USD otherwise)", Store.sandbox_price(0.99, "DE") == "€0.99" and Store.sandbox_price(0.99, "GB") == "£0.89" and Store.sandbox_price(0.99, "JP") == "¥160" and Store.sandbox_price(0.99, "ZZ") == "$0.99" and Store.sandbox_price(0.99, "US") == "$0.99")
+	var lots: Array = cat.get("trading", [])
+	var lot_txt := []
+	for lot in lots:
+		lot_txt.append("%d %s = %d" % [int(lot.get("berries", lot.get("amber", 0))), "berries" if lot.has("berries") else "amber", int(lot.gold)])
+	check("Trading Post: 20 Berries = 10 Gold, 200 = 110, 1 Amber = 25, 10 = 275", lot_txt == ["20 berries = 10", "200 berries = 110", "1 amber = 25", "10 amber = 275"], str(lot_txt))
+	var lv := Economy.unlock_price("level")
+	var jg := Economy.unlock_price("jungle")
+	check("early unlock prices: a level 60 Gold or 6 Diamonds, a jungle 750 Gold or 75 Diamonds", int(lv.gold) == 60 and int(lv.diamonds) == 6 and int(jg.gold) == 750 and int(jg.diamonds) == 75)
+	check("Economy names: 1 Diamond, 2 Diamonds, 1 Berry, 5 Gold", Economy.label(1, "diamonds") == "1 Diamond" and Economy.label(2, "diamonds") == "2 Diamonds" and Economy.label(1, "berries") == "1 Berry" and Economy.label(5, "gold") == "5 Gold")
+	# --- earning
+	var first := Economy.run_gold(85, true, true, "journey")
+	check("a level's first clear pays 20 Gold plus 1 per 10 rows", int(first.paid) == 28, str(first))
+	var rep := Economy.run_gold(85, true, false, "journey")
+	check("a replay clear pays 5 plus distance", int(rep.paid) == 13, str(rep))
+	check("the training run pays no Gold", int(Economy.run_gold(100, true, true, "tutorial").paid) == 0)
+	Save.data.gold_day = {"day": Progress.today(), "replay": 240}
+	var over := Economy.run_gold(260, false, false, "endless")
+	check("past 250 Gold a day from replays and endless, runs pay a quarter", int(over.paid) == 14 and int(over.reduced) == 12 and Economy.allowance_today().used == 250, str(over))
+	check("...but a first clear still pays in full", int(Economy.run_gold(85, true, true, "journey").paid) == 28)
+	Save.data.gold_day = {}
+	Progress.day_override = day_of_week(6)
+	check("weekends pay 2x Gold", is_equal_approx(Economy.gold_multiplier(), 2.0) and int(Economy.run_gold(85, true, true, "journey").paid) == 56)
+	Progress.day_override = day_of_week(2)
+	Save.data.gold_doubler_until = int(Time.get_unix_time_from_system()) + 3600
+	check("the Gold Doubler doubles", is_equal_approx(Economy.gold_multiplier(), 2.0))
+	Save.data.gold_doubler_until = 0
+	# --- no negative balances, no double buys
+	Save.wipe()
+	Economy.add("gold", 50, "test")
+	check("can't spend Gold you don't have", not Economy.spend({"gold": 60}) and Economy.gold() == 50)
+	Economy.add("gold", -500, "test")
+	check("a balance never goes below zero", Economy.gold() == 0)
+	check("prices with unknown or negative amounts are refused", not Economy.can_afford({}) and not Economy.can_afford({"rubies": 1}) and not Economy.can_afford({"gold": -5}))
+	var skins := []
+	for c in cat.get("cosmetics", []):
+		if c.get("type") == "skin":
+			skins.append(c)
+	var sk: Dictionary = skins[0]
+	var sk2: Dictionary = skins[1]
+	for c in skins:
+		if String(c.animal) != String(sk.animal):
+			sk2 = c
+			break
+	Economy.add("gold", 5000, "test")
+	var g0 := Economy.gold()
+	var bought := Economy.buy_cosmetic(String(sk.id), "gold")
+	var again := Economy.buy_cosmetic(String(sk.id), "gold")
+	check("a look is bought once, then never charged again", bought and not again and Economy.gold() == g0 - int(Store.cosmetic_price(String(sk.id)).gold), "%d -> %d" % [g0, Economy.gold()])
+	Save.data.equipped_skin[String(sk.animal)] = String(sk.skin)
+	Save.data.equipped_skin[String(sk2.animal)] = String(sk2.skin)
+	check("a bought look shows in play; an unbought one never does", Economy.worn_skin(String(sk.animal)) == String(sk.skin) and Economy.worn_skin(String(sk2.animal)) == "")
+	var lives := Save.item_count("extra_life")
+	check("a power-up costs Gold or Diamonds and lands in the bag", Economy.buy_consumable("extra_life", "gold") and Save.item_count("extra_life") == lives + 1 and not Economy.buy_consumable("revive", "diamonds"))
+	# --- Trading Post
+	Save.wipe()
+	Economy.add("berries", 247, "test")
+	Economy.add("amber", 3, "test")
+	var j := Economy.jar()
+	check("the jar: 7 of 20 Berries toward the next 10 Gold; 205 Gold ready to trade", int(j.have) == 7 and int(j.need) == 20 and int(j.pays) == 10 and int(j.ready) == 205, str(j))
+	check("trade 20 Berries for 10 Gold", Economy.trade(0) and Economy.berries() == 227 and Economy.gold() == 10)
+	check("Trade all: bigger lots first, leftovers stay in the jar", Economy.trade_all() == 195 and Economy.gold() == 205 and Economy.berries() == 7 and Economy.amber() == 0)
+	check("nothing to trade: nothing happens", not Economy.trade(2) and Economy.trade_all() == 0 and Economy.gold() == 205)
+	# --- Diamonds for Gold
+	Economy.add("diamonds", 15, "test")
+	check("10 Diamonds for 100 Gold", Economy.exchange(0) and Economy.diamonds() == 5 and Economy.gold() == 305)
+	check("not enough Diamonds: refused, nothing taken", not Economy.exchange(1) and not Economy.exchange(9) and Economy.diamonds() == 5 and Economy.gold() == 305)
+	# --- early unlocks
+	Save.wipe()
+	check("the next locked level can be opened early", Economy.next_buyable_level("amazon") == 1 and not Progress.stage_unlocked("amazon", 1))
+	Economy.add("gold", 60, "test")
+	check("...only the next one, never further ahead", not Economy.buy_level("amazon", 2, "gold") and Economy.gold() == 60)
+	check("open level 2 early for 60 Gold", Economy.buy_level("amazon", 1, "gold") and Economy.gold() == 0 and Progress.stage_unlocked("amazon", 1) and Economy.next_buyable_level("amazon") == 2)
+	check("no Gold left: refused", not Economy.buy_level("amazon", 2, "gold"))
+	Economy.add("diamonds", 6, "test")
+	check("open level 3 early for 6 Diamonds", Economy.buy_level("amazon", 2, "diamonds") and Economy.diamonds() == 0 and Progress.stage_unlocked("amazon", 2))
+	var won3 := Progress.record_run({"map": "amazon", "mode": "journey", "stage": 2, "rows": 30, "score": 10, "won": true, "cause": "", "collected": 0})
+	check("winning a level opened early counts as won (and pays a first clear)", Progress.stage_won("amazon", 2) and bool(won3.first_clear) and int(Save.map_progress("amazon").cleared) == 0)
+	Progress.record_run({"map": "amazon", "mode": "journey", "stage": 0, "rows": 30, "score": 10, "won": true, "cause": "", "collected": 0})
+	Progress.record_run({"map": "amazon", "mode": "journey", "stage": 1, "rows": 30, "score": 10, "won": true, "cause": "", "collected": 0})
+	check("clearing the levels before it catches up past it", int(Save.map_progress("amazon").cleared) == 3 and Progress.stage_unlocked("amazon", 3), str(Save.map_progress("amazon")))
+	var jungle := ""
+	for m in Content.playable_maps():
+		if not Save.owns_map(m):
+			jungle = m
+			break
+	check("a locked jungle can be opened early", jungle != "" and Economy.can_buy_jungle(jungle))
+	Economy.add("gold", 749, "test")
+	check("...not with 749 Gold", not Economy.buy_jungle(jungle, "gold") and not Save.owns_map(jungle))
+	Economy.add("gold", 1, "test")
+	check("...with 750 Gold, once", Economy.buy_jungle(jungle, "gold") and Save.owns_map(jungle) and Economy.gold() == 0 and not Economy.can_buy_jungle(jungle))
+	RemoteConfig.config.flags["early_unlocks"] = false
+	check("switch early_unlocks off: no early unlocks offered", Economy.next_buyable_level("amazon") == -1 and not Economy.can_buy_jungle("borneo"))
+	RemoteConfig.config.flags["early_unlocks"] = true
+	# --- Diamond packs (test purchases)
+	Save.wipe()
+	Store.backend.auto_confirm = true
+	Store.purchase("diamonds_100")
+	Store.purchase("amber_1200")
+	check("Diamond packs add Diamonds (an old Amber id too)", Economy.diamonds() == 1300, str(Economy.diamonds()))
+	# --- the v1 save conversion
+	var v1path := Save.path.get_basename() + ".v1.json"
+	if FileAccess.file_exists(v1path):
+		DirAccess.remove_absolute(v1path)
+	var old := Save.defaults()
+	for k in ["version", "gold", "diamonds", "gold_doubler_until", "gold_day"]:
+		old.erase(k)
+	old.berries = 501
+	old.amber = 7
+	var until := int(Time.get_unix_time_from_system()) + 7200
+	old.berry_doubler_until = until
+	old.inventory = {"berry_doubler": 2, "extra_life": 3}
+	old.owned_animals = old.owned_animals + ["sun_bear"]
+	var f := FileAccess.open(Save.path, FileAccess.WRITE)
+	f.store_string(JSON.stringify(old))
+	f.close()
+	Save.data = {}
+	Save.load_game()
+	check("an old save converts: 501 Berries = 250 Gold + 1 Berry, 7 Amber = 7 Diamonds", Economy.gold() == 250 and Economy.berries() == 1 and Economy.diamonds() == 7 and Economy.amber() == 0, "%d %d %d %d" % [Economy.gold(), Economy.berries(), Economy.diamonds(), Economy.amber()])
+	check("...keeping animals, power-ups and a running Berry Doubler (now the Gold Doubler)", Save.owns_animal("sun_bear") and Save.item_count("extra_life") == 3 and not Save.data.inventory.has("berry_doubler") and int(Save.data.gold_doubler_until) == until)
+	check("...with a copy of the old file kept and a one-time note for the player", FileAccess.file_exists(v1path) and Save.data.get("economy_news", {}).get("berries", 0) == 501 and int(Save.data.version) == 2)
+	Save.flush()
+	Save.data = {}
+	Save.load_game()
+	check("...converted only once", Economy.gold() == 250 and Economy.diamonds() == 7)
+	DirAccess.remove_absolute(v1path)
+	# --- more trail fruit, same levels
+	var ids := []
+	for it in Content.collectibles.get("items", []):
+		ids.append(String(it.id))
+	check("new trail pickups: fig, passion fruit, mango, cacao pod", "fig" in ids and "passion_fruit" in ids and "mango" in ids and "cacao_pod" in ids)
+	var same := true
+	var kinds := {}
+	for stage in [0, 4, 9]:
+		var shape := []
+		for on in [true, false]:
+			RemoteConfig.config.flags["more_collectibles"] = on
+			var w := World.new()
+			w.setup(Content.map("amazon"), "journey", stage, absi(hash(["amazon", stage, "journey"])) % 1000000)
+			w.ensure(60)
+			var rows := []
+			for r in range(0, 60):
+				if w.has_lane(r):
+					var l := w.lane(r)
+					var cols := []
+					for it in l.items:
+						cols.append(int(it.col))
+						if on:
+							kinds[String(it.id)] = true
+					rows.append([l.type, l.hazard_id, l.ents.size(), l.preds.size(), str(l.tiles.keys()), cols])
+			shape.append(str(rows))
+		same = same and shape[0] == shape[1]
+	RemoteConfig.config.flags["more_collectibles"] = true
+	check("the new fruit changes only which pickup appears: hazards and layout stay identical", same)
+	check("...and the new fruit does turn up", kinds.has("fig") or kinds.has("mango") or kinds.has("passion_fruit") or kinds.has("cacao_pod"), str(kinds.keys()))
+	Progress.day_override = -1
+	Save.wipe()
+
+
+## The Gold page and the top bar on a phone-sized screen (720 wide).
+func _economy_ui() -> void:
+	begin("Gold and Diamonds on a phone screen")
+	Save.wipe()
+	Save.data.tutorial_done = true
+	Save.data.seen_intro = Content.playable_maps()
+	Economy.add("berries", 47, "test")
+	Economy.add("diamonds", 20, "test")
+	var scr: Control = load("res://scripts/ui/store_screen.gd").new()
+	scr.setup({"section": "gold"})
+	scr.size = Vector2(720, 1280)
+	add_child(scr)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	scr._show("gold")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var names := []
+	var wide := []
+	for b in scr.find_children("*", "Button", true, false):
+		names.append(String(b.name))
+		if b.is_visible_in_tree() and b.get_global_rect().end.x > 721.0 and not b in scr.tabs.values():   # the tabs scroll sideways
+			wide.append(String(b.name))
+	check("the Gold page has the Trading Post, Trade all and the Diamond trades", "Trade_0" in names and "Trade_3" in names and "TradeAll" in names and "Exchange_0" in names and "Exchange_3" in names, str(names))
+	check("...and nothing runs off a phone screen", wide.is_empty(), str(wide))
+	var ex0: Button = scr.find_child("Exchange_0", true, false)
+	ex0.pressed.emit()
+	await get_tree().process_frame
+	check("tapping a Diamond trade trades", Economy.diamonds() == 10 and Economy.gold() == 100)
+	scr._show("diamonds")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var txt := ""
+	for l in scr.find_children("*", "Label", true, false):
+		txt += String(l.text) + "|"
+	for b in scr.find_children("*", "Button", true, false):
+		txt += String(b.text) + "|"
+	check("the Diamonds page lists the 4 packs with prices", "$0.99" in txt and "$4.99" in txt and "$9.99" in txt and "$19.99" in txt and "3,000" in txt or "3000" in txt, txt.left(300))
+	scr.queue_free()
+	await get_tree().process_frame
+	var holder := Control.new()
+	holder.size = Vector2(720, 1280)
+	add_child(holder)
+	var bar := TopBar.make(holder, false)
+	bar.position = Vector2(24, 20)
+	bar.size = Vector2(672, 80)
+	holder.add_child(bar)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var gold: Control = bar.find_child("Chip_gold", true, false)
+	var gem: Control = bar.find_child("Chip_diamonds", true, false)
+	var who: Control = bar.find_child("PlayerChip", true, false)
+	check("Home's top bar: who is playing, Gold and Diamonds", gold != null and gem != null and who != null)
+	if gold and gem and who:
+		check("...side by side within a phone's width", gem.get_global_rect().end.x <= 721.0 and who.get_global_rect().end.x <= gold.get_global_rect().position.x + 1.0, "%s %s %s" % [who.get_global_rect(), gold.get_global_rect(), gem.get_global_rect()])
+	holder.queue_free()
+	await get_tree().process_frame
+	Save.wipe()
+
+
+# ====================================================================== accounts
+## Players on one device (2026-12-31): an old save becomes player 1, each
+## player has their own file, switching and restarting keep each game whole,
+## device purchases are shared without copying Diamonds, names are tidied.
+func _accounts() -> void:
+	begin("Player accounts: a separate saved game for each player")
+	var tb: AccountBackend = Accounts.backend
+	_clean_test_accounts(tb)
+	for f in [tb.first_save, tb.first_save.get_basename() + ".bak.json", tb.first_save.get_basename() + ".v1.json"]:
+		if FileAccess.file_exists(f):
+			DirAccess.remove_absolute(f)
+	# someone already playing, from before accounts (and before Gold)
+	var old := Save.defaults()
+	for k in ["version", "gold", "diamonds", "gold_doubler_until", "gold_day"]:
+		old.erase(k)
+	old.berries = 400
+	old.amber = 12
+	old.tutorial_done = true
+	old.owned_products = ["map_congo"]
+	old.owned_maps = old.owned_maps + ["congo"]
+	old.progress = {"amazon": {"cleared": 4, "best_rows": 90, "best_score": 300, "stage_best": {}}}
+	var f := FileAccess.open(tb.first_save, FileAccess.WRITE)
+	f.store_string(JSON.stringify(old))
+	f.close()
+	Accounts.index = {}
+	Accounts.load_index()
+	check("an existing save becomes Player 1, in the same file", Accounts.count() == 1 and Accounts.active_id == "p1" and Accounts.active_name() == "Player 1" and Accounts.save_path() == tb.first_save)
+	check("...and the packs it bought belong to the device", "map_congo" in Accounts.device_products())
+	Save.path = Accounts.save_path()
+	Save.data = {}
+	Save.load_game()
+	Save.flush()
+	check("...nothing lost: levels, jungles, Gold and Diamonds", int(Save.map_progress("amazon").cleared) == 4 and Save.owns_map("congo") and Economy.gold() == 200 and Economy.diamonds() == 12)
+	# names
+	check("an empty name becomes the next free Player N, with a note", Accounts.clean_name("   ").name == "Player 2" and Accounts.clean_name("").note != "")
+	check("a duplicate name (any case) gets the next number, with a note", Accounts.clean_name(" player 1 ").name == "player 2" and "already" in Accounts.clean_name("PLAYER 1").note, str(Accounts.clean_name(" player 1 ")))
+	var tidy := String(Accounts.clean_name("  Al\tex   the   Great Explorer!!  ").name)
+	check("names are tidied and kept to 16 letters", tidy == "Alex the Great E", tidy)
+	# a second player
+	var mia := Accounts.create("Mia")
+	check("add a player by name (not switched to yet)", bool(mia.ok) and mia.name == "Mia" and mia.note == "" and Accounts.count() == 2 and Accounts.active_id == "p1")
+	var dup := Accounts.create("mia")
+	check("adding the same name again: \"mia 2\", with a note", bool(dup.ok) and dup.name == "mia 2" and "already" in String(dup.note), str(dup))
+	Accounts.remove(String(dup.id))
+	Save.set_setting("music", 0.3)
+	Save.set_setting("left_handed", true)
+	check("switch to Mia", Accounts.switch_to(String(mia.id)))
+	check("Mia starts a fresh game in her own file", Save.path == tb.save_pattern % String(mia.id) and FileAccess.file_exists(Save.path) and Economy.gold() == 0 and Economy.diamonds() == 0 and Economy.berries() == 0 and int(Save.map_progress("amazon").cleared) == 0 and not bool(Save.data.tutorial_done))
+	check("...with the jungle pack bought on this device, and no Diamonds copied", Save.owns_map("congo") and "map_congo" in Save.data.owned_products and Economy.diamonds() == 0)
+	check("...sound and graphics carry over; left-handed (personal) doesn't", is_equal_approx(float(Save.setting("music")), 0.3) and not bool(Save.setting("left_handed")))
+	# Mia plays
+	Economy.add("gold", 333, "test")
+	Economy.add("diamonds", 44, "test")
+	Progress.record_run({"map": "amazon", "mode": "journey", "stage": 0, "rows": 30, "score": 10, "won": true, "cause": "", "collected": 0})
+	Save.data.equipped_animal = String(Content.starters()[1] if Content.starters().size() > 1 else Content.starters()[0])
+	Save.flush()
+	Accounts.switch_to("p1")
+	check("back to Player 1: their own Gold, Diamonds and levels", Economy.gold() == 200 and Economy.diamonds() == 12 and int(Save.map_progress("amazon").cleared) == 4 and bool(Save.setting("left_handed")))
+	Economy.spend({"gold": 100}, "test")
+	Save.flush()
+	# a third player who plays once
+	var kai := Accounts.create("")
+	check("a player with no name typed gets the first free number (\"Player 2\")", String(kai.name) == "Player 2" and String(kai.note) != "", str(kai))
+	Accounts.switch_to(String(kai.id))
+	Economy.add("gold", 7, "test")
+	Accounts.switch_to(String(mia.id))
+	check("Mia's game is still hers", Economy.gold() == 333 and Economy.diamonds() == 44 and int(Save.map_progress("amazon").cleared) == 1)
+	# restart: everything from disk
+	Save.flush()
+	Accounts.index = {}
+	Accounts.active_id = ""
+	Accounts.load_index()
+	Save.path = Accounts.save_path()
+	Save.data = {}
+	Save.load_game()
+	check("after a restart the last player is still playing, with her game", Accounts.active_id == String(mia.id) and Accounts.count() == 3 and Economy.gold() == 333 and Economy.diamonds() == 44)
+	Accounts.switch_to("p1")
+	check("...and Player 1's game survived the restart", Economy.gold() == 100 and Economy.diamonds() == 12 and int(Save.map_progress("amazon").cleared) == 4)
+	Accounts.switch_to(String(kai.id))
+	check("...and the third player's", Economy.gold() == 7 and Economy.diamonds() == 0)
+	check("the player list shows each one's levels, Gold and Diamonds", int(Accounts.find("p1").summary.gold) == 100 and int(Accounts.find("p1").summary.levels) == 4 and int(Accounts.find(String(mia.id)).summary.diamonds) == 44 and int(Accounts.find(String(kai.id)).summary.gold) == 7)
+	# purchases: Diamonds stay with the buyer, packs go to everyone
+	Store.backend.auto_confirm = true
+	Store.purchase("diamonds_100")
+	Store.purchase("map_borneo")
+	check("the third player buys Diamonds and a jungle pack", Economy.diamonds() == 100 and Save.owns_map("borneo") and "map_borneo" in Accounts.device_products())
+	Accounts.switch_to("p1")
+	check("Player 1 gets the jungle pack but not the Diamonds", Save.owns_map("borneo") and Economy.diamonds() == 12)
+	Accounts.switch_to(String(mia.id))
+	check("so does Mia", Save.owns_map("borneo") and Economy.diamonds() == 44)
+	Accounts.switch_to(String(mia.id))
+	check("switching to and fro never copies Diamonds", Economy.diamonds() == 44)
+	# removing
+	check("can't remove the player who's playing", not bool(Accounts.remove(String(mia.id)).ok) and Accounts.count() == 3)
+	var gone := tb.save_pattern % String(kai.id)
+	check("removing a player sets their file aside, never deletes it", bool(Accounts.remove(String(kai.id)).ok) and Accounts.count() == 2 and not FileAccess.file_exists(gone) and _has_removed_copy(tb, String(kai.id)))
+	# limits
+	var added := []
+	while Accounts.can_add():
+		added.append(String(Accounts.create("Extra").id))
+	check("at most 6 players on a device", Accounts.count() == 6 and not bool(Accounts.create("One more").ok))
+	for id in added:
+		Accounts.remove(id)
+	# start-up picker and its switch
+	Accounts.set_ask_on_start(true)
+	check("with two players the game asks who's playing at start", Accounts.ask_on_start())
+	RemoteConfig.config.flags["player_accounts"] = false
+	check("switch player_accounts off: no asking", not Accounts.ask_on_start())
+	RemoteConfig.config.flags["player_accounts"] = true
+	Accounts.set_ask_on_start(false)
+	check("...or when that's turned off in Settings", not Accounts.ask_on_start())
+	Accounts.set_ask_on_start(true)
+	check("the analytics never carry a player's name", not JSON.stringify(Analytics.buffer).contains("Mia"))
+	Accounts.switch_to("p1")
+	Accounts.remove(String(mia.id))
+	check("the last player can't be removed", Accounts.count() == 1 and not bool(Accounts.remove("p1").ok))
+
+
+func _has_removed_copy(tb: AccountBackend, id: String) -> bool:
+	var prefix := (tb.save_pattern % id).get_file().get_basename() + ".removed"
+	for f in DirAccess.get_files_at("user://"):
+		if f.begins_with(prefix):
+			return true
+	return false
+
+
+## Choosing, adding and switching players on a phone-sized screen.
+func _accounts_ui() -> void:
+	begin("Player accounts on a phone screen")
+	var tb: AccountBackend = Accounts.backend
+	_clean_test_accounts(tb)
+	Save.path = tb.first_save
+	Save.wipe()
+	Save.data.tutorial_done = true
+	Save.data.seen_intro = Content.playable_maps()
+	Save.flush()
+	Accounts.index = {}
+	Accounts.load_index()
+	var ana := Accounts.create("Ana")
+	Accounts.switch_to(String(ana.id))
+	Save.data.tutorial_done = true
+	Save.data.seen_intro = Content.playable_maps()
+	Economy.add("gold", 77, "test")
+	Save.flush()
+	Accounts.switch_to("p1")
+	Accounts.set_ask_on_start(true)
+	# the game opens: "Who's playing?" first
+	var main: Control = load("res://scenes/main.tscn").instantiate()
+	add_child(main)
+	await get_tree().process_frame
+	if "--no-boot" in OS.get_cmdline_user_args():
+		# the test runner starts with --no-boot: do what main.gd does after it
+		Game.boot()
+		Game.ask_players_on_start()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var card: PlayersCard = main.find_child("PlayersCard", true, false)
+	check("two players: the game opens on \"Who's playing?\"", card != null and Game.current_name == "home")
+	if card == null:
+		main.queue_free()
+		await get_tree().process_frame
+		return
+	check("...where picking is the only way on (no Close)", card.find_child("ClosePlayers", true, false) == null and card.find_child("AddPlayer", true, false) != null)
+	var rows := [card.find_child("Player_p1", true, false), card.find_child("Player_" + String(ana.id), true, false)]
+	check("...one big row per player", rows[0] != null and rows[1] != null and rows[0].size.y >= 100.0 and rows[1].size.y >= 100.0)
+	var fits := true
+	for b in card.find_children("*", "Button", true, false):
+		fits = fits and b.get_global_rect().end.x <= 721.0 and b.get_global_rect().position.x >= -1.0
+	check("...that fit a phone screen", fits)
+	var txt := ""
+	for l in card.find_children("*", "Label", true, false):
+		txt += String(l.text) + "|"
+	check("...showing each player's levels, Gold and Diamonds", "77 Gold" in txt and "Ana" in txt and "Player 1" in txt, txt.left(300))
+	(rows[1] as Button).pressed.emit()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	check("tapping Ana switches to her game and opens Home", Accounts.active_id == String(ana.id) and Economy.gold() == 77 and Game.current_name == "home" and main.find_child("PlayersCard", true, false) == null)
+	var chip: Button = Game.current.find_child("PlayerChip", true, false)
+	check("Home shows who is playing", chip != null and "Ana" in chip.text)
+	if chip:
+		chip.pressed.emit()
+		await get_tree().process_frame
+		card = main.find_child("PlayersCard", true, false)
+		check("tapping the name opens \"Who's playing?\" with a Close", card != null and card.find_child("ClosePlayers", true, false) != null)
+		if card:
+			(card.find_child("ClosePlayers", true, false) as Button).pressed.emit()
+			await get_tree().process_frame
+	# Settings: the players section
+	Game.goto("settings")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var st: Control = Game.current
+	check("Settings has Players: switch, rename, remove", st.find_child("SwitchPlayer", true, false) != null and st.find_child("RenamePlayer", true, false) != null and st.find_child("RemovePlayer", true, false) != null and "Ana" in String((st.find_child("PlayingAs", true, false) as Label).text))
+	# adding a player through the card (typed in a field here; a page text box on the web)
+	Game.modal(PlayersCard.make())
+	await get_tree().process_frame
+	card = main.find_child("PlayersCard", true, false)
+	(card.find_child("AddPlayer", true, false) as Button).pressed.emit()
+	await get_tree().process_frame
+	var field: LineEdit = main.find_child("NameField", true, false)
+	check("Add a player asks for a name", field != null and field.max_length == Accounts.NAME_MAX)
+	if field:
+		field.text = "  ana "
+		field.text_submitted.emit(field.text)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		var newest: Dictionary = Accounts.players()[-1]
+		check("the new player is added, named \"ana 2\" (Ana is taken), and starts playing", String(newest.name) == "ana 2" and Accounts.active_id == String(newest.id) and Economy.gold() == 0 and Game.current_name == "home")
+		var hello: PromptCard = null
+		for c in main.find_children("*", "PromptCard", true, false):
+			hello = c
+		check("...with a welcome that explains the name change", hello != null and "already" in str(hello.find_children("*", "Label", true, false).map(func(x): return x.text)))
+		if hello:
+			hello.close("ok")
+	main.queue_free()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_clean_test_accounts(tb)
+	Accounts.index = {}
+	Accounts.load_index()
+	Save.path = Accounts.save_path()
+	Save.wipe()
+
+
+# ====================================================================== challenge
+## A stand-in for a future worldwide board: records what it is offered.
+class FakeBoard extends LeaderboardBackend:
+	var got := []
+	func submit(e: Dictionary) -> void:
+		got.append(e)
+
+
+func _endless_run(map_id: String, rows: int, score: int, extra := {}) -> Dictionary:
+	var r := {"map": map_id, "mode": "endless", "stage": 0, "rows": rows, "score": score, "won": false, "cause": "crushed",
+		"collected": 0, "best_combo": 0, "animal": "poison_dart_frog", "seed": 4242, "time": 31.5, "revives": 0, "items": []}
+	r.merge(extra, true)
+	return Progress.record_run(r)
+
+
+## Endless Challenge and the personal leaderboard (2026-12-31): ranking,
+## what is kept, the saved shape (ready for a worldwide board later), old
+## bests carried over, one board per player, the run's display, the results
+## card, World's Endless page and the best-runs card on a phone screen.
+func _challenge() -> void:
+	begin("Endless Challenge: the personal leaderboard")
+	Save.wipe()
+	check("a new player has no runs on the board", Leaderboard.entries().is_empty() and Leaderboard.best("amazon") == 0)
+	var a1 := _endless_run("amazon", 40, 300)
+	check("a first Endless run is a new best and takes #1", bool(a1.board.jungle_best) and int(a1.board.place) == 1 and int(a1.board.previous_best) == 0)
+	var a2 := _endless_run("amazon", 77, 500)
+	check("a farther run: new personal best (was 40)", bool(a2.board.jungle_best) and int(a2.board.place) == 1 and int(a2.board.previous_best) == 40 and bool(a2.new_best))
+	var a3 := _endless_run("amazon", 60, 900)
+	check("a shorter run takes its place (#2), not the best", not bool(a3.board.jungle_best) and int(a3.board.place) == 2 and int(a3.board.count) == 3)
+	_endless_run("congo", 90, 100)
+	var am := Leaderboard.top("amazon").map(func(e): return int(e.rows))
+	var all := Leaderboard.top("").map(func(e): return int(e.rows))
+	check("ranked by distance, in one jungle and across all", am == [77, 60, 40] and all == [90, 77, 60, 40], "%s %s" % [am, all])
+	check("the board's best matches the jungle's best distance", Leaderboard.best("amazon") == 77 and Progress.best_rows("amazon") == 77 and Leaderboard.best() == 90)
+	_endless_run("amazon", 60, 950)
+	_endless_run("amazon", 60, 950)
+	var sixties := Leaderboard.top("amazon").filter(func(e): return int(e.rows) == 60)
+	check("same distance: more points first, then the earlier run", sixties.size() == 3 and int(sixties[0].score) == 950 and int(sixties[1].score) == 950 and int(sixties[2].score) == 900 and int(sixties[0].at) <= int(sixties[1].at))
+	check("where a run would land", Leaderboard.place(80, 0, "amazon") == 1 and Leaderboard.place(10, 0, "amazon") == 6 and Leaderboard.place(85, 0) == 2)
+	Progress.record_run({"map": "amazon", "mode": "journey", "stage": 0, "rows": 30, "score": 10, "won": true, "cause": "", "collected": 0})
+	check("Journey levels don't go on the Endless board", Leaderboard.top("amazon", 50).size() == 5)
+	# what is kept
+	for i in 30:
+		_endless_run("amazon", 100 + i, 0)
+	_endless_run("congo", 5, 0)
+	var kept := Leaderboard.entries()
+	var congo := kept.filter(func(e): return e.map == "congo").map(func(e): return int(e.rows))
+	var amazon := kept.filter(func(e): return e.map == "amazon")
+	check("keeps the 25 best overall plus each jungle's top 10", amazon.size() == 25 and congo == [90, 5] and int(amazon[-1].rows) == 105, "%d amazon, congo %s, last %d" % [amazon.size(), congo, int(amazon[-1].rows)])
+	var rr := _endless_run("amazon", 1, 0)
+	check("a run too short for the kept top: place 0, nothing lost", int(rr.board.place) == 0 and Leaderboard.entries().size() == kept.size())
+	# the saved shape, ready for a worldwide board
+	var e: Dictionary = Leaderboard.top("amazon", 1)[0]
+	var need := ["id", "board", "map", "rows", "score", "animal", "seed", "time", "revives", "items", "at", "version", "player", "synced", "format"]
+	var missing := need.filter(func(k): return not e.has(k))
+	check("each run keeps what a worldwide board will need (id, board, version, seed, help used, synced)", missing.is_empty() and e.board == "endless" and e.player == Accounts.active_id and e.synced == false and int(e.format) == 1 and String(e.version) != "", str(missing))
+	var ids := {}
+	for x in Leaderboard.entries():
+		ids[String(x.id)] = true
+	check("...with a unique id per run", ids.size() == Leaderboard.entries().size())
+	var helped := _endless_run("amazon", 500, 0, {"revives": 1, "items": ["extra_life"]})
+	check("...and whether a revive or power-ups helped", int(helped.board.entry.revives) == 1 and helped.board.entry.items == ["extra_life"])
+	check("nothing goes online: the board backend is local", Leaderboard.backend.kind() == "local" and not Leaderboard.backend.online())
+	var keep_backend: LeaderboardBackend = Leaderboard.backend
+	var fake := FakeBoard.new()
+	Leaderboard.backend = fake
+	_endless_run("amazon", 7, 0)
+	Leaderboard.backend = keep_backend
+	check("a future worldwide board gets each finished run through one hook", fake.got.size() == 1 and int(fake.got[0].rows) == 7)
+	# saved with the player
+	var sig := func(): return str(Leaderboard.entries().map(func(x): return [int(x.rows), int(x.score), String(x.id), String(x.map), int(x.at)]))
+	var before: String = sig.call()
+	Save.flush()
+	Save.data = {}
+	Save.load_game()
+	check("the board is saved and comes back after a restart", sig.call() == before and Leaderboard.entries().size() > 20)
+	# saves from before the board
+	var old := Save.defaults()
+	old.erase("scores")
+	old.progress = {"amazon": {"cleared": 2, "best_rows": 55, "best_score": 410, "stage_best": {}}, "congo": {"cleared": 0, "best_rows": 0, "best_score": 0, "stage_best": {}}}
+	var f := FileAccess.open(Save.path, FileAccess.WRITE)
+	f.store_string(JSON.stringify(old))
+	f.close()
+	Save.data = {}
+	Save.load_game()
+	var top1 := Leaderboard.top("amazon")
+	check("an older save's Endless best becomes its first row on the board", top1.size() == 1 and int(top1[0].rows) == 55 and int(top1[0].score) == 410 and bool(top1[0].get("earlier", false)) and Leaderboard.top("congo").is_empty())
+	Save.flush()
+	Save.data = {}
+	Save.load_game()
+	check("...only once", Leaderboard.top("amazon").size() == 1)
+	check("a dateless earlier run shows as \"earlier\"", BestRunsCard._date(0) == "earlier" and BestRunsCard._date(1798675200) == "31 Dec 2026" and BestRunsCard._num(12345) == "12,345")
+	# one board per player
+	var tb: AccountBackend = Accounts.backend
+	_clean_test_accounts(tb)
+	Accounts.index = {}
+	Accounts.load_index()
+	Save.path = Accounts.save_path()
+	Save.wipe()
+	_endless_run("amazon", 33, 0)
+	var pb := Accounts.create("Bo")
+	Accounts.switch_to(String(pb.id))
+	check("another player starts with an empty board", Leaderboard.entries().is_empty())
+	_endless_run("amazon", 12, 0)
+	Accounts.switch_to("p1")
+	check("...and their runs never mix", Leaderboard.top("amazon").map(func(x): return int(x.rows)) == [33])
+	Accounts.switch_to(String(pb.id))
+	check("...each player keeps their own", Leaderboard.top("amazon").map(func(x): return int(x.rows)) == [12] and String(Leaderboard.top("amazon")[0].player) == String(pb.id))
+	check("...and no player's name is stored in a run", not JSON.stringify(Leaderboard.entries()).contains("Bo\""))
+	Accounts.switch_to("p1")
+	Accounts.remove(String(pb.id))
+	_clean_test_accounts(tb)
+	Accounts.index = {}
+	Accounts.load_index()
+	Save.path = Accounts.save_path()
+	Save.wipe()
+
+
+## The run's display, the results card, World's Endless page and the
+## best-runs card on a phone-sized screen.
+func _challenge_ui() -> void:
+	begin("Endless Challenge on a phone screen")
+	Save.wipe()
+	Save.data.tutorial_done = true
+	Save.data.seen_intro = Content.playable_maps()
+	Save.map_progress("amazon").best_rows = 5
+	_endless_run("amazon", 5, 40)
+	var gs: Control = load("res://scripts/ui/game_screen.gd").new()
+	gs.setup({"mode": "endless", "map": "amazon", "stage": 0, "seed": 1, "animal": "poison_dart_frog"})
+	gs.size = Vector2(720, 1280)
+	add_child(gs)
+	await get_tree().process_frame
+	gs.sim.max_row = 3
+	gs._update_hud()
+	check("during a run: the best to beat and how far to go", gs.lbl_best.text == "BEST 5 · 3 TO GO", gs.lbl_best.text)
+	gs.sim.max_row = 6
+	gs._update_hud()
+	check("passing it: \"NEW BEST!\" and a toast, once", gs.lbl_best.text == "NEW BEST!" and gs.beat_best and gs.toast.text == "New best! Keep going")
+	gs.sim.max_row = 25
+	gs._update_hud()
+	check("milestones at 25, 50, 75, 100 rows, then every 50", gs.toast.text == "25 rows!" and gs.next_mark == 50)
+	RemoteConfig.config.flags["endless_challenge"] = false
+	gs._update_hud()
+	check("switch endless_challenge off: the plain best again", gs.lbl_best.text == "BEST 5")
+	RemoteConfig.config.flags["endless_challenge"] = true
+	gs.set_process(false)
+	gs.finished = true          # as _finish() does, so the loop doesn't settle it again
+	gs.sim.max_row = 30
+	var settled: Dictionary = gs._settle(false)
+	check("the run goes on the board", int(settled.rec.board.place) == 1 and Leaderboard.best("amazon") == 30)
+	var holder := Control.new()
+	holder.size = Vector2(720, 1280)
+	add_child(holder)
+	var rc := ResultsCard.make(gs, false, 30, settled)
+	holder.add_child(rc)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var res: Label = rc.find_child("ChallengeResult", true, false)
+	check("results: new personal best (was 5 rows) and My best runs", res != null and "New personal best" in res.text and "was 5 rows" in res.text and rc.find_child("BestRuns", true, false) != null, res.text if res else "none")
+	rc.queue_free()
+	var later: Dictionary = {}
+	gs.sim.max_row = 12
+	later = gs._settle(false)
+	var rc2 := ResultsCard.make(gs, false, 12, later)
+	holder.add_child(rc2)
+	await get_tree().process_frame
+	var res2: Label = rc2.find_child("ChallengeResult", true, false)
+	check("a shorter run: its place and how far to beat the best", res2 != null and "#2" in res2.text and "19 to beat it" in res2.text, (res2.text if res2 else "none") + str(Leaderboard.top("amazon").map(func(x): return [int(x.rows), int(x.score)])))
+	rc2.queue_free()
+	gs.queue_free()
+	await get_tree().process_frame
+	# the best-runs card
+	var card := BestRunsCard.make("amazon", String(settled.rec.board.entry.id))
+	holder.add_child(card)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var r1: Control = card.find_child("Run_1", true, false)
+	var txt := ""
+	for l in card.find_children("*", "Label", true, false):
+		txt += String(l.text) + "|"
+	check("the best-runs card lists the runs, best first, and marks this run", r1 != null and card.find_child("Run_3", true, false) != null and "#1" in txt and "30 rows" in txt and "This run" in txt, txt.left(300))
+	var fits := true
+	for c in card.find_children("*", "Control", true, false):
+		if c is Button or c is PanelContainer:
+			fits = fits and c.get_global_rect().end.x <= 721.0 and c.get_global_rect().position.x >= -1.0
+	check("...and fits a phone screen", fits)
+	(card.find_child("Tab_all", true, false) as Button).pressed.emit()
+	await get_tree().process_frame
+	check("All jungles shows every jungle's runs", card.map_id == "" and card.find_child("Run_1", true, false) != null)
+	card._show("congo")
+	await get_tree().process_frame
+	check("a jungle with no runs says so", card.find_child("NoRuns", true, false) != null)
+	card.queue_free()
+	await get_tree().process_frame
+	# World's Endless page
+	var wm: Control = load("res://scripts/ui/world_map.gd").new()
+	wm.setup({"mode": "endless"})
+	wm.size = Vector2(720, 1280)
+	holder.add_child(wm)
+	await get_tree().process_frame
+	wm._select("amazon")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var play: Button = wm.find_child("PlayEndless", true, false)
+	check("World > Endless: the challenge, your top runs, \"Beat 30 rows\" and My best runs", play != null and play.text == "Beat 30 rows" and wm.find_child("BestRuns", true, false) != null, play.text if play else "none")
+	holder.queue_free()
+	await get_tree().process_frame
+	Save.wipe()

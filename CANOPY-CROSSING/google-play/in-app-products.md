@@ -22,13 +22,18 @@ workflow has it.
 6. **Save** and **Activate**. Only active products can be bought.
 
 You don't mark products as "consumable" in Play Console: the game itself uses
-up Amber packs after giving the Amber, and keeps the rest forever.
+up Diamond packs after giving the Diamonds, and keeps the rest forever.
+
+The four Diamond packs keep the product IDs `amber_100` ... `amber_3000` on
+purpose: the game's premium currency was called Amber when these IDs were
+chosen, a Play product ID can never be changed, and players never see it
+(they see the Name). Use the IDs exactly as in the table.
 
 ## The 35 products
 
 | # | Product ID (exact) | Name | Description | US price | Kind |
 |---|---|---|---|---|---|
-| 1 | `starter_bundle` | Starter Bundle | 300 Amber, 3 animals and the Congo Basin map. | $4.99 | Bought once, kept forever |
+| 1 | `starter_bundle` | Starter Bundle | 300 Diamonds, 3 animals and the Congo Basin map. | $4.99 | Bought once, kept forever |
 | 2 | `mega_bundle` | Mega Bundle | Every current map and every animal. | $24.99 | Bought once, kept forever |
 | 3 | `expedition_pass.expedition_borneo` | Expedition Pass (Borneo Expedition) | Unlock the premium reward track for this season. | $7.99 | Bought once per season (2026-12-01 to 2027-01-31) |
 | 4 | `animals_amazon` | Amazon Animal Pack | Every animal from the Amazon pack. | $3.99 | Bought once, kept forever |
@@ -59,10 +64,10 @@ up Amber packs after giving the Amber, and keeps the rest forever.
 | 29 | `map_khao_sok` | Khao Sok Map Pack | The Khao Sok scene: 10 levels and its hazards. | $2.99 | Bought once, kept forever |
 | 30 | `map_cardamom` | Cardamom Mountains Map Pack | The Cardamom Mountains scene: 10 levels, its waterfalls, hazards and wildlife. | $2.99 | Bought once, kept forever |
 | 31 | `map_el_yunque` | El Yunque Map Pack | The El Yunque scene: 10 levels, its waterfalls, hazards and wildlife. | $2.99 | Bought once, kept forever |
-| 32 | `amber_100` | 100 Amber | Premium currency. | $0.99 | Consumable (the game uses it up: can be bought again) |
-| 33 | `amber_550` | 550 Amber | Premium currency. | $4.99 | Consumable (the game uses it up: can be bought again) |
-| 34 | `amber_1200` | 1200 Amber | Premium currency. | $9.99 | Consumable (the game uses it up: can be bought again) |
-| 35 | `amber_3000` | 3000 Amber | Premium currency. | $19.99 | Consumable (the game uses it up: can be bought again) |
+| 32 | `amber_100` | 100 Diamonds | Diamonds: the game's premium currency. Spend them or trade them for Gold. | $0.99 | Consumable (the game uses it up: can be bought again) |
+| 33 | `amber_550` | 550 Diamonds | Diamonds: the game's premium currency. Spend them or trade them for Gold. | $4.99 | Consumable (the game uses it up: can be bought again) |
+| 34 | `amber_1200` | 1200 Diamonds | Diamonds: the game's premium currency. Spend them or trade them for Gold. | $9.99 | Consumable (the game uses it up: can be bought again) |
+| 35 | `amber_3000` | 3000 Diamonds | Diamonds: the game's premium currency. Spend them or trade them for Gold. | $19.99 | Consumable (the game uses it up: can be bought again) |
 
 Not on the list: **Remove Ads** (the game has no ads, so it isn't sold).
 
@@ -89,6 +94,6 @@ always shows Google's price, never a price of its own.
 Add your Google account under **Settings > License testing**. On a phone
 signed in with that account, Google Play offers test cards ("always approves",
 "always declines", "slow test card, approves after a few minutes") and no money
-moves. Check: a map pack unlocks its jungle, an Amber pack adds Amber once,
+moves. Check: a map pack unlocks its jungle, a Diamond pack adds Diamonds once,
 **Settings > Restore purchases** brings back packs after a reinstall, and a
 slow-card purchase unlocks once it's approved.

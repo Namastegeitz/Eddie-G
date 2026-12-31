@@ -124,7 +124,7 @@
         "id": "first_person",
         "text": "Thick canopy hides the trail. Tap the eye to see through your animal's eyes",
         "hint": "eye",
-        "trigger": "next_covered",
+        "trigger": "birdseye&next_covered",
         "until": "fpv|row>=6"
       },
       {
@@ -133,6 +133,14 @@
         "hint": "eye",
         "trigger": "fpv&row>=6",
         "until": "birdseye|row>=8",
+        "optional": true
+      },
+      {
+        "id": "look_around",
+        "text": "Tap the eye any time to see from above or through your animal's eyes",
+        "hint": "eye",
+        "trigger": "chase&row>=4",
+        "until": "birdseye|fpv|row>=7",
         "optional": true
       },
       {
@@ -181,6 +189,9 @@
     "canopy_tip": {
       "text": "Dense canopy ahead: tap the eye to see under the leaves",
       "scene_text": "{scene} ahead: tap the eye to see under the leaves"
+    },
+    "look_tip": {
+      "text": "Tip: hold your finger still, then drag up or down to look around"
     }
   },
   "nudges": {

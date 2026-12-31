@@ -254,6 +254,29 @@ static func amber_icon(ci: CanvasItem, c: Vector2, r: float) -> void:
 	ellipse(ci, c + Vector2(r * 0.15, r * 0.15), r * 0.12, r * 0.08, Color("a0601a"), 0.4)
 
 
+## A gold coin: rim, face and a leaf stamped in the middle.
+static func gold_icon(ci: CanvasItem, c: Vector2, r: float) -> void:
+	ellipse(ci, c + Vector2(0, r * 0.08), r, r, Color("b9831a"))
+	ellipse(ci, c, r, r, Color("f6c443"))
+	ellipse(ci, c, r * 0.74, r * 0.74, Color("e8ad2a"))
+	leaf(ci, c + Vector2(-r * 0.28, r * 0.3), Vector2(1, -1.1), r * 0.85, r * 0.3, Color("ffe08a"))
+	ellipse(ci, c + Vector2(-r * 0.42, -r * 0.45), r * 0.2, r * 0.12, Color(1, 1, 1, 0.7), -0.7)
+
+
+## A cut diamond: crown and pavilion facets, light from the top left.
+static func diamond_icon(ci: CanvasItem, c: Vector2, r: float) -> void:
+	var top := c.y - r * 0.55
+	var mid := c.y - r * 0.12
+	var w := r * 0.95
+	_fill(ci, PackedVector2Array([Vector2(c.x - w * 0.55, top), Vector2(c.x + w * 0.55, top), Vector2(c.x + w, mid),
+		Vector2(c.x, c.y + r * 0.95), Vector2(c.x - w, mid)]), Color("2aa8e0"))
+	_fill(ci, PackedVector2Array([Vector2(c.x - w * 0.55, top), Vector2(c.x, top), Vector2(c.x - w * 0.3, mid), Vector2(c.x - w, mid)]), Color("9be8ff"))
+	_fill(ci, PackedVector2Array([Vector2(c.x, top), Vector2(c.x + w * 0.55, top), Vector2(c.x + w, mid), Vector2(c.x + w * 0.3, mid)]), Color("5fd3ff"))
+	_fill(ci, PackedVector2Array([Vector2(c.x - w, mid), Vector2(c.x - w * 0.3, mid), Vector2(c.x, c.y + r * 0.95)]), Color("5fd3ff"))
+	_fill(ci, PackedVector2Array([Vector2(c.x + w * 0.3, mid), Vector2(c.x + w, mid), Vector2(c.x, c.y + r * 0.95)]), Color("1c86c0"))
+	ellipse(ci, Vector2(c.x - w * 0.42, top + r * 0.16), r * 0.14, r * 0.08, Color(1, 1, 1, 0.85), -0.5)
+
+
 
 # ====================================================================== batching
 

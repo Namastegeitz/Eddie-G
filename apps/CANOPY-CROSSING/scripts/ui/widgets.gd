@@ -130,12 +130,46 @@ class CurrencyIcon extends Control:
 		var r := minf(size.x, size.y) * 0.42
 		if kind == "amber":
 			Draw.amber_icon(self, size * 0.5, r)
+		elif kind == "gold":
+			Draw.gold_icon(self, size * 0.5, r)
+		elif kind == "diamonds":
+			Draw.diamond_icon(self, size * 0.5, r)
 		elif kind == "heart":
 			Draw.heart(self, size * 0.5, r, Color("ef4a5a"))
 		elif kind == "shield":
 			Draw.ellipse_line(self, size * 0.5, r, r * 1.1, Color(0.5, 0.85, 1.0), 4)
 		else:
 			Draw.berry_icon(self, size * 0.5 + Vector2(0, r * 0.1), r)
+
+
+## The jar: Berries picked up toward the next Trading Post lot, as a bar
+## with "7 / 20 Berries → next 10 Gold" and what trading all would pay.
+class JarMeter extends Control:
+	func _init(s := Vector2(0, 64)) -> void:
+		custom_minimum_size = s
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _ready() -> void:
+		Economy.currency_changed.connect(queue_redraw)
+
+	func _exit_tree() -> void:
+		if Economy.currency_changed.is_connected(queue_redraw):
+			Economy.currency_changed.disconnect(queue_redraw)
+
+	func _draw() -> void:
+		var j := Economy.jar()
+		var h := 26.0
+		var r := Rect2(Vector2(50, 4), Vector2(size.x - 50, h))
+		Draw.berry_icon(self, Vector2(22, 4 + h * 0.5), 16)
+		Draw.rrect(self, r, h * 0.5, Color(1, 1, 1, 0.12))
+		var k := clampf(float(j.have) / float(j.need), 0.0, 1.0)
+		if k > 0.0:
+			Draw.rrect(self, Rect2(r.position, Vector2(maxf(h, r.size.x * k), h)), h * 0.5, Color("e8343a"))
+		var f := UI.font(true)
+		var txt := "%d / %d Berries → next %d Gold" % [j.have, j.need, j.pays]
+		draw_string(f, Vector2(r.position.x + 14, r.position.y + h * 0.74), txt, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 20, 20, Color.WHITE)
+		if int(j.ready) > 0:
+			draw_string(f, Vector2(50, size.y - 6), "Ready to trade: %d Gold" % int(j.ready), HORIZONTAL_ALIGNMENT_LEFT, size.x - 50, 20, Color("ffd86a"))
 
 
 static func currency_chip(kind: String, value: String, size := 30) -> HBoxContainer:

@@ -1,6 +1,7 @@
-// Which animal each skin is, and the move only that animal can pull off.
+// Which animal (or character) each skin is, and the move only it can pull off.
 // Every skin is a monkey underneath; the animal skins also move like their
-// animal: their own groove between moves (js/signatures.js GROOVES) and a
+// animal, and the Robo-Monkey, Ghost and Ninja (added 31 Dec 2026) like what
+// they are: their own groove between moves (js/signatures.js GROOVES) and a
 // signature move (SIGNATURES), shown when you try the skin on, after every
 // other round you clear, in the level-complete dance and now and then on the
 // title screen. Never while you watch or copy: skins are looks only, and the
@@ -25,12 +26,16 @@ export const SPECIES = {
   unicorn: { name: 'Unicorn', move: 'Rainbow Prance', how: 'Prances, rears up and sparkles from the horn.', dur: 2.2, skins: ['unicorn'] },
   mermonkey: { name: 'Mer-Monkey', move: 'Splash Dive', how: 'Dives with a splash and swims back up on a wave.', dur: 2.2, skins: ['mermonkey'] },
   jazzcat: { name: 'Jazz Cat', move: 'Snap and Slide', how: 'Snaps to the beat, slides away and back, jazz hands.', dur: 2.2, skins: ['jazz'] },
+  // not animals, but they move like nobody else too
+  robot: { name: 'Robo-Monkey', move: 'Reboot', how: 'Powers down, boots back up one joint at a time and spins its head right round.', dur: 2.4, skins: ['robot'] },
+  ghost: { name: 'Ghost', move: 'Vanish and Boo', how: 'Floats up, fades nearly out of sight, then pops back right in front of you: Boo!', dur: 2.4, skins: ['ghost'] },
+  ninja: { name: 'Ninja', move: 'Shadow Flip', how: 'Salutes, flips through a puff of smoke, lands without a sound, slices the air and bows.', dur: 2.4, skins: ['ninja'] },
 };
 
 const BY_SKIN = new Map();
 for (const [id, sp] of Object.entries(SPECIES)) for (const skin of sp.skins) BY_SKIN.set(skin, id);
 
-/** The animal a skin is ('monkey' for every skin that isn't another animal). */
+/** The animal or character a skin is ('monkey' for every skin that moves like a monkey). */
 export function speciesFor(skinId) {
   return BY_SKIN.get(skinId) || 'monkey';
 }

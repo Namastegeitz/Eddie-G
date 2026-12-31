@@ -10,6 +10,7 @@ func _ready() -> void:
 	var m := UI.margin(root, 24, int(UI.safe_top(self)) + 16, 24, 24)
 	m.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(m)
+	NavBar.attach(self, m, "pass")     # the bottom bar (switch bottom_bar_everywhere)
 	root.add_child(TopBar.make(self, true, "Expedition Pass"))
 	var s := Progress.current_season()
 	var def := Progress.pass_def()
@@ -101,10 +102,9 @@ func _row(tier: Dictionary) -> Control:
 
 class HomeScreenText:
 	static func reward(r: Dictionary) -> String:
-		if r.has("berries"):
-			return "%d Berries" % int(r.berries)
-		if r.has("amber"):
-			return "%d Amber" % int(r.amber)
+		for cur in Economy.CURRENCIES:
+			if r.has(cur):
+				return Economy.label(int(r[cur]), cur)
 		if r.has("item"):
 			return "%d× %s" % [int(r.get("count", 1)), String(Content.consumable(String(r.item)).get("name", r.item))]
 		if r.has("animal"):

@@ -1179,10 +1179,27 @@ static func draw_item(ci: CanvasItem, def: Dictionary, T: float, t: float, ghost
 			Draw.ellipse(ci, p + Vector2(-T * 0.05, -T * 0.07), T * 0.05, T * 0.07, Color(c(cl, "shine"), 0.8 * a))
 			Draw.ellipse(ci, p + Vector2(0, -T * 0.22), T * 0.07, T * 0.05, Color(0.1, 0.1, 0.1, a))
 		"fruit":
-			Draw.ellipse(ci, p, T * 0.2, T * 0.22, Color(c(cl, "body"), a))
-			Draw.ellipse(ci, p + Vector2(-T * 0.06, -T * 0.08), T * 0.06, T * 0.05, Color(1, 1, 1, 0.7 * a))
-			Draw.leaf(ci, p + Vector2(0, -T * 0.2), Vector2(1, -1), T * 0.15, T * 0.06, c(cl, "leaf"))
-			Draw.star(ci, p + Vector2(T * 0.18, -T * 0.2), T * 0.06 + sin(t * 6.0) * 2.0, Color(1, 1, 0.8, 0.9 * a), 4, 0.35)
+			# golden fruit by default; figs, mangoes, passion fruit and cacao
+			# pods set their own size, blush, spots or ribs
+			var art: Dictionary = def.get("art", {})
+			var sz: Array = art.get("size", [0.2, 0.22])
+			var rx := T * float(sz[0])
+			var ry := T * float(sz[1])
+			Draw.ellipse(ci, p, rx, ry, Color(c(cl, "body"), a))
+			if cl.has("blush"):
+				Draw.ellipse(ci, p + Vector2(rx * 0.3, -ry * 0.25), rx * 0.55, ry * 0.45, Color(c(cl, "blush"), 0.55 * a))
+			if cl.has("spots"):
+				for k in 5:
+					var ang := k * 2.4
+					Draw.ellipse(ci, p + Vector2(cos(ang), sin(ang)) * rx * 0.55, T * 0.018, T * 0.018, Color(c(cl, "spots"), 0.8 * a))
+			if bool(art.get("ribs", false)):
+				for k in 3:
+					var dx := (k - 1) * rx * 0.45
+					Draw.line(ci, p + Vector2(dx, -ry * 0.8), p + Vector2(dx, ry * 0.8), Color(0, 0, 0, 0.22 * a), 2)
+			Draw.ellipse(ci, p + Vector2(-rx * 0.3, -ry * 0.36), rx * 0.3, ry * 0.22, Color(1, 1, 1, 0.6 * a))
+			Draw.leaf(ci, p + Vector2(0, -ry * 0.9), Vector2(1, -1), T * 0.15, T * 0.06, c(cl, "leaf"))
+			if bool(art.get("sparkle", not art.has("size"))):
+				Draw.star(ci, p + Vector2(T * 0.18, -T * 0.2), T * 0.06 + sin(t * 6.0) * 2.0, Color(1, 1, 0.8, 0.9 * a), 4, 0.35)
 		"amber":
 			Draw.amber_icon(ci, p, T * 0.2)
 			Draw.star(ci, p + Vector2(T * 0.16, -T * 0.18), T * 0.06 + sin(t * 6.0) * 2.0, Color(1, 1, 0.8, 0.9), 4, 0.35)

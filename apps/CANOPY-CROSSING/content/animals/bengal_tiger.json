@@ -7,8 +7,9 @@
   "pack": "sundarbans",
   "rarity": "legendary",
   "unlock": {
-    "type": "amber",
-    "price": 400
+    "type": "diamonds",
+    "price": 400,
+    "gold": 2000
   },
   "starter": false,
   "ability": {

@@ -34,9 +34,20 @@ var tutorial_steps: Array = []
 var tut_index := -1
 var tut_done := {}
 var autoplay := false
+var best_before := -1            # Endless Challenge: this jungle's best when the run began
+var beat_best := false
+var next_mark := 25              # the next distance milestone
 var bot_plan: Array = []
 var bot_steps := 999
-var _touch := {"active": false, "start": Vector2.ZERO, "time": 0.0, "fired": false}
+var _touch := {"active": false, "start": Vector2.ZERO, "time": 0.0, "fired": false, "look": false, "moved": 0.0, "last": Vector2.ZERO, "index": 0}
+## Free look (3D views): a finger held this long without moving starts it,
+## then a drag tilts the camera (a quick tap still hops, a swipe still hops
+## that way). A full-height drag turns the view LOOK_PER_SCREEN degrees.
+const LOOK_HOLD_MS := 320
+const LOOK_STILL_PX := 14.0
+const LOOK_PER_SCREEN := 180.0
+var _mouse_look := false
+var _pad_look := false
 
 var lbl_rows: Label
 var lbl_best: Label
@@ -96,7 +107,14 @@ func _ready() -> void:
 		tutorial_steps = Content.onboarding.get("tutorial", {}).get("steps", [])
 		_start()
 	elif not String(map.id) in Save.data.seen_intro and not autoplay:
-		_intro_card(true)
+		# right after the jungle's whole dive story, its facts card would be a
+		# second intro in a row: straight into play (still in Pause > About)
+		if cfg.get("dived", false) and RemoteConfig.enabled("dive_replaces_intro"):
+			Save.data.seen_intro.append(String(map.id))
+			Save.mark()
+			_start()
+		else:
+			_intro_card(true)
 	else:
 		_start()
 
@@ -149,7 +167,7 @@ func _build_run() -> void:
 
 
 func _build_view() -> void:
-	var skin_id := String(Save.data.equipped_skin.get(String(animal.id), ""))
+	var skin_id := Economy.worn_skin(String(animal.id))
 	var look := {}
 	for s in animal.get("skins", []):
 		if s.id == skin_id:
@@ -167,6 +185,9 @@ func _build_view() -> void:
 	# the view you last played in (first person was the only other view
 	# before the view from behind, so that older setting still counts)
 	var start := String(cfg.get("view", ""))
+	if start == "" and not autoplay:
+		# every run starts from behind (Game.start_view), else the last view
+		start = Game.start_view()
 	if start == "" and not autoplay:
 		start = String(Save.setting("run_view", ""))
 		if start == "" and bool(Save.setting("first_person", false)):
@@ -382,7 +403,7 @@ func _update_hud() -> void:
 			lbl_best.text = "%s · level %d" % [String(map.name).to_upper(), int(cfg.get("stage", 0)) + 1]
 			progress_bar.value = 100.0 * sim.max_row / maxf(1.0, float(world.goal_row))
 		"endless":
-			lbl_best.text = "BEST %d" % Progress.best_rows(String(map.id))
+			_challenge_hud()
 		"daily":
 			lbl_best.text = "DAILY · BEST %d" % Progress.daily_best()
 		"tutorial":
@@ -404,12 +425,37 @@ func _update_hud() -> void:
 			b.modulate.a = 1.0 if a2.uses_left != 0 else 0.4
 
 
-func _toast(text: String, c := Color.WHITE) -> void:
+## Endless Challenge: the best to beat, "New best!" when you pass it (once),
+## and a toast at 25, 50, 75, 100 rows, then every 50. Off with the switch
+## endless_challenge and in bot runs (the benchmark stays as it was).
+func _challenge_hud() -> void:
+	if best_before < 0:
+		best_before = Progress.best_rows(String(map.id))
+	if autoplay or not RemoteConfig.enabled("endless_challenge"):
+		lbl_best.text = "BEST %d" % best_before
+		return
+	if best_before > 0 and sim.max_row > best_before:
+		lbl_best.text = "NEW BEST!"
+		if not beat_best:
+			beat_best = true
+			_toast("New best! Keep going", Color("9cf06a"), 1.2)
+			Sfx.play("unlock")
+	elif best_before > 0:
+		lbl_best.text = "BEST %d · %d TO GO" % [best_before, best_before - sim.max_row + 1]
+	else:
+		lbl_best.text = "HOW FAR CAN YOU GO?"
+	if sim.max_row >= next_mark:
+		if not (beat_best and sim.max_row - best_before < 3):     # don't cover "New best!"
+			_toast("%d rows!" % next_mark, Color("ffe08a"))
+		next_mark += 25 if next_mark < 100 else 50
+
+
+func _toast(text: String, c := Color.WHITE, hold := 0.9) -> void:
 	toast.text = text
 	toast.add_theme_color_override("font_color", c)
 	toast.modulate.a = 1.0
 	var tw := create_tween()
-	tw.tween_interval(0.9)
+	tw.tween_interval(hold)
 	tw.tween_property(toast, "modulate:a", 0.0, 0.4)
 
 
@@ -423,6 +469,7 @@ func _start() -> void:
 
 
 func _process(dt: float) -> void:
+	_look_input(dt)
 	if not started or paused or blocking or finished:
 		_update_views(dt)
 		return
@@ -508,16 +555,18 @@ func _web_state(dt: float, now := false) -> void:
 	_web_t = 0.25
 	var vs := get_viewport_rect().size
 	var eye := eye_btn.get_global_rect().get_center() / vs if eye_btn else Vector2(-1, -1)
-	JavaScriptBridge.eval("window.__canopy && (window.__canopy.game = {view: '%s', views: %s, row: %d, eye: [%.4f, %.4f], scene: '%s', fpv3d: %s, warm: %s});" % [view, JSON.stringify(views()), sim.row, eye.x, eye.y, world.lane(sim.row).scene, "true" if (wv3 != null and wv3.is_visible_in_tree()) else "false", "true" if fpv_warm else "false"], true)
+	var in3d := wv3 != null and wv3.is_visible_in_tree()
+	var pitch := wv3.cam.rotation_degrees.x if in3d else 0.0
+	JavaScriptBridge.eval("window.__canopy && (window.__canopy.game = {view: '%s', views: %s, row: %d, eye: [%.4f, %.4f], scene: '%s', fpv3d: %s, warm: %s, pitch: %.1f, looking: %s});" % [view, JSON.stringify(views()), sim.row, eye.x, eye.y, world.lane(sim.row).scene, "true" if in3d else "false", "true" if fpv_warm else "false", pitch, "true" if (in3d and wv3.looking()) else "false"], true)
 
 
 ## The views the eye button steps through, in order: bird's-eye, from
 ## behind, first person (the tutorial keeps to bird's-eye and first person,
-## the two it teaches). Remote switches can turn the 3D views off.
+## the two it teaches, unless runs start from behind). Remote switches can turn the 3D views off.
 func views() -> Array:
 	var out := ["bird"]
 	if RemoteConfig.enabled("first_person"):
-		if RemoteConfig.enabled("chase_view") and cfg.get("mode", "") != "tutorial":
+		if RemoteConfig.enabled("chase_view") and (cfg.get("mode", "") != "tutorial" or Game.start_view() != ""):
 			out.append("chase")
 		out.append("fpv")
 	return out
@@ -531,6 +580,52 @@ func next_view() -> String:
 
 func toggle_view() -> void:
 	set_view(next_view())
+
+
+## Whether a hold-and-drag (or wheel, right-drag, stick) looks around now:
+## in a 3D view, while the run is going. Remote switch free_look and the
+## setting "Look around".
+func can_look() -> bool:
+	return view != "bird" and wv3 != null and wv3.is_visible_in_tree() and started and not paused \
+		and not blocking and not finished and not autoplay and RemoteConfig.enabled("free_look") \
+		and bool(Save.setting("free_look", true))
+
+
+## Each frame: a finger held still long enough starts the look; the right
+## stick tilts it; anything that stops the run lets it go.
+func _look_input(dt: float) -> void:
+	if wv3 == null:
+		return
+	if not can_look():
+		if wv3.look_hold:
+			wv3.look_end()
+		_touch.look = false
+		_mouse_look = false
+		_pad_look = false
+		# touches are dropped while the run is stopped (a lift included), so
+		# forget the finger: a stale press must never start a look later
+		if not started or paused or blocking or finished or autoplay:
+			_touch.active = false
+		return
+	# once, a few hops into a player's first 3D run: how to look around
+	if sim.row >= 3 and not Save.flag("tip_free_look"):
+		Save.set_flag("tip_free_look")
+		_toast(String(Content.onboarding.get("store_prompts", {}).get("look_tip", {}).get("text", "Hold, then drag to look around")), Color.WHITE, 3.5)
+	if _touch.active and not _touch.fired and not _touch.look and _touch.moved <= LOOK_STILL_PX \
+			and Time.get_ticks_msec() - int(_touch.time) >= LOOK_HOLD_MS:
+		_touch.look = true
+		_touch.look_moved = 0.0
+		wv3.look_begin()
+		Sfx.haptic(12)
+	var ry := Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y)
+	if absf(ry) > 0.25:
+		if not _pad_look:
+			_pad_look = true
+			wv3.look_begin()
+		wv3.look_by(-ry * 140.0 * dt)
+	elif _pad_look:
+		_pad_look = false
+		wv3.look_end()
 
 
 func _ensure_wv3() -> void:
@@ -760,6 +855,11 @@ func _unhandled_input(event: InputEvent) -> void:
 				if not blocking:
 					Game.restart_run()
 				return
+			KEY_PAGEUP, KEY_PAGEDOWN:
+				if can_look():
+					wv3.look_nudge(10.0 if event.keycode == KEY_PAGEUP else -10.0)
+					get_viewport().set_input_as_handled()
+				return
 			KEY_X, KEY_V:
 				# step to the next view, like the eye button (any time the
 				# button itself could be tapped)
@@ -808,17 +908,50 @@ func _unhandled_input(event: InputEvent) -> void:
 			JOY_BUTTON_START:
 				_pause()
 		return
+	# free look on a computer: the mouse wheel, a right-button drag, Page Up/Down
+	if event is InputEventMouseButton and can_look():
+		match event.button_index:
+			MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN:
+				if event.pressed:
+					wv3.look_nudge(7.0 if event.button_index == MOUSE_BUTTON_WHEEL_UP else -7.0)
+				return
+			MOUSE_BUTTON_RIGHT:
+				_mouse_look = event.pressed
+				if event.pressed:
+					wv3.look_begin()
+				else:
+					wv3.look_end()
+				return
+	if event is InputEventMouseMotion and _mouse_look:
+		wv3.look_by(-event.relative.y * LOOK_PER_SCREEN / maxf(1.0, size.y))
+		return
 	if event is InputEventScreenTouch:
 		if event.pressed:
+			if _touch.active and event.index != int(_touch.index):
+				return
 			if _over_hud(event.position):
 				return
-			_touch = {"active": true, "start": event.position, "time": Time.get_ticks_msec(), "fired": false}
-		elif _touch.active:
-			if not _touch.fired and not _over_hud(event.position):
+			_touch = {"active": true, "start": event.position, "time": Time.get_ticks_msec(), "fired": false,
+				"look": false, "moved": 0.0, "last": event.position, "index": event.index, "look_moved": 0.0}
+		elif _touch.active and event.index == int(_touch.index):
+			if _touch.look:
+				wv3.look_end()
+				# held a little long but never dragged: it was a slow tap
+				if float(_touch.look_moved) < 10.0 and Time.get_ticks_msec() - int(_touch.time) < 700:
+					sim.hop(Vector2i(0, 1))
+			elif not _touch.fired and not _over_hud(event.position):
 				sim.hop(Vector2i(0, 1))
 			_touch.active = false
-	elif event is InputEventScreenDrag and _touch.active and not _touch.fired:
+			_touch.look = false
+	elif event is InputEventScreenDrag and _touch.active and event.index == int(_touch.index) and _touch.look:
+		var dy: float = float(_touch.last.y) - event.position.y
+		_touch.last = event.position
+		_touch.look_moved = float(_touch.look_moved) + absf(dy)
+		wv3.look_by(dy * LOOK_PER_SCREEN / maxf(1.0, size.y))
+	elif event is InputEventScreenDrag and _touch.active and event.index == int(_touch.index) and not _touch.fired:
 		var d: Vector2 = event.position - _touch.start
+		_touch.moved = maxf(float(_touch.moved), d.length())
+		_touch.last = event.position
 		if d.length() > 36.0:
 			_touch.fired = true
 			if absf(d.x) > absf(d.y):
@@ -888,7 +1021,7 @@ func _low_lives_prompt() -> void:
 		return
 	var owned := Save.item_count("extra_life")
 	var price := Store.consumable_price("extra_life")
-	if owned <= 0 and not Economy.can_afford(Economy.price_in(price, "berries")):
+	if owned <= 0 and not Economy.can_afford(Economy.price_in(price, "gold")):
 		return
 	blocking = true
 	_mark_prompt("low_lives")
@@ -896,11 +1029,11 @@ func _low_lives_prompt() -> void:
 	if owned > 0:
 		btns.append({"id": "use", "text": "Use Extra Life (%d)" % owned, "color": UI.ACCENT})
 	else:
-		btns.append({"id": "buy", "text": "Buy one: %d Berries" % int(price.get("berries", 0)), "color": UI.ACCENT})
+		btns.append({"id": "buy", "text": "Buy one: %s" % Economy.label(int(price.get("gold", 0)), "gold"), "color": UI.ACCENT})
 	btns.append({"id": "no", "text": "Keep going"})
 	var card := PromptCard.make(String(cfgp.get("title", "Last life")), String(cfgp.get("text", "")), btns, Widgets.CurrencyIcon.new("heart", 80), Color("ef7a8a"))
 	card.closed.connect(func(c):
-		if c == "buy" and Economy.buy_consumable("extra_life", "berries"):
+		if c == "buy" and Economy.buy_consumable("extra_life", "gold"):
 			c = "use"
 		if c == "use" and Economy.use_item("extra_life"):
 			sim.lives += 1
@@ -924,11 +1057,11 @@ func _revive_offer() -> void:
 		return
 	var sp: Dictionary = Content.onboarding.get("store_prompts", {})
 	var rv: Dictionary = sp.get("revive", {})
-	var cost := int(Content.consumable("revive").get("price", {}).get("amber", 1))
+	var cost := int(Content.consumable("revive").get("price", {}).get("diamonds", 1))
 	var btns := []
 	if Save.item_count("revive") > 0:
 		btns.append({"id": "item", "text": "Use a Revive (%d)" % Save.item_count("revive"), "color": UI.ACCENT})
-	btns.append({"id": "amber", "text": "Revive: %d Amber" % cost, "color": UI.AMBER, "disabled": Economy.amber() < cost})
+	btns.append({"id": "diamonds", "text": "Revive: %s" % Economy.label(cost, "diamonds"), "color": UI.BLUE, "disabled": Economy.diamonds() < cost})
 	if not revive_ad_used and Ads.rewards_offered():
 		btns.append({"id": "ad", "text": "Watch a video to revive", "color": UI.BLUE})
 	btns.append({"id": "no", "text": "No thanks"})
@@ -943,9 +1076,9 @@ func _on_revive_choice(c: String, cost: int) -> void:
 		"item":
 			Economy.use_item("revive")
 			_do_revive("item")
-		"amber":
-			if Economy.spend({"amber": cost}, "revive"):
-				_do_revive("amber")
+		"diamonds":
+			if Economy.spend({"diamonds": cost}, "revive"):
+				_do_revive("diamonds")
 			else:
 				_end_after_death()
 		"ad":
@@ -1000,7 +1133,7 @@ func _finish() -> void:
 	tut_bubble.visible = false
 	for c in hud.get_children():
 		c.visible = false
-	var card := ResultsCard.make(self, won, sim.max_row, int(settled.earned), sim.amber, settled.rec, settled.extra)
+	var card := ResultsCard.make(self, won, sim.max_row, settled)
 	overlay.add_child(card)
 
 
@@ -1016,7 +1149,7 @@ func _water_restart() -> void:
 		earned = int(_settle(false).earned)
 	Analytics.event("water_restart", {"mode": cfg.mode, "map": map.id, "stage": cfg.get("stage", 0), "row": sim.row})
 	tut_bubble.visible = false
-	_toast("Splash! Back to the start" + ("  +%d Berries" % earned if earned > 0 else ""), Color("bfe8ff"))
+	_toast("Splash! Back to the start" + ("  +%d Gold" % earned if earned > 0 else ""), Color("bfe8ff"))
 	get_tree().create_timer(float(Content.rules.get("restart_delay", 1.2))).timeout.connect(_restart_now)
 
 
@@ -1025,32 +1158,49 @@ func _restart_now() -> void:
 		Game.restart_run()
 
 
-## Pay out and record a finished run: {"earned", "rec", "extra"}.
+## Pay out and record a finished run: {"earned" (Gold), "pay" (its
+## breakdown), "berries", "amber" (picked up), "rec", "extra"}.
 func _settle(won: bool) -> Dictionary:
 	sim.finish()
 	var rows := sim.max_row
 	var collected := sim.taken.size()
 	var earned := 0
 	var extra := []
-	earned = Economy.run_berries(sim.berries, rows, won)
-	if not autoplay:
-		if cfg.mode == "tutorial":
-			earned += 250
-			extra.append("Welcome gift: 250 Berries")
-		if cfg.mode == "daily" and not bool(Save.data.daily_challenge.get("rewarded", false)) and int(Save.data.daily_challenge.get("day", -1)) in [-1, Progress.today()]:
-			earned += 50
-			Save.data.daily_challenge["rewarded"] = true
-			Save.data.daily_challenge["day"] = Progress.today()
-			extra.append("Daily challenge bonus: 50 Berries")
-		Economy.add("berries", earned, "run")
-		Economy.add("amber", sim.amber, "run_pickup")
 	var rec := {}
+	var pay := {}
 	if not autoplay:
 		rec = Progress.record_run({"map": map.id, "mode": cfg.mode, "stage": int(cfg.get("stage", 0)), "rows": rows, "score": sim.score,
-			"won": won, "cause": sim.cause if not won else "", "collected": collected, "best_combo": sim.combo})
+			"won": won, "cause": sim.cause if not won else "", "collected": collected, "best_combo": sim.combo,
+			"animal": String(animal.id), "seed": int(cfg.get("seed", 0)), "time": sim.t, "revives": sim.revives, "items": run_items.keys()})
+		pay = Economy.run_gold(rows, won, bool(rec.get("first_clear", false)), String(cfg.mode))
+		earned = int(pay.paid)
+		var gift := RemoteConfig.enabled("free_diamonds")
+		if cfg.mode == "tutorial" or (not bool(Save.data.get("tutorial_done", false)) and RemoteConfig.enabled("open_home")):
+			# the training run's welcome gift; a new player who went straight
+			# from Home into a level (no training run) gets it on their first run
+			earned += 150      # enough for a first Common animal (125 Gold)
+			Economy.add("diamonds", 10, "welcome")
+			extra.append("Welcome gift: 150 Gold and 10 Diamonds")
+			if cfg.mode != "tutorial":
+				Save.data.tutorial_done = true
+				Save.mark()
+				Analytics.funnel("tutorial_skipped")
+		if cfg.mode == "daily" and not bool(Save.data.daily_challenge.get("rewarded", false)) and int(Save.data.daily_challenge.get("day", -1)) in [-1, Progress.today()]:
+			earned += 25
+			Save.data.daily_challenge["rewarded"] = true
+			Save.data.daily_challenge["day"] = Progress.today()
+			extra.append("Daily challenge bonus: 25 Gold")
+		if bool(rec.get("jungle_done", false)) and gift and not Save.flag("jungle_gift_" + String(map.id)):
+			var dia := int(Content.catalog.get("run_gold", {}).get("jungle_complete_diamonds", 10))
+			Economy.add("diamonds", dia, "jungle_complete")
+			Save.set_flag("jungle_gift_" + String(map.id))
+			extra.append("Jungle complete: %d Diamonds" % dia)
+		Economy.add("gold", earned, "run")
+		Economy.add("berries", sim.berries, "run_pickup")
+		Economy.add("amber", sim.amber, "run_pickup")
 		review_ok = won and bool(rec.get("stage_cleared", false))
 		Analytics.event("run_end", {"mode": cfg.mode, "map": map.id, "stage": cfg.get("stage", 0), "animal": animal.id, "rows": rows,
-			"score": sim.score, "won": won, "berries": earned, "deaths": sim.deaths, "revives": sim.revives, "near_misses": sim.near_misses, "time": snappedf(sim.t, 0.1)})
+			"score": sim.score, "won": won, "gold": earned, "berries": sim.berries, "deaths": sim.deaths, "revives": sim.revives, "near_misses": sim.near_misses, "time": snappedf(sim.t, 0.1)})
 		if sim.cause != "" and not won:
 			Analytics.event("death", {"cause": sim.cause, "hazard": sim.cause_hazard, "map": map.id, "row": sim.row})
 		Analytics.funnel("first_run_end")
@@ -1059,7 +1209,7 @@ func _settle(won: bool) -> Dictionary:
 			Save.data.tutorial_done = true
 			Save.mark()
 			Analytics.funnel("tutorial_complete")
-	return {"earned": earned, "rec": rec, "extra": extra}
+	return {"earned": earned, "pay": pay, "berries": sim.berries, "amber": sim.amber, "rec": rec, "extra": extra}
 
 
 ## Called by the results card when the player picks where to go.
@@ -1124,10 +1274,10 @@ func _milestone(go: Callable) -> void:
 	overlay.add_child(card)
 
 
-func double_berries(amount: int, done: Callable) -> void:
+func double_gold(amount: int, done: Callable) -> void:
 	Ads.rewarded("double_rewards", func(ok):
 		if ok:
-			Economy.add("berries", amount, "double_ad")
+			Economy.add("gold", amount, "double_ad")
 		done.call(ok))
 
 
@@ -1178,6 +1328,8 @@ func _cond(c: String) -> bool:
 		return view == "fpv"
 	if c == "birdseye":
 		return view == "bird"
+	if c == "chase":
+		return view == "chase"
 	if c == "next_covered":
 		return world.lane(sim.row + 1).covered
 	if c == "" or c == "start":

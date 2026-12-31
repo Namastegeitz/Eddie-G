@@ -32,11 +32,56 @@ func register_host(screen_host: Control, modals: Control) -> void:
 	modal_host = modals
 
 
+## Where the game opens: Home, always (remote switch "open_home"; a new
+## player's first Play runs the one-minute training first). With the switch
+## off, a new player starts in the training run as before.
 func boot() -> void:
-	if not bool(Save.data.get("tutorial_done", false)):
+	if not bool(Save.data.get("tutorial_done", false)) and not RemoteConfig.enabled("open_home"):
 		start_tutorial()
 	else:
 		goto("home")
+
+
+## Two or more players on this device: "Who's playing?" first (main.gd calls
+## this once, after boot()).
+func ask_players_on_start() -> void:
+	if Accounts.ask_on_start() and not has_modal():
+		modal(PlayersCard.make("start"))
+
+
+## A new player's first level starts with the training run, only with the
+## remote switch "training_first" (off since 2026-12-30: Eddie wants a new
+## player to start right at Home and play straight away; the training stays
+## in Settings > Replay the tutorial). With it off, a new player's first run
+## gives the training run's welcome gift instead (GameScreen._settle).
+func needs_training() -> bool:
+	return RemoteConfig.enabled("open_home") and RemoteConfig.enabled("training_first") and not bool(Save.data.get("tutorial_done", false))
+
+
+## Tests and captures set this to treat the machine as having a graphics chip.
+var assume_gpu := false
+
+
+## A real graphics chip to draw 3D smoothly: not a software renderer, and not
+## a run with no screen at all (headless tests).
+func has_gpu() -> bool:
+	if assume_gpu:
+		return true
+	return not Gfx.software() and DisplayServer.get_name() != "headless"
+
+
+## The view every run starts in: from behind (remote switch
+## "start_from_behind" and the "Start runs" setting), or "" for the view you
+## last played in. Not on a machine without a graphics chip, where the 3D
+## views are too slow to start in.
+func start_view() -> String:
+	if not RemoteConfig.enabled("start_from_behind") or not RemoteConfig.enabled("first_person") or not RemoteConfig.enabled("chase_view"):
+		return ""
+	if String(Save.setting("start_view", "behind")) != "behind":
+		return ""
+	if not has_gpu():
+		return ""
+	return "chase"
 
 
 func goto(name: String, args: Dictionary = {}, remember := true) -> void:
@@ -98,9 +143,18 @@ func start_journey(map_id: String, stage: int, extra: Dictionary = {}) -> void:
 ## (remote switch "jump_in" or the "Jump-in dive" setting). from_lat /
 ## from_lon in extra: where free flight left the camera.
 func play_journey(map_id: String, stage: int, extra: Dictionary = {}) -> void:
-	if not dive_enabled():
-		start_journey(map_id, stage)
+	if needs_training():
+		start_tutorial()
 		return
+	# from the live-jungle home you are already looking at the level: straight
+	# in, unless this jungle's whole dive story hasn't been seen yet
+	var straight := bool(extra.get("straight", false)) and dive_seen(map_id)
+	if not dive_enabled() or straight:
+		var sv := start_view() if straight else ""
+		start_journey(map_id, stage, {"view": sv} if sv != "" else {})
+		return
+	extra = extra.duplicate()
+	extra.erase("straight")
 	var a := {"map": map_id, "stage": stage, "full": not dive_seen(map_id)}
 	a.merge(extra, true)
 	goto("dive", a)
@@ -115,8 +169,12 @@ func dive_seen(map_id: String) -> bool:
 	return Save.flag("dive_" + map_id)
 
 
-## The view a dive lands in: first person when it is switched on.
+## The view a dive lands in: from behind when runs start there, else first
+## person when it is switched on.
 func dive_view() -> String:
+	var sv := start_view()
+	if sv != "":
+		return sv
 	return "fpv" if RemoteConfig.enabled("first_person") else ""
 
 

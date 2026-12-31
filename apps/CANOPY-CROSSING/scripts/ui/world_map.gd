@@ -27,6 +27,7 @@ func _ready() -> void:
 	var m := UI.margin(root, 24, int(UI.safe_top(self)) + 16, 24, 24)
 	m.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(m)
+	NavBar.attach(self, m, "world")     # the bottom bar (switch bottom_bar_everywhere)
 	root.add_child(TopBar.make(self, true, "World"))
 	var seg := UI.hbox(8)
 	for md in ["journey", "endless"]:
@@ -185,6 +186,9 @@ func _detail() -> void:
 		else:
 			detail.add_child(UI.wrap_label("Unlock the %s to explore it. It also brings its native pack animals." % String(prod.get("title", "map pack")), 25, UI.MUTED))
 		detail.add_child(UI.button("Get %s · %s" % [String(prod.get("title", "")), Store.price_label(prod)], func(): Game.goto("store", {"focus": String(prod.get("id", ""))}), UI.ACCENT, 28, 92))
+		if Economy.can_buy_jungle(selected):
+			detail.add_child(UI.label("Or open just this jungle now:", 24, UI.MUTED, true))
+			detail.add_child(_early_row(Economy.unlock_price("jungle"), func(cur): return Economy.buy_jungle(selected, cur), "OpenJungle_"))
 		if String(Progress.daily_challenge().get("map", "")) == selected:
 			detail.add_child(UI.button("Try it free in today's Daily Challenge", func(): Game.start_daily(), Color("2a6a8a"), 26, 84))
 		return
@@ -193,9 +197,41 @@ func _detail() -> void:
 	if mode == "journey":
 		_levels(mp)
 	else:
+		if RemoteConfig.enabled("endless_challenge"):
+			_challenge()
+			return
 		detail.add_child(UI.label("Best: %d rows · %d pts" % [Progress.best_rows(selected), int(Save.map_progress(selected).get("best_score", 0))], 28, UI.TEXT, true))
 		detail.add_child(UI.wrap_label("Endless lanes, rising difficulty. The jungle creeps up behind you — keep moving.", 24, UI.MUTED))
 		detail.add_child(UI.button("Play Endless", func(): Game.start_endless(selected), UI.ACCENT, 32, 100))
+
+
+## Endless Challenge: how far can you go? This jungle's best to beat, the
+## top 3 of the player's own board, and the full list.
+func _challenge() -> void:
+	detail.add_child(UI.label("Endless Challenge: how far can you go?", 30, UI.GOLD, true))
+	detail.add_child(UI.wrap_label("No finish line: the lanes keep coming and get harder, and the jungle creeps up behind you. Go as far as you can, then try to beat it.", 23, UI.MUTED))
+	var top := Leaderboard.top(selected, 3)
+	var best := Leaderboard.best(selected)
+	if top.is_empty():
+		detail.add_child(UI.label("No runs here yet: set your first best.", 26, UI.TEXT, true))
+	else:
+		var box := UI.panel(Color(0.05, 0.12, 0.08, 0.85), 18, 12)
+		var v := UI.vbox(4)
+		box.add_child(v)
+		for i in top.size():
+			var e: Dictionary = top[i]
+			v.add_child(UI.label("#%d   %d rows   ·   %s pts   ·   %s" % [i + 1, int(e.rows), BestRunsCard._num(int(e.get("score", 0))), BestRunsCard._date(int(e.get("at", 0)))], 24, UI.GOLD if i == 0 else UI.TEXT, i == 0))
+		detail.add_child(box)
+	var row := UI.hbox(10)
+	var all := UI.button("My best runs", func(): Game.modal(BestRunsCard.make(selected)), UI.PANEL_3, 24, 84)
+	all.name = "BestRuns"
+	all.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(all)
+	var go := UI.button("Beat %d rows" % best if best > 0 else "Start the challenge", func(): Game.start_endless(selected), UI.ACCENT, 28, 84)
+	go.name = "PlayEndless"
+	go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(go)
+	detail.add_child(row)
 
 
 ## "Fly there": free flight, already heading for this region.
@@ -270,7 +306,7 @@ func _loadout() -> Control:
 func _levels(mp: Dictionary) -> void:
 	var stages: Array = mp.get("stages", [])
 	var cleared_n := Progress.stages_cleared(selected)
-	if level_sel < 0 or level_sel >= stages.size() or not Progress.stage_unlocked(selected, level_sel):
+	if level_sel < 0 or level_sel >= stages.size() or not (Progress.stage_unlocked(selected, level_sel) or level_sel == Economy.next_buyable_level(selected)):
 		level_sel = mini(cleared_n, stages.size() - 1)
 	detail.add_child(UI.label("Levels  ·  %d of %d cleared" % [cleared_n, stages.size()], 26, UI.MUTED, true))
 	var grid := GridContainer.new()
@@ -279,17 +315,23 @@ func _levels(mp: Dictionary) -> void:
 	grid.add_theme_constant_override("v_separation", 10)
 	for i in stages.size():
 		var unlocked := Progress.stage_unlocked(selected, i)
-		var cleared := i < cleared_n
+		var cleared := Progress.stage_won(selected, i)
+		var buyable := i == Economy.next_buyable_level(selected)
 		var c := UI.LOCK
 		if cleared:
 			c = UI.PANEL_3
 		elif unlocked:
 			c = UI.ACCENT
-		var b := UI.button(str(i + 1) if unlocked else "%d" % (i + 1), func():
+		var b := UI.button(str(i + 1), func():
 			level_sel = i
 			_detail(), c, 30, 84)
 		b.custom_minimum_size.x = 112
-		b.disabled = not unlocked
+		b.disabled = not unlocked and not buyable
+		if buyable:
+			b.name = "LevelLock_%d" % i
+			var lk := Icon.new("lock", Color(1, 1, 1, 0.85), Vector2(24, 24))
+			lk.position = Vector2(80, 8)
+			b.add_child(lk)
 		if i == level_sel:
 			b.add_theme_stylebox_override("normal", UI.box(c.lightened(0.15), 26, 4, Color.WHITE, 22))
 		grid.add_child(b)
@@ -318,4 +360,27 @@ func _levels(mp: Dictionary) -> void:
 	if best > 0:
 		info += " · best %d pts" % best
 	detail.add_child(UI.wrap_label(info, 23, UI.MUTED))
-	detail.add_child(UI.button("Play level %d" % (level_sel + 1), func(): Game.play_journey(selected, level_sel), UI.ACCENT, 32, 100))
+	if Progress.stage_unlocked(selected, level_sel):
+		detail.add_child(UI.button("Play level %d" % (level_sel + 1), func(): Game.play_journey(selected, level_sel), UI.ACCENT, 32, 100))
+	else:
+		detail.add_child(UI.wrap_label("Locked: it opens when you clear level %d. Or open it now, ahead of time:" % level_sel, 24, Color("ffd34a")))
+		detail.add_child(_early_row(Economy.unlock_price("level"), func(cur): return Economy.buy_level(selected, level_sel, cur), "OpenLevel_"))
+
+
+## "Open now · 60 Gold" / "· 6 Diamonds" buttons; `buy` takes the currency.
+func _early_row(price: Dictionary, buy: Callable, prefix: String) -> Control:
+	var row := UI.hbox(10)
+	for cur in ["gold", "diamonds"]:
+		if not price.has(cur):
+			continue
+		var can := Economy.can_afford(Economy.price_in(price, cur))
+		var b := UI.button("Open now · %s" % Economy.label(int(price[cur]), cur), func():
+			if bool(buy.call(cur)):
+				Sfx.play("unlock")
+				_detail()
+			else:
+				Game.goto("store", {"section": cur}), (UI.GOLD if cur == "gold" else UI.BLUE) if can else UI.LOCK, 24, 80)
+		b.name = prefix + cur
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(b)
+	return row

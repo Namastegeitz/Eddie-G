@@ -31,6 +31,14 @@ const CHASE := {"back": 2.8, "up": 4.5, "pitch": -34.0, "low_back": 1.95, "low_u
 ## little steeper, so your animal is about half as big again in the picture,
 ## with the rows ahead and to the sides still in view.
 const CHASE_CLOSE := {"back": 1.9, "up": 3.1, "pitch": -36.0, "v": 84.0}
+## Free look (since 2026-12-31): hold a finger still, then drag (or the mouse
+## wheel, a right-drag, the right stick, Page Up/Down) to tilt the camera from
+## LOOK_MIN (down at your animal's feet) to LOOK_MAX (up into the canopy and
+## sky). Let go and it eases back to the usual view, behind your animal.
+## Looks only: RunSim never reads it. Remote switch free_look.
+const LOOK_MIN := -85.0
+const LOOK_MAX := 85.0
+const LOOK_FLOOR := 0.35          # from behind, the camera stays this high above the ground
 const BEHIND := 2
 const CHASE_BEHIND := 4            # rows built behind you in the view from behind (it sees them)
 const POOL_MAX := 12              # spare moving-thing nodes kept per kind and size
@@ -49,6 +57,12 @@ var env: Environment
 var _sky_mat: ProceduralSkyMaterial    # open-sky gradient with a sun (darkens under the canopy)
 var _normal: NoiseTexture2D            # fine bumps for soil, grass and mud (not on Low)
 var eye_h := 0.55
+var look_hold := false            # a finger, button or stick is holding the look
+var look_pitch := 0.0             # the pitch it wants (degrees; + is up)
+var look_w := 0.0                 # 0 = the usual camera .. 1 = free look
+var look_linger := 0.0            # seconds a wheel turn or key keeps the look
+var _look_cur := 0.0
+var _look_base := -36.0           # the usual camera's pitch this frame
 var t := 0.0
 var shade := 0.0                 # 0 open sky .. 1 deep under canopy
 var _lanes := {}
@@ -311,6 +325,7 @@ func update_view(dt: float) -> void:
 		# under the canopy the gaze lifts a little to take in the scene ahead
 		cam.rotation_degrees = Vector3(lerpf(float(vw.pitch[0]), float(vw.pitch[1]), shade) + lift * 6.0, 0.0, 0.0)
 		_apply_fov(vw)
+	_apply_look(dt, dp)
 	var here := sim.world.lane(sim.row)
 	var next := sim.world.lane(sim.row + 1)
 	var covered := here.covered or next.covered
@@ -566,16 +581,114 @@ func view_profile() -> Dictionary:
 ## place (no swoop across the level).
 func set_mode(m: String) -> void:
 	mode = "chase" if m == "chase" else "fpv"
-	if mode == "chase" and player == null:
-		player = Player3D.new()
-		player.setup(animal, look_override)
-		world3.add_child(player)
+	if mode == "chase":
+		_ensure_player()
 	if player:
 		player.visible = mode == "chase"
+	look_reset()
 	# from behind, nothing worth seeing is within half a metre of the lens:
 	# clip there, so a drifting mote or leaf never fills the screen
 	cam.near = 0.5 if mode == "chase" else 0.05
 	_chase_at = Vector3.INF
+
+
+func _ensure_player() -> void:
+	if player == null:
+		player = Player3D.new()
+		player.setup(animal, look_override)
+		world3.add_child(player)
+
+
+# ------------------------------------------------------------------ free look
+
+## Start holding the look (from where the camera points now, so nothing jumps).
+func look_begin() -> void:
+	_look_from_here()
+	look_hold = true
+
+
+## A fresh look starts from the usual camera's pitch.
+func _look_from_here() -> void:
+	if not look_hold and look_w <= 0.001 and look_linger <= 0.0:
+		look_pitch = _look_base
+		_look_cur = _look_base
+
+
+## Tilt the look by deg (+ is up), within LOOK_MIN..LOOK_MAX.
+func look_by(deg: float) -> void:
+	_look_from_here()
+	look_pitch = clampf(look_pitch + deg, LOOK_MIN, LOOK_MAX)
+
+
+## A wheel notch or a key: tilt, and keep the look a moment before easing back.
+func look_nudge(deg: float) -> void:
+	look_by(deg)
+	look_linger = 1.4
+
+
+## Let go: the camera eases back to the usual view.
+func look_end() -> void:
+	look_hold = false
+
+
+## Straight back to the usual view (a new view, a respawn).
+func look_reset() -> void:
+	look_hold = false
+	look_linger = 0.0
+	look_w = 0.0
+
+
+func looking() -> bool:
+	return look_w > 0.001
+
+
+## After the usual camera is placed: tilt it to the look. From behind, the
+## whole camera swings around your animal (it stays where it is on screen):
+## down, until the camera is over it and you see it on its feet; up, until
+## the camera is just above the ground, and from there only the gaze lifts
+## into the canopy and sky. In first person, looking down moves the eye
+## over your body and shows it, so you see your legs and feet.
+func _apply_look(dt: float, dp: Vector2) -> void:
+	_look_base = cam.rotation_degrees.x
+	var held := look_hold or look_linger > 0.0
+	look_linger = maxf(0.0, look_linger - dt)
+	if held:
+		look_w = move_toward(look_w, 1.0, dt * 8.0)
+	elif bool(Save.setting("reduce_motion", false)):
+		look_w = 0.0
+	else:
+		look_w = move_toward(look_w, 0.0, dt * 2.2)
+	var body := player != null and mode == "fpv" and player.visible
+	if look_w <= 0.0:
+		if body:
+			player.visible = false
+		return
+	_look_cur = lerpf(_look_cur, look_pitch, 1.0 - exp(-dt * 16.0))
+	var w := look_w * look_w * (3.0 - 2.0 * look_w)
+	var p := lerpf(_look_base, _look_cur, w)
+	var d := p - _look_base
+	if mode == "chase":
+		var pivot := Vector3(dp.x, _stand + 0.25, -dp.y)
+		var rel := cam.position - pivot
+		var r := Vector2(rel.z, rel.y).length()
+		var elev := atan2(rel.y, rel.z)
+		# up: the swing stops where the camera would dip under LOOK_FLOOR
+		var lowest := asin(clampf((LOOK_FLOOR - 0.25) / maxf(0.01, r), -1.0, 1.0))
+		var swing := minf(deg_to_rad(d), maxf(0.0, elev - lowest)) if d > 0.0 else deg_to_rad(d)
+		cam.position = pivot + Basis(Vector3.RIGHT, swing) * rel
+		cam.rotation_degrees.x = p
+	else:
+		var down := clampf((_look_base - p) / maxf(1.0, _look_base - LOOK_MIN), 0.0, 1.0)
+		if down > 0.0:
+			var over := Vector3(dp.x, _stand + eye_h * 0.9 + 0.2, -dp.y + 0.3)
+			cam.position = cam.position.lerp(over, down * down * (3.0 - 2.0 * down))
+		cam.rotation_degrees.x = p
+		var show := down > 0.2
+		if show:
+			_ensure_player()
+			player.follow(sim, dp, _stand, dt)
+		if player != null:
+			player.visible = show
 
 
 ## The camera of the view from behind: up and back from your animal,
@@ -1813,7 +1926,9 @@ func _build_item(id: String) -> Node3D:
 		"beetle":
 			sph(0.1, hc(cl, "body"), Vector3.ZERO, n, Vector3(1.0, 0.7, 1.4))
 		"fruit":
-			sph(0.13, hc(cl, "body"), Vector3.ZERO, n)
+			# figs, mangoes, passion fruit and cacao pods stretch the sphere
+			var sz: Array = def.get("art", {}).get("size", [0.2, 0.2])
+			sph(0.13, hc(cl, "body"), Vector3.ZERO, n, Vector3(float(sz[0]), float(sz[1]), float(sz[0])) / 0.2)
 		"amber":
 			box(Vector3(0.18, 0.18, 0.18), hc(cl, "body"), Vector3.ZERO, n, Vector3(45, 0, 45), true)
 		_:

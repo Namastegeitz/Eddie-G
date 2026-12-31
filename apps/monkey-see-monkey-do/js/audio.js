@@ -555,6 +555,61 @@ export class AudioEngine {
         o.frequency.exponentialRampToValueAtTime(50, t + 0.12);
         break;
       }
+      // the Robo-Monkey switching off (a falling hum), booting up (two rising blips), all done (ding)
+      case 'powerdown': {
+        const g = c.createGain();
+        g.connect(bus);
+        this.env(g, t, 0.16, 0.01, 0.5);
+        const o = this.osc('triangle', 440, t, 0.55, g);
+        o.frequency.exponentialRampToValueAtTime(70, t + 0.5);
+        break;
+      }
+      case 'beep': {
+        for (const [k, f] of [[0, 880], [1, 1320]]) {
+          const g = c.createGain();
+          g.connect(bus);
+          this.env(g, t + k * 0.11, 0.1, 0.003, 0.08);
+          this.osc('square', f, t + k * 0.11, 0.09, g);
+        }
+        break;
+      }
+      case 'ding': {
+        const g = c.createGain();
+        g.connect(bus);
+        this.env(g, t, 0.16, 0.002, 0.6);
+        this.osc('sine', 1568, t, 0.65, g);
+        this.osc('sine', 2352, t, 0.45, g);
+        break;
+      }
+      // the Ghost: a wobbly "oooo" that drops
+      case 'boo': {
+        const g = c.createGain();
+        g.connect(bus);
+        this.env(g, t, 0.16, 0.05, 0.55);
+        const o = this.osc('triangle', 620, t, 0.6, g);
+        o.frequency.exponentialRampToValueAtTime(330, t + 0.55);
+        const lfo = c.createOscillator();
+        const depth = c.createGain();
+        lfo.frequency.value = 7;
+        depth.gain.value = 25;
+        lfo.connect(depth);
+        depth.connect(o.frequency);
+        lfo.start(t);
+        lfo.stop(t + 0.65);
+        break;
+      }
+      // the Ninja's smoke: a soft, low puff
+      case 'puff': {
+        const f = c.createBiquadFilter();
+        f.type = 'lowpass';
+        f.frequency.value = 700;
+        const g = c.createGain();
+        f.connect(g);
+        g.connect(bus);
+        this.env(g, t, 0.25, 0.005, 0.25);
+        this.noiseSrc(t, 0.3, f);
+        break;
+      }
       default:
         break;
     }

@@ -40,7 +40,7 @@ PLAY YOUR WAY
 Journey mode, Endless mode and a Daily Challenge. Calm music for every jungle. Plays offline, no account needed. Colour-blind hazard markers, left-handed controls, reduce motion and a mini-map.
 
 NO ADS
-Canopy Crossing is free to download and has no ads. Optional in-app purchases (Amber, map packs, animal packs, bundles and a seasonal Expedition Pass) unlock things sooner. Every jungle also opens by playing, and animals can be unlocked with Berries and Amber you earn in the game. Parents can require approval for purchases in Google Play.
+Canopy Crossing is free to download and has no ads. Optional in-app purchases (Diamonds, map packs, animal packs, bundles and a seasonal Expedition Pass) unlock things sooner. Every jungle also opens by playing, and animals can be unlocked with Berries and Amber you earn in the game. Parents can require approval for purchases in Google Play.
 ```
 
 ## Release notes for 1.0.0 (What's new) (269 / 500 characters)

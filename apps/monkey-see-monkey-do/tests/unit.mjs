@@ -364,18 +364,20 @@ check('monthly limit allows within it', Save.overLimit({ micros: 4990000, curren
   check('every animal has a signature move and a groove', ids.every((id) => typeof SIGNATURES[id] === 'function' && typeof GROOVES[id] === 'function'));
   check('every animal skin exists, in one animal only', ids.flatMap((id) => SPECIES[id].skins).every((sk, i, all) => SKINS.some((x) => x.id === sk) && all.indexOf(sk) === i));
   check('the animal skins move like their animal', speciesFor('tiger') === 'tiger' && speciesFor('jazz') === 'jazzcat' && speciesFor('mermonkey') === 'mermonkey');
-  check('every other skin is a monkey', speciesFor('cocoa') === 'monkey' && speciesFor('robot') === 'monkey' && speciesFor('nope') === 'monkey');
+  check('the Robo-Monkey, Ghost and Ninja move their own way', speciesFor('robot') === 'robot' && speciesFor('ghost') === 'ghost' && speciesFor('ninja') === 'ninja');
+  check('every other skin is a monkey', speciesFor('cocoa') === 'monkey' && speciesFor('hologram') === 'monkey' && speciesFor('nope') === 'monkey');
   check('skin cards name the move', signatureText('tiger') === 'Signature move: Pounce and Roar' && signatureText('cocoa') === '');
   check('move names are unique', new Set(ids.map((id) => SPECIES[id].move)).size === ids.length);
-  // a pose's size: joints (whole turns of the hips or body count as none), plus the body channels
+  // a pose's size: joints (whole turns of the hips, the robot's head or the body count as none), plus the body channels
+  const turns = (n) => n === 'hips' || n === 'head';
   const size = (p) => {
     let m = 0;
     for (const n of JOINTS) for (let i = 0; i < 3; i++) {
-      const v = n === 'hips' ? p.j[n][i] - Math.round(p.j[n][i] / T) * T : p.j[n][i];
+      const v = turns(n) ? p.j[n][i] - Math.round(p.j[n][i] / T) * T : p.j[n][i];
       m = Math.max(m, Math.abs(v));
     }
     const ry = p.ry - Math.round(p.ry / T) * T;
-    return Math.max(m, Math.abs(ry), Math.abs(p.hipsY), Math.abs(p.squash), Math.abs(p.x), Math.abs(p.z), Math.abs(p.flap), Math.abs(p.spread), Math.abs(p.tailWag), Math.abs(p.tailCurl), Math.abs(p.tail));
+    return Math.max(m, Math.abs(ry), Math.abs(p.hipsY), Math.abs(p.squash), Math.abs(p.x), Math.abs(p.z), Math.abs(p.flap), Math.abs(p.spread), Math.abs(p.tailWag), Math.abs(p.tailCurl), Math.abs(p.tail), Math.abs(p.fade));
   };
   const ctx = (danceAmp = 1) => ({ monkey: { danceAmp, emit() {} } });
   for (const id of ids) {
@@ -393,10 +395,10 @@ check('monthly limit allows within it', Save.overLimit({ micros: 4990000, curren
       for (const n of JOINTS) for (let i = 0; i < 3; i++) {
         if (!Number.isFinite(q.j[n][i])) okNums = false;
         let d = q.j[n][i] - prevP.j[n][i];
-        if (n === 'hips') d -= Math.round(d / T) * T;
+        if (turns(n)) d -= Math.round(d / T) * T;
         worst = Math.max(worst, Math.abs(d));
       }
-      for (const c of ['hipsY', 'x', 'z', 'squash']) worst = Math.max(worst, Math.abs(q[c] - prevP[c]));
+      for (const c of ['hipsY', 'x', 'z', 'squash', 'fade']) worst = Math.max(worst, Math.abs(q[c] - prevP[c]));
       prevP = JSON.parse(JSON.stringify(q));
     }
     check(`${id}: signature starts and ends at rest`, ends < 0.02, ends.toFixed(3));
@@ -408,7 +410,8 @@ check('monthly limit allows within it', Save.overLimit({ micros: 4990000, curren
     const squeezed = worst / (Math.min(SPECIES[id].dur, 1.7) / 200);
     check(`${id}: signature still smooth when squeezed after a round`, squeezed < (id === 'cheetah' ? 60 : 42), squeezed.toFixed(1) + ' rad/s');
     // Reduce motion: still a whole move, never more than a small rock of the hips or body
-    const calmTurns = (() => { let m = 0; for (let k = 0; k <= 100; k++) { const q = at(k / 100, 0.5); m = Math.max(m, Math.abs(q.j.hips[0]), Math.abs(q.ry)); } return m; })();
+    // (or a half turn of the body), and no head spun right round
+    const calmTurns = (() => { let m = 0; for (let k = 0; k <= 100; k++) { const q = at(k / 100, 0.5); m = Math.max(m, ...q.j.hips.map(Math.abs), Math.abs(q.ry), Math.abs(q.j.head[1]) * 2); } return m; })();
     check(`${id}: Reduce motion has no whole-body flips or spins`, calmTurns <= Math.PI + 1e-9, calmTurns.toFixed(2));
     // grooves stay small (they play under the six dance moves)
     // and never looks like one of the six dance moves: no raised arm, no nod, no lifted foot

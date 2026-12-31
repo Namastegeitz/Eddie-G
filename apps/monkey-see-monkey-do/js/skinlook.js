@@ -129,7 +129,9 @@ export function applySkin(m, skin) {
   if (m.setEyes) m.setEyes(eyes);
   m.outlineMat.transparent = skin.finish === 'ghost';
   m.outlineMat.opacity = skin.finish === 'ghost' ? 0.3 : 1;
+  m.outlineMat.userData.baseOpacity = m.outlineMat.opacity;
   m.outlineMat.needsUpdate = true;
+  m.faded = 0; // the new materials start solid (the Ghost's fade, js/monkey.js applyFade)
   m.rainbow = !!skin.rainbow;
   buildExtras(m, skin.extras || [], skin);
   m.skin = skin;

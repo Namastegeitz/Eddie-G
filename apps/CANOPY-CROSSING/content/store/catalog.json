@@ -1,22 +1,42 @@
 {
   "currencies": {
+    "gold": {
+      "name": "Gold",
+      "color": "#f6c443",
+      "desc": "Earned by playing. Opens animals, jungles, levels, looks and power-ups early."
+    },
+    "diamonds": {
+      "name": "Diamonds",
+      "color": "#5fd3ff",
+      "desc": "Premium. Bought in the store (or a few as gifts) and traded for Gold or spent directly."
+    },
     "berries": {
       "name": "Berries",
-      "color": "#e8343a"
+      "color": "#e8343a",
+      "desc": "Picked up on the trail (fruit and bugs count too). Trade them for Gold."
     },
     "amber": {
       "name": "Amber",
-      "color": "#f2a01a"
+      "color": "#f2a01a",
+      "desc": "Rare drops on the trail. Trade them for Gold."
     }
   },
   "exchange": [
     {
-      "amber": 10,
-      "berries": 500
+      "diamonds": 10,
+      "gold": 100
     },
     {
-      "amber": 50,
-      "berries": 2800
+      "diamonds": 50,
+      "gold": 550
+    },
+    {
+      "diamonds": 120,
+      "gold": 1400
+    },
+    {
+      "diamonds": 300,
+      "gold": 3750
     }
   ],
   "products": [
@@ -44,12 +64,12 @@
       "section": "featured",
       "title": "Starter Bundle",
       "badge": "Best start",
-      "desc": "300 Amber, 3 animals and the Congo Basin map.",
+      "desc": "300 Diamonds, 3 animals and the Congo Basin map.",
       "price_usd": 4.99,
       "value_usd": 11.97,
       "grants": [
         {
-          "type": "amber",
+          "type": "diamonds",
           "amount": 300
         },
         {
@@ -738,80 +758,92 @@
       }
     },
     {
-      "id": "amber_100",
+      "id": "diamonds_100",
       "type": "consumable",
-      "section": "amber",
-      "title": "100 Amber",
+      "section": "diamonds",
+      "title": "100 Diamonds",
       "badge": "",
-      "desc": "Premium currency.",
+      "desc": "Spend them on looks and power-ups, or trade 100 Diamonds for Gold anytime.",
       "price_usd": 0.99,
       "grants": [
         {
-          "type": "amber",
+          "type": "diamonds",
           "amount": 100
         }
       ],
       "store_ids": {
         "google": "amber_100",
         "apple": "com.aethertek.canopycrossing.amber_100"
-      }
+      },
+      "legacy_ids": [
+        "amber_100"
+      ]
     },
     {
-      "id": "amber_550",
+      "id": "diamonds_550",
       "type": "consumable",
-      "section": "amber",
-      "title": "550 Amber",
+      "section": "diamonds",
+      "title": "550 Diamonds",
       "badge": "+10%",
-      "desc": "Premium currency.",
+      "desc": "Trade for Gold or spend directly. Best value per Diamond.",
       "price_usd": 4.99,
       "grants": [
         {
-          "type": "amber",
+          "type": "diamonds",
           "amount": 550
         }
       ],
       "store_ids": {
         "google": "amber_550",
         "apple": "com.aethertek.canopycrossing.amber_550"
-      }
+      },
+      "legacy_ids": [
+        "amber_550"
+      ]
     },
     {
-      "id": "amber_1200",
+      "id": "diamonds_1200",
       "type": "consumable",
-      "section": "amber",
-      "title": "1200 Amber",
+      "section": "diamonds",
+      "title": "1200 Diamonds",
       "badge": "+20%",
-      "desc": "Premium currency.",
+      "desc": "Trade for Gold or spend directly. Best value per Diamond.",
       "price_usd": 9.99,
       "grants": [
         {
-          "type": "amber",
+          "type": "diamonds",
           "amount": 1200
         }
       ],
       "store_ids": {
         "google": "amber_1200",
         "apple": "com.aethertek.canopycrossing.amber_1200"
-      }
+      },
+      "legacy_ids": [
+        "amber_1200"
+      ]
     },
     {
-      "id": "amber_3000",
+      "id": "diamonds_3000",
       "type": "consumable",
-      "section": "amber",
-      "title": "3000 Amber",
+      "section": "diamonds",
+      "title": "3000 Diamonds",
       "badge": "+50%",
-      "desc": "Premium currency.",
+      "desc": "Trade for Gold or spend directly. Best value per Diamond.",
       "price_usd": 19.99,
       "grants": [
         {
-          "type": "amber",
+          "type": "diamonds",
           "amount": 3000
         }
       ],
       "store_ids": {
         "google": "amber_3000",
         "apple": "com.aethertek.canopycrossing.amber_3000"
-      }
+      },
+      "legacy_ids": [
+        "amber_3000"
+      ]
     }
   ],
   "consumables": [
@@ -820,8 +852,8 @@
       "name": "Extra Life",
       "desc": "+1 life on your next run.",
       "price": {
-        "berries": 120,
-        "amber": 5
+        "gold": 60,
+        "diamonds": 5
       },
       "icon": "heart"
     },
@@ -830,8 +862,8 @@
       "name": "Shield Totem",
       "desc": "Blocks one hit on your next run.",
       "price": {
-        "berries": 150,
-        "amber": 6
+        "gold": 75,
+        "diamonds": 6
       },
       "icon": "shield"
     },
@@ -840,8 +872,8 @@
       "name": "Vine Grapple",
       "desc": "Tap in a run to pull forward 2 lanes.",
       "price": {
-        "berries": 100,
-        "amber": 4
+        "gold": 50,
+        "diamonds": 4
       },
       "icon": "grapple"
     },
@@ -850,8 +882,8 @@
       "name": "Time-Slow",
       "desc": "Tap in a run to slow every hazard for 4 seconds.",
       "price": {
-        "berries": 100,
-        "amber": 4
+        "gold": 50,
+        "diamonds": 4
       },
       "icon": "clock"
     },
@@ -860,17 +892,17 @@
       "name": "Revive",
       "desc": "Continue after a fail.",
       "price": {
-        "berries": 300,
-        "amber": 1
+        "gold": 150,
+        "diamonds": 1
       },
       "icon": "revive"
     },
     {
-      "id": "berry_doubler",
-      "name": "Berry Doubler",
-      "desc": "Double Berries from runs for 24 hours.",
+      "id": "gold_doubler",
+      "name": "Gold Doubler",
+      "desc": "Double the Gold from every run for 24 hours.",
       "price": {
-        "amber": 40
+        "diamonds": 40
       },
       "icon": "doubler",
       "duration_h": 24
@@ -884,7 +916,8 @@
       "skin": "golden",
       "name": "Golden Jaguar",
       "price": {
-        "amber": 120
+        "gold": 1200,
+        "diamonds": 120
       }
     },
     {
@@ -894,7 +927,8 @@
       "skin": "melanistic",
       "name": "Black Jaguar",
       "price": {
-        "amber": 120
+        "gold": 1200,
+        "diamonds": 120
       }
     },
     {
@@ -904,7 +938,8 @@
       "skin": "albino",
       "name": "Albino Python",
       "price": {
-        "amber": 80
+        "gold": 800,
+        "diamonds": 80
       }
     },
     {
@@ -914,7 +949,8 @@
       "skin": "albino",
       "name": "Albino Anaconda",
       "price": {
-        "amber": 100
+        "gold": 1000,
+        "diamonds": 100
       }
     },
     {
@@ -924,7 +960,8 @@
       "skin": "golden",
       "name": "Golden Dart Frog",
       "price": {
-        "amber": 60
+        "gold": 600,
+        "diamonds": 60
       }
     },
     {
@@ -934,7 +971,8 @@
       "skin": "white",
       "name": "White Tiger",
       "price": {
-        "amber": 150
+        "gold": 1500,
+        "diamonds": 150
       }
     },
     {
@@ -942,7 +980,8 @@
       "type": "trail",
       "name": "Leaf trail",
       "price": {
-        "amber": 30
+        "gold": 300,
+        "diamonds": 30
       },
       "art": {
         "shape": "leaf",
@@ -957,7 +996,8 @@
       "type": "trail",
       "name": "Orchid petals",
       "price": {
-        "amber": 40
+        "gold": 400,
+        "diamonds": 40
       },
       "art": {
         "shape": "petal",
@@ -972,7 +1012,8 @@
       "type": "trail",
       "name": "Bubbles",
       "price": {
-        "amber": 30
+        "gold": 300,
+        "diamonds": 30
       },
       "art": {
         "shape": "bubble",
@@ -987,7 +1028,8 @@
       "type": "trail",
       "name": "Fireflies",
       "price": {
-        "amber": 50
+        "gold": 500,
+        "diamonds": 50
       },
       "art": {
         "shape": "spark",
@@ -1002,7 +1044,8 @@
       "type": "emote",
       "name": "Wave",
       "price": {
-        "amber": 20
+        "gold": 200,
+        "diamonds": 20
       },
       "anim": "wave"
     },
@@ -1011,7 +1054,8 @@
       "type": "emote",
       "name": "Happy spin",
       "price": {
-        "amber": 25
+        "gold": 250,
+        "diamonds": 25
       },
       "anim": "spin"
     },
@@ -1020,7 +1064,8 @@
       "type": "emote",
       "name": "Hearts",
       "price": {
-        "amber": 30
+        "gold": 300,
+        "diamonds": 30
       },
       "anim": "hearts"
     },
@@ -1029,7 +1074,8 @@
       "type": "flag",
       "name": "Toucan banner",
       "price": {
-        "amber": 30
+        "gold": 300,
+        "diamonds": 30
       },
       "art": {
         "colors": [
@@ -1043,7 +1089,8 @@
       "type": "flag",
       "name": "Orchid banner",
       "price": {
-        "amber": 30
+        "gold": 300,
+        "diamonds": 30
       },
       "art": {
         "colors": [
@@ -1057,7 +1104,8 @@
       "type": "flag",
       "name": "Explorer banner",
       "price": {
-        "amber": 40
+        "gold": 400,
+        "diamonds": 40
       },
       "art": {
         "colors": [
@@ -1066,5 +1114,163 @@
         ]
       }
     }
-  ]
+  ],
+  "trading": [
+    {
+      "berries": 20,
+      "gold": 10
+    },
+    {
+      "berries": 200,
+      "gold": 110
+    },
+    {
+      "amber": 1,
+      "gold": 25
+    },
+    {
+      "amber": 10,
+      "gold": 275
+    }
+  ],
+  "early_unlock": {
+    "level": {
+      "gold": 60,
+      "diamonds": 6
+    },
+    "jungle": {
+      "gold": 750,
+      "diamonds": 75
+    }
+  },
+  "run_gold": {
+    "first_clear": 20,
+    "replay_clear": 5,
+    "rows_per_gold": 10,
+    "replay_allowance": 250,
+    "over_allowance": 0.25,
+    "jungle_complete_diamonds": 10
+  },
+  "sandbox_prices": {
+    "doc": "Shown only in builds without real billing (beta link, desktop, test APK), next to a 'Test purchase' label. Real store builds show the store's own price in the player's currency.",
+    "currencies": {
+      "US": "USD",
+      "CA": "CAD",
+      "GB": "GBP",
+      "AU": "AUD",
+      "NZ": "NZD",
+      "IN": "INR",
+      "JP": "JPY",
+      "BR": "BRL",
+      "MX": "MXN",
+      "DE": "EUR",
+      "FR": "EUR",
+      "ES": "EUR",
+      "IT": "EUR",
+      "NL": "EUR",
+      "IE": "EUR",
+      "PT": "EUR",
+      "AT": "EUR",
+      "BE": "EUR",
+      "FI": "EUR"
+    },
+    "tiers": {
+      "0.99": {
+        "USD": "$0.99",
+        "EUR": "€0.99",
+        "GBP": "£0.89",
+        "CAD": "CA$1.39",
+        "AUD": "A$1.49",
+        "NZD": "NZ$1.69",
+        "INR": "₹89",
+        "JPY": "¥160",
+        "BRL": "R$5.90",
+        "MXN": "MX$19"
+      },
+      "2.99": {
+        "USD": "$2.99",
+        "EUR": "€2.99",
+        "GBP": "£2.79",
+        "CAD": "CA$3.99",
+        "AUD": "A$4.49",
+        "NZD": "NZ$4.99",
+        "INR": "₹249",
+        "JPY": "¥480",
+        "BRL": "R$16.90",
+        "MXN": "MX$59"
+      },
+      "3.99": {
+        "USD": "$3.99",
+        "EUR": "€3.99",
+        "GBP": "£3.59",
+        "CAD": "CA$5.49",
+        "AUD": "A$5.99",
+        "NZD": "NZ$6.99",
+        "INR": "₹329",
+        "JPY": "¥640",
+        "BRL": "R$22.90",
+        "MXN": "MX$79"
+      },
+      "4.99": {
+        "USD": "$4.99",
+        "EUR": "€4.99",
+        "GBP": "£4.49",
+        "CAD": "CA$6.99",
+        "AUD": "A$7.99",
+        "NZD": "NZ$8.49",
+        "INR": "₹419",
+        "JPY": "¥800",
+        "BRL": "R$27.90",
+        "MXN": "MX$99"
+      },
+      "7.99": {
+        "USD": "$7.99",
+        "EUR": "€7.99",
+        "GBP": "£7.19",
+        "CAD": "CA$10.99",
+        "AUD": "A$12.99",
+        "NZD": "NZ$13.99",
+        "INR": "₹649",
+        "JPY": "¥1,300",
+        "BRL": "R$44.90",
+        "MXN": "MX$159"
+      },
+      "9.99": {
+        "USD": "$9.99",
+        "EUR": "€9.99",
+        "GBP": "£8.99",
+        "CAD": "CA$13.99",
+        "AUD": "A$15.99",
+        "NZD": "NZ$16.99",
+        "INR": "₹849",
+        "JPY": "¥1,600",
+        "BRL": "R$54.90",
+        "MXN": "MX$199"
+      },
+      "19.99": {
+        "USD": "$19.99",
+        "EUR": "€19.99",
+        "GBP": "£17.99",
+        "CAD": "CA$27.99",
+        "AUD": "A$31.99",
+        "NZD": "NZ$33.99",
+        "INR": "₹1,699",
+        "JPY": "¥3,200",
+        "BRL": "R$109.90",
+        "MXN": "MX$399"
+      },
+      "24.99": {
+        "USD": "$24.99",
+        "EUR": "€24.99",
+        "GBP": "£22.99",
+        "CAD": "CA$34.99",
+        "AUD": "A$39.99",
+        "NZD": "NZ$42.99",
+        "INR": "₹2,099",
+        "JPY": "¥4,000",
+        "BRL": "R$139.90",
+        "MXN": "MX$499"
+      }
+    }
+  }
 }
