@@ -1,7 +1,7 @@
 class_name Skills
 extends RefCounted
 ## Skill levels: each animal's signature ability levels up (1..max) with
-## Berries. The rules in content/skills.json scale the ability modules'
+## Gold. The rules in content/skills.json scale the ability modules'
 ## parameters (shorter cooldowns, longer durations, more distance or
 ## charges). Pure functions for the sim; the level itself lives in the save.
 
@@ -14,7 +14,7 @@ static func level_of(animal_id: String) -> int:
 	return clampi(int(Save.data.get("skill_levels", {}).get(animal_id, 1)), 1, max_level())
 
 
-## Berries to go from `level` to the next one (0 at max).
+## Gold to go from `level` to the next one (0 at max).
 static func next_cost(level: int) -> int:
 	if level >= max_level():
 		return 0
@@ -82,17 +82,17 @@ static func _fmt(v) -> String:
 	return ("%.2f" % float(v)).rstrip("0").rstrip(".")
 
 
-## Spend Berries to raise an owned animal's skill one level.
+## Spend Gold to raise an owned animal's skill one level.
 static func upgrade(animal_id: String) -> bool:
 	var lvl := level_of(animal_id)
 	var cost := next_cost(lvl)
 	if cost <= 0 or not Save.owns_animal(animal_id):
 		return false
-	if not Economy.spend({"berries": cost}, "skill_upgrade"):
+	if not Economy.spend({"gold": cost}, "skill_upgrade"):
 		return false
 	if not Save.data.has("skill_levels"):
 		Save.data["skill_levels"] = {}
 	Save.data.skill_levels[animal_id] = lvl + 1
 	Save.mark()
-	Analytics.event("skill_upgrade", {"animal": animal_id, "level": lvl + 1, "berries": cost})
+	Analytics.event("skill_upgrade", {"animal": animal_id, "level": lvl + 1, "gold": cost})
 	return true

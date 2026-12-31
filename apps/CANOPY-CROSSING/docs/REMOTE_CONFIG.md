@@ -41,6 +41,13 @@ file on the project's GitHub Pages site (no extra service, free).
 | `start_from_behind` | Runs start in the view you last played in again (and the jump-in dive lands in first person); the "Start every run" setting is hidden |
 | `bottom_bar_everywhere` | Only Home has the bottom bar; World, Animals, Store, Pass and Settings have just their Back button |
 | `home_layout_picker` | The "Home layout (preview)" choice is hidden from Settings (anyone who picked a layout keeps it) |
+| `player_accounts` | No "Who's playing?" (at start, on Home or in Settings): the game plays as whichever player was last chosen, with that player's save |
+| `trading_post` | No Trading Post: Berries and Amber stay in the pouch until it's back (nothing is lost), and the results card has no Trade now |
+| `diamond_exchange` | No Diamonds-for-Gold trades on the Gold page (Diamonds still buy looks, revives and power-ups) |
+| `early_unlocks` | Levels and jungles can't be opened early with Gold or Diamonds (anything already opened stays open) |
+| `more_collectibles` | No figs, passion fruit, mangoes or cacao pods on the trail: the older pickups only (same hazards and layouts either way) |
+| `free_diamonds` | No 10 Diamonds for finishing a jungle |
+| `endless_challenge` | Endless goes back to the plain "BEST n": no best runs list, no "to go" count or milestones, no best-runs line on the results card (runs are still recorded) |
 
 A switch only turns an existing feature off or back on. Never use it to
 reveal something new: App Review guideline 2.5.19 forbids hidden or dormant

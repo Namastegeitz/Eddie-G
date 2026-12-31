@@ -1,10 +1,10 @@
 {
   "max_level": 5,
   "cost": {
-    "2": 120,
-    "3": 260,
-    "4": 480,
-    "5": 800
+    "2": 60,
+    "3": 130,
+    "4": 240,
+    "5": 400
   },
   "rules": {
     "cooldown": {
@@ -125,5 +125,5 @@
       "unit": "x"
     }
   },
-  "doc": "Each animal's signature ability levels up from 1 to max_level with Berries (cost = price to reach that level). Rules scale the ability modules' parameters: mul = x(1 + mul*(level-1)), floored at min x the base; add_at = +n from that level on; add_per = +n per level up to max; skip_above leaves big values (e.g. 99 charges) alone."
+  "doc": "Each animal's signature ability levels up from 1 to max_level with Gold (cost = price to reach that level). Rules scale the ability modules' parameters: mul = x(1 + mul*(level-1)), floored at min x the base; add_at = +n from that level on; add_per = +n per level up to max; skip_above leaves big values (e.g. 99 charges) alone."
 }

@@ -14,34 +14,34 @@
     {
       "tier": 1,
       "free": {
-        "berries": 45
+        "gold": 22
       },
       "premium": {
-        "berries": 120
+        "gold": 60
       }
     },
     {
       "tier": 2,
       "free": {
-        "berries": 50
+        "gold": 25
       },
       "premium": {
-        "berries": 120
+        "gold": 60
       }
     },
     {
       "tier": 3,
       "free": {
-        "berries": 55
+        "gold": 28
       },
       "premium": {
-        "amber": 10
+        "diamonds": 10
       }
     },
     {
       "tier": 4,
       "free": {
-        "berries": 60
+        "gold": 30
       },
       "premium": {
         "item": "shield_totem",
@@ -55,31 +55,31 @@
         "count": 1
       },
       "premium": {
-        "berries": 120
+        "gold": 60
       }
     },
     {
       "tier": 6,
       "free": {
-        "berries": 45
+        "gold": 22
       },
       "premium": {
-        "amber": 10
+        "diamonds": 10
       }
     },
     {
       "tier": 7,
       "free": {
-        "berries": 50
+        "gold": 25
       },
       "premium": {
-        "berries": 120
+        "gold": 60
       }
     },
     {
       "tier": 8,
       "free": {
-        "berries": 55
+        "gold": 28
       },
       "premium": {
         "cosmetic": "trail_leaves"
@@ -88,10 +88,10 @@
     {
       "tier": 9,
       "free": {
-        "berries": 60
+        "gold": 30
       },
       "premium": {
-        "amber": 10
+        "diamonds": 10
       }
     },
     {
@@ -107,16 +107,16 @@
     {
       "tier": 11,
       "free": {
-        "berries": 45
+        "gold": 22
       },
       "premium": {
-        "berries": 120
+        "gold": 60
       }
     },
     {
       "tier": 12,
       "free": {
-        "berries": 50
+        "gold": 25
       },
       "premium": {
         "item": "shield_totem",
@@ -126,34 +126,34 @@
     {
       "tier": 13,
       "free": {
-        "berries": 55
+        "gold": 28
       },
       "premium": {
-        "berries": 120
+        "gold": 60
       }
     },
     {
       "tier": 14,
       "free": {
-        "berries": 60
+        "gold": 30
       },
       "premium": {
-        "berries": 120
+        "gold": 60
       }
     },
     {
       "tier": 15,
       "free": {
-        "amber": 10
+        "diamonds": 10
       },
       "premium": {
-        "amber": 10
+        "diamonds": 10
       }
     },
     {
       "tier": 16,
       "free": {
-        "berries": 45
+        "gold": 22
       },
       "premium": {
         "cosmetic": "emote_wave"
@@ -162,28 +162,28 @@
     {
       "tier": 17,
       "free": {
-        "berries": 50
+        "gold": 25
       },
       "premium": {
-        "berries": 120
+        "gold": 60
       }
     },
     {
       "tier": 18,
       "free": {
-        "berries": 55
+        "gold": 28
       },
       "premium": {
-        "amber": 10
+        "diamonds": 10
       }
     },
     {
       "tier": 19,
       "free": {
-        "berries": 60
+        "gold": 30
       },
       "premium": {
-        "berries": 120
+        "gold": 60
       }
     },
     {
@@ -199,34 +199,34 @@
     {
       "tier": 21,
       "free": {
-        "berries": 45
+        "gold": 22
       },
       "premium": {
-        "amber": 10
+        "diamonds": 10
       }
     },
     {
       "tier": 22,
       "free": {
-        "berries": 50
+        "gold": 25
       },
       "premium": {
-        "berries": 120
+        "gold": 60
       }
     },
     {
       "tier": 23,
       "free": {
-        "berries": 55
+        "gold": 28
       },
       "premium": {
-        "berries": 120
+        "gold": 60
       }
     },
     {
       "tier": 24,
       "free": {
-        "berries": 60
+        "gold": 30
       },
       "premium": {
         "cosmetic": "flag_toucan"
@@ -239,31 +239,31 @@
         "count": 1
       },
       "premium": {
-        "berries": 120
+        "gold": 60
       }
     },
     {
       "tier": 26,
       "free": {
-        "berries": 45
+        "gold": 22
       },
       "premium": {
-        "berries": 120
+        "gold": 60
       }
     },
     {
       "tier": 27,
       "free": {
-        "berries": 50
+        "gold": 25
       },
       "premium": {
-        "amber": 10
+        "diamonds": 10
       }
     },
     {
       "tier": 28,
       "free": {
-        "berries": 55
+        "gold": 28
       },
       "premium": {
         "item": "shield_totem",
@@ -273,10 +273,10 @@
     {
       "tier": 29,
       "free": {
-        "berries": 60
+        "gold": 30
       },
       "premium": {
-        "berries": 120
+        "gold": 60
       }
     },
     {

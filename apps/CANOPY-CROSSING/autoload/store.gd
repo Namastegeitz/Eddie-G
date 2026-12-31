@@ -75,7 +75,21 @@ func price_label(product: Dictionary) -> String:
 		# show a made-up one while it loads or if the item isn't on sale
 		# (for example a season's pass not yet created in Play Console)
 		return "..." if backend.loading() else "Unavailable"
-	return "$%.2f" % float(product.get("price_usd", 0.0))
+	return sandbox_price(float(product.get("price_usd", 0.0)))
+
+
+## Builds without real billing show the price in the player's own currency
+## from a fixed table (content "sandbox_prices", by the device's country),
+## always next to a "Test purchase" label. Real store builds use the store's
+## price (any currency) above.
+func sandbox_price(usd: float, country := "") -> String:
+	var cfg: Dictionary = Content.catalog.get("sandbox_prices", {})
+	if country == "":
+		var loc := OS.get_locale()
+		country = loc.get_slice("_", 1).left(2).to_upper() if "_" in loc else ""
+	var cur := String(cfg.get("currencies", {}).get(country, "USD"))
+	var row: Dictionary = cfg.get("tiers", {}).get("%.2f" % usd, {})
+	return String(row.get(cur, row.get("USD", "$%.2f" % usd)))
 
 
 func owns_product(id: String) -> bool:
@@ -177,14 +191,15 @@ func grant_product(p: Dictionary, source: String) -> void:
 	var id := String(p.id)
 	if p.get("type", "") != "consumable" and not id in Save.data.owned_products and p.get("type", "") != "season":
 		Save.data.owned_products.append(id)
+	# unlocks bought with money belong to the device: every player gets them
+	if not p.get("type", "") in ["consumable", "season"] and source in ["purchase", "restore"]:
+		Accounts.add_device_product(id)
 	for g in p.get("grants", []):
 		match String(g.type):
 			"flag":
 				Save.set_flag(String(g.id))
-			"amber":
-				Economy.add("amber", int(g.amount), source + ":" + id)
-			"berries":
-				Economy.add("berries", int(g.amount), source + ":" + id)
+			"gold", "diamonds", "berries", "amber":
+				Economy.add(String(g.type), int(g.amount), source + ":" + id)
 			"animal":
 				Economy.give_animal(String(g.id), source + ":" + id)
 			"animals":
@@ -202,6 +217,24 @@ func grant_product(p: Dictionary, source: String) -> void:
 			"cosmetic":
 				Economy.give_cosmetic(String(g.id), source)
 	Save.mark()
+
+
+## Give the active player the unlocks bought on this device by any player
+## (jungle and animal packs, bundles, Remove Ads). Money-bought currency
+## (Diamonds, Gold), power-ups and the season pass stay with whoever bought
+## them, so nothing paid for is ever handed out twice.
+func share_device_products() -> void:
+	for pid in Accounts.device_products():
+		var p := Content.product(String(pid))
+		if p.is_empty() or p.get("type", "") in ["consumable", "season"] or String(p.id) in Save.data.owned_products:
+			continue
+		var shared := p.duplicate(true)
+		var keep := []
+		for g in shared.get("grants", []):
+			if not String(g.type) in ["gold", "diamonds", "berries", "amber", "item", "pass_premium"]:
+				keep.append(g)
+		shared.grants = keep
+		grant_product(shared, "device")
 
 
 # ------------------------------------------------------------------ promo codes
@@ -319,7 +352,7 @@ func daily_deals() -> Array:
 				var cands: Array[String] = []
 				for id in Content.animal_order:
 					var a: Dictionary = Content.animals[id]
-					if a.rarity == deal.rarity and a.unlock.type in ["berries", "amber"]:
+					if a.rarity == deal.rarity and a.unlock.type in ["gold", "diamonds"]:
 						cands.append(id)
 				if cands.is_empty():
 					continue

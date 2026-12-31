@@ -25,8 +25,18 @@ func stages_cleared(map_id: String) -> int:
 	return int(Save.map_progress(map_id).get("cleared", 0))
 
 
+## Open in order as levels are cleared, or opened early with Gold or
+## Diamonds (Economy.buy_level stores the highest one in "bought").
 func stage_unlocked(map_id: String, index: int) -> bool:
-	return index <= stages_cleared(map_id)
+	var mp := Save.map_progress(map_id)
+	return index <= stages_cleared(map_id) or index <= int(mp.get("bought", -1))
+
+
+## Levels won at least once. Saves from before early unlocks only have
+## "cleared" (everything below it was won in order).
+func stage_won(map_id: String, index: int) -> bool:
+	var mp := Save.map_progress(map_id)
+	return index < int(mp.get("cleared", 0)) or has_int(mp.get("won", []), index)
 
 
 func map_complete(map_id: String) -> bool:
@@ -42,9 +52,12 @@ func next_map(map_id: String) -> String:
 	return ""
 
 
-## Store a finished run. Returns {"new_best": bool, "stage_cleared": bool, "xp": int}.
+## Store a finished run. Returns {"new_best", "stage_cleared", "first_clear",
+## "jungle_done", "opened", "xp"}. "cleared" counts levels won in order, so
+## a level opened early and won doesn't finish a jungle until the levels
+## before it are won too.
 func record_run(r: Dictionary) -> Dictionary:
-	var out := {"new_best": false, "stage_cleared": false, "xp": 0}
+	var out := {"new_best": false, "stage_cleared": false, "first_clear": false, "jungle_done": false, "xp": 0}
 	var map_id := String(r.map)
 	var mp := Save.map_progress(map_id)
 	var stats: Dictionary = Save.data.stats
@@ -64,20 +77,33 @@ func record_run(r: Dictionary) -> Dictionary:
 				sb[key] = int(r.score)
 				out.new_best = true
 			mp.stage_best = sb
-			if r.won and int(r.stage) >= int(mp.cleared):
-				mp.cleared = int(r.stage) + 1
+			if r.won and not stage_won(map_id, int(r.stage)):
+				var was_done := map_complete(map_id)
+				var won: Array = mp.get("won", [])
+				won.append(int(r.stage))
+				mp.won = won
+				var n: int = Content.map(map_id).get("stages", []).size()
+				var c := int(mp.cleared)
+				while c < n and (c < int(mp.cleared) or has_int(won, c)):
+					c += 1
+				mp.cleared = c
 				out.stage_cleared = true
-				# the last level of a jungle opens the next one on the globe
-				if bool(Content.rules.get("open_next_jungle", true)) and map_complete(map_id):
-					var nxt := next_map(map_id)
-					if nxt != "" and not Save.owns_map(nxt):
-						Economy.give_map(nxt, "progress")
-						out["opened"] = nxt
+				out.first_clear = true
+				if map_complete(map_id) and not was_done:
+					out.jungle_done = true
+					# the last level of a jungle opens the next one on the globe
+					if bool(Content.rules.get("open_next_jungle", true)):
+						var nxt := next_map(map_id)
+						if nxt != "" and not Save.owns_map(nxt):
+							Economy.give_map(nxt, "progress")
+							out["opened"] = nxt
 		"endless":
 			if int(r.rows) > int(mp.best_rows):
 				mp.best_rows = int(r.rows)
 				out.new_best = true
 			mp.best_score = maxi(int(mp.best_score), int(r.score))
+			# the personal leaderboard (Endless Challenge)
+			out["board"] = Leaderboard.record(r)
 		"daily":
 			var dc: Dictionary = Save.data.daily_challenge
 			if int(dc.get("day", -1)) != today():

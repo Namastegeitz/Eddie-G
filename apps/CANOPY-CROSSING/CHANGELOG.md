@@ -4,6 +4,66 @@ What changed for players, newest first. Version numbers follow
 `MAJOR.MINOR.PATCH`; every store build also gets a build number (the commit
 count, set by the release workflow).
 
+## Unreleased: Gold and Diamonds, a saved game for each player, and the Endless Challenge
+
+- **Two currencies.** Gold is earned by playing: 20 for a level's first
+  clear, 5 for a replay clear, and 1 for every 10 rows run. Replays, endless
+  and daily runs share 250 Gold a day; past that they pay a quarter until
+  tomorrow (first clears always pay in full). Weekends and the Gold Doubler
+  pay 2x. Gold buys animals (Common 125, Rare 300; Legendary 2,000 or 400
+  Diamonds), looks, power-ups and skill upgrades, and opens things early:
+  the next locked level for 60 Gold (or 6 Diamonds), a whole jungle for 750
+  Gold (or 75 Diamonds). Diamonds are the premium currency: packs of 100,
+  550, 1,200 and 3,000 for $0.99, $4.99, $9.99 and $19.99 (test builds say
+  "Test purchase - no real money" and charge nothing; Google Play and the
+  App Store show their own sheet in the player's currency). Diamonds buy
+  Gold (10 = 100, 50 = 550, 120 = 1,400, 300 = 3,750), revives and looks.
+  Free Diamonds: 10 for finishing each jungle, 5 on day 7 of daily rewards.
+  Shop: new Gold and Diamonds pages; the top bar shows both balances.
+- **Berries and Amber become trail pickups you trade.** The Trading Post
+  (Shop > Gold, and Trade now on the results card) swaps 20 Berries for 10
+  Gold (200 for 110) and 1 Amber for 25 Gold (10 for 275). A jar shows the
+  Berries toward the next trade. New pickups on the trail: figs (2 Berries),
+  passion fruit (4), mangoes (5) and cacao pods (6), and Amber turns up
+  about five times as often. Hazards and level layouts are unchanged: only
+  which pickup appears differs.
+- **Existing saves convert once, nothing lost**: Amber becomes the same
+  number of Diamonds, Berries become Gold at the old shop rate (2 Berries =
+  1 Gold), a running Berry Doubler becomes the Gold Doubler, and a copy of
+  the old save is kept (`canopy_save.v1.json`). A one-time card on Home
+  explains it. Welcome gift: 150 Gold and 10 Diamonds (enough for a first
+  animal).
+- **Players.** Several people can play on one device, each with their own
+  saved game: levels, Gold, Diamonds, Berries, Amber, animals, looks,
+  power-ups, the pass and personal settings (left-handed, colour help,
+  reduce motion...). Sound and graphics settings stay with the device.
+  "Who's playing?" opens from the name on Home's top bar and from Settings >
+  Players (switch, add, rename, remove), and when the game opens with two or
+  more players (can be turned off). Up to 6 players; names up to 16 letters
+  (an empty name becomes "Player 2", a taken one "Maya 2"). The existing save
+  becomes Player 1, in the same file. Jungle and animal packs bought with
+  money open for every player on the device; Diamonds stay with whoever
+  bought them. Removing a player sets their save file aside, never deletes
+  it. Names stay on the device (privacy policy updated). Local only: no
+  server, no sign-in; the code has a seam for a server later
+  (`docs/ACCOUNTS.md`).
+- **Endless Challenge: how far can you go?** Each player has a personal
+  leaderboard of their best Endless runs (My best runs: top 10 in a jungle or
+  across all jungles, with distance, points, animal and date, and a note when
+  a revive or power-ups helped). During a run the top of the screen shows the
+  best to beat and how far to go, then "NEW BEST!" once you pass it, with
+  toasts at 25, 50, 75 and 100 rows and every 50 after. The results card says
+  where the run landed ("Your #3 best run... 19 to beat it"); World > Endless
+  shows the top 3 and "Beat 120 rows". Older Endless bests become the first
+  row of each jungle's board. Runs stay on the device: no online leaderboard
+  yet, but each run is saved with what a worldwide board will need
+  (`docs/LEADERBOARD.md`). Remote switch `endless_challenge`; tests: phase
+  audit `--only=challenge`.
+- A look is shown only if this player owns it.
+- Remote switches: `player_accounts`, `trading_post`, `diamond_exchange`,
+  `early_unlocks`, `more_collectibles`, `free_diamonds`. Tests: phase audit
+  `--only=economy` and `--only=accounts`. Report: `docs/ECONOMY.md`.
+
 ## Unreleased: look around (neural pilot, gate 0)
 
 - Free look in the 3D views: hold your finger still for a third of a second,

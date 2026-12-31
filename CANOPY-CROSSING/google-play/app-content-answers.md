@@ -38,7 +38,7 @@ this build: `[canopy] ads/enabled=false`; no ad SDK is included.)
 | Gambling, simulated gambling, loot boxes | **No** | No random paid items: every product says exactly what it gives before you buy |
 | Users can interact or exchange content | **No** | No chat, no user content, no friends list |
 | Shares the user's location | No | |
-| Lets users buy digital goods | **Yes** | Amber, map and animal packs, bundles, Expedition Pass |
+| Lets users buy digital goods | **Yes** | Diamonds, map and animal packs, bundles, Expedition Pass |
 | Unrestricted internet access / web browser | No | |
 
 Expected result: ESRB **Everyone**, PEGI **3** or **7**, with the
@@ -53,7 +53,7 @@ Expected result: ESRB **Everyone**, PEGI **3** or **7**, with the
   - No ads, so no ad SDK rules apply.
   - No advertising ID, no Android ID, no device identifiers or location are collected or sent (checked: the bundle asks for no `AD_ID` permission).
   - No third-party SDK that collects data (crash reporting is not built in; see the end).
-  - Purchases: no pressure tactics; prices in real money are shown by Google Play's own sheet; Amber is clearly a game currency.
+  - Purchases: no pressure tactics; prices in real money are shown by Google Play's own sheet; Diamonds and Gold are clearly game currencies.
   - A privacy policy that covers children.
 - Teacher Approved: the game may be reviewed for it automatically; nothing to do.
 

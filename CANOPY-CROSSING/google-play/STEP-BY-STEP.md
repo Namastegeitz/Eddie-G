@@ -139,7 +139,7 @@ so internal testing comes first.
 4. **Testers** tab: create an email list with your own Google account (and a few others), copy the **opt-in link**, open it on your phone and install from Play.
 5. **Settings > License testing** (in Play Console's main settings): add the same Google accounts. License testers buy with test cards: no money moves.
 6. **Monetize with Play > Products > One-time products**: create the **35 products** in [`in-app-products.md`](in-app-products.md) (exact IDs matter: the game looks them up by ID). Each one needs one **Buy** purchase option with a price, then **Activate**.
-7. On the phone: open the game > Store. Prices show in your currency. Buy a map pack and an Amber pack with the test card ("Test card, always approves"), check they unlock, then **Settings > Restore purchases**, uninstall, reinstall, restore again. Try "Test card, always declines" and a slow test card (pending) too.
+7. On the phone: open the game > Store. Prices show in your currency. Buy a map pack and a Diamond pack with the test card ("Test card, always approves"), check they unlock, then **Settings > Restore purchases**, uninstall, reinstall, restore again. Try "Test card, always declines" and a slow test card (pending) too.
 
 ## Step 10 · Closed test: 12 testers for 14 days (👤, 2+ weeks)
 

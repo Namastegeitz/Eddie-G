@@ -42,6 +42,13 @@ func boot() -> void:
 		goto("home")
 
 
+## Two or more players on this device: "Who's playing?" first (main.gd calls
+## this once, after boot()).
+func ask_players_on_start() -> void:
+	if Accounts.ask_on_start() and not has_modal():
+		modal(PlayersCard.make("start"))
+
+
 ## A new player's first level starts with the training run, only with the
 ## remote switch "training_first" (off since 2026-12-30: Eddie wants a new
 ## player to start right at Home and play straight away; the training stays

@@ -1,13 +1,19 @@
 extends Node
-## Persistent player data in user://canopy_save.json. Written atomically
-## (temp file, then rename) with one backup, so a crash mid-write can't
-## lose a purchase or an unlock.
+## Persistent player data: one save file per player account (Accounts;
+## the first player keeps user://canopy_save.json). Written atomically (temp
+## file, then rename) with one backup, so a crash mid-write can't lose a
+## purchase or an unlock.
+##
+## Version 2 (2026-12-31) brought Gold and Diamonds: the old premium Amber
+## balance became Diamonds one for one, old Berries became Gold at 2 Berries
+## per Gold, and Berries and Amber are now what you pick up on the trail.
+## The version-1 file is kept beside the save (".v1.json") before migrating.
 
 signal changed
 
 const PATH := "user://canopy_save.json"
 const BACKUP := "user://canopy_save.bak.json"
-const VERSION := 1
+const VERSION := 2
 
 var data: Dictionary = {}
 var path := PATH
@@ -16,7 +22,13 @@ var _timer := 0.0
 
 
 func _ready() -> void:
+	path = Accounts.save_path()
 	load_game()
+
+
+## The backup sits next to whichever save is in use (per player, or a test's).
+func backup_path() -> String:
+	return path.get_basename() + ".bak.json"
 
 
 func _process(delta: float) -> void:
@@ -43,17 +55,21 @@ func defaults() -> Dictionary:
 	return {
 		"version": VERSION,
 		"created": int(Time.get_unix_time_from_system()),
+		"gold": 0,
+		"diamonds": 0,
 		"berries": 0,
 		"amber": 0,
+		"gold_day": {"day": -1, "replay": 0},
 		"owned_animals": owned,
 		"owned_maps": free_maps,
 		"owned_products": [],
 		"owned_cosmetics": [],
 		"flags": {},
 		"inventory": {},
-		"berry_doubler_until": 0,
+		"gold_doubler_until": 0,
 		"equipped_animal": owned[0] if not owned.is_empty() else "",
 		"equipped_skin": {},
+		"scores": {},             # personal leaderboard (Leaderboard): {"endless": [best runs]}
 		"equipped_trail": "",
 		"equipped_emote": "",
 		"equipped_flag": "",
@@ -76,13 +92,16 @@ func defaults() -> Dictionary:
 
 func load_game() -> void:
 	var loaded := _read(path)
-	if loaded.is_empty() and FileAccess.file_exists(BACKUP):
-		loaded = _read(BACKUP)
+	if loaded.is_empty() and FileAccess.file_exists(backup_path()):
+		loaded = _read(backup_path())
 	data = defaults()
 	if not loaded.is_empty():
 		_merge(data, loaded)
 		data["settings"] = Content.settings_defaults.duplicate(true).merged(loaded.get("settings", {}), true)
-	_migrate()
+		if not loaded.has("version"):
+			data.version = 1
+	if _migrate():
+		mark()
 	changed.emit()
 
 
@@ -94,14 +113,45 @@ func _merge(base: Dictionary, over: Dictionary) -> void:
 			base[k] = over[k]
 
 
-func _migrate() -> void:
+## Returns true when the save changed shape and should be written.
+func _migrate() -> bool:
+	var moved := false
 	# Starter animals added in later content updates are always owned.
 	for id in Content.starters():
 		if not id in data.owned_animals:
 			data.owned_animals.append(id)
 	if not Content.animals.has(String(data.equipped_animal)):
 		data.equipped_animal = Content.starters()[0] if not Content.starters().is_empty() else ""
+	if int(data.get("version", VERSION)) < 2:
+		_to_gold_and_diamonds()
+		moved = true
+	# Endless bests from before the personal leaderboard become its first rows
+	if Leaderboard.backfill(data):
+		moved = true
 	data.version = VERSION
+	return moved
+
+
+## Version 1 -> 2. Nothing is lost: bought Amber becomes the same number of
+## Diamonds, Berries become Gold at the shop's old rate (2 Berries = 1 Gold;
+## every old Berry price was halved into Gold), an odd Berry stays a Berry.
+func _to_gold_and_diamonds() -> void:
+	if FileAccess.file_exists(path) and not FileAccess.file_exists(path.get_basename() + ".v1.json"):
+		DirAccess.copy_absolute(path, path.get_basename() + ".v1.json")
+	var old_amber := int(data.get("amber", 0))
+	var old_berries := int(data.get("berries", 0))
+	data.diamonds = int(data.get("diamonds", 0)) + old_amber
+	data.gold = int(data.get("gold", 0)) + old_berries / 2
+	data.berries = old_berries % 2
+	data.amber = 0
+	if data.has("berry_doubler_until"):
+		data.gold_doubler_until = maxi(int(data.get("gold_doubler_until", 0)), int(data.berry_doubler_until))
+		data.erase("berry_doubler_until")
+	if int(data.inventory.get("berry_doubler", 0)) > 0:
+		data.inventory.erase("berry_doubler")
+	# shown once on Home: "Your 600 Berries became 300 Gold ..."
+	if old_amber > 0 or old_berries > 1:
+		data["economy_news"] = {"berries": old_berries, "gold": old_berries / 2, "amber": old_amber, "diamonds": old_amber}
 
 
 func _read(p: String) -> Dictionary:
@@ -130,12 +180,15 @@ func flush() -> void:
 	f.store_string(text)
 	f.close()
 	if FileAccess.file_exists(path):
-		DirAccess.copy_absolute(path, BACKUP)
+		DirAccess.copy_absolute(path, backup_path())
 	DirAccess.rename_absolute(tmp, path)
+	if path == Accounts.save_path():
+		Accounts.note_save(data)
+		Accounts.backend.push(Accounts.active_id, text)
 
 
 func wipe() -> void:
-	for p in [path, BACKUP]:
+	for p in [path, backup_path()]:
 		if FileAccess.file_exists(p):
 			DirAccess.remove_absolute(p)
 	data = defaults()

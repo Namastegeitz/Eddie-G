@@ -19,6 +19,7 @@ config/icon="res://assets/icons/icon.png"
 
 Content="*res://autoload/content.gd"
 RemoteConfig="*res://autoload/remote_config.gd"
+Accounts="*res://autoload/accounts.gd"
 Save="*res://autoload/save.gd"
 Analytics="*res://autoload/analytics.gd"
 CrashReport="*res://autoload/crash_report.gd"

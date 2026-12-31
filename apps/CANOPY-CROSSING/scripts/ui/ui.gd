@@ -13,6 +13,8 @@ const DANGER := Color("ef5a3c")
 const BLUE := Color("3aa6f0")
 const BERRY := Color("e8343a")
 const AMBER := Color("f2a01a")
+const GOLD := Color("d99a1e")
+const GEM := Color("2a8fd0")
 const LOCK := Color("6a7a6e")
 
 static var _font_bold: Font
@@ -213,7 +215,7 @@ static func margin(child: Control, l := 24, t := 24, r := 24, b := 24) -> Margin
 static func price_text(price: Dictionary) -> String:
 	var parts := []
 	for c in price:
-		parts.append("%d %s" % [int(price[c]), "Berries" if c == "berries" else "Amber"])
+		parts.append(Economy.label(int(price[c]), String(c)))
 	return " / ".join(parts)
 
 

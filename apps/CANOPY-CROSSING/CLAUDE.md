@@ -157,6 +157,37 @@ view, where, steps, status) and `activity/*`.
   `tools/look_sheet.tscn` + `tools/look_sheet.py`. Tests: phase audit
   `--only=look`. The pilot's skill is `.claude/skills/neural-rendering`; its
   reports go in `docs/neural/`.
+- **Gold and Diamonds (since 2026-12-31)**: `autoload/economy.gd`. Gold
+  (earned: `run_gold()` first clear 20, replay 5, 1 per 10 rows, 250 a day
+  for replays/endless/daily then a quarter; weekend and Gold Doubler 2x) and
+  Diamonds (packs `diamonds_*`, Play/App Store ids kept as `amber_*` via
+  `store_ids`, `legacy_ids` for old saves and receipts). Berries and Amber are
+  trail pickups traded at the Trading Post (`trade()`, `trade_all()`,
+  `jar()`); `exchange()` is Diamonds for Gold; early unlocks
+  `buy_level()`/`buy_jungle()` (`mp.bought`, `Progress.stage_won()` with
+  `mp.won`). Rates in `content/store/catalog.json` (`trading`, `exchange`,
+  `early_unlock`, `run_gold`, `sandbox_prices`). Save VERSION 2: `Save._to_gold_and_diamonds()`
+  converts once and keeps `.v1.json`. `Economy.worn_skin()` shows a skin
+  only if owned. Switches `trading_post`, `diamond_exchange`, `early_unlocks`,
+  `more_collectibles` (new fruit carries `"since"`; `_pick_item()` still draws
+  once, so layouts are identical), `free_diamonds`. Report and rates:
+  `docs/ECONOMY.md`. Tests: `--only=economy`.
+- **Players (since 2026-12-31)**: local profiles, `autoload/accounts.gd`
+  (before Save) and `scripts/platform/account_backend.gd` (the server seam:
+  `pull`/`push`/`read_index`/`write_index`). `user://players.json`; player 1
+  keeps `canopy_save.json`, others `canopy_save_pN.json`. Device settings and
+  money-bought packs (`device_products`, `Store.share_device_products()`) are
+  shared; Diamonds and the pass stay with the buyer. UI: `PlayersCard`, the
+  chip on Home's top bar, Settings > Players, the start-up picker in
+  `main.gd`. Switch `player_accounts`. `docs/ACCOUNTS.md`. Tests:
+  `--only=accounts` (the audit points `Accounts.backend` at `test_*` files).
+- **Endless Challenge (since 2026-12-31)**: the personal leaderboard
+  `scripts/sim/leaderboard.gd` (`Leaderboard`, in each player's
+  `Save.data.scores.endless`, filled by `Progress.record_run`), the seam
+  `scripts/platform/leaderboard_backend.gd` (local only; no online board
+  yet), `BestRunsCard`, `GameScreen._challenge_hud()`, `ResultsCard._challenge()`,
+  `WorldMap._challenge()`. Switch `endless_challenge`. `docs/LEADERBOARD.md`.
+  Tests: `--only=challenge`.
 - **Promo codes (since 2026-12-28)**: the bar above Home's bottom bar
   (`scripts/ui/promo_bar.gd`, both home layouts) redeems codes from
   `content/store/promo_codes.json` (letters and digits only, any case:

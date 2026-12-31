@@ -1,6 +1,6 @@
 # Canopy Crossing privacy policy
 
-Last updated: 14 December 2026
+Last updated: 31 December 2026
 
 Canopy Crossing is a game by {developer}. Questions about this policy or your data: {email}.
 
@@ -20,12 +20,13 @@ Canopy Crossing is a game by {developer}. Questions about this policy or your da
 
 ## What is stored on your device
 
-- Your progress and settings: animals, levels, Berries and Amber, and your settings. They stay in the game's own storage on your device until you delete the game or use Settings > Reset all progress.
+- Your progress and settings: animals, levels, Gold, Diamonds, Berries and Amber, and your settings. They stay in the game's own storage on your device until you delete the game or use Settings > Reset all progress.
+- Player names: if several people play on one device, each player has a name (any name they like; it doesn't have to be a real one) and their own saved game. Names stay on the device: they are never sent anywhere, and are not part of any log. Removing a player in Settings removes them from the game.
 - A log of game events (for example: a level started or finished, a setting changed). It stays on your device and is never sent anywhere.
 
 ## Purchases
 
-The game sells optional extras (Amber, map packs, animal packs, bundles and the Expedition Pass). Google Play handles every purchase: we never see your card, bank or account details. Google Play tells the game which items you bought so it can unlock them, and Settings > Restore purchases asks Google Play again, for example after a reinstall. Google's privacy policy: https://policies.google.com/privacy
+The game sells optional extras (Diamonds, map packs, animal packs, bundles and the Expedition Pass). Google Play handles every purchase: we never see your card, bank or account details. Google Play tells the game which items you bought so it can unlock them, and Settings > Restore purchases asks Google Play again, for example after a reinstall. Google's privacy policy: https://policies.google.com/privacy
 
 Children should ask a parent or guardian before buying anything. Parents can require approval for purchases in Google Play's settings or with Google Family Link.
 

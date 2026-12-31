@@ -102,7 +102,7 @@ func _ready() -> void:
 	if args.get("filter_affordable", false):
 		for id in list:
 			var o := Economy.animal_offer(id)
-			if o.get("kind", "") == "berries" and Economy.can_afford(o.price):
+			if o.get("kind", "") == "gold" and Economy.can_afford(o.price):
 				start = id
 				break
 	if args.has("animal"):
@@ -217,7 +217,7 @@ func _show() -> void:
 	head.add_child(UI.label(String(Content.rarities[a.rarity].name), 24, UI.rarity_color(String(a.rarity)), true))
 	card_box.add_child(head)
 	card_box.add_child(UI.label("%s · %s" % [String(a.home), String(Content.map(String(a.region)).get("location", ""))], 24, UI.MUTED))
-	var skin := String(Save.data.equipped_skin.get(id, ""))
+	var skin := Economy.worn_skin(id)
 	if skin == "" and ModelView.has_for(id):
 		var mv := ModelView.make(id, Vector2(360, 300))
 		mv.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -272,15 +272,15 @@ func _skill_rows(box: VBoxContainer, a: Dictionary) -> void:
 		return
 	for line in Skills.describe_next(a, lvl):
 		box.add_child(UI.label("Next: " + line, 22, UI.MUTED))
-	var can := Economy.can_afford({"berries": cost})
-	var b := UI.button("Upgrade %s · %d Berries" % [String(a.ability.name), cost], func():
+	var can := Economy.can_afford({"gold": cost})
+	var b := UI.button("Upgrade %s · %s" % [String(a.ability.name), Economy.label(cost, "gold")], func():
 		if Skills.upgrade(id):
 			Sfx.play("unlock")
 			_show(), UI.ACCENT if can else UI.LOCK, 26, 80)
 	b.disabled = not can
 	box.add_child(b)
 	if not can:
-		box.add_child(UI.label("%d more Berries needed — earn them in runs" % (cost - Economy.berries()), 20, UI.MUTED))
+		box.add_child(UI.label("%d more Gold needed: earn it in runs or trade Berries" % (cost - Economy.gold()), 20, UI.MUTED))
 
 
 func _has_button(a: Dictionary) -> bool:
@@ -318,7 +318,8 @@ func _skin_row(a: Dictionary) -> void:
 				cid = String(c.id)
 		var owned: bool = cid in Save.data.owned_cosmetics
 		var sid := String(s.id)
-		var b := UI.button(String(s.name) if owned else "%s · %d Amber" % [String(s.name), int(Content.cosmetic(cid).get("price", {}).get("amber", 0))],
+		var sp := Store.cosmetic_price(cid)
+		var b := UI.button(String(s.name) if owned else "%s · %s" % [String(s.name), Economy.label(int(sp.get("gold", 0)), "gold") if sp.has("gold") else Economy.label(int(sp.get("diamonds", 0)), "diamonds")],
 			func():
 				if owned:
 					Save.data.equipped_skin[String(a.id)] = sid
@@ -354,40 +355,45 @@ func _action(a: Dictionary) -> Control:
 			box.add_child(b)
 			if eq:
 				box.add_child(UI.button("Play with %s" % String(a.name), func(): Game.goto("world"), UI.PANEL_3, 28, 84))
-		"berries", "amber":
-			var price: Dictionary = offer.price
-			var cur := "berries" if offer.kind == "berries" else "amber"
-			var can := Economy.can_afford(price)
-			var b2 := UI.button("Unlock · %d %s" % [int(price[cur]), "Berries" if cur == "berries" else "Amber"], func(): _unlock(id), UI.ACCENT if can else UI.LOCK, 32, 96)
-			box.add_child(b2)
-			if not can:
-				var short := int(price[cur]) - (Economy.berries() if cur == "berries" else Economy.amber())
-				box.add_child(UI.label("%d more %s needed — earn them in runs%s" % [short, "Berries" if cur == "berries" else "Amber", "" if cur == "berries" else " or the store"], 22, UI.MUTED, false, HORIZONTAL_ALIGNMENT_CENTER))
-				if cur == "amber":
-					box.add_child(UI.button("Get Amber", func(): Game.goto("store", {"section": "amber"}), UI.PANEL_3, 26, 76))
-		"pack":
-			var prod := Content.product(String(offer.get("product", "")))
-			var price2: Dictionary = offer.price
-			box.add_child(UI.label("Comes with the %s" % String(prod.get("title", "pack")), 24, UI.MUTED, false, HORIZONTAL_ALIGNMENT_CENTER))
-			box.add_child(UI.button("Get the pack · %s" % Store.price_label(prod), func(): Game.goto("store", {"focus": String(prod.get("id", ""))}), UI.ACCENT, 30, 92))
-			var can2 := Economy.can_afford(price2)
-			box.add_child(UI.button("Or unlock alone · %d Amber" % int(price2.amber), func(): _unlock(id), UI.AMBER if can2 else UI.LOCK, 26, 80))
+		"gold", "diamonds", "pack":
+			if offer.kind == "pack":
+				var prod := Content.product(String(offer.get("product", "")))
+				box.add_child(UI.label("Comes with the %s" % String(prod.get("title", "pack")), 24, UI.MUTED, false, HORIZONTAL_ALIGNMENT_CENTER))
+				box.add_child(UI.button("Get the pack · %s" % Store.price_label(prod), func(): Game.goto("store", {"focus": String(prod.get("id", ""))}), UI.ACCENT, 30, 92))
+				box.add_child(UI.label("Or unlock it alone, ahead of time:", 22, UI.MUTED, false, HORIZONTAL_ALIGNMENT_CENTER))
+			var first := true
+			for price in [offer.price, offer.get("alt", {})]:
+				if price.is_empty():
+					continue
+				var cur: String = price.keys()[0]
+				var can := Economy.can_afford(price)
+				var bt := UI.button("Unlock · %s" % Economy.label(int(price[cur]), cur), func(): _unlock(id, cur),
+					(UI.ACCENT if cur == "gold" else UI.BLUE) if can else UI.LOCK, 32 if first else 26, 96 if first else 80)
+				bt.name = "Unlock_" + cur
+				box.add_child(bt)
+				if not can and first:
+					var short := int(price[cur]) - Economy.balance(cur)
+					box.add_child(UI.label("%d more %s needed: %s" % [short, Economy.NAMES[cur], "earn it in runs or trade Berries" if cur == "gold" else "get them in the store"], 22, UI.MUTED, false, HORIZONTAL_ALIGNMENT_CENTER))
+				first = false
 	return box
 
 
-func _unlock(id: String) -> void:
+func _unlock(id: String, cur := "") -> void:
 	var a := Content.animal(id)
 	var offer := Economy.animal_offer(id)
-	if not Economy.can_afford(offer.get("price", {})):
-		var cur := "amber" if offer.get("price", {}).has("amber") else "berries"
-		var card := PromptCard.make("%s is locked" % String(a.name), "Not enough %s yet." % ("Amber" if cur == "amber" else "Berries"),
-			[{"id": "store", "text": "Visit the store", "color": UI.ACCENT}, {"id": "ok", "text": "OK"}])
+	var price: Dictionary = offer.get("price", {})
+	if cur != "" and not price.has(cur):
+		price = offer.get("alt", {})
+	if not Economy.can_afford(price):
+		var c0: String = price.keys()[0] if not price.is_empty() else "gold"
+		var card := PromptCard.make("%s is locked" % String(a.name), "Not enough %s yet. %s" % [Economy.NAMES.get(c0, c0), "Clear levels and trade your Berries for more." if c0 == "gold" else "Diamonds come in the store, and a few as gifts."],
+			[{"id": "store", "text": "Get %s" % Economy.NAMES.get(c0, c0), "color": UI.ACCENT}, {"id": "ok", "text": "OK"}])
 		card.closed.connect(func(c):
 			if c == "store":
-				Game.goto("store", {"section": "amber" if cur == "amber" else "featured"}))
+				Game.goto("store", {"section": c0}))
 		Game.modal(card)
 		return
-	if Economy.unlock_animal(id):
+	if Economy.unlock_animal(id, cur):
 		Sfx.play("unlock")
 		Save.data.equipped_animal = id
 		Save.mark()

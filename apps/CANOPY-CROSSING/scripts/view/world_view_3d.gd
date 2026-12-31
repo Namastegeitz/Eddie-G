@@ -1926,7 +1926,9 @@ func _build_item(id: String) -> Node3D:
 		"beetle":
 			sph(0.1, hc(cl, "body"), Vector3.ZERO, n, Vector3(1.0, 0.7, 1.4))
 		"fruit":
-			sph(0.13, hc(cl, "body"), Vector3.ZERO, n)
+			# figs, mangoes, passion fruit and cacao pods stretch the sphere
+			var sz: Array = def.get("art", {}).get("size", [0.2, 0.2])
+			sph(0.13, hc(cl, "body"), Vector3.ZERO, n, Vector3(float(sz[0]), float(sz[1]), float(sz[0])) / 0.2)
 		"amber":
 			box(Vector3(0.18, 0.18, 0.18), hc(cl, "body"), Vector3.ZERO, n, Vector3(45, 0, 45), true)
 		_:

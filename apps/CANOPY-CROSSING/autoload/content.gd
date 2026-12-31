@@ -9,7 +9,7 @@ signal reloaded
 const ROOTS := ["res://content", "user://content"]
 const HAZARD_KINDS := ["mover", "platform", "surfacer", "striker", "swooper", "faller", "quicksand", "gap", "brush",
 	"tide", "fire", "mudslide", "gust", "downpour"]
-const GRANT_TYPES := ["flag", "amber", "berries", "animal", "animals", "map", "maps", "pass_premium", "item", "cosmetic"]
+const GRANT_TYPES := ["flag", "gold", "diamonds", "amber", "berries", "animal", "animals", "map", "maps", "pass_premium", "item", "cosmetic"]
 
 var animals := {}
 var animal_order: Array[String] = []
@@ -250,9 +250,11 @@ func starters() -> Array[String]:
 	return out
 
 
+## A store product by id; old ids (Amber packs became Diamond packs) still
+## find their product, so a late purchase or receipt is never lost.
 func product(id: String) -> Dictionary:
 	for p in catalog.get("products", []):
-		if p.id == id:
+		if p.id == id or id in p.get("legacy_ids", []):
 			return p
 	return {}
 
@@ -325,7 +327,7 @@ func validate() -> void:
 			errors.append("animal %s: number %d used twice" % [id, n])
 		numbers[n] = true
 		var u: Dictionary = a.get("unlock", {})
-		if not String(u.get("type", "")) in ["free", "berries", "amber", "pack"]:
+		if not String(u.get("type", "")) in ["free", "gold", "diamonds", "pack"]:
 			errors.append("animal %s: bad unlock type" % id)
 	for id in hazards:
 		var h: Dictionary = hazards[id]
