@@ -1131,6 +1131,9 @@ export class Monkey {
       if (el < 0) continue;
       const t = el / a.dur;
       if (t >= 1) {
+        // a signature move ends at rest: one last call at its very end, so a long frame
+        // never skips its last sound or effect (the robot's "ding")
+        if (a.name === 'SIG') a.fn(p, 0.9999, a.dur * 0.9999, a.ctx);
         this.anims.splice(i, 1);
         this.emit('end', a.name);
         continue;
@@ -1166,7 +1169,7 @@ export class Monkey {
     let sm = this.smoothed;
     if (!sm || dt <= 0) {
       if (!sm) {
-        sm = this.smoothed = { j: {}, v: {}, hipsY: p.hipsY, ry: p.ry, squash: p.squash, x: p.x, z: p.z, flap: p.flap, spread: p.spread, tailWag: p.tailWag, tailCurl: p.tailCurl };
+        sm = this.smoothed = { j: {}, v: {}, hipsY: p.hipsY, ry: p.ry, squash: p.squash, x: p.x, z: p.z, flap: p.flap, spread: p.spread, tailWag: p.tailWag, tailCurl: p.tailCurl, fade: p.fade };
         for (const n of JOINTS) { sm.j[n] = p.j[n].slice(); sm.v[n] = [0, 0, 0]; }
       }
       if (dt <= 0) return;
@@ -1180,8 +1183,9 @@ export class Monkey {
       const zeta = still ? Math.max(1, z0) : z0;
       const a = sm.j[n], v = sm.v[n], b = p.j[n];
       for (let i = 0; i < 3; i++) {
-        // the hips can roll right over (the panda): take the short way back
-        const target = n === 'hips' ? a[i] + wrapAngle(b[i] - a[i]) : b[i];
+        // the hips can roll right over (the panda, the ninja) and the robot's head can
+        // spin right round: take the short way back
+        const target = n === 'hips' || n === 'head' ? a[i] + wrapAngle(b[i] - a[i]) : b[i];
         let x = a[i], vel = v[i];
         for (let k = 0; k < steps; k++) {
           vel += (w * w * (target - x) - 2 * zeta * w * vel) * sdt;
@@ -1191,7 +1195,7 @@ export class Monkey {
       }
     }
     const k = 1 - Math.exp(-dt / 0.035);
-    for (const c of ['hipsY', 'squash', 'x', 'z']) { sm[c] += (p[c] - sm[c]) * k; p[c] = sm[c]; }
+    for (const c of ['hipsY', 'squash', 'x', 'z', 'fade']) { sm[c] += (p[c] - sm[c]) * k; p[c] = sm[c]; }
     const kw = 1 - Math.exp(-dt / 0.12); // wings and tail settle a little slower
     for (const c of ['flap', 'spread', 'tailWag', 'tailCurl']) { sm[c] += (p[c] - sm[c]) * kw; p[c] = sm[c]; }
     // turning: take the short way round, so a full spin still reads as a spin
@@ -1239,6 +1243,7 @@ export class Monkey {
     this.root.rotation.y = p.ry;
     this.wingFlap = p.flap;
     this.wingSpread = p.spread;
+    this.applyFade(p.fade);
     const sq = p.squash;
     this.root.scale.set(1 + sq * 0.5, 1 - sq, 1 + sq * 0.5);
     // tail sway (plus the springy lag)
@@ -1249,6 +1254,25 @@ export class Monkey {
       const droop = p.tail < 0 ? p.tail * 0.1 : 0;
       g.rotation.x = g.userData.baseX + (i > 0 ? Math.sin(time * 1.6 + i * 0.5) * 0.04 + droop + lag * 0.08 + p.tailCurl * 0.09 : 0);
       g.rotation.z = Math.sin(time * 2.2 + i * 0.45) * amp * (i === 0 ? 0.5 : 0.75) + p.tailWag * 0.16 * Math.sin(time * 15 - i * 0.6);
+    }
+  }
+
+  /**
+   * The Ghost's fade (its signature move): see-through skins only, so a skin that
+   * isn't see-through never changes (switching it would rebuild its shaders mid-move).
+   * The eyes, brows and mouth stay, so a faint face is left floating on the air.
+   */
+  applyFade(f) {
+    f = clamp01(f || 0);
+    if (f < 0.002) f = 0; // the eased fade only creeps towards 0: end exactly solid
+    if (Math.abs(f - (this.faded || 0)) < 0.002 && (f > 0 || !this.faded)) return;
+    this.faded = f;
+    const mats = [this.outlineMat];
+    for (const r of Object.values(this.mats)) mats.push(r.fur, r.skin);
+    for (const mat of mats) {
+      if (!mat || !mat.transparent) continue;
+      if (mat.userData.baseOpacity === undefined) mat.userData.baseOpacity = mat.opacity;
+      mat.opacity = mat.userData.baseOpacity * (1 - f);
     }
   }
 

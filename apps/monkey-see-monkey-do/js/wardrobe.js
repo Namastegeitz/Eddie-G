@@ -150,7 +150,7 @@ export function renderSkins(ui) {
 }
 
 /** The bar above the grid for the skin being tried on. */
-/** One short line under the skin's name: what it includes and its animal's signature move. */
+/** One short line under the skin's name: what it includes and its signature move. */
 function perksLine(perks, sig) {
   const parts = [];
   if (perks.length) parts.push(`Includes: ${perks.join(', ')}`);
@@ -289,8 +289,8 @@ export function skinsHelp(ui) {
       <li>Own every skin in a set to get +${RULES.goldSetComplete} golden bananas (once per set).</li>
     </ul>
     <h3>Signature moves</h3>
-    <p>Every skin is a monkey, and every monkey can do the <b>${esc(SPECIES.monkey.move)}</b>. The animal skins also move like their animal, with their own groove between moves and a signature move only they can pull off. You see it when you try the skin on, after every other round you clear, in the level-complete dance and now and then on the title screen (never while you watch or copy, so the six dance moves always look the same).</p>
-    <div class="table-wrap"><table><thead><tr><th>Animal</th><th>Signature move</th></tr></thead><tbody>${Object.entries(SPECIES).filter(([id]) => id !== 'monkey').map(([, sp]) => `<tr><td>${esc(sp.name)}</td><td class="wrap"><b>${esc(sp.move)}</b>: ${esc(sp.how)}</td></tr>`).join('')}</tbody></table></div>
+    <p>Every skin is a monkey, and every monkey can do the <b>${esc(SPECIES.monkey.move)}</b>. The animal skins also move like their animal, and the Robo-Monkey, Ghost and Ninja like what they are, with their own groove between moves and a signature move only they can pull off. You see it when you try the skin on, after every other round you clear, in the level-complete dance and now and then on the title screen (never while you watch or copy, so the six dance moves always look the same).</p>
+    <div class="table-wrap"><table><thead><tr><th>Skin</th><th>Signature move</th></tr></thead><tbody>${Object.entries(SPECIES).filter(([id]) => id !== 'monkey').map(([, sp]) => `<tr><td>${esc(sp.name)}</td><td class="wrap"><b>${esc(sp.move)}</b>: ${esc(sp.how)}</td></tr>`).join('')}</tbody></table></div>
     <h3>Golden bananas</h3>
     <ul>
       <li>+${RULES.goldFirstThreeStar} the first time each level gets 3 stars.</li>

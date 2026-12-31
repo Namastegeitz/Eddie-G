@@ -26,6 +26,8 @@ export function newPose() {
     j, y: 0, ry: 0, hipsY: 0, squash: 0, tail: 0,
     // added Dec 2026 for the animals' moves: body slide (x, z), wings, tail
     x: 0, z: 0, flap: 0, spread: 0, tailWag: 0, tailCurl: 0,
+    // added 31 Dec 2026 for the Ghost: 0 = solid, 1 = gone (see-through skins only)
+    fade: 0,
     face: { mouth: null, eyes: null, brow: 0, tilt: 0, pri: -1 },
     hand: { L: 'relax', R: 'relax', priL: -1, priR: -1 },
   };
@@ -34,7 +36,7 @@ export function newPose() {
 export function resetPose(p) {
   for (const n of JOINTS) { const v = p.j[n]; v[0] = 0; v[1] = 0; v[2] = 0; }
   p.y = 0; p.ry = 0; p.hipsY = 0; p.squash = 0; p.tail = 0;
-  p.x = 0; p.z = 0; p.flap = 0; p.spread = 0; p.tailWag = 0; p.tailCurl = 0;
+  p.x = 0; p.z = 0; p.flap = 0; p.spread = 0; p.tailWag = 0; p.tailCurl = 0; p.fade = 0;
   p.face.mouth = null; p.face.eyes = null; p.face.brow = 0; p.face.tilt = 0; p.face.pri = -1;
   p.hand.L = 'relax'; p.hand.R = 'relax'; p.hand.priL = -1; p.hand.priR = -1;
 }

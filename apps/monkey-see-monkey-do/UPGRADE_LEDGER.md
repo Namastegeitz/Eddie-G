@@ -186,3 +186,30 @@ new value. Details and numbers: `UPGRADE_REPORT.md`.
   earlier copy, and `ui.updateReady()` waits for the menus (never over the pad
   mid-game). A real new version still shows the bar (checked locally).
 - Android bundle not rebuilt for this: the app never runs the service worker.
+
+## 2026-12-31 · Robo-Monkey, Ghost and Ninja moves (Eddie: "yes, give the robot, ghost and ninja signature moves too")
+
+- Three new entries in `js/species.js` (skins `robot`, `ghost`, `ninja`), each
+  with a signature move and a groove in `js/signatures.js`: Reboot (power down,
+  boot back up joint by joint, head spins right round), Vanish and Boo (float,
+  fade nearly away, pop up close), Shadow Flip (salute, smoke, side flip,
+  silent landing, blade-hand slice, bow). Motor cards: `docs/motor-cards.md`.
+- New pose channel `fade` (posekit) for the Ghost: applied only to see-through
+  skins (`Monkey.applyFade`), so no shader is rebuilt mid-move. The head now
+  turns right round on its spring like the hips (`smoothPose`), for the robot.
+- New sounds (`js/audio.js`): powerdown, beep, ding, boo, puff. New effects in
+  `game.signatureFx`: powerdown, boot, ding, vanish, boo, smoke, chop.
+- A signature move now gets one last call at its very end, so a long frame
+  never skips its final sound or effect (found on the slow test renderer: the
+  robot's "ding" at 85% was skipped).
+- Found while checking: the Ninja's first hand sign (index fingers up, hands
+  apart) could read as a rude gesture from the back of the hand at phone size;
+  it is a fist-in-palm salute with the hands together instead. For the same
+  reason the Jazz Cat's finger snaps now flick a loose hand from a fist (no
+  single raised finger).
+- Checked: unit tests (new: these three skins move their own way; the head's
+  whole turns count as none; Reduce motion has no spun head or flip on any hips
+  axis), frame strips front and three-quarter, floor and framing measured on
+  the real model (the ninja's flip was raised after its head dipped 10 cm into
+  the floor upside down), a real-time run with sound (no errors).
+- Store "What's new" names the robot and the ghost. Still 1.1.0 build 2.

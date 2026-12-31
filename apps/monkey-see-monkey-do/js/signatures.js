@@ -10,11 +10,13 @@
 // js/monkey.js, starts and ends at zero (so it flows in and out of the groove
 // without a jump: tests/unit.mjs checks every one), and may fire stage
 // effects with once() ('land', 'thud', 'leap', 'roar', 'dust', 'fire', 'burst',
-// 'ember', 'sparkle', 'splash', 'dizzy'; js/game.js turns them into dust,
-// sparks and sound). With Reduce motion on, the big whole-body turns (the
-// panda's roll, the Dalmatian's spins) become a rock and a half turn, and the
-// cow jumps lower.
-import { TAU, clamp01, ease, span, arc, SIDE, setFace, setHand, crouch, leg, arm, once } from './posekit.js';
+// 'ember', 'sparkle', 'splash', 'dizzy', and for the Robo-Monkey, Ghost and
+// Ninja 'powerdown', 'boot', 'ding', 'vanish', 'boo', 'smoke', 'chop'; js/game.js
+// turns them into dust, sparks and sound). With Reduce motion on, the big
+// whole-body turns (the panda's roll, the Dalmatian's spins, the Ninja's flip)
+// become a rock, a half turn and a tuck jump, the robot looks left and right
+// instead of spinning its head right round, and the cow jumps lower.
+import { TAU, clamp01, smooth, ease, span, arc, SIDE, setFace, setHand, crouch, leg, arm, once } from './posekit.js';
 
 const calm = (ctx) => !!(ctx && ctx.monkey && ctx.monkey.danceAmp < 1);
 
@@ -466,7 +468,9 @@ export const SIGNATURES = {
     const sn = Math.floor(t / 0.1) % 2;
     arm(p, 'L', 0.7, 0.6, 1.6 + (sn === 0 ? 0.15 : 0), snap);
     arm(p, 'R', 0.7, 0.6, 1.6 + (sn === 1 ? 0.15 : 0), snap);
-    if (snap > 0.3) { setHand(p, 'L', sn === 0 ? 'point' : 'fist', 2); setHand(p, 'R', sn === 1 ? 'point' : 'fist', 2); }
+    // a snap flicks the fingers loose from a fist (no single raised finger: from the back
+    // of the hand it can look rude)
+    if (snap > 0.3) { setHand(p, 'L', sn === 0 ? 'relax' : 'fist', 2); setHand(p, 'R', sn === 1 ? 'relax' : 'fist', 2); }
     p.j.torso[1] += 0.1 * Math.sin(el * 12) * snap;
     p.j.head[2] += 0.1 * Math.sin(el * 6) * snap;
     const sl = span(t, 0.38, 0.82, 0.08);
@@ -483,6 +487,139 @@ export const SIGNATURES = {
     p.j.haR[2] += -0.25 * Math.sin(el * 30) * jh;
     if (jh > 0.2) setHand(p, 'B', 'open', 3);
     setFace(p, 2, 'grin', jh > 0.2 ? 'wink' : 'happy', 0.5);
+  },
+
+  // --- not animals (31 Dec 2026) ---
+
+  // Glitch, power down (slump, eyes off), a beat of nothing, then boot back up one
+  // joint at a time like servos, spin the head right round (only a robot can) and "ding".
+  robot(p, t, el, ctx) {
+    const tw = arc(t, 0, 0.1);
+    p.j.head[2] += 0.16 * Math.sin(el * 34) * tw;
+    p.j.torso[1] += 0.05 * Math.sin(el * 34 + 1) * tw;
+    once(ctx, 'powerdown', t, 0.07);
+    // switched off: each part drops together, then comes back on in turn
+    const drop = ease(t, 0.07, 0.26);
+    const on = (a) => drop * (1 - ease(t, a, a + 0.045));
+    const body = on(0.42), head = on(0.47), armL = on(0.52), armR = on(0.57);
+    p.j.torso[0] += 0.5 * body;
+    crouch(p, 0.1, body);
+    p.j.head[0] += 0.55 * head;
+    // the arms hang straight down from the slumped chest, then click into the robot pose
+    arm(p, 'L', 0, -0.5, 0, armL);
+    arm(p, 'R', 0, -0.5, 0, armR);
+    once(ctx, 'boot', t, 0.42);
+    const pose = (a) => ease(t, a, a + 0.045) * (1 - ease(t, 0.86, 0.97));
+    arm(p, 'L', 0.18, 0, 1.57, pose(0.52));
+    arm(p, 'R', 0.18, 0, 1.57, pose(0.57));
+    // all systems go: the head spins a full turn and clicks back to the front
+    if (calm(ctx)) p.j.head[1] += 0.9 * Math.sin(TAU * ease(t, 0.62, 0.84));
+    else p.j.head[1] += TAU * ease(t, 0.62, 0.84);
+    once(ctx, 'ding', t, 0.85);
+    const done = arc(t, 0.84, 1);
+    p.hipsY += 0.06 * done;
+    p.j.elL[0] += -0.45 * done; p.j.elR[0] += -0.45 * done;
+    setHand(p, 'B', t > 0.55 && t < 0.97 ? 'fist' : 'open', 2);
+    if (t < 0.08) setFace(p, 2, 'flat', 'wide', 0.6, 1);
+    else if (t < 0.42) setFace(p, 2, 'flat', 'closed', -0.2);
+    else if (t < 0.62) setFace(p, 2, 'flat', 'open', 0);
+    else if (t < 0.84) setFace(p, 2, 'o', 'wide', 0.8);
+    else setFace(p, 2, 'grin', 'happy', 0.6);
+  },
+
+  // Float up off the floor, legs dangling, and drift on the air; fade nearly out of
+  // sight, slip up close while you can hardly see it, and pop back right in front of you: Boo!
+  ghost(p, t, el, ctx) {
+    const fl = span(t, 0, 1, 0.2);
+    p.hipsY += 0.3 * fl + 0.035 * Math.sin(el * 3.4) * fl;
+    // the legs hang together, toes pointing down, trailing behind the body's sway
+    p.j.hipL[2] += 0.06 * fl; p.j.hipR[2] += -0.06 * fl;
+    p.j.knL[0] += 0.35 * fl; p.j.knR[0] += 0.3 * fl;
+    p.j.ftL[0] += 0.55 * fl; p.j.ftR[0] += 0.55 * fl;
+    const w = (k) => Math.sin(el * 4.2 - k);
+    p.j.hips[2] += 0.07 * w(0) * fl;
+    p.j.torso[2] += -0.09 * w(0.8) * fl;
+    p.j.head[2] += 0.08 * w(1.6) * fl;
+    p.j.hipL[0] += 0.12 * w(2.2) * fl; p.j.hipR[0] += 0.12 * w(2.6) * fl;
+    // spooky arms out in front, wrists drooping, drifting one way and the other
+    const spook = span(t, 0.04, 0.58, 0.12);
+    arm(p, 'L', -0.2, 1.35, 0.2, spook);
+    arm(p, 'R', -0.2, 1.35, 0.2, spook);
+    p.j.haL[0] += 0.7 * spook; p.j.haR[0] += 0.7 * spook;
+    p.x += 0.2 * Math.sin(clamp01((t - 0.1) / 0.4) * TAU) * spook;
+    // fade nearly away, slip up close, and pop back in
+    once(ctx, 'vanish', t, 0.3);
+    p.fade += 0.85 * ease(t, 0.3, 0.44) * (1 - ease(t, 0.55, 0.6));
+    p.z += 0.7 * ease(t, 0.42, 0.56) * (1 - ease(t, 0.76, 0.94));
+    const boo = span(t, 0.55, 0.8, 0.05);
+    arm(p, 'L', 2.2, 0.5, 0.5, boo);
+    arm(p, 'R', 2.2, 0.5, 0.5, boo);
+    p.j.torso[0] += -0.2 * boo;
+    p.j.head[0] += -0.15 * boo;
+    p.squash += -0.1 * arc(t, 0.55, 0.68);
+    once(ctx, 'boo', t, 0.57);
+    // then a giggle at the fright it gave you
+    const gig = span(t, 0.78, 0.96, 0.05);
+    p.j.torso[0] += 0.12 * gig;
+    p.j.head[2] += 0.1 * Math.sin(el * 14) * gig;
+    p.hipsY += 0.02 * Math.sin(el * 28) * gig;
+    setHand(p, 'B', boo > 0.3 ? 'open' : 'relax', 2);
+    if (boo > 0.3) setFace(p, 2, 'o', 'wide', -0.8);
+    else if (gig > 0.3) setFace(p, 2, 'grin', 'happy', 0.6);
+    else setFace(p, 2, 'o', 'open', 0.7, 1);
+  },
+
+  // Salute, a puff of smoke, a side flip, a silent landing low with a slice of the
+  // hand through the air, then a bow.
+  ninja(p, t, el, ctx) {
+    // hands meet in front of the chest, fist in palm (never single raised fingers:
+    // from the back of the hand they can look rude)
+    const salute = (k) => {
+      arm(p, 'L', -0.35, 0.9, 1.7, k);
+      arm(p, 'R', -0.35, 0.9, 1.7, k);
+      p.j.elL[2] += 0.7 * k; p.j.elR[2] += -0.7 * k;
+    };
+    const sign = span(t, 0, 0.22, 0.08);
+    crouch(p, 0.16, sign);
+    salute(sign);
+    p.j.head[0] += 0.12 * sign;
+    once(ctx, 'smoke', t, 0.18);
+    // up through the smoke and over sideways, knees hugged in
+    const air = arc(t, 0.18, 0.56);
+    // high enough that the big head clears the floor upside down (measured on the real model)
+    p.hipsY += (calm(ctx) ? 0.35 : 0.95) * air;
+    if (!calm(ctx)) p.j.hips[2] += -TAU * ease(t, 0.22, 0.52);
+    const tuck = arc(t, 0.2, 0.54);
+    leg(p, 'L', 1.3, 2.1, tuck);
+    leg(p, 'R', 1.3, 2.1, tuck);
+    arm(p, 'L', 0.5, 0.7, 1.6, tuck);
+    arm(p, 'R', 0.5, 0.7, 1.6, tuck);
+    p.j.torso[0] += 0.45 * tuck;
+    p.j.head[0] += 0.25 * tuck;
+    // land low and wide, without a sound: just a puff of smoke
+    once(ctx, 'smoke1', t, 0.55, { soft: true });
+    const low = span(t, 0.54, 0.84, 0.07);
+    crouch(p, 0.26, low);
+    p.j.hipL[2] += -0.25 * low; p.j.hipR[2] += 0.25 * low;
+    p.j.torso[0] += 0.2 * low;
+    arm(p, 'L', 0.6, -0.5, 0.3, low);
+    // the right hand goes up, and slices down and forward like a blade
+    const up = ease(t, 0.55, 0.62) * (1 - ease(t, 0.63, 0.68));
+    const cut = ease(t, 0.63, 0.68) * (1 - ease(t, 0.8, 0.86));
+    arm(p, 'R', 2.3, 0.2, 0.6, up);
+    arm(p, 'R', 0.3, 1.45, 0, cut);
+    once(ctx, 'chop', t, 0.64);
+    // and a bow, with the same salute
+    const hands = span(t, 0.82, 1, 0.07);
+    salute(hands);
+    const bow = arc(t, 0.84, 1);
+    p.j.torso[0] += 0.5 * bow;
+    p.j.head[0] += 0.25 * bow;
+    if (sign > 0.3 || hands > 0.3) { setHand(p, 'L', 'open', 2); setHand(p, 'R', 'fist', 2); }
+    else if (cut > 0.3 || up > 0.3) { setHand(p, 'R', 'open', 2); setHand(p, 'L', 'fist', 2); }
+    else setHand(p, 'B', 'fist', 2);
+    if (hands > 0.3) setFace(p, 2, 'smile', 'closed', 0.3);
+    else setFace(p, 2, 'flat', 'open', -0.6);
   },
 };
 
@@ -570,5 +707,29 @@ export const GROOVES = {
   jazzcat(p, g) {
     p.j.torso[0] += -0.04 * g.a;
     if (g.bf > 0.45 && g.bf < 0.6) setHand(p, 'B', 'point', 0);
+  },
+  // ticks like clockwork: the head and chest turn in small, exact steps on the half beat
+  robot(p, g) {
+    const n = Math.floor(g.beat * 2);
+    const at = [0, 1, 0, -1];
+    const from = at[((n - 1) % 4 + 4) % 4], to = at[(n % 4 + 4) % 4];
+    const v = from + (to - from) * smooth(((g.beat * 2) % 1) / 0.2);
+    p.j.head[1] += 0.1 * v * g.a;
+    p.j.torso[1] += -0.05 * v * g.a;
+  },
+  // hovers just off the floor, toes pointing down, rippling like a sheet on a line
+  ghost(p, g) {
+    p.hipsY += (0.045 + 0.012 * Math.sin(g.time * 2.2)) * g.a;
+    p.j.ftL[0] += 0.3 * g.a; p.j.ftR[0] += 0.3 * g.a;
+    const w = (k) => Math.sin(g.time * 2 - k);
+    p.j.hips[2] += 0.03 * w(0) * g.a;
+    p.j.torso[2] += -0.04 * w(0.8) * g.a;
+    p.j.head[2] += 0.04 * w(1.6) * g.a;
+  },
+  // a low, ready stance, eyes moving round the room
+  ninja(p, g) {
+    crouch(p, 0.05, g.a);
+    p.j.torso[0] += 0.06 * g.a;
+    p.j.head[1] += 0.1 * Math.sin(g.beat * Math.PI / 4) * g.a;
   },
 };
