@@ -16,7 +16,10 @@ count, set by the release workflow).
   one limb a hop, frogs sweep their hands back and reach forward to land,
   the chameleon creeps in diagonal pairs and snakes send a wave up their
   coils. Turning on the spot shuffles the feet. The same moves show in the
-  bird's-eye view. No foot or hand ever goes through the ground.
+  bird's-eye view. No foot or hand ever goes through the ground, and every
+  leg stays joined at its hip or shoulder. The orangutan now faces straight
+  down the trail (its model was made turned a little to one side, so from
+  behind it looked to walk crabwise).
 - **Crossing animals walk the way they really do**: elephants in a lateral
   walk (left hind, left fore, right hind, right fore), giraffes in same-side
   pairs with a rocking neck, cassowaries in a grounded run, and the tiger in
