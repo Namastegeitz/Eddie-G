@@ -8,7 +8,7 @@ extends TestBase
 ## --headless (e.g. under xvfb) to include rendering.
 ## Args: --out=FILE  --frames=N (default 600)  --rooms=kitchen,backyard
 ##       --quality=low|medium|high|ultra (default medium)
-##       --creatures=off (run 4 creature flags off: today's bodies and motion)
+##       --creatures=off (run 4 creature flags off: today's bodies and motion, no room animals)
 ##       --bug=ID (the bug you play, default cockroach)
 
 var out := ""
@@ -41,6 +41,7 @@ func _ready() -> void:
 		elif a == "--creatures=off":
 			BugRig.motor_v2 = false
 			Pet.motor_v2 = false
+			Critter.enabled = false
 		elif a.begins_with("--bug="):
 			bug = StringName(a.substr(6))
 	GameManager.auto_quality_enabled = false

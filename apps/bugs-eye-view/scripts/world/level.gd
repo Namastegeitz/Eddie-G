@@ -53,6 +53,7 @@ signal revolver_changed
 var _clock_shown := -1
 ## {merged, batches} from the static mesh batcher (draw-call reduction).
 var batch_stats: Dictionary = {}
+var critters: Array[Critter] = []
 var _elapsed := 0.0
 var _sun: DirectionalLight3D
 var _env: WorldEnvironment
@@ -77,6 +78,9 @@ func _ready() -> void:
 	swatter_pool = NodePool.from_scene(load(SWATTER_SCENE), pools, 2)
 	spray_pool = NodePool.from_scene(load(SPRAY_SCENE), pools, 3)
 	ripple_pool = NodePool.from_scene(load(RIPPLE_SCENE), pools, 8)
+	# Run 4 phase 4: the room's own animals (Medium and up; none on Low).
+	# Before the batcher, so what they replace is hidden before it is merged.
+	critters = Critter.spawn_for(self, level_id)
 	batch_stats = StaticBatcher.batch(self)
 	_spawn_player()
 	_spawn_camera()
