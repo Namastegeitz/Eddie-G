@@ -71,6 +71,10 @@ const TEXTURED := {
 	"bug_gloss": ["chitin", 1.0, 0.2],
 	# Run 4 skinned pets (phase 3): fur on baked UVs.
 	"pet_fur": ["fur", 1.0, 0.9],
+	# Run 4 room animals (phase 4): one material each, baked UVs.
+	"critter_kettle_gecko": ["tile", 1.0, 0.6], "critter_crumbwhip": ["chitin", 1.0, 0.5],
+	"critter_lampmoth": ["fabric", 1.0, 0.6], "critter_tasselfish": ["skin", 1.0, 0.2],
+	"critter_mossback_toad": ["skin", 1.0, 0.8], "critter_teacup_wren": ["crackle", 1.0, 0.45],
 	# Household props
 	"toy_paint": ["wood", 6.0, 0.3], "pinecone": ["wood", 3.0, 0.9], "bookbinding": ["fabric", 4.0, 0.4],
 	"lemon": ["skin", 1.2, 0.5], "cork": ["stone", 2.0, 0.8], "spoon_wood": ["wood", 6.0, 0.4],
@@ -88,11 +92,15 @@ const SHEEN := {
 	"roach_skin": 0.3, "roach_shell": 0.35,
 	"bug_skin": 0.3, "bug_shell": 0.35, "bug_matte": 0.25, "bug_gloss": 0.45, "bug_wing": 0.5,
 	"pet_fur": 0.45, "pet_skin": 0.15, "pet_eye": 0.3,
+	"critter_kettle_gecko": 0.3, "critter_crumbwhip": 0.2, "critter_lampmoth": 0.45, "critter_tasselfish": 0.35,
+	"critter_mossback_toad": 0.15, "critter_teacup_wren": 0.3,
 }
 ## Skinned bodies (run 4): one white material per surface, colour in the
 ## vertex colours, chitin and mud on UVs baked from the rest pose (texture
 ## space, so scale 1, no triplanar: triplanar would swim on a moving skin).
-const BAKED_UV := ["roach_skin", "roach_shell", "bug_skin", "bug_shell", "bug_matte", "bug_gloss", "pet_fur"]
+const BAKED_UV := ["roach_skin", "roach_shell", "bug_skin", "bug_shell", "bug_matte", "bug_gloss", "pet_fur",
+	"critter_kettle_gecko", "critter_crumbwhip", "critter_lampmoth", "critter_tasselfish", "critter_mossback_toad",
+	"critter_teacup_wren"]
 ## Floors and walls are seen at a low angle from bug height: keep them sharp.
 const ANISOTROPIC := ["tile", "wood", "dark_wood", "carpet", "rug", "grass", "soil", "patio", "wall_paint", "wall_blue", "fence"]
 
@@ -378,6 +386,13 @@ static func materials(force: bool) -> void:
 		"pet_fur": _mat(Color(1.0, 1.0, 1.0), 0.88),
 		"pet_skin": _mat(Color(1.0, 1.0, 1.0), 0.45),
 		"pet_eye": _mat(Color(1.0, 1.0, 1.0), 0.08),
+		# Run 4 room animals (phase 4): white, colour in the vertex colours.
+		"critter_kettle_gecko": _mat(Color(1.0, 1.0, 1.0), 0.35),
+		"critter_crumbwhip": _mat(Color(1.0, 1.0, 1.0), 0.28, 0.75),
+		"critter_lampmoth": _mat(Color(1.0, 1.0, 1.0), 0.85),
+		"critter_tasselfish": _mat(Color(1.0, 1.0, 1.0), 0.3),
+		"critter_mossback_toad": _mat(Color(1.0, 1.0, 1.0), 0.7),
+		"critter_teacup_wren": _mat(Color(1.0, 1.0, 1.0), 0.3),
 	}
 	for k: String in defs.keys():
 		var mat: StandardMaterial3D = defs[k]
@@ -411,6 +426,19 @@ static func materials(force: bool) -> void:
 			mat.clearcoat_enabled = true
 			mat.clearcoat = 0.8
 			mat.clearcoat_roughness = 0.05
+		if k in ["critter_kettle_gecko", "critter_teacup_wren", "critter_tasselfish"]:
+			# Glazed tile, crackle-glaze porcelain, wet scales: a clear coat.
+			mat.clearcoat_enabled = true
+			mat.clearcoat = 0.5 if k == "critter_tasselfish" else 0.8
+			mat.clearcoat_roughness = 0.06
+		if k in ["critter_lampmoth", "critter_tasselfish"]:
+			# Thin wings and fins glow when the light is behind them.
+			mat.backlight_enabled = true
+			mat.backlight = Color(0.6, 0.5, 0.35) if k == "critter_lampmoth" else Color(0.5, 0.4, 0.3)
+			mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		if k == "critter_teacup_wren":
+			# Its wings and tail are single sheets of feathers.
+			mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 		if k == "bug_wing":
 			mat.backlight_enabled = true
 			mat.backlight = Color(0.55, 0.55, 0.5)

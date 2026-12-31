@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="CritterDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/critters/critter_def.gd" id="1_iy5cn"]
+
+[resource]
+script = ExtResource("1_iy5cn")
+id = &"tasselfish"
+display_name = "TASSELFISH"
+blurb = "Three fish with curtain-tassel fins. They have the aquarium to themselves."
+level = &"living_room"
+scene_path = "res://scenes/critters/tasselfish.tscn"
+area = AABB(53.4, 23.6, 39.9, 23.2, 10.6, 6.2)
+home = Vector3(65, 29, 43)
+spots = PackedVector3Array()
+hides = PackedVector3Array(55.2, 24.3, 45.6, 55.2, 24.3, 45.6, 74.8, 24.3, 45.6, 74.8, 24.3, 45.6)
+size = 2.6
+curious_radius = 22.0
+shy_radius = 3.0
+flee_radius = 20.0
+replaces = PackedStringArray("Decor/Fish", "Decor/Fish2", "Decor/Fish3")

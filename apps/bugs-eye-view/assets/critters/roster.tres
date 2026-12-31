@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="CritterRoster" format=3]
+
+[ext_resource type="Script" path="res://scripts/critters/critter_def.gd" id="1_74iq3"]
+[ext_resource type="Resource" path="res://assets/critters/kettle_gecko.tres" id="2_5cnkl"]
+[ext_resource type="Resource" path="res://assets/critters/crumbwhip.tres" id="3_becn6"]
+[ext_resource type="Resource" path="res://assets/critters/lampmoth.tres" id="4_yvsp0"]
+[ext_resource type="Resource" path="res://assets/critters/tasselfish.tres" id="5_anvcs"]
+[ext_resource type="Resource" path="res://assets/critters/mossback_toad.tres" id="6_12w5x"]
+[ext_resource type="Resource" path="res://assets/critters/teacup_wren.tres" id="7_34es0"]
+[ext_resource type="Script" path="res://scripts/critters/critter_roster.gd" id="8_3aau4"]
+
+[resource]
+script = ExtResource("8_3aau4")
+defs = Array[ExtResource("1_74iq3")]([ExtResource("2_5cnkl"), ExtResource("3_becn6"), ExtResource("4_yvsp0"), ExtResource("5_anvcs"), ExtResource("6_12w5x"), ExtResource("7_34es0")])

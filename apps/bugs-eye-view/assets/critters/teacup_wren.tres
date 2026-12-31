@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="CritterDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/critters/critter_def.gd" id="1_v0gm5"]
+
+[resource]
+script = ExtResource("1_v0gm5")
+id = &"teacup_wren"
+display_name = "TEACUP WREN"
+blurb = "Blue-and-white crackle-glaze feathers. Bathes in the bird bath."
+level = &"backyard"
+scene_path = "res://scenes/critters/teacup_wren.tscn"
+area = AABB(40, 20, 57, 30, 16, 50)
+home = Vector3(55, 23.02, 64.4)
+spots = PackedVector3Array(55, 23.02, 64.4, 60.374012, 23.02, 66.62599, 62.6, 23.02, 72, 47.4, 23.02, 72, 49.625988, 23.02, 66.62599, 61.581795, 23.02, 75.8, 48.418205, 23.02, 75.8)
+hides = PackedVector3Array(50, 30.05, 103, 50, 30.05, 103, 62, 30.05, 103, 62, 30.05, 103)
+speed = 2.0
+bolt_speed = 14.0
+flee_radius = 24.0
+replaces = PackedStringArray()

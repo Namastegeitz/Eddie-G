@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="CritterDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/critters/critter_def.gd" id="1_p51v2"]
+
+[resource]
+script = ExtResource("1_p51v2")
+id = &"crumbwhip"
+display_name = "CRUMBWHIP"
+blurb = "A foil-scaled silverfish with three whip tails. Pours along the toe-kick."
+level = &"kitchen"
+scene_path = "res://scenes/critters/crumbwhip.tscn"
+area = AABB(-58.6, 0, -23.9, 57.2, 0.2, 2.7)
+home = Vector3(-30, 0.02, -23)
+spots = PackedVector3Array(-55, 0.02, -23.2, -38, 0.02, -23.4, -24, 0.02, -23, -8, 0.02, -23.3)
+hides = PackedVector3Array(-57.4, 0.02, -23.6, -58.4, 0.02, -23.8, -2.2, 0.02, -23.6, -1.4, 0.02, -23.8)
+size = 2.2
+speed = 9.0
+bolt_speed = 18.0
+curious_radius = 14.0
+shy_radius = 3.0
+flee_radius = 20.0
+replaces = PackedStringArray()

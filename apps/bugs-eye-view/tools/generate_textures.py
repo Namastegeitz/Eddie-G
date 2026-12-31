@@ -7,7 +7,7 @@ The albedo maps are near-white detail (grain, grout, weave, fur strands): the
 material's own colour tints them, so recolouring a material still works.
 Every map tiles seamlessly (all noise is made periodic with FFT filtering).
 
-Run from the project root:  python3 tools/generate_textures.py
+Run from the project root:  python3 tools/generate_textures.py  (one map: --only=crackle)
 Then import (godot --headless --path . --import); tools/builders/res_builder.gd
 wires the maps into the materials. Replace any PNG with real art of the same
 name to reskin a surface.
@@ -366,7 +366,36 @@ def mud(n=256, name="mud", cover=0.5, film=0.22, seed=23):
     save_rgba(name, col, alpha, height, 6.0)
 
 
+def crackle(n=256, cells=46, seed=31):
+    """Crackle glaze (run 4, the teacup wren): a net of fine dark crazing
+    lines over a glossy near-white glaze; the cracks sit a little lower."""
+    r = np.random.default_rng(seed)
+    pts = r.uniform(0, n, size=(cells, 2))
+    y, x = np.mgrid[0:n, 0:n].astype(float)
+    d1 = np.full((n, n), 1e9)
+    d2 = np.full((n, n), 1e9)
+    for px, py in pts:
+        for ox in (-n, 0, n):
+            for oy in (-n, 0, n):
+                d = np.hypot(x - (px + ox), y - (py + oy))
+                d2 = np.where(d < d1, d1, np.minimum(d2, d))
+                d1 = np.minimum(d1, d)
+    edge = d2 - d1
+    crack = np.clip(1.0 - edge / 1.6, 0.0, 1.0)
+    fine = (noise(n, 1.2) > 0.82) * np.clip(1.0 - edge / 5.0, 0.0, 1.0) * 0.5
+    wave = fbm(n, 30, 2)
+    alb = detail(wave, 0.05, 0.97) - crack * 0.42 - fine * 0.18
+    h = wave * 0.2 - crack * 0.8 - fine * 0.3
+    save("crackle", alb, h, 3.0)
+
+
 if __name__ == "__main__":
+    import sys
+    only = [a[7:] for a in sys.argv[1:] if a.startswith("--only=")]
+    if only:
+        for name in only[0].split(","):
+            globals()[name]()
+        sys.exit(0)
     print("Generating textures into", OUT)
     for f in (wood, tile, patio, grass, fabric, denim, fur, chitin, carpet, stone, plaster, skin, hair, leaf, metal, soil):
         f()
@@ -375,3 +404,4 @@ if __name__ == "__main__":
     mud()
     # Lighter dirt for glossy shells (a ladybug, a fly): specks and smears.
     mud(name="mud_light", cover=0.38, film=0.16, seed=29)
+    crackle()

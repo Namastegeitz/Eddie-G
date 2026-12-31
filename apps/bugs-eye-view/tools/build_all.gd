@@ -2,7 +2,7 @@ extends Node
 ## Generates every config resource and scene from code.
 ##   godot --headless --path . res://tools/build_all.tscn            (only missing files)
 ##   godot --headless --path . res://tools/build_all.tscn -- --force (overwrite all)
-##   ... -- --force --only=res|actors|levels|minis   (one part)
+##   ... -- --force --only=res|actors|critters|levels|minis   (one part)
 ## Runs as a scene (not -s) so the game's autoload singletons exist.
 ## After generation the .tres/.tscn files are the editable source of truth.
 
@@ -36,6 +36,9 @@ func _ready() -> void:
 		ActorBuilder.items(force)
 		ActorBuilder.props(force)
 		print("  actor scenes done")
+	if only == "" or only == "critters":
+		CritterBuilder.build(force)
+		print("  critters done")
 	if only == "" or only == "levels":
 		for id in ["kitchen", "living_room", "backyard"]:
 			var path := "res://scenes/levels/%s.tscn" % id

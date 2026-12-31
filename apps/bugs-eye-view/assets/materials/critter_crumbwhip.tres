@@ -1,0 +1,18 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/textures/chitin.png" id="1_xhxxo"]
+[ext_resource type="Texture2D" path="res://assets/textures/chitin_n.png" id="2_leota"]
+
+[resource]
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("1_xhxxo")
+metallic = 0.75
+roughness = 0.28
+normal_enabled = true
+normal_scale = 0.5
+normal_texture = ExtResource("2_leota")
+rim_enabled = true
+rim = 0.2
+rim_tint = 0.6
+uv1_triplanar_sharpness = 4.0
+metadata/baked_uv = true

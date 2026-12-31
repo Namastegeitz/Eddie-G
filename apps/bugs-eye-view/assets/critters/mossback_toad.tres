@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="CritterDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/critters/critter_def.gd" id="1_pgtms"]
+
+[resource]
+script = ExtResource("1_pgtms")
+id = &"mossback_toad"
+display_name = "MOSSBACK TOAD"
+blurb = "A tiny garden grows on its back. Throat pulsing, tongue ready."
+level = &"backyard"
+scene_path = "res://scenes/critters/mossback_toad.tscn"
+area = AABB(-71, 0, -27.5, 26, 1.8, 11)
+home = Vector3(-63, 0.05, -20)
+spots = PackedVector3Array(-66, 0.05, -19, -52, 0.05, -24, -48, 0.05, -18.5, -62, 0.05, -25)
+hides = PackedVector3Array(-69.5, 0.05, -26.3, -69.5, 0.05, -26.3, -46.5, 0.05, -17.5, -46.5, 0.05, -17.5)
+size = 3.2
+speed = 2.5
+bolt_speed = 9.0
+curious_radius = 18.0
+shy_radius = 4.0
+replaces = PackedStringArray()

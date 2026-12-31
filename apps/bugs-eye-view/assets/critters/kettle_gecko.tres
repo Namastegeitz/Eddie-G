@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="CritterDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/critters/critter_def.gd" id="1_p778i"]
+
+[resource]
+script = ExtResource("1_p778i")
+id = &"kettle_gecko"
+display_name = "KETTLE GECKO"
+blurb = "Glazed-tile scales and a tail that curls like steam. Hunts gnats on the wall."
+level = &"kitchen"
+scene_path = "res://scenes/critters/kettle_gecko.tscn"
+area = AABB(-58, 41, -45.3, 86, 33, 0.6)
+normal = Vector3(0, 0, 1)
+home = Vector3(-12, 52, -44.98)
+spots = PackedVector3Array(-20, 47, -44.98, 4, 49, -44.98, 20, 63, -44.98, -6, 66, -44.98, -30, 57, -44.98, -44, 48, -44.98)
+hides = PackedVector3Array(-50, 57.4, -44.98, -50, 61, -46.8, 27.4, 50, -44.98, 31.5, 50, -44.98)
+avoid = Array[AABB]([AABB(11.2, 56.4, -46, 3.6, 3.2, 2), AABB(-55, 58, -46, 10, 8, 2)])
+size = 5.0
+speed = 3.2
+bolt_speed = 16.0
+curious_radius = 24.0
+shy_radius = 6.0
+flee_radius = 26.0
+replaces = PackedStringArray()

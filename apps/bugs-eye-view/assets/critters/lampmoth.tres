@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="CritterDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/critters/critter_def.gd" id="1_83v0s"]
+
+[resource]
+script = ExtResource("1_83v0s")
+id = &"lampmoth"
+display_name = "LAMPMOTH"
+blurb = "Wings pleated like a lampshade. Circles the floor lamp all evening."
+level = &"living_room"
+scene_path = "res://scenes/critters/lampmoth.tscn"
+area = AABB(66, 28, -48.5, 32, 36, 22)
+home = Vector3(82, 52, -38.45)
+spots = PackedVector3Array(82, 52, -38.45, 87.7, 51.5, -44, 76.35, 50.5, -41.9)
+hides = PackedVector3Array(82, 44.5, -44, 82, 53.5, -44)
+size = 3.6
+speed = 5.0
+bolt_speed = 16.0
+curious_radius = 26.0
+shy_radius = 4.0
+flee_radius = 26.0
+replaces = PackedStringArray()
