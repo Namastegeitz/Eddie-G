@@ -1,0 +1,152 @@
+{
+  "when": "2026-12-31T01:24:25.000Z",
+  "web": {
+    "bytes": {
+      "code": 1055115,
+      "audio files": 0,
+      "model files": 0,
+      "texture files": 0,
+      "other": 9511,
+      "fonts": 49664,
+      "images (icons)": 115396,
+      "css": 38656,
+      "html": 11337
+    },
+    "totalBytes": 1279679,
+    "totalGzipBytes": 484361,
+    "appJs": {
+      "bytes": 1053229,
+      "gzip": 303974,
+      "threeVendorBytes": 678491
+    }
+  },
+  "scenes": {
+    "jungle": {
+      "textures": 13,
+      "textureBytes": 10223672,
+      "textureSizes": {
+        "10x1": 1,
+        "128x128": 4,
+        "4x1": 1,
+        "512x512": 5,
+        "64x256": 1,
+        "512x1024": 1
+      },
+      "geometries": 143,
+      "geometryBytes": 4964496,
+      "geometryByAttribute": {
+        "position": 1378616,
+        "normal": 1374144,
+        "uv": 906600,
+        "index": 1128264,
+        "color": 134248,
+        "aOut": 42624
+      },
+      "instanceBytes": 334720,
+      "rendererTextures": 14,
+      "rendererGeometries": 123
+    },
+    "beach": {
+      "textures": 20,
+      "textureBytes": 11789709,
+      "textureSizes": {
+        "10x1": 1,
+        "128x128": 4,
+        "4x1": 1,
+        "512x512": 6,
+        "64x256": 2,
+        "256x32": 1,
+        "4x64": 1,
+        "64x64": 1,
+        "256x8": 1,
+        "8x64": 1,
+        "512x1024": 1
+      },
+      "geometries": 200,
+      "geometryBytes": 6416788,
+      "geometryByAttribute": {
+        "position": 1835264,
+        "normal": 1830792,
+        "uv": 1210912,
+        "index": 1362768,
+        "color": 134428,
+        "aOut": 42624
+      },
+      "instanceBytes": 340480,
+      "rendererTextures": 20,
+      "rendererGeometries": 147
+    },
+    "disco": {
+      "textures": 24,
+      "textureBytes": 12401379,
+      "textureSizes": {
+        "10x1": 1,
+        "128x128": 5,
+        "4x1": 1,
+        "512x512": 6,
+        "64x256": 4,
+        "256x32": 1,
+        "4x64": 1,
+        "64x64": 1,
+        "256x8": 1,
+        "8x64": 1,
+        "256x256": 1,
+        "512x1024": 1
+      },
+      "geometries": 246,
+      "geometryBytes": 6770424,
+      "geometryByAttribute": {
+        "position": 1945352,
+        "normal": 1937760,
+        "uv": 1282224,
+        "index": 1424916,
+        "color": 137548,
+        "aOut": 42624
+      },
+      "instanceBytes": 356592,
+      "rendererTextures": 25,
+      "rendererGeometries": 169
+    },
+    "moon": {
+      "textures": 31,
+      "textureBytes": 15304077,
+      "textureSizes": {
+        "10x1": 1,
+        "128x128": 5,
+        "4x1": 1,
+        "512x512": 7,
+        "64x256": 5,
+        "256x32": 1,
+        "4x64": 1,
+        "64x64": 1,
+        "256x8": 1,
+        "8x64": 1,
+        "256x256": 1,
+        "8x128": 1,
+        "128x4": 1,
+        "512x256": 2,
+        "64x32": 1,
+        "512x1024": 1
+      },
+      "geometries": 269,
+      "geometryBytes": 7368396,
+      "geometryByAttribute": {
+        "position": 2129840,
+        "normal": 2113368,
+        "uv": 1399296,
+        "index": 1545720,
+        "color": 137548,
+        "aOut": 42624
+      },
+      "instanceBytes": 356592,
+      "rendererTextures": 30,
+      "rendererGeometries": 182
+    }
+  },
+  "audio": {
+    "files": 0,
+    "note": "every sound and song is synthesised with Web Audio (js/audio.js); no samples to compress"
+  },
+  "jsHeapMBAllMaps": 25.6,
+  "networkRequestsOutsideTheGame": []
+}
