@@ -31,6 +31,13 @@ const CHASE := {"back": 2.8, "up": 4.5, "pitch": -34.0, "low_back": 1.95, "low_u
 ## little steeper, so your animal is about half as big again in the picture,
 ## with the rows ahead and to the sides still in view.
 const CHASE_CLOSE := {"back": 1.9, "up": 3.1, "pitch": -36.0, "v": 84.0}
+## The angled trail view (GameScreen view "angled", remote switch
+## angled_view): the view from behind, but up and off to the right, looking
+## along the trail at a slant, so you see the rows ahead and the animals
+## crossing them side-on, legs and all. Under a canopy it drops lower, as the
+## view from behind does.
+const ANGLED := {"back": 2.6, "up": 4.2, "side": 2.2, "pitch": -38.0, "low_back": 1.9, "low_up": 1.9, "low_side": 1.3,
+	"low_pitch": -20.0, "v": 86.0}
 ## Free look (since 2026-12-31): hold a finger still, then drag (or the mouse
 ## wheel, a right-drag, the right stick, Page Up/Down) to tilt the camera from
 ## LOOK_MIN (down at your animal's feet) to LOOK_MAX (up into the canopy and
@@ -106,6 +113,7 @@ var _fog0 := Color.WHITE
 var _lu := 0.0                    # the level's growth (Terrain.lush), eased: the light warms with it
 var _fog_d0 := 0.05
 var mode := "fpv"                 # fpv (through its eyes) | chase (from behind and above)
+var angled := false            # the angled trail view (mode "chase", camera off to the side)
 var look_override: Dictionary = {}    # the equipped skin's look, for your own animal
 var player: Player3D              # your animal, seen in the view from behind (built when first needed)
 var _chase_at := Vector3.INF      # the following camera's smoothed position
@@ -580,7 +588,8 @@ func view_profile() -> Dictionary:
 ## built the first time it's needed; the camera jumps straight to its new
 ## place (no swoop across the level).
 func set_mode(m: String) -> void:
-	mode = "chase" if m == "chase" else "fpv"
+	mode = "chase" if m in ["chase", "angled"] else "fpv"
+	angled = m == "angled"
 	if mode == "chase":
 		_ensure_player()
 	if player:
@@ -670,12 +679,18 @@ func _apply_look(dt: float, dp: Vector2) -> void:
 	if mode == "chase":
 		var pivot := Vector3(dp.x, _stand + 0.25, -dp.y)
 		var rel := cam.position - pivot
-		var r := Vector2(rel.z, rel.y).length()
-		var elev := atan2(rel.y, rel.z)
+		# the angled view looks along a slant: swing about its own side axis
+		var flat := Vector2(rel.x, rel.z).length() if angled else rel.z
+		var r := Vector2(flat, rel.y).length()
+		var elev := atan2(rel.y, flat)
 		# up: the swing stops where the camera would dip under LOOK_FLOOR
 		var lowest := asin(clampf((LOOK_FLOOR - 0.25) / maxf(0.01, r), -1.0, 1.0))
 		var swing := minf(deg_to_rad(d), maxf(0.0, elev - lowest)) if d > 0.0 else deg_to_rad(d)
-		cam.position = pivot + Basis(Vector3.RIGHT, swing) * rel
+		var axis := Vector3.RIGHT
+		if angled:
+			var yaw := cam.rotation.y
+			axis = Vector3(cos(yaw), 0.0, -sin(yaw))
+		cam.position = pivot + Basis(axis, swing) * rel
 		cam.rotation_degrees.x = p
 	else:
 		var down := clampf((_look_base - p) / maxf(1.0, _look_base - LOOK_MIN), 0.0, 1.0)
@@ -703,9 +718,11 @@ func _chase_cam(dt: float, dp: Vector2) -> void:
 	_chase_low = move_toward(_chase_low, 1.0 if under else 0.0, dt * 1.1)
 	var e := _chase_low * _chase_low * (3.0 - 2.0 * _chase_low)
 	var fr := chase_frame()
-	var back := lerpf(float(fr.back), float(CHASE.low_back), e)
-	var up := lerpf(float(fr.up), float(CHASE.low_up), e)
-	var want := Vector3(lerpf(dp.x, MID, 0.25), up + _stand * 0.5, -dp.y + back)
+	var low: Dictionary = ANGLED if angled else CHASE
+	var back := lerpf(float(fr.back), float(low.low_back), e)
+	var up := lerpf(float(fr.up), float(low.low_up), e)
+	var side := lerpf(float(fr.get("side", 0.0)), float(low.get("low_side", 0.0)), e)
+	var want := Vector3(lerpf(dp.x, MID, 0.25) + side, up + _stand * 0.5, -dp.y + back)
 	if _land_t < 0.32:
 		var kk := _land_t / 0.32
 		want.y -= sin(kk * PI) * exp(-kk * 2.0) * 0.05 * _land_k
@@ -716,7 +733,9 @@ func _chase_cam(dt: float, dp: Vector2) -> void:
 		var kz := 1.0 - exp(-dt * 7.0)
 		_chase_at = Vector3(lerpf(_chase_at.x, want.x, kx), lerpf(_chase_at.y, want.y, kz), lerpf(_chase_at.z, want.z, kz))
 	cam.position = _chase_at
-	cam.rotation_degrees = Vector3(lerpf(float(fr.pitch), float(CHASE.low_pitch), e), 0.0, 0.0)
+	# the angled view turns to face your animal from the side
+	var yaw := rad_to_deg(atan2(side, back)) if angled else 0.0
+	cam.rotation_degrees = Vector3(lerpf(float(fr.pitch), float(low.low_pitch), e), yaw, 0.0)
 	if player != null and player.lively and not bool(Save.setting("reduce_motion", false)):
 		# lively: the camera rises a little with each hop (it glides, a
 		# moment behind) and leans gently into a move to the side
@@ -731,6 +750,8 @@ func _chase_cam(dt: float, dp: Vector2) -> void:
 ## Where the camera sits in the view from behind: closer with the lively
 ## animal, the classic framing without it.
 func chase_frame() -> Dictionary:
+	if angled:
+		return ANGLED
 	return CHASE_CLOSE if player != null and player.lively else CHASE
 
 
@@ -1525,8 +1546,12 @@ func _build_ent(l: Lane, e: Ent) -> Node3D:
 			cyl(0.3, 0.14, Color("1a1a1a"), Vector3(L * 0.22, 0.3, 0.33), n, Vector3(90, 0, 0))
 		"cart":
 			box(Vector3(L * 0.5, 0.4, 0.6), body, Vector3(-L * 0.2, 0.35, 0), n)
-			sph(0.22, hc(cl, "animal"), Vector3(L * 0.3, 0.4, 0), n, Vector3(1.6, 1.0, 1.0))
-			sph(0.12, hc(cl, "animal").darkened(0.1), Vector3(L * 0.48, 0.5, 0), n)
+			sph(0.22, hc(cl, "animal"), Vector3(L * 0.3, 0.45, 0), n, Vector3(1.6, 1.0, 1.0))
+			sph(0.12, hc(cl, "animal").darkened(0.1), Vector3(L * 0.48, 0.55, 0), n)
+			# the zebu leans into the yoke on short, even steps
+			var legs_c := _simple_legs(n, e, hz, 0.2, 0.36, 0.11, 0.05, hc(cl, "animal").darkened(0.15), L * 0.3)
+			if not legs_c:
+				box(Vector3(0.4, 0.25, 0.25), hc(cl, "animal").darkened(0.3), Vector3(L * 0.3, 0.12, 0), n)
 		"scooter":
 			box(Vector3(L * 0.9, 0.25, 0.22), body, Vector3(0, 0.3, 0), n)
 			_lights(n, L * 0.45, 0.35, 0.0)
@@ -1548,7 +1573,8 @@ func _build_ent(l: Lane, e: Ent) -> Node3D:
 				for ez in [-0.3, 0.3]:
 					sph(0.2, hc(cl, "ear"), Vector3(L * 0.38, 0.6, ez), n, Vector3(0.3, 1.0, 1.0))
 				cyl(0.06, 0.5, body, Vector3(L * 0.55, 0.3, 0), n)
-			box(Vector3(L * 0.6, 0.2 * big, 0.3 * big), bc.darkened(0.3), Vector3(0, 0.1 * big, 0), n)
+			if not _simple_legs(n, e, hz, L * 0.28, 0.24 * big, 0.12 * big, 0.045 * big, bc.darkened(0.2)):
+				box(Vector3(L * 0.6, 0.2 * big, 0.3 * big), bc.darkened(0.3), Vector3(0, 0.1 * big, 0), n)
 		"ants":
 			sph(0.08, body, Vector3(0, 0.08, 0), n, Vector3(2.0, 1.0, 1.0))
 			box(Vector3(0.18, 0.02, 0.12), hc(cl, "leaf"), Vector3(0.05, 0.22, 0), n, Vector3(0, 0, 25))
@@ -1656,6 +1682,13 @@ func _place_ent(n: Node3D, l: Lane, e: Ent) -> void:
 		var gc := Walk3D.cycles(e.hazard, "giraffe", e.walked(l.speed, lt), e.peak_speed(l.speed), e.length)
 		Critters3D.giraffe_walk(gn, gc * TAU / 3.2 if gc >= 0.0 else t + x * 0.3, 1.0)
 		Critters3D.giraffe_swing(gn, sin(t * 0.9 + x * 0.4) * 0.35 + maxf(0.0, sin(t * 0.45 + e.length * 5.0)) * 0.5, t)
+	elif n.has_meta("legs"):
+		# simple legs: each hoof planted, then swung ahead (Critters3D.step_legs)
+		var lgg: Dictionary = n.get_meta("legs")
+		var lc := Walk3D.cycles(e.hazard, String(Content.hazard(e.hazard).get("art", {}).get("painter", "")), e.walked(l.speed, lt), e.peak_speed(l.speed), e.length)
+		if lc >= 0.0:
+			var sweep := float(lgg.gait.get("duty", 0.6)) * Walk3D.stride_of(lgg, e.peak_speed(l.speed), e.length) * e.length * 0.5
+			Critters3D.step_legs(n.get_node("Legs"), lgg.gait, lc, minf(sweep, 0.35))
 	elif n.has_meta("walk"):
 		# tripod gait: one set of three legs swings forward while the other pushes
 		var ac := Walk3D.cycles(e.hazard, "soldier_ant", e.walked(l.speed, lt), e.peak_speed(l.speed), e.length)
@@ -1666,7 +1699,9 @@ func _place_ent(n: Node3D, l: Lane, e: Ent) -> void:
 	elif n.has_meta("roll"):
 		(n.get_node("Spin") as Node3D).rotation.x = -x / 0.3 * dir
 	n.visible = e.active(sim.vt) and x > -4.0 and x < 13.0
-	if e.platform and e.dive_period > 0.0:
+	if e.platform and e.dive_period > 0.0 and Swim.on():
+		_dive_3d(n, e, lt, x)
+	elif e.platform and e.dive_period > 0.0:
 		match sim.world.ent_dive(l, e, sim.vt):
 			"warn":
 				n.position.y = sin(t * 30.0) * 0.02 - 0.03
@@ -1674,6 +1709,44 @@ func _place_ent(n: Node3D, l: Lane, e: Ent) -> void:
 				n.position.y = -0.45
 	elif e.platform:
 		n.position.y = sin(t * 2.0 + x) * 0.015
+
+
+## Four stepping legs for an animal with no detailed model (a mule, a pygmy
+## hippo, the zebu at a cart), when animal steps are on. `fx` how far the
+## front and hind hips sit from `cx`, `hy` their height (the ground is 0),
+## `hz2` how far out to each side, `th` leg thickness. False when it doesn't step.
+func _simple_legs(n: Node3D, e: Ent, hz: Dictionary, fx: float, hy: float, hz2: float, th: float, col: Color, cx := 0.0) -> bool:
+	if Draw.detail <= 0 or not Walk3D.on() or not Walk3D.legs_on():
+		return false
+	var g := Walk3D.gait_for(e.hazard, String(hz.get("art", {}).get("painter", "")))
+	if g.is_empty():
+		return false
+	Critters3D.simple_legs(n, {"LF": Vector3(cx + fx, hy, hz2), "RF": Vector3(cx + fx, hy, -hz2), "LH": Vector3(cx - fx, hy, hz2), "RH": Vector3(cx - fx, hy, -hz2)}, hy, th, col)
+	n.set_meta("legs", g)
+	return true
+
+
+## A diving caiman (Swim): it settles lower through the warning until only
+## its eyes and nostrils show (you ride it down), slides under with its eyes
+## last, comes back up eyes and nostrils first, and lifts its back out just
+## after it carries you again. Rings spread while it sinks or rises.
+func _dive_3d(n: Node3D, e: Ent, lt: float, x: float) -> void:
+	var depth := Swim.back_depth(e, lt)
+	var change := Swim.back_change(e, lt)
+	n.position.y = Swim.back_y(depth, e.length) + sin(t * 1.7 + x) * 0.012 * (1.0 - depth)
+	# nose a touch down as it sinks, nostrils first as it rises
+	n.rotation_degrees.z = clampf(-change, -1.0, 1.0) * 7.0
+	var ring: MeshInstance3D = n.get_node_or_null("DiveRing")
+	if ring == null:
+		ring = torus(0.34, 0.42, Color(1, 1, 1, 0.55), Vector3.ZERO, n)
+		ring.name = "DiveRing"
+	var moving := absf(change) > 0.05 and depth > 0.05 and depth < 0.99
+	ring.visible = moving
+	if moving:
+		var rk := fposmod(t * 1.3 + x * 0.1, 1.0)
+		ring.position = Vector3(e.length * 0.32, -0.11 - n.position.y, 0)
+		ring.scale = Vector3.ONE * lerpf(0.7, 2.2, rk) * clampf(e.length * 0.5, 0.6, 1.2)
+		ring.transparency = rk
 
 
 ## Merges a moving thing's opaque parts into one vertex-coloured mesh (one
@@ -1751,9 +1824,19 @@ func _build_pred(_l: Lane, p: Dictionary) -> Node3D:
 			var upper := Node3D.new()
 			upper.name = "Upper"
 			head.add_child(upper)
-			var croc := Models3D.creature(md, float(p.get("span", 1.2)) * 1.9)
-			croc.rotation_degrees.z = 28.0
-			croc.position = Vector3(-0.35, -0.2, 0)
+			var size := float(p.get("span", 1.2)) * 1.9
+			var croc := Models3D.creature(md, size)
+			if Swim.on():
+				# pivoting about its eyes: they come up first, and its nose
+				# tips up about them as it lunges; its tail sways and its jaws open
+				croc.position = Vector3(-0.32 * size, -0.19 * size, 0)
+				var steps := Walk3D.setup(croc, md, String(p.hazard), "croc", size)
+				if not steps.is_empty():
+					n.set_meta("steps", steps)
+				n.set_meta("swim", size)
+			else:
+				croc.rotation_degrees.z = 28.0
+				croc.position = Vector3(-0.35, -0.2, 0)
 			head.add_child(croc)
 			var ring0 := torus(0.3, 0.38, Color(1, 1, 1, 0.6), Vector3.ZERO, n)
 			ring0.name = "Ring"
@@ -1763,6 +1846,12 @@ func _build_pred(_l: Lane, p: Dictionary) -> Node3D:
 			var beast := Models3D.creature(md, 1.3 if tiger0 else 0.7)
 			beast.name = "Head"
 			n.add_child(beast)
+			if tiger0 and Walk3D.legs_on():
+				# the tiger's legs gallop as it charges (content/walk.json "tiger")
+				var tsteps := Walk3D.setup(beast, md, String(p.hazard), "tiger", 1.3)
+				if not tsteps.is_empty():
+					n.set_meta("steps", tsteps)
+			n.set_meta("tiger", tiger0)
 			var strike0 := Node3D.new()
 			strike0.name = "Strike"
 			n.add_child(strike0)
@@ -1817,6 +1906,9 @@ func _place_pred(n: Node3D, l: Lane, p: Dictionary) -> void:
 			n.position = Vector3(float(p.x), 0.0, -l.row)
 			var head: Node3D = n.get_node("Head")
 			var ring: Node3D = n.get_node("Ring")
+			if Swim.on():
+				_lurk_3d(n, head, ring, p, st)
+				return
 			ring.visible = st[0] == "warn"
 			ring.scale = Vector3.ONE * (0.6 + k * 1.5)
 			head.visible = st[0] == "active"
@@ -1832,7 +1924,10 @@ func _place_pred(n: Node3D, l: Lane, p: Dictionary) -> void:
 			beast.rotation_degrees.y = 0.0 if int(p.dir) > 0 else 180.0
 			beast.position = Vector3.ZERO
 			beast.scale = Vector3.ONE
-			if st[0] == "warn":
+			beast.rotation_degrees.z = 0.0
+			if Walk3D.legs_on():
+				_strike_3d(n, beast, p, st, k)
+			elif st[0] == "warn":
 				# rears up, quivering
 				beast.position.y = sin(t * 40.0) * 0.01 + k * 0.05
 				beast.scale = Vector3(1.0, 1.0 + k * 0.25, 1.0)
@@ -1863,6 +1958,72 @@ func _place_pred(n: Node3D, l: Lane, p: Dictionary) -> void:
 				drop.position = Vector3(sin(t * 30.0) * 0.03, 2.6, 0)
 			else:
 				drop.position = Vector3(0, lerpf(2.6, 0.12, minf(1.0, k * 3.0)), 0)
+
+
+## A detailed snake or tiger at its spot (switch animal_legs). It reaches
+## out fast, stays out for the whole time its strike can hit (the game
+## counts the full reach then), and snaps back at the end. The snake's
+## neck straightens and coils again; the tiger crouches low before it
+## charges, then gallops out and pins.
+func _strike_3d(n: Node3D, beast: Node3D, p: Dictionary, st: Array, k: float) -> void:
+	var tiger := bool(n.get_meta("tiger", false))
+	var span := float(p.span)
+	var dir := int(p.dir)
+	if st[0] == "warn":
+		if tiger:
+			# a crouched stalk: belly low, ready to spring
+			beast.scale = Vector3(1.0 + 0.05 * k, 1.0 - 0.14 * k, 1.0)
+			beast.position.y = sin(t * 9.0) * 0.004 * k
+		else:
+			# rears up into its S, quivering a little
+			beast.position.y = k * 0.05
+			beast.scale = Vector3(1.0, 1.0 + k * 0.25, 1.0)
+			beast.rotation_degrees.z = sin(t * 18.0) * 2.0 * k
+		if n.has_meta("steps"):
+			Walk3D.pose(n.get_meta("steps"), 0.0, 0.0, 0.0)
+	elif st[0] == "active":
+		var r := HazardPainter.strike_reach(k)
+		beast.position.x = dir * r * span * 0.6
+		if tiger:
+			if n.has_meta("steps"):
+				var dash := maxf(0.05, 0.12 * float(p.get("active", 1.0)))
+				var moving := k < 0.15 or k > 0.8
+				Walk3D.pose(n.get_meta("steps"), r * span * 0.6, span * 0.6 / dash, 1.0 if moving else 0.3)
+			# the spine stretches in the bound and gathers on landing
+			beast.scale = Vector3(1.0 + 0.1 * sin(r * PI), 1.0 - 0.06 * sin(r * PI), 1.0)
+		else:
+			# the S straightens as it shoots out, nose leading, then coils back
+			beast.scale = Vector3(1.0 + 0.3 * r, 1.0 - 0.15 * r, 1.0)
+			beast.rotation_degrees.z = -10.0 * r
+	elif not tiger:
+		# waiting: the head sways slowly, tasting the air
+		beast.rotation_degrees.y += sin(t * 0.7 + float(p.col)) * 8.0
+
+
+## A lurking crocodile (Swim): ripples, then its eyes and nostrils slide
+## up, it bursts out nose high with its jaws wide, snaps them shut and sinks
+## slowly back, eyes last. The bite is still exactly the sim's window.
+func _lurk_3d(n: Node3D, head: Node3D, ring: Node3D, p: Dictionary, st: Array) -> void:
+	var pose := Swim.lurker(p, sim.vt)
+	var depth := float(pose.depth)
+	head.visible = bool(pose.show)
+	ring.visible = st[0] == "warn" or (bool(pose.show) and depth > 0.1)
+	if ring.visible:
+		var rk := float(st[1]) if st[0] == "warn" else fposmod(t * 0.9 + float(p.x), 1.0)
+		ring.scale = Vector3.ONE * (0.6 + rk * 1.5)
+	if not head.visible:
+		return
+	var upper: Node3D = head.get_node("Upper")
+	if n.has_meta("swim"):
+		# its eyes sit at the head's pivot: just out of the water when it lurks
+		head.position = Vector3(0, Swim.lurk_head_y(depth), 0)
+		head.rotation_degrees.z = Swim.lurk_pitch(pose)
+		if n.has_meta("steps"):
+			# lurking it holds still on spread legs; lunging, legs and tail drive back together
+			Walk3D.set_cycles(n.get_meta("steps"), Swim.idle_cycles(t, float(p.x)), 1.0 + 0.6 * float(pose.pitch), float(pose.jaw), float(pose.pitch))
+	else:
+		head.position.y = -0.3 + (1.0 - clampf(depth, -0.25, 1.0)) * 0.3
+		upper.rotation_degrees.z = -float(pose.jaw) * 35.0
 
 
 func _update_swoops(lo: int, hi: int) -> void:

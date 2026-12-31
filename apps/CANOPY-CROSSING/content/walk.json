@@ -5,13 +5,13 @@
     "walk4": {
       "order": {
         "LH": 0.0,
-        "LF": 0.25,
+        "LF": 0.75,
         "RH": 0.5,
-        "RF": 0.75
+        "RF": 0.25
       },
       "duty": 0.7,
-      "lift": 0.05,
-      "fold": 0.35,
+      "lift": 0.04,
+      "fold": 0.22,
       "bobs": 2
     },
     "trot": {
@@ -31,7 +31,7 @@
         "L": 0.0,
         "R": 0.5
       },
-      "duty": 0.4,
+      "duty": 0.5,
       "lift": 0.05,
       "fold": 0.7,
       "bobs": 2
@@ -88,19 +88,85 @@
       "bobs": 2
     },
     "swim": {
-      "order": {},
+      "order": {
+        "LF": 0.0,
+        "RH": 0.0,
+        "RF": 0.5,
+        "LH": 0.5
+      },
       "duty": 0.5,
       "lift": 0.0,
-      "spine": 0.015,
-      "tail": 0.06,
-      "wave": 4.0,
+      "tail": 0.09,
+      "head": 0.008,
+      "waves": 0.85,
+      "tuck": 0.85,
       "bobs": 0
+    },
+    "pace_walk": {
+      "order": {
+        "LH": 0.0,
+        "LF": 0.85,
+        "RH": 0.5,
+        "RF": 0.35
+      },
+      "duty": 0.67,
+      "lift": 0.07,
+      "fold": 0.5,
+      "bobs": 2
+    },
+    "gallop": {
+      "order": {
+        "LH": 0.0,
+        "LF": 0.38,
+        "RH": 0.9,
+        "RF": 0.5
+      },
+      "duty": 0.4,
+      "lift": 0.05,
+      "fold": 0.5,
+      "bobs": 1
+    },
+    "vault": {
+      "order": {
+        "LF": 0.0,
+        "RF": 0.0,
+        "LH": 0.5,
+        "RH": 0.5
+      },
+      "duty": 0.5,
+      "lift": 0.04,
+      "fold": 0.4,
+      "bobs": 1
+    },
+    "bound": {
+      "order": {
+        "LH": 0.0,
+        "RH": 0.06,
+        "LF": 0.55,
+        "RF": 0.63
+      },
+      "duty": 0.4,
+      "lift": 0.05,
+      "fold": 0.5,
+      "bobs": 1
+    },
+    "frog_hop": {
+      "order": {
+        "LH": 0.0,
+        "RH": 0.0,
+        "LF": 0.25,
+        "RF": 0.25
+      },
+      "duty": 0.35,
+      "lift": 0.03,
+      "fold": 0.3,
+      "bobs": 1
     }
   },
   "animals": {
     "elephant": {
       "gait": "walk4",
-      "stride": 0.55
+      "stride": 0.5
     },
     "herd": {
       "gait": "trot",
@@ -139,12 +205,24 @@
       "stride": 0.35
     },
     "giraffe": {
-      "gait": "walk4",
-      "stride": 0.9
+      "gait": "pace_walk",
+      "stride": 0.75
     },
     "ants": {
       "gait": "tripod",
       "stride": 0.5
+    },
+    "croc": {
+      "gait": "swim",
+      "stride": 0.8
+    },
+    "zebu_cart": {
+      "gait": "walk4",
+      "stride": 0.4
+    },
+    "tiger": {
+      "gait": "gallop",
+      "stride": 0.6
     }
   },
   "rigs": {
@@ -164,8 +242,8 @@
             0.77,
             0.07
           ],
-          "radius": 0.055,
-          "foot_radius": 0.075
+          "radius": 0.072,
+          "foot_radius": 0.085
         },
         {
           "id": "RF",
@@ -177,8 +255,8 @@
             0.54,
             0.0
           ],
-          "radius": 0.055,
-          "foot_radius": 0.075
+          "radius": 0.072,
+          "foot_radius": 0.085
         },
         {
           "id": "LH",
@@ -190,8 +268,8 @@
             0.06,
             0.085
           ],
-          "radius": 0.055,
-          "foot_radius": 0.075
+          "radius": 0.072,
+          "foot_radius": 0.085
         },
         {
           "id": "RH",
@@ -203,8 +281,8 @@
             0.35,
             -0.02
           ],
-          "radius": 0.055,
-          "foot_radius": 0.075
+          "radius": 0.072,
+          "foot_radius": 0.085
         }
       ],
       "norm": [
@@ -703,7 +781,13 @@
         0.0
       ],
       "height": 0.2008,
-      "model_sha": "d2f3a4de63bb28a0"
+      "model_sha": "d2f3a4de63bb28a0",
+      "jaw": [
+        0.8,
+        0.135,
+        0.8,
+        0.012
+      ]
     },
     "fauna_soldier_ant": {
       "type": "sprawl",
@@ -939,6 +1023,515 @@
       "height": 0.6811,
       "model_sha": "cdaa6d4f2abe9a70",
       "arch": 0.15
+    },
+    "fauna_tiger": {
+      "type": "legs",
+      "hip": 0.34,
+      "belly": 0.24,
+      "knee": 0.5,
+      "legs": [
+        {
+          "id": "LF",
+          "hip": [
+            0.78,
+            0.07
+          ],
+          "foot": [
+            0.756,
+            0.123
+          ],
+          "radius": 0.026,
+          "foot_radius": 0.045
+        },
+        {
+          "id": "RF",
+          "hip": [
+            0.84,
+            -0.05
+          ],
+          "foot": [
+            0.915,
+            -0.038
+          ],
+          "radius": 0.026,
+          "foot_radius": 0.045
+        },
+        {
+          "id": "LH",
+          "hip": [
+            0.31,
+            0.06
+          ],
+          "foot": [
+            0.316,
+            0.031
+          ],
+          "radius": 0.032,
+          "foot_radius": 0.045
+        },
+        {
+          "id": "RH",
+          "hip": [
+            0.27,
+            -0.07
+          ],
+          "foot": [
+            0.23,
+            -0.124
+          ],
+          "radius": 0.032,
+          "foot_radius": 0.045
+        }
+      ],
+      "norm": [
+        -1.28268,
+        -0.58561,
+        0.09556,
+        2.52383
+      ],
+      "fwd": [
+        -0.70711,
+        0.0,
+        0.70711
+      ],
+      "side": [
+        -0.70711,
+        0.0,
+        -0.70711
+      ],
+      "height": 0.4633,
+      "model_sha": "5248ead268f04239"
+    },
+    "animal_western_gorilla": {
+      "type": "legs",
+      "hip": 0.3,
+      "belly": 0.2,
+      "knee": 0.5,
+      "legs": [
+        {
+          "id": "LF",
+          "hip": [
+            0.74,
+            0.11
+          ],
+          "foot": [
+            0.77,
+            0.111
+          ],
+          "radius": 0.08,
+          "foot_radius": 0.1
+        },
+        {
+          "id": "RF",
+          "hip": [
+            0.8,
+            -0.09
+          ],
+          "foot": [
+            0.863,
+            -0.093
+          ],
+          "radius": 0.08,
+          "foot_radius": 0.1
+        },
+        {
+          "id": "LH",
+          "hip": [
+            0.17,
+            0.09
+          ],
+          "foot": [
+            0.121,
+            0.091
+          ],
+          "radius": 0.08,
+          "foot_radius": 0.1
+        },
+        {
+          "id": "RH",
+          "hip": [
+            0.2,
+            -0.04
+          ],
+          "foot": [
+            0.178,
+            -0.034
+          ],
+          "radius": 0.08,
+          "foot_radius": 0.1
+        }
+      ],
+      "norm": [
+        -0.9512,
+        -0.84408,
+        0.00888,
+        1.89979
+      ],
+      "fwd": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "side": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "height": 0.8805,
+      "model_sha": "1caf804abbde5613"
+    },
+    "animal_orangutan": {
+      "type": "legs",
+      "hip": 0.3,
+      "belly": 0.2,
+      "knee": 0.5,
+      "legs": [
+        {
+          "id": "LF",
+          "hip": [
+            0.8,
+            0.3
+          ],
+          "foot": [
+            0.856,
+            0.349
+          ],
+          "radius": 0.07,
+          "foot_radius": 0.09
+        },
+        {
+          "id": "RF",
+          "hip": [
+            0.85,
+            0.04
+          ],
+          "foot": [
+            0.931,
+            0.024
+          ],
+          "radius": 0.07,
+          "foot_radius": 0.09
+        },
+        {
+          "id": "LH",
+          "hip": [
+            0.18,
+            0.13
+          ],
+          "foot": [
+            0.124,
+            0.144
+          ],
+          "radius": 0.07,
+          "foot_radius": 0.09
+        },
+        {
+          "id": "RH",
+          "hip": [
+            0.27,
+            -0.22
+          ],
+          "foot": [
+            0.284,
+            -0.293
+          ],
+          "radius": 0.07,
+          "foot_radius": 0.09
+        }
+      ],
+      "norm": [
+        -0.92231,
+        -0.80431,
+        0.00341,
+        1.8574
+      ],
+      "fwd": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "side": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "height": 0.8587,
+      "model_sha": "51d0c6580004fa5a"
+    },
+    "animal_ring_tailed_lemur": {
+      "type": "legs",
+      "hip": 0.22,
+      "belly": 0.15,
+      "knee": 0.5,
+      "legs": [
+        {
+          "id": "LF",
+          "hip": [
+            0.67,
+            0.05
+          ],
+          "foot": [
+            0.71,
+            0.05
+          ],
+          "radius": 0.035,
+          "foot_radius": 0.05
+        },
+        {
+          "id": "RF",
+          "hip": [
+            0.73,
+            -0.07
+          ],
+          "foot": [
+            0.81,
+            -0.05
+          ],
+          "radius": 0.035,
+          "foot_radius": 0.05
+        },
+        {
+          "id": "LH",
+          "hip": [
+            0.44,
+            0.04
+          ],
+          "foot": [
+            0.43,
+            0.03
+          ],
+          "radius": 0.04,
+          "foot_radius": 0.06
+        },
+        {
+          "id": "RH",
+          "hip": [
+            0.33,
+            -0.09
+          ],
+          "foot": [
+            0.31,
+            -0.06
+          ],
+          "radius": 0.04,
+          "foot_radius": 0.05
+        }
+      ],
+      "norm": [
+        -0.94973,
+        -0.52205,
+        -0.00059,
+        1.90048
+      ],
+      "fwd": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "side": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "height": 0.5473,
+      "model_sha": "54d6dd715bf38e3a"
+    },
+    "animal_poison_dart_frog": {
+      "type": "legs",
+      "hip": 0.2,
+      "belly": 0.14,
+      "knee": 0.5,
+      "legs": [
+        {
+          "id": "LF",
+          "hip": [
+            0.72,
+            0.13
+          ],
+          "foot": [
+            0.797,
+            0.169
+          ],
+          "radius": 0.05,
+          "foot_radius": 0.07
+        },
+        {
+          "id": "RF",
+          "hip": [
+            0.7,
+            -0.16
+          ],
+          "foot": [
+            0.732,
+            -0.203
+          ],
+          "radius": 0.05,
+          "foot_radius": 0.07
+        },
+        {
+          "id": "LH",
+          "hip": [
+            0.33,
+            0.2
+          ],
+          "foot": [
+            0.287,
+            0.265
+          ],
+          "radius": 0.06,
+          "foot_radius": 0.08
+        },
+        {
+          "id": "RH",
+          "hip": [
+            0.38,
+            -0.2
+          ],
+          "foot": [
+            0.38,
+            -0.27
+          ],
+          "radius": 0.06,
+          "foot_radius": 0.08
+        }
+      ],
+      "norm": [
+        -0.95111,
+        -0.57263,
+        0.00028,
+        1.90032
+      ],
+      "fwd": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "side": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "height": 0.6012,
+      "model_sha": "c9dae5de0d80c782"
+    }
+  },
+  "player": {
+    "_doc": "Your animal's limbs on each hop (PlayerLimbs, switch animal_legs). front/hind: swing in radians; lift: in shares of its height.",
+    "styles": {
+      "trot2": {
+        "front": 0.55,
+        "hind": 0.5,
+        "lift": 0.03
+      },
+      "bound": {
+        "front": 0.9,
+        "hind": 0.8,
+        "lift": 0.04
+      },
+      "halfbound": {
+        "front": 0.8,
+        "hind": 0.7,
+        "lift": 0.03
+      },
+      "vault": {
+        "front": 0.9,
+        "hind": 0.9,
+        "lift": 0.03
+      },
+      "walk2": {
+        "front": 0.5,
+        "hind": 0.6,
+        "lift": 0.04
+      },
+      "hop2": {
+        "front": 0.0,
+        "hind": 1.0,
+        "lift": 0.03
+      },
+      "kangaroo": {
+        "front": 0.4,
+        "hind": 0.9,
+        "lift": 0.04
+      },
+      "slow": {
+        "front": 0.9,
+        "hind": 0.7,
+        "lift": 0.04
+      },
+      "frog": {
+        "front": 1.0,
+        "hind": 0.0,
+        "lift": 0.02
+      },
+      "creep": {
+        "front": 0.45,
+        "hind": 0.45,
+        "lift": 0.03
+      },
+      "slither": {
+        "front": 0.03,
+        "hind": 0.0,
+        "lift": 0.0
+      }
+    },
+    "bases": {
+      "mammal": "trot2",
+      "bird": "hop2",
+      "frog": "frog",
+      "lizard": "creep",
+      "glider": "halfbound",
+      "snake": "slither"
+    },
+    "animals": {
+      "bengal_tiger": "bound",
+      "sumatran_tiger": "bound",
+      "jaguar": "bound",
+      "leopard": "bound",
+      "sunda_clouded_leopard": "bound",
+      "fossa": "bound",
+      "giant_otter": "halfbound",
+      "platypus": "halfbound",
+      "capybara": "halfbound",
+      "ring_tailed_lemur": "halfbound",
+      "bonobo": "vault",
+      "chimpanzee": "vault",
+      "western_gorilla": "vault",
+      "orangutan": "vault",
+      "slow_loris": "slow",
+      "three_toed_sloth": "slow",
+      "tree_kangaroo": "kangaroo",
+      "pangolin": "walk2",
+      "southern_cassowary": "walk2",
+      "harpy_eagle": "walk2",
+      "african_grey_parrot": "walk2",
+      "scarlet_macaw": "walk2"
+    },
+    "models": {
+      "animal_western_gorilla": {
+        "gait": "vault",
+        "stride": 0.5,
+        "per_hop": 1.0
+      },
+      "animal_orangutan": {
+        "gait": "vault",
+        "stride": 0.5,
+        "per_hop": 1.0
+      },
+      "animal_ring_tailed_lemur": {
+        "gait": "bound",
+        "stride": 0.7,
+        "per_hop": 1.0
+      },
+      "animal_poison_dart_frog": {
+        "gait": "frog_hop",
+        "stride": 0.5,
+        "per_hop": 1.0
+      },
+      "fauna_cassowary": {
+        "gait": "run2",
+        "stride": 0.6,
+        "per_hop": 1.0
+      }
     }
   }
 }

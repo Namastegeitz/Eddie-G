@@ -57,6 +57,10 @@ class Kit:
 	var n := PackedVector3Array()
 	var c := PackedColorArray()
 	var idx := PackedInt32Array()
+	## A limb number for the vertices added from now on (PlayerLimbs), kept
+	## in the second UV channel; 0 for none.
+	var tag := 0
+	var tags := PackedVector2Array()
 
 	func empty() -> bool:
 		return v.is_empty()
@@ -65,6 +69,9 @@ class Kit:
 		v.append(p)
 		n.append(nn)
 		c.append(col)
+		if tag != 0 or not tags.is_empty():
+			tags.resize(v.size())
+			tags[v.size() - 1] = Vector2(float(tag), 0.0)
 		return v.size() - 1
 
 	func quad(a: int, b: int, cc: int, d: int) -> void:
@@ -216,6 +223,9 @@ class Kit:
 		arr[Mesh.ARRAY_NORMAL] = n
 		arr[Mesh.ARRAY_COLOR] = c
 		arr[Mesh.ARRAY_INDEX] = idx
+		if not tags.is_empty():
+			tags.resize(v.size())
+			arr[Mesh.ARRAY_TEX_UV2] = tags
 		var m := ArrayMesh.new()
 		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 		return m

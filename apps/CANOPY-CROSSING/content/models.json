@@ -44,7 +44,8 @@
       "bob": 0.7
     },
     "tiger": {
-      "model": "fauna_tiger"
+      "model": "fauna_tiger",
+      "yaw": 135
     },
     "log": {
       "model": "scene_mossy_log",
