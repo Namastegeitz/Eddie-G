@@ -1,0 +1,87 @@
+{
+ "when": "2026-12-31T01:53:37.606Z",
+ "renderer": "SwiftShader (software)",
+ "detail": {
+  "today": {
+   "low": {
+    "ms": 45.8,
+    "triangles": 92804,
+    "psnrVsToday": null
+   },
+   "medium": {
+    "ms": 97,
+    "triangles": 149618,
+    "psnrVsToday": null
+   },
+   "high": {
+    "ms": 178.7,
+    "triangles": 149810,
+    "psnrVsToday": null
+   }
+  },
+  "today again (control)": {
+   "low": {
+    "ms": 46.5,
+    "triangles": 92804,
+    "psnrVsToday": 198.1
+   },
+   "medium": {
+    "ms": 99.7,
+    "triangles": 149618,
+    "psnrVsToday": 201.6
+   },
+   "high": {
+    "ms": 175.1,
+    "triangles": 149810,
+    "psnrVsToday": 204.1
+   }
+  },
+  "lighter (2/3)": {
+   "low": {
+    "ms": 41.8,
+    "triangles": 70464,
+    "psnrVsToday": 44.3
+   },
+   "medium": {
+    "ms": 89,
+    "triangles": 113154,
+    "psnrVsToday": 41.5
+   },
+   "high": {
+    "ms": 163,
+    "triangles": 113346,
+    "psnrVsToday": 41.2
+   }
+  },
+  "lightest (1/2)": {
+   "low": {
+    "ms": 40.5,
+    "triangles": 62588,
+    "psnrVsToday": 41.5
+   },
+   "medium": {
+    "ms": 86,
+    "triangles": 100490,
+    "psnrVsToday": 38.1
+   },
+   "high": {
+    "ms": 158.9,
+    "triangles": 100682,
+    "psnrVsToday": 37.6
+   }
+  }
+ },
+ "startMs": 6168,
+ "startTop": [
+  "(program) : 5712 ms",
+  "A app.js: 321 ms",
+  "(idle) : 82 ms",
+  "(anonymous) app.js: 57 ms",
+  "wf app.js: 27 ms",
+  "(garbage collector) : 27 ms",
+  "Ti.setSize app.js: 23 ms",
+  "i app.js: 19 ms",
+  "copy app.js: 14 ms",
+  "texSubImage2D app.js: 12 ms"
+ ]
+}

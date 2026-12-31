@@ -213,3 +213,12 @@ new value. Details and numbers: `UPGRADE_REPORT.md`.
   the real model (the ninja's flip was raised after its head dipped 10 cm into
   the floor upside down), a real-time run with sound (no errors).
 - Store "What's new" names the robot and the ghost. Still 1.1.0 build 2.
+
+## 2026-12-31 · Windows installer and Build One assessment (Ed)
+
+- First Windows installer: `Monkey-See-Monkey-Do-Setup-1.1.0.exe`, 98 MB, not signed. The PC edition
+  no longer downloads a spell-check dictionary at start-up. Installed and removed in Wine; not yet
+  run on a real Windows PC. How to build it: `release/05-desktop/README.md`.
+- Build One (neural rendering and compression) saved as a skill and measured: `build-one/`. No game
+  code changed. No neural lane beat ordinary methods here; two ordinary ones look worthwhile.
+  Waiting for Ed at gate 1 (`build-one/DECISIONS.md`).

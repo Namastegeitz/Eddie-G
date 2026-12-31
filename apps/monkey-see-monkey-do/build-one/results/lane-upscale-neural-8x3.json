@@ -1,0 +1,54 @@
+{
+ "metric": "[PSNR dB, SSIM] against the 100% frame, unseen skins and moves",
+ "neural 8ch x 3 layers": {
+  "jungle": [
+   32.1944,
+   0.9316
+  ],
+  "beach": [
+   34.9106,
+   0.9887
+  ],
+  "disco": [
+   35.6667,
+   0.9884
+  ],
+  "moon": [
+   35.667,
+   0.9862
+  ],
+  "all": [
+   34.6097,
+   0.9737
+  ]
+ },
+ "training frames (overfit check)": {
+  "jungle": [
+   32.4667,
+   0.9316
+  ],
+  "beach": [
+   35.5094,
+   0.9889
+  ],
+  "disco": [
+   36.4392,
+   0.9886
+  ],
+  "moon": [
+   36.3141,
+   0.9862
+  ],
+  "all": [
+   35.1823,
+   0.9738
+  ]
+ },
+ "net": {
+  "parameters": 1027,
+  "bytesAs16bit": 2054,
+  "steps": 3472,
+  "trainSeconds": 90.0,
+  "readsPerPixel": 72
+ }
+}

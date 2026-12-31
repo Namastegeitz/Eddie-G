@@ -1,0 +1,13 @@
+{
+  "status": "proposed 2026-12-31, awaiting Ed at gate 1",
+  "webBuildBytes": 1350000,
+  "installerBytes": 104857600,
+  "textureBytesAllMaps": 16777216,
+  "geometryBytesAllMaps": 7864320,
+  "jsHeapMBAllMaps": 30,
+  "coldStartMs": 3400,
+  "totalFrameDrawMs": 578,
+  "firstUsePreparedWorstMs": 146,
+  "neuralModelBytes": 0,
+  "requestsOutsideTheGame": 0
+}

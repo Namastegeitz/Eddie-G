@@ -1,0 +1,145 @@
+{
+ "when": "2026-12-31T01:50:55.429Z",
+ "renderer": "SwiftShader (software)",
+ "size": "780x1680",
+ "rows": {
+  "High 100%": {
+   "jungle": {
+    "ms": 439,
+    "psnr": null
+   },
+   "beach": {
+    "ms": 176,
+    "psnr": null
+   },
+   "disco": {
+    "ms": 191,
+    "psnr": null
+   },
+   "moon": {
+    "ms": 161,
+    "psnr": null
+   },
+   "average": {
+    "ms": 242,
+    "psnr": null
+   }
+  },
+  "High 85%": {
+   "jungle": {
+    "ms": 346,
+    "psnr": 33.28
+   },
+   "beach": {
+    "ms": 136,
+    "psnr": 36.32
+   },
+   "disco": {
+    "ms": 151,
+    "psnr": 36.44
+   },
+   "moon": {
+    "ms": 130,
+    "psnr": 36.57
+   },
+   "average": {
+    "ms": 191,
+    "psnr": 35.65
+   }
+  },
+  "High 70%": {
+   "jungle": {
+    "ms": 259,
+    "psnr": 31.8
+   },
+   "beach": {
+    "ms": 103,
+    "psnr": 34.67
+   },
+   "disco": {
+    "ms": 116,
+    "psnr": 34.7
+   },
+   "moon": {
+    "ms": 102,
+    "psnr": 34.89
+   },
+   "average": {
+    "ms": 145,
+    "psnr": 34.02
+   }
+  },
+  "Medium 100%": {
+   "jungle": {
+    "ms": 181,
+    "psnr": 25.53
+   },
+   "beach": {
+    "ms": 98,
+    "psnr": 32.96
+   },
+   "disco": {
+    "ms": 105,
+    "psnr": 29.9
+   },
+   "moon": {
+    "ms": 89,
+    "psnr": 33.13
+   },
+   "average": {
+    "ms": 118,
+    "psnr": 30.38
+   }
+  },
+  "Medium 70%": {
+   "jungle": {
+    "ms": 111,
+    "psnr": 24.03
+   },
+   "beach": {
+    "ms": 63,
+    "psnr": 28.7
+   },
+   "disco": {
+    "ms": 63,
+    "psnr": 27.35
+   },
+   "moon": {
+    "ms": 62,
+    "psnr": 28.42
+   },
+   "average": {
+    "ms": 75,
+    "psnr": 27.13
+   }
+  },
+  "Low 100%": {
+   "jungle": {
+    "ms": 77,
+    "psnr": 19.87
+   },
+   "beach": {
+    "ms": 46,
+    "psnr": 17.52
+   },
+   "disco": {
+    "ms": 54,
+    "psnr": 23.5
+   },
+   "moon": {
+    "ms": 44,
+    "psnr": 23.49
+   },
+   "average": {
+    "ms": 55,
+    "psnr": 21.09
+   }
+  }
+ },
+ "passesMs": {
+  "bicubic (conventional)": 87,
+  "neural 8ch x 3 layers": 385,
+  "neural 16ch x 4 layers": 1190
+ },
+ "glError": 0
+}
