@@ -126,6 +126,11 @@ func _detailed(model_id: String, size: float) -> void:
 		if not pw.is_empty():
 			_walk = Walk3D.setup_gait(m, model_id, String(pw.get("gait", "")), float(pw.get("stride", 0.6)), lively)
 			_walk_per_hop = float(pw.get("per_hop", 1.0))
+			var rd: Dictionary = Content.walk.get("rigs", {}).get(model_id, {})
+			if not _walk.is_empty() and rd.has("yaw"):
+				# a model built turned (the orangutan): its rig runs along its
+				# body, so turn it by as much to face, and step, the way it goes
+				m.rotation.y = PI + deg_to_rad(float(rd.yaw) - float(Content.models.get("yaw", 90.0)))
 			if not _walk.is_empty() and lively:
 				# the outline follows the legs too
 				outline = ShaderMaterial.new()

@@ -13,6 +13,9 @@ so a remade model shows up as a rig to check again.
     python3 tools/walk_rigs.py --plots D  # also draw each rig to D/<model>.png
     python3 tools/walk_rigs.py --check    # exit 1 if a model changed since its rig
 
+A rig may carry its own "yaw" for a model built turned (the orangutan):
+its front is then that way, and the game turns the model by the
+difference from the usual yaw, so the body faces the way it walks.
 Coordinates in a rig are shares of the model's length: f runs from the back
 (0) to the nose (1) along the way the animal faces, y up from its lowest
 point, s sideways from its middle (left positive). "norm" holds what turns
@@ -202,6 +205,9 @@ def main(argv: list[str] | None = None) -> int:
             for d in models.get(sect, {}).values():
                 if d.get("model") == mid and "yaw" in d:
                     yaw = float(d["yaw"])
+        # a model built turned (its body not along the usual axis) carries
+        # its own "yaw" in the rig; the game turns that model to match
+        yaw = float(rig.get("yaw", yaw))
         if rig.get("model_sha") not in (None, h):
             print(f"{mid}: the model changed; check its hips and feet in the picture")
         rig.update(frame(mid, yaw))

@@ -121,7 +121,9 @@ view, where, steps, status) and `activity/*`.
   dips below the ground. Model animals (gorilla, orangutan, lemur, poison
   dart frog, cassowary) step through `Walk3D.setup_gait()` (rigs in
   walk.json "rigs", gaits `vault`, `bound`, `frog_hop`, `run2`; one cycle a
-  hop; `Player3D._walk_outline()` so the outline follows). 2D:
+  hop; `Player3D._walk_outline()` so the outline follows). A model built
+  turned carries its own `"yaw"` in its rig (the orangutan, 112): the rig
+  runs along its body and `Player3D._detailed()` turns the model to match. 2D:
   `AnimalPainter._limb_off()` from anim "limbs" (`player_view.gd`).
   Pictures: `tools/limb_sheet.tscn` (`--only=`, `--yaw=`, `--pitch=`).
   Hazards: research in `docs/research/animal-motion/`; gaits `walk4`

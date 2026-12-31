@@ -3416,6 +3416,8 @@ func _animal_legs() -> void:
 	var untagged := []
 	var built := 0
 	var walkers := []
+	var loose := []
+	var worst_root := [0.0, 0.0, ""]   # [highest hang share, deepest drop, which]
 	for id in Content.animal_order:
 		var p3 := Player3D.new()
 		holder.add_child(p3)
@@ -3428,6 +3430,7 @@ func _animal_legs() -> void:
 		built += 1
 		var lim: bool = p3.mat.get_shader_parameter("limbs") == true and (p3.outline == null or p3.outline.get_shader_parameter("limbs") == true)
 		var tags_seen := {}
+		var root := {}
 		var moved := 0.0
 		var lowest := 0.0
 		for mi in p3.rig.find_children("*", "MeshInstance3D", true, false):
@@ -3445,11 +3448,33 @@ func _animal_legs() -> void:
 				if tg < 1:
 					continue
 				tags_seen[tg] = true
+				if tg <= 4:
+					var pv: Vector4 = p3.limb_pivots[tg - 1]
+					var dp := vs[vi].distance_to(Vector3(pv.x, pv.y, pv.z))
+					if not root.has(tg):
+						root[tg] = [dp, dp]
+					root[tg] = [minf(float(root[tg][0]), dp), maxf(float(root[tg][1]), dp)]
 				for j in 11:
 					var pose := p3.limb_pose(float(j) / 10.0, j % 4, 0.0, 1.0)
 					var q := PlayerLimbs.move(vs[vi], p3.limb_pivots[tg - 1], pose[tg - 1])
 					moved = maxf(moved, q.distance_to(vs[vi]))
 					lowest = minf(lowest, minf(0.0, (xf * q).y - maxf(0.0, (xf * vs[vi]).y) * 0.0))
+		# each leg stays joined: a limb only turns about its joint and lifts,
+		# so its joint must sit at its top (the leg hangs from it rather than
+		# circling a point beside it) and no hop may push it down out of its
+		# socket
+		for tg in root:
+			var hang := float(root[tg][0]) / maxf(0.001, float(root[tg][1]))
+			var drop := 0.0
+			for j in 21:
+				for tn in [0.0, 0.6, -0.6]:
+					var pose := p3.limb_pose(float(j) / 20.0, j % 4, tn, 1.0)
+					drop = minf(drop, (pose[tg - 1] as Vector4).w)
+			if hang > worst_root[0]:
+				worst_root = [hang, worst_root[1], "%s %d" % [id, tg]]
+			worst_root[1] = minf(worst_root[1], drop)
+			if hang > 0.6 or drop < -0.01:
+				loose.append("%s limb %d: joint %.0f%% down the leg, pushed down %.3f" % [id, tg, hang * 100.0, -drop])
 		if not lim or tags_seen.is_empty():
 			untagged.append(id)
 		elif moved < 0.02:
@@ -3460,12 +3485,33 @@ func _animal_legs() -> void:
 	check("every built animal's limbs are tagged and the coat and outline move them (%d built)" % built, untagged.is_empty() and built >= 40, str(untagged.slice(0, 4)))
 	check("each built animal's limbs really move on a hop", still.is_empty(), str(still.slice(0, 4)))
 	check("no leg, arm or coil goes through the ground on any hop", through.is_empty(), str(through.slice(0, 4)))
+	print("  legs' joints: at most %.0f%% of the way down a leg (%s); deepest push down %.3f" % [worst_root[0] * 100.0, worst_root[2], -worst_root[1]])
+	check("every leg and arm stays joined to the body through a hop (none swings loose)", loose.is_empty(), "%d: %s" % [loose.size(), str(loose)])
 	var models_want: Array = []
 	for id in Content.animal_order:
 		var mid := String(Content.models.get("animals", {}).get(String(id), ""))
 		if Models3D.has_model(mid):
 			models_want.append(id)
 	check("your animals that are models step with their own legs on each hop (%d)" % walkers.size(), walkers.size() == models_want.size() and walkers.size() >= 5, "%s vs %s" % [str(walkers), str(models_want)])
+	# a model's legs run along the way it walks (front pair ahead of the hind
+	# pair, not off to one side), and a model built turned is turned to match
+	var crab := []
+	for mid in Content.walk.get("player", {}).get("models", {}):
+		var rg: Dictionary = Content.walk.get("rigs", {}).get(String(mid), {})
+		var hips := {}
+		for l in rg.get("legs", []):
+			hips[String(l.id)] = Vector2(l.hip[0], l.hip[1])
+		if hips.size() == 4:
+			var line: Vector2 = (hips.LF + hips.RF) * 0.5 - (hips.LH + hips.RH) * 0.5
+			if absf(rad_to_deg(line.angle())) > 6.0:
+				crab.append("%s %.1f deg" % [mid, rad_to_deg(line.angle())])
+	check("each model animal's legs line up with the way it walks (none walks crabwise)", crab.is_empty(), str(crab))
+	var oru := Player3D.new()
+	holder.add_child(oru)
+	oru.setup(Content.animal("orangutan"))
+	var oru_turn := deg_to_rad(float(Content.walk.rigs.animal_orangutan.get("yaw", 90.0)) - float(Content.models.get("yaw", 90.0)))
+	check("the orangutan (a model built turned) faces the way it walks", oru.detailed and absf(oru_turn) > 0.2 and is_equal_approx(fposmod(oru.head.rotation.y, TAU), fposmod(PI + oru_turn, TAU)), "%.3f" % oru.head.rotation.y)
+	oru.queue_free()
 	# a model animal steps one gait cycle a hop
 	var gor := Player3D.new()
 	holder.add_child(gor)
