@@ -17,6 +17,8 @@ var idle := 0.0
 var death_t := 0.0
 var _was_hopping := false
 var _trail_t := 0.0
+var _hops := 0
+var _limb_style := "?"
 
 
 func update_view(dt: float) -> void:
@@ -32,6 +34,8 @@ func update_view(dt: float) -> void:
 	land_squash = move_toward(land_squash, 0.0, dt * 6.0)
 	if _was_hopping and not s.hopping:
 		land_squash = 0.6
+	if s.hopping and not _was_hopping:
+		_hops += 1
 	_was_hopping = s.hopping
 	if s.hopping or s.state != "play":
 		idle = 0.0
@@ -96,6 +100,12 @@ func _paint() -> void:
 		squash = sin(t * 14.0) * 0.12
 	anim.squash = squash
 	anim.lift = lift + extra_lift
+	# its legs and arms move on each hop, as in 3D (PlayerLimbs)
+	if _limb_style == "?":
+		var lk: Dictionary = wv.look_override if not wv.look_override.is_empty() else wv.animal.get("look", {})
+		_limb_style = PlayerLimbs.style_for(String(wv.animal.get("id", "")), lk) if PlayerLimbs.on() and Draw.detail > 0 else ""
+	if _limb_style != "" and not s.swimming:
+		anim.limbs = PlayerLimbs.pose(_limb_style, s.hop_t if s.hopping else -1.0, _hops, 0.0, t)
 	var dead := s.state in ["respawn", "dead", "restart", "over"] and s.cause != ""
 	if s.invuln > 0.0 and not dead and int(t * 14.0) % 2 == 0 and s.invuln < 1.9:
 		alpha *= 0.45

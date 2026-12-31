@@ -4,6 +4,34 @@ What changed for players, newest first. Version numbers follow
 `MAJOR.MINOR.PATCH`; every store build also gets a build number (the commit
 count, set by the release workflow).
 
+## Unreleased: every animal walks, crocodiles swim, and an angled trail view
+
+- **Every animal's legs move.** Your own animal steps on each hop in its own
+  way: cats bound (hind legs push, front legs reach and land first), otters,
+  capybaras, gliders and the lemur half-bound, hoofed animals, bears and
+  monkeys trot, chimpanzees, bonobos, gorillas and orangutans knuckle-walk,
+  walking birds and the pangolin take two steps, toucans, hornbills and
+  other hopping birds tuck both feet (one lands a beat after the other),
+  the tree kangaroo pushes off with both feet, the sloth and slow loris move
+  one limb a hop, frogs sweep their hands back and reach forward to land,
+  the chameleon creeps in diagonal pairs and snakes send a wave up their
+  coils. Turning on the spot shuffles the feet. The same moves show in the
+  bird's-eye view. No foot or hand ever goes through the ground.
+- **Crossing animals walk the way they really do**: elephants in a lateral
+  walk (left hind, left fore, right hind, right fore), giraffes in same-side
+  pairs with a rocking neck, cassowaries in a grounded run, and the tiger in
+  a rotary gallop as it charges. Hooves stay flat while planted. Animals
+  without a model (mule trains, pygmy hippos, the zebu cart and the simple
+  herds) now have legs that step. Snakes and tigers strike out fast, hold
+  while they can bite, and draw back.
+- **Crocodiles and caimans swim**: a slow sink and an equally slow rise, a
+  swimming tail, paddling legs when drifting and legs folded back when
+  swimming fast, and a wake.
+- **The angled trail view**: a fourth view on the eye button (after the view
+  from behind), up and off to the side, looking along the trail at a slant.
+- Looks only: every level plays exactly as before. Remote switches
+  `animal_legs`, `croc_swim` and `angled_view`.
+
 ## Unreleased: Gold and Diamonds, a saved game for each player, and the Endless Challenge
 
 - **Two currencies.** Gold is earned by playing: 20 for a level's first

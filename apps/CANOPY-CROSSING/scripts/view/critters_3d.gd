@@ -99,14 +99,15 @@ static func giraffe(h := 3.0) -> Node3D:
 	k.tube(PackedVector3Array([Vector3(-0.58, 1.66, 0) * s, Vector3(-0.68, 1.35, 0) * s, Vector3(-0.71, 1.0, 0.02) * s]), 0.03 * s, 0.018 * s, _a(Color("c89850"), 0.3), _a(Color("8a6a3a"), 0.0), 6)
 	k.blob(Scenery3D.xf(Vector3(-0.71, 0.94, 0.02) * s), Vector3(0.045, 0.1, 0.045) * s, hoof, 6)
 	_node(k.mesh(), root, "Body", coat())
-	# legs in two diagonal pairs, so a walk can swing them
+	# legs in two pairs, the two on each side together: a giraffe walks with
+	# its same-side legs swinging almost as one (a pace-like walk, never a trot)
 	for pair in ["LegsA", "LegsB"]:
 		var legs := Node3D.new()
 		legs.name = pair
 		legs.position = Vector3(0, 1.45, 0) * s
 		root.add_child(legs)
 		var lk := Scenery3D.Kit.new()
-		var spots := [[0.4, 0.15], [-0.42, -0.15]] if pair == "LegsA" else [[0.4, -0.15], [-0.42, 0.15]]
+		var spots := [[0.4, 0.15], [-0.42, 0.15]] if pair == "LegsA" else [[0.4, -0.15], [-0.42, -0.15]]
 		for sp in spots:
 			var top := Vector3(sp[0], 0.0, sp[1]) * s
 			var knee := top + Vector3(0.03 if sp[0] > 0.0 else -0.05, -0.72, 0) * s
@@ -168,7 +169,8 @@ static func giraffe(h := 3.0) -> Node3D:
 ## down and forward); `side` swings it across (+ = towards +Z).
 static func giraffe_swing(g: Node3D, k: float, t: float, side := 0.0) -> void:
 	var neck: Node3D = g.get_node("Neck")
-	neck.rotation = Vector3(side, sin(t * 0.7) * 0.08, -0.45 - k * 0.75)
+	# plus the walk's rock: the neck pumps forward and back twice a stride
+	neck.rotation = Vector3(side, sin(t * 0.7) * 0.08, -0.45 - k * 0.75 + float(g.get_meta("rock", 0.0)))
 	(neck.get_node("Head") as Node3D).rotation.z = -0.15 + k * 0.45
 
 
@@ -177,6 +179,51 @@ static func giraffe_walk(g: Node3D, t: float, amount := 1.0) -> void:
 	(g.get_node("LegsA") as Node3D).rotation.z = sin(ph) * 0.2 * amount
 	(g.get_node("LegsB") as Node3D).rotation.z = -sin(ph) * 0.2 * amount
 	(g.get_node("Body") as Node3D).position.y = absf(sin(ph)) * 0.025 * amount
+	g.set_meta("rock", sin(ph * 2.0) * 0.06 * amount)
+
+
+## Four legs for a simple animal built in the game (no detailed model): each
+## leg hangs from its own pivot at the hip ("Legs/LF", "RF", "LH", "RH"), so
+## step_legs() can plant each hoof and swing it forward again. `hips`: leg id
+## -> hip position; `length` hip to ground.
+static func simple_legs(parent: Node3D, hips: Dictionary, length: float, thick: float, col: Color) -> Node3D:
+	var legs := Node3D.new()
+	legs.name = "Legs"
+	parent.add_child(legs)
+	var hoof := col.darkened(0.55)
+	for id in hips:
+		var pivot := Node3D.new()
+		pivot.name = String(id)
+		pivot.position = hips[id]
+		legs.add_child(pivot)
+		var k := Scenery3D.Kit.new()
+		k.tube(PackedVector3Array([Vector3(0, thick * 0.6, 0), Vector3(0, -length * 0.5, 0), Vector3(0, -length + thick * 0.5, 0)]), thick, thick * 0.7, col, col.darkened(0.15), 6)
+		k.blob(Scenery3D.xf(Vector3(0.0, -length + thick * 0.45, 0)), Vector3(thick * 0.95, thick * 0.6, thick * 0.9), hoof, 6)
+		var mi := MeshInstance3D.new()
+		mi.mesh = k.mesh()
+		var m := StandardMaterial3D.new()
+		m.vertex_color_use_as_albedo = true
+		m.vertex_color_is_srgb = true
+		m.roughness = 0.9
+		mi.material_override = m
+		pivot.add_child(mi)
+	legs.set_meta("length", length)
+	return legs
+
+
+## Steps simple_legs(): each hoof stays where it was put down while it
+## pushes back, then lifts and swings ahead (the gait's order and duty, as
+## Walk3D). `sweep` is how far a hoof travels each side of its hip (metres).
+static func step_legs(legs: Node3D, gait: Dictionary, cycles: float, sweep: float) -> void:
+	var length := float(legs.get_meta("length", 0.3))
+	var duty := float(gait.get("duty", 0.6))
+	var order: Dictionary = gait.get("order", {})
+	for pivot in legs.get_children():
+		var st := Walk3D.step_of(fposmod(cycles + float(order.get(String(pivot.name), 0.0)), 1.0), duty, 1.0)
+		var leg := pivot as Node3D
+		leg.rotation.z = atan2(st.x * sweep, length)
+		# a lifted leg folds a little shorter, so the hoof clears the ground
+		leg.scale = Vector3(1.0, 1.0 - 0.18 * st.y, 1.0)
 
 
 static func _eye() -> StandardMaterial3D:

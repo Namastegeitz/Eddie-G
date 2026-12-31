@@ -53,6 +53,19 @@ static func draw(ci: CanvasItem, animal: Dictionary, s: float, anim: Dictionary 
 	Draw.set_transform_matrix(ci, pre)
 
 
+## Where a limb has moved this frame (anim "limbs", PlayerLimbs.pose, slot
+## `i`): up the picture as it lifts or reaches forward, a little down as it
+## pushes back.
+static func _limb_off(anim: Dictionary, i: int, s: float) -> Vector2:
+	var lm: Array = anim.get("limbs", [])
+	if i >= lm.size():
+		return Vector2.ZERO
+	var q: Vector4 = lm[i]
+	# a sprawling leg sweeps about the vertical: forward is one way on the left, the other on the right
+	var reach := q.x + q.z * (-1.0 if i % 2 == 0 else 1.0)
+	return Vector2(0.0, -(q.w * 2.5 + absf(q.y) * 0.25 + clampf(reach, -1.0, 1.2) * 0.06) * s)
+
+
 static func _plan(ci: CanvasItem, look: Dictionary, s: float, anim: Dictionary) -> void:
 	match String(look.get("base", "mammal")):
 		"frog":
@@ -429,7 +442,7 @@ static func _mammal(ci: CanvasItem, look: Dictionary, s: float, anim: Dictionary
 	_tail(ci, look, s, anim, Vector2(0, -s * 0.12))
 	# legs
 	for sx in [-1.0, 1.0]:
-		Draw.shaded(ci, Vector2(sx * s * 0.15, -s * 0.05), s * 0.1, s * 0.07, p.darkened(0.2))
+		Draw.shaded(ci, Vector2(sx * s * 0.15, -s * 0.05) + _limb_off(anim, 2 if sx < 0.0 else 3, s), s * 0.1, s * 0.07, p.darkened(0.2))
 	if "shaggy" in extras:
 		_shaggy(ci, body, brx * 1.04, bry * 1.04, p.darkened(0.1), s)
 	Draw.shaded(ci, body, brx, bry, p)
@@ -439,9 +452,10 @@ static func _mammal(ci: CanvasItem, look: Dictionary, s: float, anim: Dictionary
 	# arms
 	var long_arms := "long_arms" in extras
 	for sx in [-1.0, 1.0]:
-		var ap := Vector2(sx * brx * 0.95, -s * (0.26 if long_arms else 0.32))
+		var lo := _limb_off(anim, 0 if sx < 0.0 else 1, s)
+		var ap := Vector2(sx * brx * 0.95, -s * (0.26 if long_arms else 0.32)) + lo * 0.5
 		Draw.shaded(ci, ap, s * 0.07, s * (0.17 if long_arms else 0.1), p.darkened(0.08), sx * 0.35)
-		var hand := ap + Vector2(sx * s * 0.04, s * (0.15 if long_arms else 0.08))
+		var hand := ap + lo * 0.5 + Vector2(sx * s * 0.04, s * (0.15 if long_arms else 0.08))
 		Draw.ellipse(ci, hand, s * 0.05, s * 0.04, col(look, "secondary") if "dark_hands" in extras else p.darkened(0.18))
 	# head
 	var h := Vector2(0, -s * 0.7)
@@ -535,11 +549,12 @@ static func _bird(ci: CanvasItem, look: Dictionary, s: float, anim: Dictionary) 
 	# legs
 	if flightless:
 		for sx in [-1.0, 1.0]:
-			Draw.line(ci, Vector2(sx * s * 0.1, -s * 0.2), Vector2(sx * s * 0.12, -s * 0.02), Color("6a6a5a"), s * 0.045, true)
-			Draw.ellipse(ci, Vector2(sx * s * 0.13, -s * 0.02), s * 0.07, s * 0.03, Color("5a5a4a"))
+			var fo := _limb_off(anim, 2 if sx < 0.0 else 3, s)
+			Draw.line(ci, Vector2(sx * s * 0.1, -s * 0.2), Vector2(sx * s * 0.12, -s * 0.02) + fo, Color("6a6a5a"), s * 0.045, true)
+			Draw.ellipse(ci, Vector2(sx * s * 0.13, -s * 0.02) + fo, s * 0.07, s * 0.03, Color("5a5a4a"))
 	else:
 		for sx in [-1.0, 1.0]:
-			Draw.ellipse(ci, Vector2(sx * s * 0.09, -s * 0.05), s * 0.06, s * 0.035, Color("4a3a2a"))
+			Draw.ellipse(ci, Vector2(sx * s * 0.09, -s * 0.05) + _limb_off(anim, 2 if sx < 0.0 else 3, s), s * 0.06, s * 0.035, Color("4a3a2a"))
 	Draw.shaded(ci, body, s * (0.3 if flightless else 0.26), s * (0.3 if flightless else 0.31), p)
 	Draw.shaded(ci, body + Vector2(0, s * 0.06), s * 0.17, s * 0.22, b)
 	_feathers(ci, body + Vector2(0, s * 0.08), s * 0.14, s * 0.16, b.darkened(0.15), s)
@@ -613,8 +628,9 @@ static func _frog(ci: CanvasItem, look: Dictionary, s: float, anim: Dictionary) 
 	_pattern_body(ci, look, body + Vector2(0, -s * 0.03), s * 0.3 * k, s * 0.22 * k, s)
 	# front legs
 	for sx in [-1.0, 1.0]:
-		Draw.ellipse(ci, Vector2(sx * s * 0.17, -s * 0.06), s * 0.05, s * 0.07, p.darkened(0.1))
-		Draw.ellipse(ci, Vector2(sx * s * 0.19, -s * 0.02), s * 0.05, s * 0.025, col(look, "accent") if look.get("pattern") == "side_bars" else p.darkened(0.25))
+		var ho := _limb_off(anim, 0 if sx < 0.0 else 1, s)
+		Draw.ellipse(ci, Vector2(sx * s * 0.17, -s * 0.06) + ho * 0.5, s * 0.05, s * 0.07, p.darkened(0.1))
+		Draw.ellipse(ci, Vector2(sx * s * 0.19, -s * 0.02) + ho, s * 0.05, s * 0.025, col(look, "accent") if look.get("pattern") == "side_bars" else p.darkened(0.25))
 	# head
 	var h := Vector2(0, -s * 0.5 * k)
 	Draw.shaded(ci, h, s * 0.3 * k, s * 0.18, p)
@@ -633,9 +649,11 @@ static func _snake(ci: CanvasItem, look: Dictionary, s: float, anim: Dictionary)
 	var b := col(look, "belly")
 	var t := float(anim.get("t", 0.0))
 	var w := s * 0.13
-	# coils
+	# coils (a wave runs up them as it moves: anim "limbs" slot 5)
+	var lm: Array = anim.get("limbs", [])
+	var wave: Vector4 = lm[4] if lm.size() > 4 else Vector4.ZERO
 	for i in 3:
-		var c := Vector2(0, -s * (0.1 + i * 0.12))
+		var c := Vector2(sin(wave.x - i * 1.2) * wave.z * s * 2.0, -s * (0.1 + i * 0.12))
 		var rx := s * (0.36 - i * 0.07)
 		var ry := s * (0.12 - i * 0.015)
 		var pts := Draw.ellipse_points(c, rx, ry, 0.0, 28)
@@ -680,7 +698,7 @@ static func _lizard(ci: CanvasItem, look: Dictionary, s: float, anim: Dictionary
 	_stripes(ci, body, s * 0.25, s * 0.26, sec, 3, s * 0.05, true)
 	Draw.ellipse(ci, body + Vector2(0, s * 0.12), s * 0.14, s * 0.08, acc)
 	for sx in [-1.0, 1.0]:
-		Draw.line(ci, Vector2(sx * s * 0.15, -s * 0.2), Vector2(sx * s * 0.22, -s * 0.03), p.darkened(0.15), s * 0.05, true)
+		Draw.line(ci, Vector2(sx * s * 0.15, -s * 0.2), Vector2(sx * s * 0.22, -s * 0.03) + _limb_off(anim, 0 if sx < 0.0 else 1, s), p.darkened(0.15), s * 0.05, true)
 	var h := Vector2(0, -s * 0.68)
 	Draw.poly(ci, PackedVector2Array([h + Vector2(-s * 0.18, s * 0.06), h + Vector2(0, -s * 0.26), h + Vector2(s * 0.18, s * 0.06), h + Vector2(0, s * 0.16)]), p)
 	Draw.ellipse(ci, h + Vector2(0, s * 0.03), s * 0.18, s * 0.13, p)
@@ -709,7 +727,7 @@ static func _glider(ci: CanvasItem, look: Dictionary, s: float, anim: Dictionary
 	_pattern_body(ci, look, c, s * 0.18, s * 0.27, s)
 	for sx in [-1.0, 1.0]:
 		Draw.ellipse(ci, c + Vector2(sx * s * 0.4 * spread, -s * 0.2), s * 0.04, s * 0.04, p.darkened(0.3))
-		Draw.ellipse(ci, Vector2(sx * s * 0.12, -s * 0.04), s * 0.06, s * 0.04, p.darkened(0.25))
+		Draw.ellipse(ci, Vector2(sx * s * 0.12, -s * 0.04) + _limb_off(anim, 2 if sx < 0.0 else 3, s), s * 0.06, s * 0.04, p.darkened(0.25))
 	var h := Vector2(0, -s * 0.72)
 	for sx in [-1.0, 1.0]:
 		Draw.ellipse(ci, h + Vector2(sx * s * 0.13, -s * 0.12), s * 0.06, s * 0.07, p.darkened(0.05))

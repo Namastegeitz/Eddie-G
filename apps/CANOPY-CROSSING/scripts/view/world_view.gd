@@ -479,7 +479,10 @@ class EntView extends Node2D:
 			modulate.a = 0.25
 		else:
 			modulate.a = 1.0
-		if e.platform and e.dive_period > 0.0:
+		if e.platform and e.dive_period > 0.0 and Swim.on():
+			# it sinks and rises slowly (the painter fades what is under water)
+			last_dive = wv.sim.world.ent_dive(lane, e, t)
+		elif e.platform and e.dive_period > 0.0:
 			var ds := wv.sim.world.ent_dive(lane, e, t)
 			var pr := e.dive_progress(wv.sim.world.lane_time(lane, t))
 			match ds:
@@ -509,12 +512,17 @@ class EntView extends Node2D:
 		# real steps follow the distance walked (content/walk.json); -1 = none
 		var lt := wv.sim.world.lane_time(lane, wv.sim.vt)
 		var walk := Walk3D.cycles(e.hazard, String(hz.get("art", {}).get("painter", "")), e.walked(lane.speed, lt), e.peak_speed(lane.speed), e.length)
-		HazardPainter.draw_entity(self, hz, e.length * WorldView.T, WorldView.T,
-			{"dir": dir, "t": wv.sim.vt, "speed": lane.speed, "colorblind": wv.colorblind, "walk": walk})
+		var o := {"dir": dir, "t": wv.sim.vt, "speed": lane.speed, "colorblind": wv.colorblind, "walk": walk}
+		if Swim.on():
+			o["swim"] = true
+			if e.platform and e.dive_period > 0.0:
+				o["depth"] = Swim.back_depth(e, lt)
+				o["change"] = Swim.back_change(e, lt)
+		HazardPainter.draw_entity(self, hz, e.length * WorldView.T, WorldView.T, o)
 		if face and wv.silly != null and wv.silly.key == key:
 			var hp := HazardPainter.head_pos(String(hz.get("art", {}).get("painter", "")), e.length * WorldView.T, WorldView.T, dir, wv.sim.vt)
 			HazardPainter.draw_silly(self, Vector2(hp.x, hp.y), hp.z, wv.silly.kind, wv.silly.amount(key), wv.sim.vt)
-		if e.platform and e.dive_period > 0.0 and last_dive == "warn":
+		if e.platform and e.dive_period > 0.0 and last_dive == "warn" and not Swim.on():
 			for i in 3:
 				Draw.ellipse_line(self, Vector2(e.length * WorldView.T * (0.25 + i * 0.25), 0), 6 + i * 2, 4 + i, Color(1, 1, 1, 0.6), 2)
 

@@ -97,6 +97,12 @@ func _ready() -> void:
 				await _promo()
 			"steps":
 				await _animal_steps()
+			"swim":
+				await _swim()
+			"legs":
+				await _animal_legs()
+			"angled":
+				await _angled_view()
 			"monarch":
 				await _monarchs()
 			"start":
@@ -139,6 +145,9 @@ func _ready() -> void:
 	await _opening()
 	await _promo()
 	await _animal_steps()
+	await _swim()
+	await _animal_legs()
+	await _angled_view()
 	await _monarchs()
 	await _easy_start()
 	await _free_look()
@@ -1380,6 +1389,9 @@ func _tap(pos: Vector2, finger: bool) -> void:
 
 func _first_person() -> void:
 	begin("First-person view")
+	# these checks step through the three original views; the angled trail
+	# view (between behind and first person) has its own section
+	RemoteConfig.config.flags["angled_view"] = false
 	Save.wipe()
 	Save.data.seen_intro = Content.playable_maps()
 	var main: Control = load("res://scenes/main.tscn").instantiate()
@@ -1642,6 +1654,7 @@ func _first_person() -> void:
 	main.queue_free()
 	await get_tree().process_frame
 	Save.wipe()
+	RemoteConfig.config.flags.erase("angled_view")
 	_scenes()
 
 
@@ -3280,6 +3293,423 @@ func _steps_in_run(on: bool) -> Dictionary:
 	gs._update_views(1.0 / 30.0)
 	var w1: Vector4 = m0.get_instance_shader_parameter("walk")
 	return {"ok": node.has_meta("steps") and shaded > 0 and plain == 0 and w1.y > 0.9 and absf(w1.x - w0.x) > 0.05, "detail": "%d stepping, %d plain, walk %s -> %s" % [shaded, plain, str(w0), str(w1)]}
+
+
+# ============================================================ crocodiles
+func _animal_legs() -> void:
+	begin("Every animal's legs move (switch animal_legs)")
+	Draw.detail = 2
+	check("switch animal_legs ships on", RemoteConfig.enabled("animal_legs") and Walk3D.legs_on() and PlayerLimbs.on())
+	var sim_src := ""
+	for f in DirAccess.get_files_at("res://scripts/sim"):
+		if f.ends_with(".gd"):
+			sim_src += FileAccess.get_file_as_string("res://scripts/sim/" + f)
+	# an exported pack holds the rules compiled, not as text: checked in the project run
+	if sim_src.length() > 1000 or FileAccess.file_exists("res://project.godot"):
+		check("nothing in the game rules reads the legs (looks only: every level plays the same)", sim_src.length() > 1000 and not ("PlayerLimbs" in sim_src) and not ("animal_legs" in sim_src) and not ("strike_reach" in sim_src))
+	else:
+		print("  (exported pack: the game rules are compiled, so their text is checked in the project run)")
+	# a striking snake or tiger: out fast, held while it can bite, back at the end
+	var r0 := HazardPainter.strike_reach(0.0)
+	var out_at := 1.0
+	var held := true
+	for i in 101:
+		var k := float(i) / 100.0
+		var r := HazardPainter.strike_reach(k)
+		if r >= 0.95 and out_at > k:
+			out_at = k
+		if k >= 0.13 and k <= 0.83:
+			held = held and r >= 0.95
+	check("a strike shoots out in the first eighth, holds while it can bite and draws back at the end", r0 < 0.01 and out_at <= 0.125 and held and HazardPainter.strike_reach(1.0) < 0.01, "out at %.2f" % out_at)
+	# gaits from the research (docs/research/animal-motion)
+	var g: Dictionary = Content.walk.get("gaits", {})
+	var down := func(gait: String, foot: String) -> float:
+		return fposmod(1.0 - float(g.get(gait, {}).get("order", {}).get(foot, 0.0)), 1.0)
+	var lat := [down.call("walk4", "LH"), down.call("walk4", "LF"), down.call("walk4", "RH"), down.call("walk4", "RF")]
+	check("elephants walk a lateral sequence (left hind, left fore, right hind, right fore)", lat[0] < lat[1] and lat[1] < lat[2] and lat[2] < lat[3], str(lat))
+	var pace_gap: float = down.call("pace_walk", "LF") - down.call("pace_walk", "LH")
+	check("giraffes walk in same-side pairs (each fore foot lands just after its hind foot)", String(Content.walk.animals.get("giraffe", {}).get("gait", "")) == "pace_walk" and pace_gap > 0.0 and pace_gap < 0.25, "gap %.2f" % pace_gap)
+	var gl := [down.call("gallop", "LH"), down.call("gallop", "RH"), down.call("gallop", "RF"), down.call("gallop", "LF")]
+	check("a charging tiger gallops: hind feet, then fore feet, going round (rotary)", String(Content.walk.animals.get("tiger", {}).get("gait", "")) == "gallop" and gl[0] < gl[1] and gl[1] < gl[2] and gl[2] < gl[3] and not Walk3D.rig_for("fauna_tiger").is_empty(), str(gl))
+	# no hoof or paw dips into the ground while it steps (every rig with upright legs)
+	var dips := []
+	var rigs: Dictionary = Content.walk.get("rigs", {})
+	var gait_of := {}
+	for hid in Content.hazards:
+		var painter := String(Content.hazard(hid).get("art", {}).get("painter", ""))
+		var hg := Walk3D.gait_for(hid, painter)
+		var md := Models3D.model_def(hid, painter)
+		if not hg.is_empty() and not md.is_empty():
+			gait_of[String(md.model)] = [String(hg.name), float(hg.stride)]
+	var tiger_g: Dictionary = Content.walk.animals.get("tiger", {})
+	gait_of["fauna_tiger"] = [String(tiger_g.get("gait", "")), float(tiger_g.get("stride", 0.6))]
+	var pm: Dictionary = Content.walk.get("player", {}).get("models", {})
+	for mid in pm:
+		gait_of[mid] = [String(pm[mid].gait), float(pm[mid].stride)]
+	var tested := 0
+	var gaits_air := {"hop": true}
+	for mid in rigs:
+		var rig: Dictionary = rigs[mid]
+		if String(rig.get("type", "")) != "legs" or not gait_of.has(mid):
+			continue
+		var gait: Dictionary = g.get(gait_of[mid][0], {})
+		var stride: float = gait_of[mid][1]
+		tested += 1
+		var low := 0.0
+		var low_swing := 0.0
+		for lg in rig.legs:
+			var fr := float(lg.get("foot_radius", lg.radius)) * 0.8
+			var fx := float(lg.foot[0])
+			var fs := float(lg.foot[1])
+			var fh := 0.16 * float(rig.hip) * 0.5
+			var off := float(gait.get("order", {}).get(String(lg.id), 0.0))
+			for pt in [Vector3(fx + fr, 0.0, fs), Vector3(fx - fr, 0.0, fs), Vector3(fx, 0.0, fs + fr), Vector3(fx, fh, fs - fr)]:
+				for i in 60:
+					var cyc := float(i) / 60.0
+					var q := Walk3D.deform(rig, gait, stride, cyc, pt)
+					if fposmod(cyc + off, 1.0) < float(gait.duty):
+						low = minf(low, q.y)
+					else:
+						low_swing = minf(low_swing, q.y)
+		if gaits_air.has(gait_of[mid][0]):
+			low_swing = 0.0   # a kangaroo's whole body is off the ground while its feet swing
+		if low < -0.004 or low_swing < -0.015:
+			dips.append("%s planted %.3f swinging %.3f" % [mid, low, low_swing])
+	check("no hoof, paw or knuckle dips into the ground as it steps (%d rigs)" % tested, dips.is_empty() and tested >= 10, str(dips))
+	# your own animal: a hop style for each, and every move starts and ends at rest
+	var styles: Dictionary = Content.walk.get("player", {}).get("styles", {})
+	var no_style := []
+	for id in Content.animal_order:
+		var st := PlayerLimbs.style_for(String(id), Content.animal(String(id)).get("look", {}))
+		if not styles.has(st):
+			no_style.append(id)
+	check("every one of your animals has a hop style (%d animals)" % Content.animal_order.size(), no_style.is_empty() and Content.animal_order.size() >= 50, str(no_style))
+	var snaps := []
+	var wild := []
+	for st in styles:
+		for hops in 4:
+			var p0 := PlayerLimbs.pose(st, 0.0, hops, 0.0, 1.0)
+			var p1 := PlayerLimbs.pose(st, 1.0, hops, 0.0, 1.0)
+			var rest := PlayerLimbs.pose(st, -1.0, hops, 0.0, 1.0)
+			for i in 4:
+				if p0[i].length() > 0.02 or p1[i].length() > 0.02 or rest[i].length() > 0.001:
+					snaps.append("%s %d" % [st, i])
+			for j in 21:
+				var pz := PlayerLimbs.pose(st, float(j) / 20.0, hops, 0.0, 1.0)
+				for i in 5:
+					if (i < 4 and absf(pz[i].x) > 1.2) or absf(pz[i].y) > 0.6 or absf(pz[i].z) > 1.0 or pz[i].w > 0.06 or pz[i].w < -0.001:
+						wild.append("%s %d" % [st, i])
+	check("each hop's limb move starts and ends at rest, so nothing snaps between hops", snaps.is_empty(), str(snaps.slice(0, 4)))
+	check("limbs stay within a natural swing (under 70 degrees, lifted under 6% of its height)", wild.is_empty(), str(wild.slice(0, 4)))
+	var turn := PlayerLimbs.pose("trot2", -1.0, 0, 8.0, 0.3)
+	check("turning on the spot shuffles the feet", turn[2].length() > 0.05 and PlayerLimbs.pose("trot2", -1.0, 0, 0.0, 0.3)[2].length() < 0.001)
+	# built animals: each limb is tagged and swings about its own hip or
+	# shoulder, the outline follows it, and no limb goes through the ground
+	Draw.detail = 2
+	var holder := Node3D.new()
+	add_child(holder)
+	var through := []
+	var still := []
+	var untagged := []
+	var built := 0
+	var walkers := []
+	for id in Content.animal_order:
+		var p3 := Player3D.new()
+		holder.add_child(p3)
+		p3.setup(Content.animal(String(id)))
+		if p3.detailed:
+			if not p3._walk.is_empty():
+				walkers.append(id)
+			p3.queue_free()
+			continue
+		built += 1
+		var lim: bool = p3.mat.get_shader_parameter("limbs") == true and (p3.outline == null or p3.outline.get_shader_parameter("limbs") == true)
+		var tags_seen := {}
+		var moved := 0.0
+		var lowest := 0.0
+		for mi in p3.rig.find_children("*", "MeshInstance3D", true, false):
+			var mesh: Mesh = (mi as MeshInstance3D).mesh
+			if mesh == null or not (mesh is ArrayMesh):
+				continue
+			var arr := mesh.surface_get_arrays(0)
+			var uv2 = arr[Mesh.ARRAY_TEX_UV2]
+			if uv2 == null or (uv2 as PackedVector2Array).is_empty():
+				continue
+			var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var xf: Transform3D = p3.rig.global_transform.affine_inverse() * (mi as MeshInstance3D).global_transform
+			for vi in range(0, vs.size(), 3):
+				var tg := int((uv2 as PackedVector2Array)[vi].x + 0.5)
+				if tg < 1:
+					continue
+				tags_seen[tg] = true
+				for j in 11:
+					var pose := p3.limb_pose(float(j) / 10.0, j % 4, 0.0, 1.0)
+					var q := PlayerLimbs.move(vs[vi], p3.limb_pivots[tg - 1], pose[tg - 1])
+					moved = maxf(moved, q.distance_to(vs[vi]))
+					lowest = minf(lowest, minf(0.0, (xf * q).y - maxf(0.0, (xf * vs[vi]).y) * 0.0))
+		if not lim or tags_seen.is_empty():
+			untagged.append(id)
+		elif moved < 0.02:
+			still.append("%s %s" % [id, p3.limb_style])
+		if lowest < -0.03:
+			through.append("%s %.3f" % [id, lowest])
+		p3.queue_free()
+	check("every built animal's limbs are tagged and the coat and outline move them (%d built)" % built, untagged.is_empty() and built >= 40, str(untagged.slice(0, 4)))
+	check("each built animal's limbs really move on a hop", still.is_empty(), str(still.slice(0, 4)))
+	check("no leg, arm or coil goes through the ground on any hop", through.is_empty(), str(through.slice(0, 4)))
+	var models_want: Array = []
+	for id in Content.animal_order:
+		var mid := String(Content.models.get("animals", {}).get(String(id), ""))
+		if Models3D.has_model(mid):
+			models_want.append(id)
+	check("your animals that are models step with their own legs on each hop (%d)" % walkers.size(), walkers.size() == models_want.size() and walkers.size() >= 5, "%s vs %s" % [str(walkers), str(models_want)])
+	# a model animal steps one gait cycle a hop
+	var gor := Player3D.new()
+	holder.add_child(gor)
+	gor.setup(Content.animal("western_gorilla"))
+	var rs := RunSim.new()
+	rs.face = Vector2i(0, 1)
+	var w0 := Vector4.ZERO
+	var w1 := Vector4.ZERO
+	if not gor._walk.is_empty():
+		gor.follow(rs, Vector2.ZERO, 0.0, 1.0 / 60.0)
+		w0 = (gor._walk.meshes[0] as MeshInstance3D).get_instance_shader_parameter("walk")
+		rs.hopping = true
+		rs.hop_t = 0.5
+		gor.follow(rs, Vector2.ZERO, 0.0, 1.0 / 60.0)
+		w1 = (gor._walk.meshes[0] as MeshInstance3D).get_instance_shader_parameter("walk")
+	check("a gorilla's knuckle-walk steps half a cycle by mid-hop", absf(w1.x - w0.x - 0.5) < 0.05 and w1.y > 0.9, "%s -> %s" % [str(w0), str(w1)])
+	gor.queue_free()
+	# the bird's-eye view: the same moves drawn flat
+	var anim := {"limbs": PlayerLimbs.pose("trot2", 0.25, 0, 0.0, 1.0)}
+	check("in the bird's-eye view the feet and hands move with the hop too", AnimalPainter._limb_off(anim, 0, 76.0).length() > 1.0 and AnimalPainter._limb_off({}, 0, 76.0) == Vector2.ZERO)
+	# crossing animals with no model: simple legs that step in diagonal pairs
+	var legs_n := Critters3D.simple_legs(holder, {"LF": Vector3(0.3, 0.3, 0.1), "RF": Vector3(0.3, 0.3, -0.1), "LH": Vector3(-0.3, 0.3, 0.1), "RH": Vector3(-0.3, 0.3, -0.1)}, 0.28, 0.05, Color.BROWN)
+	var trot: Dictionary = g.get("trot", {})
+	Critters3D.step_legs(legs_n, trot, 0.1, 0.2)
+	var a1 := (legs_n.get_node("LF") as Node3D).rotation.z
+	var a2 := (legs_n.get_node("RH") as Node3D).rotation.z
+	var a3 := (legs_n.get_node("RF") as Node3D).rotation.z
+	check("crossing animals without a model get legs that step in diagonal pairs", legs_n.get_child_count() == 4 and absf(a1 - a2) < 0.001 and absf(a1 - a3) > 0.05, "%.2f %.2f %.2f" % [a1, a2, a3])
+	# switch off: the old figures come back
+	RemoteConfig.config.flags["animal_legs"] = false
+	var old := Player3D.new()
+	holder.add_child(old)
+	old.setup(Content.animal("jaguar"))
+	var oldm := Player3D.new()
+	holder.add_child(oldm)
+	oldm.setup(Content.animal("western_gorilla"))
+	check("switch animal_legs off brings back the old figures", old.limb_style == "" and old.legs != null and oldm._walk.is_empty() and not Walk3D.legs_on())
+	RemoteConfig.config.flags["animal_legs"] = true
+	holder.queue_free()
+	await get_tree().process_frame
+
+
+func _angled_view() -> void:
+	begin("The angled trail view (switch angled_view)")
+	check("switch angled_view ships on", RemoteConfig.enabled("angled_view"))
+	Save.wipe()
+	Save.data.tutorial_done = true
+	Save.data.seen_intro = Content.playable_maps()
+	for shape_v in [Vector2(720, 1280), Vector2(1280, 720)]:
+		var shape: Vector2 = shape_v
+		var tag := "portrait" if shape.y > shape.x else "landscape"
+		var holder := Control.new()
+		holder.size = shape
+		add_child(holder)
+		var gs: Control = load("res://scripts/ui/game_screen.gd").new()
+		gs.setup({"mode": "journey", "map": "amazon", "stage": 2, "seed": 7, "animal": "jaguar"})
+		holder.add_child(gs)
+		gs.size = shape
+		for i in 4:
+			await get_tree().process_frame
+		var vs: Array = gs.views()
+		check("%s: the eye button steps bird's-eye, behind, angled, first person" % tag, vs == ["bird", "chase", "angled", "fpv"], str(vs))
+		var seen := [gs.view]
+		for i in 4:
+			gs.toggle_view()
+			seen.append(gs.view)
+		check("%s: the eye button (X) steps bird's-eye, behind, angled, first person, bird's-eye" % tag, seen == ["bird", "chase", "angled", "fpv", "bird"], str(seen))
+		gs.set_view("angled", false)
+		var wv3: WorldView3D = gs.wv3
+		for i in 40:
+			gs._update_views(1.0 / 60.0)
+		var cam: Camera3D = wv3.cam
+		var vp := Vector2(wv3.vp3.size)
+		var sim: RunSim = gs.sim
+		var dp: Vector2 = sim.display_pos()
+		var pp: Vector3 = wv3.player.global_position if wv3.player else Vector3(dp.x, 0.0, -dp.y)
+		var q := cam.unproject_position(pp + Vector3(0, 0.3, 0))
+		var side := cam.position.x - pp.x
+		check("%s: the camera sits up and off to the side, turned along the trail" % tag, wv3.mode == "chase" and wv3.angled and side > 1.0 and cam.rotation_degrees.y > 15.0 and cam.position.y > 1.5, "side %.2f yaw %.1f up %.2f" % [side, cam.rotation_degrees.y, cam.position.y])
+		check("%s: your animal is in the middle of the picture" % tag, not cam.is_position_behind(pp) and q.x > vp.x * 0.25 and q.x < vp.x * 0.75 and q.y > vp.y * 0.2 and q.y < vp.y * 0.9, str(q) + " of " + str(vp))
+		var row0: int = sim.row
+		gs.set_view("chase", false)
+		for i in 5:
+			gs._update_views(1.0 / 60.0)
+		check("%s: back to the view from behind, the camera faces straight up the trail again" % tag, not wv3.angled and absf(cam.rotation_degrees.y) < 0.5 and sim.row == row0)
+		holder.queue_free()
+		await get_tree().process_frame
+	RemoteConfig.config.flags["angled_view"] = false
+	var gs2: Control = load("res://scripts/ui/game_screen.gd").new()
+	gs2.setup({"mode": "journey", "map": "amazon", "stage": 2, "seed": 7, "animal": "jaguar"})
+	check("switch angled_view off: the eye button skips it", not ("angled" in gs2.views()))
+	gs2.free()
+	RemoteConfig.config.flags.erase("angled_view")
+
+
+func _swim() -> void:
+	begin("Crocodiles swim, sink slowly and rise slowly (switch croc_swim)")
+	check("switch croc_swim ships on", RemoteConfig.enabled("croc_swim") and Swim.on())
+	# the game rules alone decide when a caiman carries you and when a crocodile bites
+	var sim_src := ""
+	for f in DirAccess.get_files_at("res://scripts/sim"):
+		if f.ends_with(".gd"):
+			sim_src += FileAccess.get_file_as_string("res://scripts/sim/" + f)
+	# an exported pack holds the rules compiled, not as text: checked in the project run
+	if sim_src.length() > 1000 or FileAccess.file_exists("res://project.godot"):
+		check("nothing in the game rules reads the swimming (looks only: every level plays the same)", sim_src.length() > 1000 and not ("Swim." in sim_src) and not ("croc_swim" in sim_src))
+	else:
+		print("  (exported pack: the game rules are compiled, so their text is checked in the project run)")
+	# a caiman's back: out of the water whenever it carries you, eyes only or under when it doesn't
+	var dv: Dictionary = Content.hazard("caiman_back").get("dive", {})
+	var e := Ent.new()
+	e.hazard = "caiman_back"
+	e.length = 2.0
+	e.dive_period = 7.0
+	e.dive_phase = 0.37
+	e.dive_warn = float(dv.get("warn", 1.2))
+	e.dive_under = float(dv.get("under", 1.8))
+	var wrong := []
+	var jump := 0.0
+	var prev := Swim.back_depth(e, 0.0)
+	var deepest := 0.0
+	var gone_at := -1.0
+	var back_at := -1.0
+	var t := 0.0
+	while t < e.dive_period * 2.0:
+		var d := Swim.back_depth(e, t)
+		var st := e.dive_state(t)
+		if st == "under" and d < Swim.AWASH - 0.001:
+			wrong.append("under %.2f: %.2f" % [t, d])
+		if st != "under" and d > Swim.AWASH + 0.001:
+			wrong.append("%s %.2f: %.2f" % [st, t, d])
+		jump = maxf(jump, absf(d - prev))
+		deepest = maxf(deepest, d)
+		var u := fposmod(t + e.dive_phase, e.dive_period)
+		if gone_at < 0.0 and d > 0.99:
+			gone_at = u
+		if gone_at >= 0.0 and back_at < 0.0 and u > gone_at and d < 0.01:
+			back_at = u
+		prev = d
+		t += 0.01
+	check("a caiman's back is out of the water whenever it carries you, and only its eyes or nothing when it doesn't", wrong.is_empty(), str(wrong.slice(0, 4)))
+	check("it sinks and rises slowly: no jumps, all the way under", jump < 0.03 and deepest > 0.99, "biggest step %.3f in 0.01 s, deepest %.2f" % [jump, deepest])
+	check("going under takes over a second and a half; coming back up over a second", gone_at >= 1.5 and back_at - (e.dive_warn + e.dive_under - Swim.RISE_UNDER) >= 1.0, "gone at %.2f s, riding high again at %.2f s" % [gone_at, back_at])
+	# a lurking crocodile
+	var lane := Lane.new()
+	var p := {"period": 6.0, "phase": 0.0, "warn": 1.1, "active": 1.0}
+	var hidden_bite := []
+	var max_jaw := 0.0
+	var ljump := 0.0
+	var lprev := float(Swim.lurker(p, 0.0).depth)
+	for i in 600:
+		var tt := i * 0.01
+		var st2: Array = lane.pred_state(p, tt)
+		var pose := Swim.lurker(p, tt)
+		if st2[0] == "active" and not bool(pose.show):
+			hidden_bite.append(tt)
+		if st2[0] == "active":
+			max_jaw = maxf(max_jaw, float(pose.jaw))
+		ljump = maxf(ljump, absf(float(pose.depth) - lprev))
+		lprev = float(pose.depth)
+	check("a lurking crocodile is out of the water for its whole bite", hidden_bite.is_empty(), str(hidden_bite.slice(0, 4)))
+	var early := Swim.lurker(p, 1.0)
+	check("ripples first, then its eyes and nostrils come up before it lunges", not bool(Swim.lurker(p, 0.2).show) and bool(early.show) and float(early.depth) > 0.4 and float(early.jaw) == 0.0, "depth %.2f" % float(early.depth))
+	check("its jaws open wide and snap shut within the bite", max_jaw > 0.9 and float(Swim.lurker(p, 2.05).jaw) < 0.05, "widest %.2f" % max_jaw)
+	check("it sinks back slowly after the bite, eyes last", bool(Swim.lurker(p, 2.4).show) and not bool(Swim.lurker(p, 2.1 + Swim.SINK_AFTER + 0.05).show) and ljump < 0.08, "biggest step %.3f" % ljump)
+	var pd := p.duplicate()
+	pd["distracted_until"] = 10.0
+	check("a distracted crocodile stays down", not bool(Swim.lurker(pd, 1.5).show))
+	# the shader's sums (Walk3D.deform mirrors them): legs, wave and jaws
+	var rig := Walk3D.rig_for("fauna_croc")
+	var gait: Dictionary = Content.walk.gaits.swim
+	var lg: Dictionary = rig.legs[0]
+	var foot := Vector3(float(lg.foot[0]), 0.01, float(lg.foot[1]))
+	var tucked := Walk3D.deform(rig, gait, 1.0, 0.0, foot, 1.0, true)
+	var spread0 := Walk3D.deform(rig, gait, 0.0, 0.25, foot, 1.0, true)
+	var spread1 := Walk3D.deform(rig, gait, 0.0, 0.75, foot, 1.0, true)
+	check("swimming fast it folds its legs back flat against its flanks", absf(tucked.z) < absf(foot.z) - 0.03 and tucked.x < foot.x, "%s -> %s" % [str(foot), str(tucked)])
+	check("drifting slowly it keeps its legs spread and paddles", absf(spread0.z) > absf(tucked.z) + 0.03 and spread0.distance_to(spread1) > 0.03, "%.3f apart" % spread0.distance_to(spread1))
+	var head_sway := 0.0
+	var tail_sway := 0.0
+	for k in 8:
+		var cy := k / 8.0
+		head_sway = maxf(head_sway, absf(Walk3D.deform(rig, gait, 1.0, cy, Vector3(0.95, 0.15, 0.0), 1.0, true).z))
+		tail_sway = maxf(tail_sway, absf(Walk3D.deform(rig, gait, 1.0, cy, Vector3(0.02, 0.05, 0.0), 1.0, true).z))
+	check("the swimming wave grows from a steady head to the tail tip", head_sway < 0.015 and tail_sway > 0.06, "head %.3f, tail tip %.3f (shares of its length)" % [head_sway, tail_sway])
+	var upper := Walk3D.deform(rig, gait, 1.0, 0.0, Vector3(0.98, 0.17, 0.0), 1.0, true, 1.0)
+	var lower := Walk3D.deform(rig, gait, 1.0, 0.0, Vector3(0.98, 0.09, 0.0), 1.0, true, 1.0)
+	check("its upper jaw opens about the hinge behind its eyes; the lower jaw stays", upper.y > 0.25 and absf(lower.y - 0.09) < 0.005, "upper %.3f, lower %.3f" % [upper.y, lower.y])
+	RemoteConfig.config.flags["croc_swim"] = false
+	var off := Swim.on()
+	RemoteConfig.config.flags["croc_swim"] = true
+	check("switch croc_swim off brings back the old dive and lunge", not off and Swim.on())
+	# in a real run: a caiman's back in the view from behind follows the slow sink
+	Save.wipe()
+	Save.data.tutorial_done = true
+	Save.data.seen_intro = Content.playable_maps()
+	Save.set_setting("first_person", true)
+	var main: Control = load("res://scenes/main.tscn").instantiate()
+	add_child(main)
+	await get_tree().process_frame
+	var found := await _swim_in_run()
+	check("in the view from behind, a caiman's back sits at its sinking depth", found.ok, found.detail)
+	main.queue_free()
+	await get_tree().process_frame
+
+
+func _swim_in_run() -> Dictionary:
+	Game.start_run({"mode": "journey", "map": "amazon", "stage": 6, "seed": 5, "animal": "poison_dart_frog", "view": "chase"})
+	await get_tree().process_frame
+	var gs = Game.current
+	gs.started = true
+	gs.blocking = false
+	var v3 = gs.wv3
+	var row := -1
+	var idx := -1
+	for r in range(1, 200):
+		var ents: Array = gs.world.lane(r).ents
+		for i in ents.size():
+			if String(ents[i].hazard) == "caiman_back" and ents[i].dive_period > 0.0:
+				row = r
+				idx = i
+		if row >= 0:
+			break
+	if row < 0:
+		return {"ok": false, "detail": "no diving caimans in the run"}
+	var worst := 0.0
+	var seen := 0
+	var depths := []
+	for step in 12:
+		gs.sim.row = row - 1
+		gs.sim.max_row = row - 1
+		gs.sim.x = 4.5
+		gs.sim.state = "play"
+		gs.sim.wt += 0.45
+		gs.sim.vt = gs.sim.wt
+		gs._update_views(1.0 / 30.0)
+		var n: Node3D = v3._ents.get("%d:%d" % [row, idx])
+		if n == null or not is_instance_valid(n):
+			continue
+		var l: Lane = gs.world.lane(row)
+		var e: Ent = l.ents[idx]
+		var lt: float = gs.world.lane_time(l, gs.sim.vt)
+		var d := Swim.back_depth(e, lt)
+		depths.append(snappedf(d, 0.01))
+		worst = maxf(worst, absf(n.position.y - Swim.back_y(d, e.length)))
+		seen += 1
+	return {"ok": seen >= 8 and worst < 0.02 and depths.max() > 0.3, "detail": "%d looks, worst %.3f m off, depths %s" % [seen, worst, str(depths)]}
 
 
 # ============================================================ monarchs

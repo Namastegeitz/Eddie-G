@@ -568,6 +568,8 @@ func views() -> Array:
 	if RemoteConfig.enabled("first_person"):
 		if RemoteConfig.enabled("chase_view") and (cfg.get("mode", "") != "tutorial" or Game.start_view() != ""):
 			out.append("chase")
+			if RemoteConfig.enabled("angled_view") and cfg.get("mode", "") != "tutorial":
+				out.append("angled")
 		out.append("fpv")
 	return out
 
@@ -1329,7 +1331,7 @@ func _cond(c: String) -> bool:
 	if c == "birdseye":
 		return view == "bird"
 	if c == "chase":
-		return view == "chase"
+		return view in ["chase", "angled"]
 	if c == "next_covered":
 		return world.lane(sim.row + 1).covered
 	if c == "" or c == "start":

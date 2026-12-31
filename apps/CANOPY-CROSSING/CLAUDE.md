@@ -109,6 +109,30 @@ view, where, steps, status) and `activity/*`.
   Contact sheets: `tools/walk_sheet.tscn` (`--2d`, `--monarch`). Remote switch
   `animal_steps`. Tests: phase audit `--only=steps` (foot slip under 5% of
   body length, measured with `Walk3D.deform`, the shader's sums in GDScript).
+- **Animal legs, croc swim, angled view (since 2026-12-31)**: looks only,
+  nothing in `RunSim` reads them. Your animal: `scripts/view/player_limbs.gd`
+  (`PlayerLimbs`, switch `animal_legs`): built figures tag each limb's
+  vertices in UV2 (`Scenery3D.Kit.tag`; 1 LF, 2 RF, 3 LH, 4 RH, 5 a snake's
+  coils) and both the coat and the outline shader move them
+  (`PlayerLimbs.SHADER`, uniforms `limbs`, `limb_pivot`, `limb_pose`): no
+  extra draw calls (the mammal's separate Feet mesh is gone). Hop styles per
+  animal and kind in `content/walk.json` "player" (`styles`, `animals`,
+  `bases`); `Player3D.limb_pose()` adds `PlayerLimbs.grounded()` so no foot
+  dips below the ground. Model animals (gorilla, orangutan, lemur, poison
+  dart frog, cassowary) step through `Walk3D.setup_gait()` (rigs in
+  walk.json "rigs", gaits `vault`, `bound`, `frog_hop`, `run2`; one cycle a
+  hop; `Player3D._walk_outline()` so the outline follows). 2D:
+  `AnimalPainter._limb_off()` from anim "limbs" (`player_view.gd`).
+  Pictures: `tools/limb_sheet.tscn` (`--only=`, `--yaw=`, `--pitch=`).
+  Hazards: research in `docs/research/animal-motion/`; gaits `walk4`
+  (lateral), `pace_walk` (giraffe), `gallop` (tiger, rig `fauna_tiger`),
+  planted hooves stay level in the shader; `Critters3D.simple_legs()/step_legs()`
+  for animals without a model; `HazardPainter.strike_reach()` for strikes.
+  `tools/walk_sheet.tscn` takes `--yaw=`/`--pitch=`. Crocodiles:
+  `scripts/view/swim.gd` (`Swim`, switch `croc_swim`). Angled trail view:
+  GameScreen view `"angled"` = WorldView3D mode "chase" with `angled`
+  (`ANGLED` framing; switch `angled_view`; launch with `--angled`). Tests:
+  phase audit `--only=legs`, `--only=swim`, `--only=angled`.
 - **Monarch butterflies (since 2026-12-29)**: `scripts/view/monarch_3d.gd`
   (`Monarch3D`): one mesh and one shared material (wing picture
   `assets/world/monarch_wing.png` from `tools/make_monarch.py`; flapping in

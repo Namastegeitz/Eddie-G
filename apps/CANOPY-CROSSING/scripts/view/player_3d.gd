@@ -27,6 +27,12 @@ var tail: Node3D
 var legs: Node3D                 # back legs (frogs kick them out on a hop) or feet
 var wings: Array[Node3D] = []    # birds' wings, gliders' membranes
 var ears: Array[Node3D] = []
+var _walk := {}                  # Walk3D's info when your animal is a model whose legs step
+var _walk_per_hop := 1.0
+var _shuffle := 0.0
+var limb_style := ""             # PlayerLimbs hop style ("" when the limbs don't move)
+var limb_pivots: Array[Vector4] = [Vector4.ZERO, Vector4.ZERO, Vector4.ZERO, Vector4.ZERO, Vector4.ZERO]
+var limb_contacts: Array = []    # each limb's lowest points at rest (PlayerLimbs.grounded)
 var tongue: Node3D
 var shadow: MeshInstance3D
 var bubble: MeshInstance3D
@@ -64,6 +70,7 @@ static var _bubble_mat: StandardMaterial3D
 static var _ripple_mat: StandardMaterial3D
 static var _dust_mat: StandardMaterial3D
 static var _outline_shader: Shader
+static var _walk_outline_shader: Shader
 
 
 ## Builds the figure for an animal. `look_override` is the equipped skin's
@@ -85,7 +92,15 @@ func setup(animal: Dictionary, look_override: Dictionary = {}) -> void:
 	if look_override.is_empty() and Draw.detail > 0 and Models3D.has_model(model_id):
 		_detailed(model_id, size)
 	else:
+		if PlayerLimbs.on() and Draw.detail > 0:
+			limb_style = PlayerLimbs.style_for(String(animal.get("id", "")), look)
 		_built(size)
+		if limb_style != "":
+			_find_contacts()
+			for m in [mat, outline]:
+				if m:
+					m.set_shader_parameter("limbs", true)
+					m.set_shader_parameter("limb_pivot", limb_pivots)
 	if lively and mat:
 		mat.next_pass = outline
 	_make_bubble()
@@ -105,6 +120,17 @@ func _detailed(model_id: String, size: float) -> void:
 	rig.add_child(m)
 	height = want
 	head = m
+	if PlayerLimbs.on():
+		# its legs step on each hop (content/walk.json "player" "models")
+		var pw: Dictionary = Content.walk.get("player", {}).get("models", {}).get(model_id, {})
+		if not pw.is_empty():
+			_walk = Walk3D.setup_gait(m, model_id, String(pw.get("gait", "")), float(pw.get("stride", 0.6)), lively)
+			_walk_per_hop = float(pw.get("per_hop", 1.0))
+			if not _walk.is_empty() and lively:
+				# the outline follows the legs too
+				outline = ShaderMaterial.new()
+				outline.shader = _walk_outline()
+				Walk3D._set_rig(outline, _walk.rig, {"gait": _walk.gait, "name": _walk.name})
 	if lively:
 		_define(m)
 
@@ -258,6 +284,66 @@ static func xf(pos: Vector3, yaw := 0.0, pitch := 0.0, roll := 0.0, s := 1.0) ->
 	return Scenery3D.xf(pos, yaw, pitch, roll, s)
 
 
+## Each limb's pose this frame (PlayerLimbs.pose), lifted so no foot or
+## hand goes through the ground.
+func limb_pose(k: float, hops: int, turn: float, clock: float) -> Array[Vector4]:
+	return PlayerLimbs.grounded(PlayerLimbs.pose(limb_style, k, hops, turn, clock), limb_pivots, limb_contacts)
+
+
+## The lowest points of each tagged limb at rest: its front, back, sides and
+## bottom, near the ground.
+func _find_contacts() -> void:
+	var by_tag := {}
+	for mi in rig.find_children("*", "MeshInstance3D", false, false):
+		var mesh := (mi as MeshInstance3D).mesh as ArrayMesh
+		if mesh == null:
+			continue
+		var arr := mesh.surface_get_arrays(0)
+		var uv2 = arr[Mesh.ARRAY_TEX_UV2]
+		if uv2 == null or (uv2 as PackedVector2Array).is_empty():
+			continue
+		var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		for vi in vs.size():
+			var tg := int((uv2 as PackedVector2Array)[vi].x + 0.5) - 1
+			if tg >= 0 and tg < 4:
+				if not by_tag.has(tg):
+					by_tag[tg] = PackedVector3Array()
+				by_tag[tg].append((mi as MeshInstance3D).transform * vs[vi])
+	limb_contacts = [PackedVector3Array(), PackedVector3Array(), PackedVector3Array(), PackedVector3Array()]
+	for tg in by_tag:
+		var pts: PackedVector3Array = by_tag[tg]
+		var low := INF
+		for v in pts:
+			low = minf(low, v.y)
+		var ext := [null, null, null, null, null]   # lowest, most forward, back, left, right
+		for v in pts:
+			if v.y > low + 0.03:
+				continue
+			if ext[0] == null or v.y < ext[0].y:
+				ext[0] = v
+			if ext[1] == null or v.z < ext[1].z:
+				ext[1] = v
+			if ext[2] == null or v.z > ext[2].z:
+				ext[2] = v
+			if ext[3] == null or v.x < ext[3].x:
+				ext[3] = v
+			if ext[4] == null or v.x > ext[4].x:
+				ext[4] = v
+		for v in ext:
+			if v != null:
+				limb_contacts[tg].append(v)
+
+
+## Starts a limb in a kit (when this animal's limbs move): the vertices
+## added next belong to slot `i` (PlayerLimbs.SLOTS), swinging about `pivot`.
+## Set k.tag = 0 after the limb.
+func _limb(k: Scenery3D.Kit, i: int, pivot: Vector3, wave := false) -> void:
+	if limb_style == "":
+		return
+	k.tag = i + 1
+	limb_pivots[i] = Vector4(pivot.x, pivot.y, pivot.z, 1.0 if wave else 0.0)
+
+
 ## A tube made of alternating colour bands (ringed tails).
 static func banded(k: Scenery3D.Kit, pts: PackedVector3Array, r0: float, r1: float, a: Color, b: Color, bands: int, seg: int) -> void:
 	var curve := Curve3D.new()
@@ -323,15 +409,25 @@ func _mammal() -> void:
 	for sx2 in [-1.0, 1.0]:
 		var sh := Vector3(sx2 * 0.25 * wide, 0.48, -0.04)
 		var hand := Vector3(sx2 * 0.3 * wide, 0.1 if long_arms else 0.24, -0.12)
+		_limb(bk, 0 if sx2 < 0.0 else 1, sh)
 		bk.tube(PackedVector3Array([sh, sh.lerp(hand, 0.5) + Vector3(sx2 * 0.03, 0, 0), hand]), 0.07, 0.055, coat(p.darkened(0.08), body_coat), coat(p.darkened(0.12), body_coat), 7)
 		bk.blob(xf(hand), Vector3(0.065, 0.055, 0.07), plain(sec if "dark_hands" in extras else p.darkened(0.2)), seg)
-	_mesh(rig, bk, "Body")
-	# feet poking out in front, on a pivot at the hips (they tuck up on a hop)
-	legs = _node(rig, "Feet", Vector3(0, 0.18, 0))
+		bk.tag = 0
+	# feet poking out in front, each swinging from its hip (one pivot for both
+	# when the limbs don't move: they tuck up on a hop)
 	var fk := Scenery3D.Kit.new()
+	if limb_style != "":
+		fk = bk
+	else:
+		legs = _node(rig, "Feet", Vector3(0, 0.18, 0))
 	for sx3 in [-1.0, 1.0]:
-		fk.blob(xf(Vector3(sx3 * 0.15 * wide, -0.125, -0.13)), Vector3(0.085, 0.06, 0.12), coat(p.darkened(0.2), 1.0 if stripes_on_legs else 0.0), seg)
-	_mesh(legs, fk)
+		var hip := Vector3(sx3 * 0.15 * wide, 0.18, 0.0)
+		_limb(fk, 2 if sx3 < 0.0 else 3, hip)
+		fk.blob(xf(Vector3(sx3 * 0.15 * wide, -0.125, -0.13) + (Vector3(0, 0.18, 0) if fk == bk else Vector3.ZERO)), Vector3(0.085, 0.06, 0.12), coat(p.darkened(0.2), 1.0 if stripes_on_legs else 0.0), seg)
+		fk.tag = 0
+	_mesh(rig, bk, "Body")
+	if legs:
+		_mesh(legs, fk)
 	_tail_mammal(seg)
 	# the head, on a pivot at its centre
 	head = _node(rig, "Head", Vector3(0, 0.74, -0.02))
@@ -567,11 +663,16 @@ func _bird() -> void:
 			bk.blob(xf(Vector3(sx * 0.04, by + 0.28, -0.14)), Vector3(0.03, 0.07, 0.03), plain(c("wattle", "#e0242c")), 7)
 	# feet (long scaly legs for the flightless)
 	for sx2 in [-1.0, 1.0]:
+		_limb(bk, 2 if sx2 < 0.0 else 3, Vector3(sx2 * 0.1, by - 0.2 if fl else 0.13, 0.0))
 		if fl:
 			bk.tube(PackedVector3Array([Vector3(sx2 * 0.1, by - 0.2, 0.0), Vector3(sx2 * 0.11, 0.12, -0.02), Vector3(sx2 * 0.12, 0.02, -0.04)]), 0.05, 0.04, plain(Color("6a6a5a")), plain(Color("5a5a4a")), 7)
+		elif limb_style != "":
+			# a short shank, so a lifted foot stays joined to the body
+			bk.tube(PackedVector3Array([Vector3(sx2 * 0.1, 0.15, 0.0), Vector3(sx2 * 0.1, 0.02, -0.02)]), 0.025, 0.02, plain(Color("4a3a2a")), plain(Color("3a2a1a")), 5)
 		for toe in 3:
 			var ta := (toe - 1) * 0.45
 			bk.tube(PackedVector3Array([Vector3(sx2 * 0.1, 0.025, -0.03), Vector3(sx2 * 0.1 + sin(ta) * 0.09, 0.015, -0.03 - cos(ta) * 0.09)]), 0.022, 0.014, plain(Color("4a3a2a") if not fl else Color("5a5a4a")), plain(Color("3a2a1a")), 5)
+		bk.tag = 0
 	_mesh(rig, bk, "Body")
 	# wings folded at the sides (they flap on a hop)
 	for sx3 in [-1.0, 1.0]:
@@ -680,8 +781,10 @@ func _frog() -> void:
 	bk.blob(xf(Vector3(0, 0.22 * k, 0.05)), Vector3(0.32, 0.22, 0.3) * k, coat(p), seg)
 	bk.blob(xf(Vector3(0, 0.15, -0.1)), Vector3(0.24, 0.13, 0.2) * k, plain(b), seg)
 	for sx in [-1.0, 1.0]:
+		_limb(bk, 0 if sx < 0.0 else 1, Vector3(sx * 0.16, 0.16, -0.2))
 		bk.tube(PackedVector3Array([Vector3(sx * 0.16, 0.16, -0.2), Vector3(sx * 0.2, 0.08, -0.26), Vector3(sx * 0.21, 0.02, -0.3)]), 0.045, 0.035, coat(p.darkened(0.1)), plain(p.darkened(0.15)), 7)
 		bk.blob(xf(Vector3(sx * 0.22, 0.015, -0.33)), Vector3(0.06, 0.02, 0.05), plain(acc if look.get("pattern") == "side_bars" else p.darkened(0.25)), 8)
+		bk.tag = 0
 	_mesh(rig, bk, "Body")
 	# back legs folded at the hips; they kick out behind on a hop
 	legs = _node(rig, "Legs", Vector3(0, 0.14, 0.16))
@@ -723,7 +826,9 @@ func _snake() -> void:
 		pts.append(Vector3(cos(a) * r, 0.08 + u * 0.24, sin(a) * r + 0.06))
 	pts.append(Vector3(0.0, 0.42, -0.08))
 	pts.append(Vector3(0.0, 0.54, -0.14))
+	_limb(bk, 4, Vector3(0.0, 0.06, 0.0), true)
 	bk.tube(pts, 0.035, 0.085, coat(p), coat(p), seg)
+	bk.tag = 0
 	_mesh(rig, bk, "Body")
 	head = _node(rig, "Head", Vector3(0, 0.6, -0.2))
 	var hk := Scenery3D.Kit.new()
@@ -753,8 +858,10 @@ func _lizard() -> void:
 	for sx in [-1.0, 1.0]:
 		for fz in [-0.18, 0.16]:
 			var hip := Vector3(sx * 0.14, 0.26, fz)
+			_limb(bk, (0 if fz < 0.0 else 2) + (0 if sx < 0.0 else 1), hip)
 			bk.tube(PackedVector3Array([hip, hip + Vector3(sx * 0.1, 0.02, 0.0), Vector3(sx * 0.2, 0.0, fz)]), 0.035, 0.025, plain(p.darkened(0.1)), plain(p.darkened(0.2)), 6)
 			bk.blob(xf(Vector3(sx * 0.2, 0.015, fz)), Vector3(0.04, 0.02, 0.04), plain(p.darkened(0.25)), 6)
+			bk.tag = 0
 	_mesh(rig, bk, "Body")
 	tail = _node(rig, "Tail", Vector3(0, 0.28, 0.26))
 	var tk := Scenery3D.Kit.new()
@@ -785,7 +892,9 @@ func _glider() -> void:
 	bk.blob(xf(Vector3(0, 0.36, 0.03)), Vector3(0.2, 0.28, 0.2), coat(p), seg)
 	bk.blob(xf(Vector3(0, 0.32, -0.08)), Vector3(0.12, 0.2, 0.12), plain(b), seg)
 	for sx in [-1.0, 1.0]:
+		_limb(bk, 2 if sx < 0.0 else 3, Vector3(sx * 0.12, 0.2, -0.02))
 		bk.blob(xf(Vector3(sx * 0.12, 0.05, -0.08)), Vector3(0.06, 0.045, 0.09), plain(p.darkened(0.25)), 8)
+		bk.tag = 0
 	_mesh(rig, bk, "Body")
 	# the gliding membranes, folded like a cape (they spread on a hop)
 	for sx2 in [-1.0, 1.0]:
@@ -1082,6 +1191,17 @@ func _animate_parts(sim: RunSim, dt: float) -> void:
 		head.rotation = Vector3(-arc * 0.2 + sin(t * 1.7) * 0.03 - (_nod * 0.7 if lively else 0.0), sin(t * 0.6) * 0.12 + look_y, 0.0)
 	if tail:
 		tail.rotation = Vector3(arc * 0.5 + flop * 0.5, sin(t * (2.2 if base == "mammal" else 1.4)) * 0.3 - _wob * 1.5, 0.0)
+	if not _walk.is_empty():
+		# one cycle of its gait a hop (from the hop's start), a little more
+		# when it turns on the spot
+		_shuffle += absf(_yaw_v) * dt * 0.12 if lively else 0.0
+		var done := float(_hops) - (1.0 - hop if sim.hopping else 0.0)
+		Walk3D.set_cycles(_walk, done * _walk_per_hop + _shuffle, 1.0, 0.0, float(_walk.stride))
+	if limb_style != "":
+		var pose := limb_pose(sim.hop_t if sim.hopping else -1.0, _hops, _yaw_v if lively else 0.0, t)
+		for m in [mat, outline]:
+			if m:
+				m.set_shader_parameter("limb_pose", pose)
 	if legs:
 		if base == "frog":
 			legs.rotation.x = -arc * 1.1
@@ -1163,9 +1283,13 @@ render_mode unshaded, cull_front, shadows_disabled, fog_disabled;
 uniform vec4 line : source_color = vec4(0.055, 0.045, 0.035, 1.0);
 uniform float width = 1.6;
 uniform float fade = 1.0;
+""" + PlayerLimbs.SHADER + """
 void vertex() {
-	vec4 clip = PROJECTION_MATRIX * (MODELVIEW_MATRIX * vec4(VERTEX, 1.0));
-	vec3 vn = mat3(MODELVIEW_MATRIX) * NORMAL;
+	vec3 P = VERTEX;
+	vec3 N = NORMAL;
+	limb_move(P, N, UV2.x);
+	vec4 clip = PROJECTION_MATRIX * (MODELVIEW_MATRIX * vec4(P, 1.0));
+	vec3 vn = mat3(MODELVIEW_MATRIX) * N;
 	vec2 d = (PROJECTION_MATRIX * vec4(vn, 0.0)).xy * VIEWPORT_SIZE;
 	float l = length(d);
 	if (l > 0.0001) { d /= l; }
@@ -1181,6 +1305,15 @@ void fragment() {
 }
 """
 	return _outline_shader
+
+
+## The outline for a model whose legs step: the same edge, moved by the
+## walk (Walk3D's rig and the model's own "walk" step).
+static func _walk_outline() -> Shader:
+	if _walk_outline_shader == null:
+		_walk_outline_shader = Shader.new()
+		_walk_outline_shader.code = _outline().code.replace("void vertex() {", Walk3D._RIG + "\nvoid vertex() {").replace("	limb_move(P, N, UV2.x);", "	float g = 0.0;\n	walk_vertex(P, N, g);")
+	return _walk_outline_shader
 
 
 ## Each kind of death: squashed flat, sinks, scorched, tumbles away, or
@@ -1230,7 +1363,8 @@ uniform float fade = 1.0;
 uniform float burn = 0.0;
 varying vec3 lp;
 varying vec3 ln;
-void vertex() { lp = VERTEX; ln = NORMAL; }
+""" + PlayerLimbs.SHADER + """
+void vertex() { lp = VERTEX; ln = NORMAL; limb_move(VERTEX, NORMAL, UV2.x); }
 vec3 hash3(vec3 p) {
 	p = vec3(dot(p, vec3(127.1, 311.7, 74.7)), dot(p, vec3(269.5, 183.3, 246.1)), dot(p, vec3(113.5, 271.9, 124.6)));
 	return fract(sin(p) * 43758.5453);

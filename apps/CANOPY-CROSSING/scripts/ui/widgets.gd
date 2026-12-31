@@ -617,8 +617,8 @@ class EyeButton extends Control:
 	signal pressed
 
 	const TOUCH_PAD := 18.0
-	const NAMES := {"chase": "Behind", "fpv": "First person", "bird": "Bird's-eye"}
-	const SAY := {"chase": "Switch to the view from behind", "fpv": "Switch to first person", "bird": "Switch to bird's-eye view"}
+	const NAMES := {"chase": "Behind", "angled": "Angled", "fpv": "First person", "bird": "Bird's-eye"}
+	const SAY := {"chase": "Switch to the view from behind", "angled": "Switch to the angled trail view", "fpv": "Switch to first person", "bird": "Switch to bird's-eye view"}
 	var target := "fpv":
 		set(v):
 			target = v if NAMES.has(v) else "fpv"
@@ -667,7 +667,7 @@ class EyeButton extends Control:
 			var k := fposmod(t * 1.4, 1.0)
 			Draw.ellipse_line(self, c, r * (1.0 + k * 0.5), r * (1.0 + k * 0.5), Color(1, 0.85, 0.3, 1.0 - k), 5)
 		Draw.ellipse(self, c + Vector2(0, 4), r, r, Color(0, 0, 0, 0.3))
-		Draw.ellipse(self, c, r, r, {"chase": Color("c8702a"), "fpv": Color("2a6fe0")}.get(target, Color("2a8a5a")))
+		Draw.ellipse(self, c, r, r, {"chase": Color("c8702a"), "angled": Color("9a4ab0"), "fpv": Color("2a6fe0")}.get(target, Color("2a8a5a")))
 		if target != "bird":
 			var ec := c if target == "fpv" else c + Vector2(0, -r * 0.2)
 			var er := r if target == "fpv" else r * 0.8
@@ -681,9 +681,9 @@ class EyeButton extends Control:
 			Draw.poly(self, pts, Color.WHITE)
 			Draw.ellipse(self, ec, er * 0.26, er * 0.26, Color("1a3a6a") if target == "fpv" else Color("5a2a0a"))
 			Draw.ellipse(self, ec + Vector2(-er * 0.08, -er * 0.08), er * 0.08, er * 0.08, Color.WHITE)
-			if target == "chase":
-				# your animal, seen from behind, in front of the eye
-				var hc := c + Vector2(0, r * 0.48)
+			if target in ["chase", "angled"]:
+				# your animal, seen from behind (or from the side, for the angled view), in front of the eye
+				var hc := c + Vector2(r * 0.18 if target == "angled" else 0.0, r * 0.48)
 				var ol := Color("5a2a0a")
 				for sx in [-1.0, 1.0]:
 					Draw.ellipse(self, hc + Vector2(sx * r * 0.2, -r * 0.2), r * 0.12, r * 0.12, ol)

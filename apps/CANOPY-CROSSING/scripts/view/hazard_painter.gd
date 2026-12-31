@@ -6,7 +6,7 @@ extends RefCounted
 ##
 ## Entities: origin at the entity's left edge, lane centre at y = 0.
 
-const ANIMATED := ["roll_log", "boulder", "ants", "soldier_ant", "herd", "runner", "vine", "caiman_back", "lilypad", "boat", "bridge", "lizard", "crab", "kangaroo", "giraffe"]
+const ANIMATED := ["roll_log", "boulder", "ants", "soldier_ant", "herd", "runner", "vine", "caiman_back", "lilypad", "boat", "bridge", "lizard", "crab", "kangaroo", "giraffe", "cart"]
 
 static var _sprites := {}
 # real steps (content/walk.json, switch animal_steps) for the animal being
@@ -121,7 +121,7 @@ static func draw_entity(ci: CanvasItem, hz: Dictionary, len_px: float, T: float,
 		"lilypad":
 			_lilypad(ci, cl, L, T, t)
 		"caiman_back":
-			_caiman_back(ci, cl, L, T, dir, t)
+			_caiman_back(ci, cl, L, T, dir, t, o)
 		"branch":
 			_branch(ci, cl, L, T)
 		"boat":
@@ -251,6 +251,12 @@ static func _cart(ci: CanvasItem, cl: Dictionary, L: float, T: float, dir: int) 
 	var bx := L * 0.78 if dir > 0 else L * 0.22
 	var a := c(cl, "animal")
 	Draw.shadow(ci, Vector2(bx + 4, 6), T * 0.36, T * 0.24, 0.2)
+	if _cyc >= 0.0 and Walk3D.legs_on():
+		# the zebu's hooves: each put down and left while it pulls, then swung ahead
+		for lx in [-0.22, 0.22]:
+			for ly in [-1.0, 1.0]:
+				var st := _step(_leg(lx > 0.0, ly, dir))
+				Draw.ellipse(ci, Vector2(bx + dir * (lx * T + T * 0.12 * st.x), ly * T * (0.17 + 0.03 * st.y)), T * 0.05 * (1.0 + 0.3 * st.y), T * 0.04 * (1.0 + 0.3 * st.y), a.darkened(0.35 - 0.12 * st.y))
 	Draw.ellipse(ci, Vector2(bx, 0), T * 0.34, T * 0.22, a)
 	Draw.ellipse(ci, Vector2(bx - dir * T * 0.05, -T * 0.02), T * 0.12, T * 0.1, a.darkened(0.08))
 	Draw.ellipse(ci, Vector2(bx + dir * T * 0.36, 0), T * 0.13, T * 0.11, a.darkened(0.05))
@@ -646,61 +652,161 @@ static func _lilypad(ci: CanvasItem, cl: Dictionary, L: float, T: float, t: floa
 
 ## A caiman floating low: tapering tail, armoured back (rows of keeled
 ## scutes, a double crest down the tail), splayed legs, a long snout with
-## raised eyes (slit pupils) and nostrils at the tip.
-static func _caiman_back(ci: CanvasItem, cl: Dictionary, L: float, T: float, dir: int, t: float) -> void:
+## raised eyes (slit pupils) and nostrils at the tip. Swimming (Swim, "swim"
+## in o): a wave runs from its neck to its tail tip, growing as it goes, its
+## legs fold back against its flanks, and "depth" (0..1) sinks it slowly:
+## the back goes under first, the eyes and nostrils last.
+static func _caiman_back(ci: CanvasItem, cl: Dictionary, L: float, T: float, dir: int, t: float, o := {}) -> void:
 	var b := c(cl, "body")
 	var ridge := c(cl, "ridge", "#3a4a26")
 	var eye := c(cl, "eye", "#e8c83a")
 	var d := float(dir)
 	var x0 := 0.0 if dir > 0 else L
 	var ax := func(f: float) -> float: return x0 + d * f * L
+	var swim := bool(o.get("swim", false))
+	# drifting under half a body length a second it paddles on spread legs;
+	# faster it folds them back and swims with its tail (Walk3D.swim_speed)
+	var sp01 := Walk3D.swim_speed(absf(float(o.get("speed", 0.0))) / maxf(0.1, L / T))
+	var wave := _swim_wave(L, t, sp01) if swim else {}
+	var wy := func(f: float) -> float: return _wave_at(wave, f)
+	var depth := clampf(float(o.get("depth", 0.0)), 0.0, 1.0)
+	var change := float(o.get("change", 0.0))
+	# how far under: the back by "awash", then the head
+	var sub_back := smoothstep(0.0, Swim.AWASH, depth)
+	var sub_head := smoothstep(Swim.AWASH, 0.92, depth)
+	var water := Color("1d4a4f")
+	var under := func(col: Color, a: float) -> Color:
+		var k := col.lerp(water, sub_back * 0.5)
+		k.a = col.a * a
+		return k
+	var body_a := lerpf(1.0, 0.3, sub_back) * lerpf(1.0, 0.58, sub_head)
+	var back_a := (1.0 - sub_back * 0.75) * (1.0 - sub_head)
+	var feat_a := 1.0 - sub_head
 	# outline from tail tip round the snout and back: half-widths along the length
 	var prof := [[0.0, 0.01], [0.12, 0.05], [0.3, 0.12], [0.45, 0.24], [0.6, 0.27], [0.7, 0.24], [0.76, 0.17], [0.82, 0.15], [0.92, 0.11], [0.99, 0.07], [1.0, 0.0]]
 	var top := PackedVector2Array()
 	var bot := PackedVector2Array()
 	for pr in prof:
 		var x: float = ax.call(float(pr[0]))
-		top.append(Vector2(x, -float(pr[1]) * T))
-		bot.append(Vector2(x, float(pr[1]) * T))
+		var yc: float = wy.call(float(pr[0]))
+		top.append(Vector2(x, yc - float(pr[1]) * T))
+		bot.append(Vector2(x, yc + float(pr[1]) * T))
 	var outline := top.duplicate()
 	for i in range(bot.size() - 2, 0, -1):
 		outline.append(bot[i])
-	Draw.shadow(ci, Vector2(L * 0.5 + 4, T * 0.12), L * 0.5, T * 0.2, 0.2)
-	# legs, splayed just under the surface
-	for f in [0.42, 0.66]:
-		for sy in [-1.0, 1.0]:
-			var hip := Vector2(ax.call(f), sy * T * 0.2)
-			var sw := sin(t * 3.0 + f * 9.0) * T * 0.03
-			Draw.polyline(ci, PackedVector2Array([hip, hip + Vector2(-d * T * 0.05 + sw, sy * T * 0.14), hip + Vector2(d * T * 0.04 + sw, sy * T * 0.2)]), b.darkened(0.15), maxf(3.0, T * 0.05), true)
-	Draw.poly(ci, outline, b)
+	if sub_back < 0.99:
+		Draw.shadow(ci, Vector2(L * 0.5 + 4, T * 0.12), L * 0.5, T * 0.2, 0.2 * (1.0 - sub_back))
+	if swim and Draw.outline == 0.0:
+		_caiman_water(ci, L, T, t, depth, change, ax, wy, feat_a)
+	if swim:
+		# spread legs paddle in diagonal pairs (the hind feet most); fast, they
+		# fold back flat against the flanks and sway with the body
+		var tuck := float(wave.get("tuck", 0.85)) * sp01
+		var order: Dictionary = Content.walk.get("gaits", {}).get("swim", {}).get("order", {})
+		for f in [0.42, 0.66]:
+			for sy in [-1.0, 1.0]:
+				var hip := Vector2(ax.call(f), wy.call(f) + sy * T * 0.2)
+				var ph := float(order.get(_leg(f > 0.6, sy, dir), 0.0))
+				var pa: float = 0.35 * (0.45 if f > 0.6 else 1.0) * sin(TAU * (float(wave.cyc) + ph)) * (1.0 - tuck) * sy * d
+				var knee := hip + Vector2(-d * T * 0.05, sy * T * 0.14).lerp(Vector2(-d * T * 0.1, sy * T * 0.07), tuck).rotated(pa)
+				var foot := hip + Vector2(d * T * 0.04, sy * T * 0.2).lerp(Vector2(-d * T * 0.22, sy * T * 0.07), tuck).rotated(pa)
+				foot.y += (wy.call(f - 0.08) - wy.call(f)) * tuck
+				Draw.polyline(ci, PackedVector2Array([hip, knee, foot]), under.call(b.darkened(0.15), body_a), maxf(3.0, T * 0.05), true)
+	else:
+		# legs, splayed just under the surface
+		for f in [0.42, 0.66]:
+			for sy in [-1.0, 1.0]:
+				var hip := Vector2(ax.call(f), sy * T * 0.2)
+				var sw := sin(t * 3.0 + f * 9.0) * T * 0.03
+				Draw.polyline(ci, PackedVector2Array([hip, hip + Vector2(-d * T * 0.05 + sw, sy * T * 0.14), hip + Vector2(d * T * 0.04 + sw, sy * T * 0.2)]), b.darkened(0.15), maxf(3.0, T * 0.05), true)
+	Draw.poly(ci, outline, under.call(b, body_a))
 	if Draw.outline > 0.0:
 		return
 	# lighter flanks, darker spine
-	Draw.polyline(ci, PackedVector2Array([Vector2(ax.call(0.05), 0), Vector2(ax.call(0.7), 0)]), b.darkened(0.15), T * 0.14, true)
+	var spine := PackedVector2Array()
+	for k in 6:
+		var fs := lerpf(0.05, 0.7, k / 5.0)
+		spine.append(Vector2(ax.call(fs), wy.call(fs)))
+	Draw.polyline(ci, spine, under.call(b.darkened(0.15), body_a), T * 0.14, true)
 	# scutes: four rows on the body, a double crest down the tail
-	for row in [-0.15, -0.055, 0.055, 0.15]:
-		var n := 7
-		for i in n:
-			var f2 := lerpf(0.42, 0.7, float(i) / (n - 1))
-			var w := T * 0.036
-			var p := Vector2(ax.call(f2), float(row) * T * (0.85 if absf(row) > 0.1 else 1.0))
-			Draw.rrect(ci, Rect2(p.x - w, p.y - w * 0.7, w * 2.0, w * 1.4), w * 0.4, ridge.darkened(0.08 * (i % 2)))
-			Draw.line(ci, p - Vector2(w * 0.6, 0), p + Vector2(w * 0.6, 0), ridge.darkened(0.35), 1.5, true)
-	for i in 9:
-		var f3 := lerpf(0.06, 0.4, i / 8.0)
-		var off := lerpf(0.012, 0.05, i / 8.0) * T
-		for sy2 in [-1.0, 1.0]:
-			Draw.ellipse(ci, Vector2(ax.call(f3), sy2 * off), T * 0.03, T * 0.018, ridge.darkened(0.15))
-	# head: eye bumps, eyes with slit pupils, nostrils
-	for sy3 in [-1.0, 1.0]:
-		var ep := Vector2(ax.call(0.8), sy3 * T * 0.09)
-		Draw.ellipse(ci, ep, T * 0.06, T * 0.05, b.darkened(0.1))
-		Draw.ellipse(ci, ep + Vector2(d * T * 0.01, 0), T * 0.04, T * 0.034, eye)
-		Draw.ellipse(ci, ep + Vector2(d * T * 0.015, 0), T * 0.008, T * 0.028, Color("111111"))
-		Draw.ellipse(ci, ep + Vector2(0, -T * 0.012), T * 0.012, T * 0.01, Color(1, 1, 1, 0.7))
-		Draw.ellipse(ci, Vector2(ax.call(0.97), sy3 * T * 0.025), T * 0.016, T * 0.013, b.darkened(0.35))
-	Draw.ellipse(ci, Vector2(ax.call(0.97), 0), T * 0.05, T * 0.04, b.darkened(0.08))
-	var _tt := t
+	if back_a > 0.02:
+		for row in [-0.15, -0.055, 0.055, 0.15]:
+			var n := 7
+			for i in n:
+				var f2 := lerpf(0.42, 0.7, float(i) / (n - 1))
+				var w := T * 0.036
+				var p := Vector2(ax.call(f2), wy.call(f2) + float(row) * T * (0.85 if absf(row) > 0.1 else 1.0))
+				Draw.rrect(ci, Rect2(p.x - w, p.y - w * 0.7, w * 2.0, w * 1.4), w * 0.4, under.call(ridge.darkened(0.08 * (i % 2)), back_a))
+				Draw.line(ci, p - Vector2(w * 0.6, 0), p + Vector2(w * 0.6, 0), under.call(ridge.darkened(0.35), back_a), 1.5, true)
+		for i in 9:
+			var f3 := lerpf(0.06, 0.4, i / 8.0)
+			var off := lerpf(0.012, 0.05, i / 8.0) * T
+			for sy2 in [-1.0, 1.0]:
+				Draw.ellipse(ci, Vector2(ax.call(f3), wy.call(f3) + sy2 * off), T * 0.03, T * 0.018, under.call(ridge.darkened(0.15), back_a))
+	# head: eye bumps, eyes with slit pupils, nostrils: the last to go under
+	if feat_a > 0.02:
+		var hy: float = wy.call(0.85)
+		# the third eyelid slides across just before it goes under
+		var blink := 1.0
+		if change > 0.0:
+			blink = 1.0 - smoothstep(Swim.AWASH - 0.08, Swim.AWASH, depth) * (1.0 - smoothstep(Swim.AWASH + 0.06, Swim.AWASH + 0.16, depth)) * 0.85
+		for sy3 in [-1.0, 1.0]:
+			var ep := Vector2(ax.call(0.8), hy + sy3 * T * 0.09)
+			Draw.ellipse(ci, ep, T * 0.06, T * 0.05, _fade(b.darkened(0.1), feat_a))
+			Draw.ellipse(ci, ep + Vector2(d * T * 0.01, 0), T * 0.04, T * 0.034 * blink, _fade(eye, feat_a))
+			Draw.ellipse(ci, ep + Vector2(d * T * 0.015, 0), T * 0.008, T * 0.028 * blink, _fade(Color("111111"), feat_a))
+			if blink > 0.6:
+				Draw.ellipse(ci, ep + Vector2(0, -T * 0.012), T * 0.012, T * 0.01, Color(1, 1, 1, 0.7 * feat_a))
+			Draw.ellipse(ci, Vector2(ax.call(0.97), hy + sy3 * T * 0.025), T * 0.016, T * 0.013, _fade(b.darkened(0.35), feat_a))
+		Draw.ellipse(ci, Vector2(ax.call(0.97), hy), T * 0.05, T * 0.04, _fade(b.darkened(0.08), feat_a))
+
+
+static func _fade(col: Color, a: float) -> Color:
+	return Color(col.r, col.g, col.b, col.a * a)
+
+
+## The swimming wave for this frame: cycles (from the distance swum, or a
+## slow idle beat), and the head and tail-tip sway in pixels.
+static func _swim_wave(L: float, t: float, sp01 := 1.0) -> Dictionary:
+	var g: Dictionary = Content.walk.get("gaits", {}).get("swim", {})
+	var cyc := _cyc if _cyc >= 0.0 else Swim.idle_cycles(t)
+	# the tail beats wider when the tail alone drives it (as the shader)
+	return {"cyc": cyc, "head": float(g.get("head", 0.008)) * L, "tail": float(g.get("tail", 0.09)) * L * lerpf(0.55, 1.0, sp01),
+		"waves": float(g.get("waves", 0.85)), "tuck": float(g.get("tuck", 0.85))}
+
+
+## Sideways offset of the body at f (0 tail tip .. 1 snout): it grows from
+## the steady head to the tail tip and travels backwards along the body.
+static func _wave_at(w: Dictionary, f: float) -> float:
+	if w.is_empty():
+		return 0.0
+	var k := 1.0 - clampf(f, 0.0, 1.0)
+	return (float(w.head) + (float(w.tail) - float(w.head)) * k * k) * sin(TAU * float(w.cyc) - k * float(w.waves) * TAU)
+
+
+## The water round a swimming caiman: a soft V from its snout, rings while
+## it sinks or rises (round its eyes, and along its back as it settles),
+## and a few bubbles as it slides under.
+static func _caiman_water(ci: CanvasItem, L: float, T: float, t: float, depth: float, change: float, ax: Callable, wy: Callable, feat_a: float) -> void:
+	var tip := Vector2(ax.call(1.0), wy.call(1.0))
+	if feat_a > 0.05:
+		# a Kelvin wake: each arm 19.5 degrees off its path, whatever its speed
+		for sy in [-1.0, 1.0]:
+			Draw.line(ci, tip, Vector2(ax.call(0.5), wy.call(0.5) + sy * L * 0.5 * 0.354), Color(1, 1, 1, 0.22 * feat_a), 2, true)
+	if absf(change) < 0.05 or depth <= 0.01 or depth >= 0.99:
+		return
+	var strength := clampf(absf(change), 0.35, 1.0)
+	for i in 2:
+		var rk := fposmod(t * 1.1 + i * 0.5, 1.0)
+		var ra := 0.5 * (1.0 - rk) * strength
+		Draw.ellipse_line(ci, Vector2(ax.call(0.86), wy.call(0.86)), T * (0.12 + rk * 0.3), T * (0.09 + rk * 0.22), Color(1, 1, 1, ra), 2)
+		if depth < Swim.AWASH + 0.12:
+			Draw.ellipse_line(ci, Vector2(ax.call(0.5), wy.call(0.5)), L * (0.26 + rk * 0.1), T * (0.22 + rk * 0.14), Color(1, 1, 1, ra * 0.7), 2)
+	# bubbles from its nostrils as it breathes out, just before it sinks
+	if change > 0.0 and (depth > Swim.AWASH or depth < 0.14):
+		for j in 3:
+			var bk := fposmod(t * 0.8 + j * 0.33, 1.0)
+			Draw.ellipse(ci, Vector2(ax.call(0.93 - j * 0.05), wy.call(0.9) + sin(j * 2.1 + t) * T * 0.06), T * (0.02 + bk * 0.02), T * (0.02 + bk * 0.02), Color(1, 1, 1, 0.55 * (1.0 - bk)))
 
 
 static func _branch(ci: CanvasItem, cl: Dictionary, L: float, T: float) -> void:
@@ -781,7 +887,10 @@ static func draw_pred(ci: CanvasItem, hz: Dictionary, p: Dictionary, T: float, s
 	var cl: Dictionary = hz.get("art", {}).get("colors", {})
 	match String(p.kind):
 		"surfacer":
-			_croc(ci, cl, float(p.span) * T, T, state, prog, t)
+			if Swim.on():
+				_croc_swim(ci, cl, p, float(p.span) * T, T, state, prog, t)
+			else:
+				_croc(ci, cl, float(p.span) * T, T, state, prog, t)
 		"striker":
 			if String(hz.get("art", {}).get("painter", "")) == "tiger":
 				_tiger(ci, cl, p, T, state, prog, t, reveal)
@@ -801,34 +910,87 @@ static func _croc(ci: CanvasItem, cl: Dictionary, span: float, T: float, state: 
 			Draw.ellipse(ci, Vector2(span * 0.12, -4), 4, 3, Color(1, 1, 1, 0.5))
 		"active":
 			var open := sin(minf(1.0, prog * 2.5) * PI) * 0.5 + 0.2
-			var b := c(cl, "body")
-			Draw.ellipse(ci, Vector2(0, 0), span * 0.55, T * 0.32, Color(1, 1, 1, 0.25))
-			var jaw := T * 0.08 + open * T * 0.22
-			Draw.poly(ci, PackedVector2Array([Vector2(-span * 0.5, -jaw), Vector2(span * 0.45, -T * 0.06), Vector2(span * 0.45, T * 0.06), Vector2(-span * 0.5, jaw)]), Color("8a2a2a"))
-			Draw.poly(ci, PackedVector2Array([Vector2(-span * 0.5, -jaw - T * 0.08), Vector2(span * 0.5, -T * 0.12), Vector2(span * 0.5, -T * 0.02), Vector2(-span * 0.5, -jaw)]), b)
-			Draw.poly(ci, PackedVector2Array([Vector2(-span * 0.5, jaw), Vector2(span * 0.5, T * 0.02), Vector2(span * 0.5, T * 0.12), Vector2(-span * 0.5, jaw + T * 0.08)]), b.darkened(0.1))
-			# pink mouth, teeth on both jaws
-			Draw.poly(ci, PackedVector2Array([Vector2(-span * 0.42, -jaw * 0.7), Vector2(span * 0.38, -T * 0.04), Vector2(span * 0.38, T * 0.04), Vector2(-span * 0.42, jaw * 0.7)]), Color("c86a6a"))
-			for i in 7:
-				var x := -span * 0.42 + i * span * 0.13
-				var f := float(i) / 6.0
-				var ty := lerpf(jaw, T * 0.07, f)
-				Draw.poly(ci, PackedVector2Array([Vector2(x, -ty), Vector2(x + 6, -ty), Vector2(x + 3, -ty + 9)]), Color("f2ecd8"))
-				Draw.poly(ci, PackedVector2Array([Vector2(x + 4, ty), Vector2(x + 10, ty), Vector2(x + 7, ty - 9)]), Color("f2ecd8"))
-			# scutes on the head, raised eyes with slit pupils, nostrils at the tip
-			if Draw.outline == 0.0:
-				for i in 4:
-					Draw.rrect(ci, Rect2(-span * 0.45 + i * span * 0.07, -jaw - T * 0.075, span * 0.05, T * 0.035), 3, b.darkened(0.25))
-			for ey in [-1.0, 1.0]:
-				var ep := Vector2(-span * 0.25, -jaw - T * 0.06 + ey * T * 0.02)
-				Draw.ellipse(ci, ep, 9, 8, b.darkened(0.15))
-				Draw.ellipse(ci, ep, 6.5, 6, c(cl, "eye"))
-				Draw.ellipse(ci, ep, 1.8, 5, Color.BLACK)
-			Draw.ellipse(ci, Vector2(span * 0.47, -T * 0.09), 4, 3, b.darkened(0.35))
-			Draw.ellipse(ci, Vector2(span * 0.47, -T * 0.05), 4, 3, b.darkened(0.35))
+			_croc_jaws(ci, cl, span, T, open, 1.0)
 		_:
 			var b2 := sin(t * 3.0) * 0.5 + 0.5
 			Draw.ellipse(ci, Vector2(0, 0), 4 + b2 * 2, 3, Color(1, 1, 1, 0.18))
+
+
+## The crocodile's head seen from above with its jaws `open` (0.2 .. 0.7 of
+## the old bite) and see-through by `a` (it fades as it sinks).
+static func _croc_jaws(ci: CanvasItem, cl: Dictionary, span: float, T: float, open: float, a: float) -> void:
+	var b := _fade(c(cl, "body"), a)
+	Draw.ellipse(ci, Vector2(0, 0), span * 0.55, T * 0.32, _fade(Color(1, 1, 1, 0.25), a))
+	var jaw := T * 0.08 + open * T * 0.22
+	Draw.poly(ci, PackedVector2Array([Vector2(-span * 0.5, -jaw), Vector2(span * 0.45, -T * 0.06), Vector2(span * 0.45, T * 0.06), Vector2(-span * 0.5, jaw)]), _fade(Color("8a2a2a"), a))
+	Draw.poly(ci, PackedVector2Array([Vector2(-span * 0.5, -jaw - T * 0.08), Vector2(span * 0.5, -T * 0.12), Vector2(span * 0.5, -T * 0.02), Vector2(-span * 0.5, -jaw)]), b)
+	Draw.poly(ci, PackedVector2Array([Vector2(-span * 0.5, jaw), Vector2(span * 0.5, T * 0.02), Vector2(span * 0.5, T * 0.12), Vector2(-span * 0.5, jaw + T * 0.08)]), b.darkened(0.1))
+	# pink mouth, teeth on both jaws
+	Draw.poly(ci, PackedVector2Array([Vector2(-span * 0.42, -jaw * 0.7), Vector2(span * 0.38, -T * 0.04), Vector2(span * 0.38, T * 0.04), Vector2(-span * 0.42, jaw * 0.7)]), _fade(Color("c86a6a"), a))
+	for i in 7:
+		var x := -span * 0.42 + i * span * 0.13
+		var f := float(i) / 6.0
+		var ty := lerpf(jaw, T * 0.07, f)
+		Draw.poly(ci, PackedVector2Array([Vector2(x, -ty), Vector2(x + 6, -ty), Vector2(x + 3, -ty + 9)]), _fade(Color("f2ecd8"), a))
+		Draw.poly(ci, PackedVector2Array([Vector2(x + 4, ty), Vector2(x + 10, ty), Vector2(x + 7, ty - 9)]), _fade(Color("f2ecd8"), a))
+	# scutes on the head, raised eyes with slit pupils, nostrils at the tip
+	if Draw.outline == 0.0:
+		for i in 4:
+			Draw.rrect(ci, Rect2(-span * 0.45 + i * span * 0.07, -jaw - T * 0.075, span * 0.05, T * 0.035), 3, b.darkened(0.25))
+	for ey in [-1.0, 1.0]:
+		var ep := Vector2(-span * 0.25, -jaw - T * 0.06 + ey * T * 0.02)
+		Draw.ellipse(ci, ep, 9, 8, b.darkened(0.15))
+		Draw.ellipse(ci, ep, 6.5, 6, _fade(c(cl, "eye"), a))
+		Draw.ellipse(ci, ep, 1.8, 5, _fade(Color.BLACK, a))
+	Draw.ellipse(ci, Vector2(span * 0.47, -T * 0.09), 4, 3, b.darkened(0.35))
+	Draw.ellipse(ci, Vector2(span * 0.47, -T * 0.05), 4, 3, b.darkened(0.35))
+
+
+## A lurking crocodile (Swim): ripples, then its eyes and nostrils slide up
+## out of the water, it lunges with its jaws wide and snaps them shut, then
+## sinks slowly back, eyes last. Its bite is still exactly the "active" window.
+static func _croc_swim(ci: CanvasItem, cl: Dictionary, p: Dictionary, span: float, T: float, state: String, prog: float, t: float) -> void:
+	var pose := Swim.lurker(p, t)
+	var depth := float(pose.depth)
+	var b := c(cl, "body")
+	if state == "warn":
+		for i in 3:
+			var k := fposmod(prog + i / 3.0, 1.0)
+			Draw.ellipse_line(ci, Vector2.ZERO, span * 0.25 + k * span * 0.35, T * 0.12 + k * T * 0.2, Color(1, 1, 1, 0.55 * (1.0 - k)), 3)
+	if not bool(pose.show):
+		if state != "warn":
+			var b2 := sin(t * 3.0) * 0.5 + 0.5
+			Draw.ellipse(ci, Vector2(0, 0), 4 + b2 * 2, 3, Color(1, 1, 1, 0.18))
+		return
+	if state == "active":
+		# out of the water: bigger as it rears up toward you
+		var up := clampf(-depth, 0.0, 0.25) / 0.25
+		var sc := 1.0 + 0.12 * up
+		Draw.ellipse(ci, Vector2(-span * 0.55, 0), span * 0.45, T * 0.3, _fade(b.darkened(0.25), 0.45))
+		_croc_jaws(ci, cl, span * sc, T * sc, 0.2 + 0.55 * float(pose.jaw), 1.0)
+		return
+	# rising or sinking: a dark shape under the water, then eyes and nostrils
+	var shape_a := (1.0 - smoothstep(0.3, 1.0, depth)) * 0.55
+	var feat_a := 1.0 - smoothstep(Swim.LURK_AWASH + 0.1, 0.97, depth)
+	if shape_a > 0.02:
+		Draw.ellipse(ci, Vector2(-span * 0.3, 0), span * 0.75, T * 0.22, _fade(b.lerp(Color("1d4a4f"), 0.5), shape_a))
+		Draw.poly(ci, PackedVector2Array([Vector2(-span * 0.2, -T * 0.12), Vector2(span * 0.5, -T * 0.05), Vector2(span * 0.5, T * 0.05), Vector2(-span * 0.2, T * 0.12)]), _fade(b.lerp(Color("1d4a4f"), 0.4), shape_a))
+	for ey in [-1.0, 1.0]:
+		var ep := Vector2(-span * 0.2, ey * T * 0.07)
+		Draw.ellipse(ci, ep, 8, 7, _fade(b.darkened(0.15), feat_a))
+		Draw.ellipse(ci, ep, 5.5, 5, _fade(c(cl, "eye"), feat_a))
+		Draw.ellipse(ci, ep, 1.6, 4.5, _fade(Color.BLACK, feat_a))
+		Draw.ellipse(ci, Vector2(span * 0.46, ey * T * 0.025), 3.5, 3, _fade(b.darkened(0.35), feat_a))
+	var rk := fposmod(t * 1.1, 1.0)
+	Draw.ellipse_line(ci, Vector2(-span * 0.05, 0), span * (0.35 + rk * 0.2), T * (0.14 + rk * 0.12), Color(1, 1, 1, 0.4 * (1.0 - rk) * maxf(feat_a, 0.3)), 2)
+
+
+## How far out a striking snake or tiger is (0..1 of its reach) at `k`
+## through its strike: out in the first eighth (a real strike lands in under
+## a tenth of a second), held while it can hit, back in the last sixth.
+## The game counts the whole reach for the whole strike, so this shows it.
+static func strike_reach(k: float) -> float:
+	return Swim.soft(k / 0.12) * (1.0 - Swim.soft((k - 0.84) / 0.16))
 
 
 static func _snake(ci: CanvasItem, cl: Dictionary, p: Dictionary, T: float, state: String, prog: float, t: float) -> void:
@@ -846,11 +1008,15 @@ static func _snake(ci: CanvasItem, cl: Dictionary, p: Dictionary, T: float, stat
 	if state == "warn":
 		head += Vector2(sin(t * 40.0) * 3.0, -prog * T * 0.12)
 	elif state == "active":
-		var ext := sin(minf(1.0, prog) * PI) * float(p.span) * T
+		var legs := Walk3D.legs_on()
+		var reach := strike_reach(prog) if legs else sin(minf(1.0, prog) * PI)
+		var ext := reach * float(p.span) * T
+		# the S of its neck straightens as it shoots out and comes back coiled
+		var s_amp := T * 0.08 * (1.0 - 0.75 * reach) if legs else T * 0.08
 		var neck := PackedVector2Array()
 		for i in 10:
 			var k := i / 9.0
-			neck.append(center + Vector2(dir * (T * 0.1 + k * ext), sin(k * 9.0) * T * 0.08 * (1.0 - k) - T * 0.05))
+			neck.append(center + Vector2(dir * (T * 0.1 + k * ext), sin(k * 9.0) * s_amp * (1.0 - k) - T * 0.05))
 		Draw.polyline(ci, neck, b, T * 0.11, true)
 		for i in range(1, 9, 2):
 			Draw.ellipse(ci, neck[i], T * 0.035, T * 0.03, pat)
