@@ -1,7 +1,7 @@
 // Monkey See, Monkey Do: PC edition (Steam, GOG, Microsoft Store, Epic, itch.io desktop).
 // Opens the web build from ./app in its own window: offline, no Shop (?edition=pc),
 // F11 or Alt+Enter for full screen. Saves stay in this app's own storage on the PC.
-const { app, BrowserWindow, Menu, shell } = require('electron');
+const { app, BrowserWindow, Menu, session, shell } = require('electron');
 const path = require('path');
 
 // music and move sounds start without waiting for a click
@@ -43,6 +43,12 @@ function createWindow() {
   });
 }
 
-app.whenReady().then(createWindow);
+app.whenReady().then(() => {
+  // the game has no text to spell-check; left on, Electron downloads a dictionary
+  // from Google's servers at start-up (webPreferences.spellcheck alone doesn't stop it)
+  session.defaultSession.setSpellCheckerLanguages([]);
+  session.defaultSession.setSpellCheckerEnabled(false);
+  createWindow();
+});
 app.on('window-all-closed', () => app.quit());
 app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });

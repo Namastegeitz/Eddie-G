@@ -78,6 +78,11 @@ const expect = (c, m) => { if (!c) throw new Error(m); };
     expect(full === true && back === false, `full screen after F11: ${full}, back after a second F11: ${!back}`);
   });
 
+  await run('no spell-check dictionary download from Google', async () => {
+    const langs = await app.evaluate(({ session }) => session.defaultSession.getSpellCheckerLanguages());
+    expect(langs.length === 0, `spell-check languages: ${langs}`);
+  });
+
   await run('no errors', async () => {
     expect(errors.length === 0, errors.join(' | '));
   });

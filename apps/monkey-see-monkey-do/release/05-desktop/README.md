@@ -24,13 +24,24 @@ npm run build:linux                 # AppImage + tar.gz
 npm run build:steam                 # unpacked folders for Steam / GOG depots
 ```
 
-Output goes to `dist/` (not committed). Builds for a system are best made on
+Output goes to `dist/` (not committed). The Windows installer is
+`Monkey-See-Monkey-Do-Setup-<version>.exe`. Builds for a system are best made on
 that system, especially for signing.
 
-Why not built here: the Electron download comes from github.com release files,
-which this cloud project can't reach. Allowing `github.com` and
-`objects.githubusercontent.com` in the project's environment would let Claude
-build the Linux and Windows versions here.
+### Windows installer from Linux (how the 31 Dec 2026 one was made)
+
+```
+dpkg --add-architecture i386 && apt-get update
+apt-get install -y --no-install-recommends wine wine64 wine32:i386 xvfb
+mkdir -p -m 700 /run/user/0          # Ubuntu's Wine 9 crashes at start without it
+export XDG_RUNTIME_DIR=/run/user/0 WINEDEBUG=-all
+node ../../scripts/build_web.mjs && npm install && npm run prepare-app
+xvfb-run -a npx electron-builder --win nsis --x64 --publish never
+```
+
+Testing that installer in Wine: delete Wine's stand-in `powershell.exe` files
+first. They answer "success" to everything, so Setup thinks the game is already
+running. The installed game itself doesn't draw in Wine 9; check it on Windows.
 
 ## Signing
 
