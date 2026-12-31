@@ -4,9 +4,11 @@ Rules: `../.claude/skills/build-one/SKILL.md` (Ed's text). Start prompt:
 `prompts/claude/monkey-see-monkey-do-build-one.md` at the top of the repo.
 
 - `ASSESSMENT.md`: what was measured and which lanes are worth building.
+- `REPORT.md`: the finished result, before and after.
 - `DECISIONS.md`: the decision log and the gates waiting for Ed.
 - `budgets.json`: the limits. `check-budgets.js` fails if the game goes over.
-- `results/`: raw numbers. `baseline-*` is before any Build One change; `lane-*` are experiments.
+- `results/`: raw numbers. `baseline-*` is before any Build One change; `lane-*` are experiments;
+  `final-*` and `after-*` are the finished build.
 
 ## Repeat the measurements
 

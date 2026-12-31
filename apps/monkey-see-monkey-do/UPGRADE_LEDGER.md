@@ -222,3 +222,10 @@ new value. Details and numbers: `UPGRADE_REPORT.md`.
 - Build One (neural rendering and compression) saved as a skill and measured: `build-one/`. No game
   code changed. No neural lane beat ordinary methods here; two ordinary ones look worthwhile.
   Waiting for Ed at gate 1 (`build-one/DECISIONS.md`).
+
+## 2026-12-31 · Build One: Soften first and Lighter monkey (Ed: "Build both speed-ups")
+
+- Two settings in Settings > Display, both off by default (`autoSharpness`, `lightMonkey`). Auto's
+  step-down decisions moved to `js/autoquality.js`. Nothing neural. Report: `build-one/REPORT.md`.
+- `scripts/build_sw.py` now skips `upgrade-shots/` and `build-one/`. Still 1.1.0 build 2. The Android
+  bundle was not rebuilt.

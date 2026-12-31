@@ -1,5 +1,8 @@
 # Build One: assessment for gate 1
 
+> Correction, same day: the lighter monkey's "8 to 9%" below was measured on the beach only.
+> Finished and measured on all four maps it saves about 5% on average (1 to 10%). See `REPORT.md`.
+
 Game: Monkey See, Monkey Do 1.1.0 build 2, source `0f855f5`. Measured 31 December 2026.
 All times come from a software renderer with no graphics card (SwiftShader, 4 CPU cores).
 They are good for comparing one version with another, **not** for predicting a phone or PC.

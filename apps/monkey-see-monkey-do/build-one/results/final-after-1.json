@@ -1,0 +1,81 @@
+{
+  "when": "2026-12-31T02:42:05.222Z",
+  "base": "http://127.0.0.1:8772/",
+  "viewport": "390x844@1x",
+  "renderer": "SwiftShader (software)",
+  "coldStartMs": 2848,
+  "heapAfterStartMB": 25.4,
+  "firstUseMs": {
+    "beach": 264,
+    "disco": 145,
+    "moon": 160
+  },
+  "firstUseWorstMs": 264,
+  "firstUsePreparedMs": {
+    "beach": 108,
+    "disco": 118,
+    "moon": 110
+  },
+  "firstUsePreparedWorstMs": 118,
+  "stages": {
+    "jungle/low": {
+      "drawCalls": 35,
+      "triangles": 31696,
+      "programs": 44,
+      "drawMs": 66
+    },
+    "beach/low": {
+      "drawCalls": 44,
+      "triangles": 22496,
+      "programs": 44,
+      "drawMs": 38
+    },
+    "disco/low": {
+      "drawCalls": 60,
+      "triangles": 17466,
+      "programs": 44,
+      "drawMs": 53
+    },
+    "moon/low": {
+      "drawCalls": 38,
+      "triangles": 24566,
+      "programs": 44,
+      "drawMs": 38
+    },
+    "jungle/high": {
+      "drawCalls": 60,
+      "triangles": 84646,
+      "programs": 44,
+      "drawMs": 153
+    },
+    "beach/high": {
+      "drawCalls": 52,
+      "triangles": 35062,
+      "programs": 48,
+      "drawMs": 65
+    },
+    "disco/high": {
+      "drawCalls": 65,
+      "triangles": 17660,
+      "programs": 49,
+      "drawMs": 81
+    },
+    "moon/high": {
+      "drawCalls": 45,
+      "triangles": 25694,
+      "programs": 51,
+      "drawMs": 63
+    }
+  },
+  "monkeyTriangles": 157540,
+  "play": {
+    "frames": 114,
+    "avgMs": 70.3,
+    "avgFps": 14.2,
+    "low1pctFps": 12,
+    "worstMs": 83,
+    "spikesOver2x": 0
+  },
+  "heapAfterPlayMB": 20.3,
+  "pageErrors": []
+}

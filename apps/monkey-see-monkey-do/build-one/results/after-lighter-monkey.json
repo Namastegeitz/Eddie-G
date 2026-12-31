@@ -1,0 +1,78 @@
+{
+ "when": "2026-12-31T02:10:52.718Z",
+ "renderer": "SwiftShader (software)",
+ "rows": {
+  "jungle/low": {
+   "offMs": 74.4,
+   "onMs": 71.9,
+   "savedPct": 3.4,
+   "trianglesOff": 101788,
+   "trianglesOn": 79448,
+   "psnr": 44.6,
+   "pixelsDifferentAfterOff": 0
+  },
+  "beach/low": {
+   "offMs": 44.1,
+   "onMs": 39.7,
+   "savedPct": 10,
+   "trianglesOff": 92804,
+   "trianglesOn": 70464,
+   "psnr": 44.4,
+   "pixelsDifferentAfterOff": 0
+  },
+  "disco/low": {
+   "offMs": 51.5,
+   "onMs": 46.7,
+   "savedPct": 9.3,
+   "trianglesOff": 87650,
+   "trianglesOn": 65310,
+   "psnr": 44.6,
+   "pixelsDifferentAfterOff": 0
+  },
+  "moon/low": {
+   "offMs": 44,
+   "onMs": 41.5,
+   "savedPct": 5.7,
+   "trianglesOff": 94658,
+   "trianglesOn": 72318,
+   "psnr": 44,
+   "pixelsDifferentAfterOff": 0
+  },
+  "jungle/medium": {
+   "offMs": 168.3,
+   "onMs": 166.8,
+   "savedPct": 0.9,
+   "trianglesOff": 193098,
+   "trianglesOn": 156634,
+   "psnr": 41.8,
+   "pixelsDifferentAfterOff": 0
+  },
+  "beach/medium": {
+   "offMs": 91.5,
+   "onMs": 86.9,
+   "savedPct": 5,
+   "trianglesOff": 149618,
+   "trianglesOn": 113154,
+   "psnr": 41.3,
+   "pixelsDifferentAfterOff": 0
+  },
+  "disco/medium": {
+   "offMs": 91.5,
+   "onMs": 89.3,
+   "savedPct": 2.4,
+   "trianglesOff": 132090,
+   "trianglesOn": 95626,
+   "psnr": 42.2,
+   "pixelsDifferentAfterOff": 0
+  },
+  "moon/medium": {
+   "offMs": 80.6,
+   "onMs": 75.9,
+   "savedPct": 5.8,
+   "trianglesOff": 140034,
+   "trianglesOn": 103570,
+   "psnr": 41.7,
+   "pixelsDifferentAfterOff": 0
+  }
+ }
+}
