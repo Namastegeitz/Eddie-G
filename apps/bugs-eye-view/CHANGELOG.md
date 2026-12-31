@@ -2,6 +2,31 @@
 
 Written for players. Newest first.
 
+## Living creatures, part 4: animals in every room - 31 Dec 2026 (in testing)
+Each big room now has two little animals of its own. They mind their own
+business, get curious about you, and bolt when danger is coming, so a sharp
+player can read them as an early warning. They make no noise, leave no scent,
+never hurt you and never block a crumb, gem, exit or route.
+- **Kitchen - Kettle Gecko:** glazed-tile scales and a tail that curls up like
+  kettle steam when it rests. It stalks gnats on the back wall, lunges and
+  flicks its tongue, and does push-ups when it spots you.
+- **Kitchen - Crumbwhip:** a foil-scaled silverfish with three whip tails that
+  pours along the gap under the cupboards, stops dead with a snap of its
+  tails and peeks out at you from the edge.
+- **Living room - Lampmoth:** wings pleated like a lampshade. It loops round
+  the floor lamp, lands on the shade and slowly fans its wings.
+- **Living room - Tasselfish:** three fish with curtain-tassel fins now swim
+  in the aquarium. They crowd the glass to look at you and huddle in a corner
+  when the cat comes close.
+- **Backyard - Mossback Toad:** a tiny garden grows on its back. It hops
+  about the flower bed with its throat pulsing, snaps midges out of the air
+  with its tongue and pulls its eyes down to swallow.
+- **Backyard - Teacup Wren:** blue-and-white crackle-glaze feathers. It hops
+  round the bird bath, bathes with a splash and a flutter, then shakes off
+  and preens.
+- If an animal suddenly runs for cover, something is coming.
+- Medium quality and up. Low keeps the rooms exactly as they were.
+
 ## Living creatures, part 3: the cat, the dog and the puppy - 30 Dec 2026 (in testing)
 The pets now have one smooth furry body each, with a spine that bends,
 shoulder blades that slide under the fur and paws that stay put on the floor.

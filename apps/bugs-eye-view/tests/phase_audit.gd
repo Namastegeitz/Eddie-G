@@ -79,6 +79,8 @@ func _ready() -> void:
 		await _phase31()
 	if only == 0 or only == 32:
 		await _phase32()
+	if only == 0 or only == 33:
+		await _phase33()
 	finish("phase audit")
 
 
@@ -6601,3 +6603,573 @@ func _pet_motor_checks(kind: String) -> void:
 	Pet.motor_v2 = true
 	await frames(40)
 	await unload(lvl)
+
+
+# --- Phase 33: original animals - the six room animals ---------------------------
+
+const ROOM_CRITTERS := {&"kitchen": ["kettle_gecko", "crumbwhip"], &"living_room": ["lampmoth", "tasselfish"],
+	&"backyard": ["mossback_toad", "teacup_wren"]}
+
+func _phase33() -> void:
+	print("-- Phase 33: original animals - six room animals (one skinned mesh each, own routine, curious, bolt, block nothing)")
+	SaveSystem.data = SaveSystem.default_data()
+	var roster := load(Critter.ROSTER) as CritterRoster
+	var only := OS.get_environment("BEV_ONLY_CRITTER")
+	# Low: no animals and the rooms exactly as before.
+	SaveSystem.set_setting("quality", "low")
+	GameManager.apply_quality()
+	var lvl := await load_level(&"living_room", &"cockroach")
+	var fish := lvl.get_node_or_null("Decor/Fish") as Node3D
+	check(get_tree().get_nodes_in_group(Critter.GROUP).is_empty() and lvl.critters.is_empty() and fish != null
+		and not fish.has_meta(&"replaced_by"), "Low: no animals at all, the aquarium keeps its sphere fish")
+	await unload(lvl)
+	SaveSystem.set_setting("quality", "medium")
+	GameManager.apply_quality()
+	Critter.enabled = false
+	lvl = await load_level(&"kitchen", &"cockroach")
+	check(get_tree().get_nodes_in_group(Critter.GROUP).is_empty(), "Medium with Critter.enabled off: no animals")
+	await unload(lvl)
+	Critter.enabled = true
+	for room: StringName in ROOM_CRITTERS.keys():
+		var ids: Array = ROOM_CRITTERS[room]
+		var want := 0
+		for id: String in ids:
+			if roster.for_level(room).any(func(d: CritterDef) -> bool: return String(d.id) == id):
+				want += 1
+		if want == 0:
+			continue
+		lvl = await load_level(room, &"cockroach")
+		lvl.player.invuln = 1000.0
+		HouseClock.set_hour(13.5)
+		check(lvl.critters.size() == want, "%s: its animals live there (%d)" % [room, lvl.critters.size()])
+		for c: Critter in lvl.critters:
+			if only != "" and String(c.def.id) != only:
+				continue
+			await _critter_checks(lvl, c)
+		await unload(lvl)
+
+
+## People and pets stand still and away while an animal is checked (the
+## check brings one near on purpose at the end).
+func _quiet_threats(lvl: Level) -> void:
+	for t in get_tree().get_nodes_in_group(Phys.GROUP_THREAT):
+		if lvl.is_ancestor_of(t) and t is Threat:
+			(t as Threat).present = false
+			(t as Threat).set_physics_process(false)
+
+
+func _critter_checks(lvl: Level, c: Critter) -> void:
+	var id := String(c.def.id)
+	_quiet_threats(lvl)
+	var geo := c.find_children("*", "GeometryInstance3D", true, false)
+	var body := c.get_node_or_null("Visual/Skeleton/Body") as MeshInstance3D
+	var mat := body.get_active_material(0) as StandardMaterial3D if body else null
+	check(geo.size() == 1 and body != null and body.skin != null and body.mesh.get_surface_count() == 1
+		and mat != null and mat.resource_path.ends_with("critter_%s.tres" % id) and mat.has_meta(&"baked_uv") and not mat.uv1_triplanar,
+		"%s: one skinned mesh, one shared material, UVs baked from the rest pose (%d vertices)" % [id, int(body.get_meta(&"vertices", 0)) if body else 0])
+	var solid := c.find_children("*", "CollisionObject3D", true, false).size() + c.find_children("*", "CollisionShape3D", true, false).size()
+	var sound := c.find_children("*", "AudioStreamPlayer3D", true, false).size() + c.find_children("*", "AudioStreamPlayer", true, false).size()
+	var src := (c.get_script() as GDScript).source_code + (load("res://scripts/critters/critter.gd") as GDScript).source_code
+	var groups_ok := true
+	for g: StringName in c.get_groups():
+		groups_ok = groups_ok and (g == Critter.GROUP or String(g).begins_with("_"))
+	var calls_ok := true
+	for api: String in ["AudioManager.", "emit_player_noise", "emit_world_noise", "commotion(", "add_alarm", "raise_alarm",
+			"Scent", "take_hit", "hurt(", "die("]:
+		calls_ok = calls_ok and not src.contains(api)
+	check(solid == 0 and sound == 0 and groups_ok and calls_ok,
+		"%s: no collision, no sound, no noise or scent, no damage, in no gameplay group" % id)
+	# Its home and haunts keep clear of every crumb, pickup and the exit.
+	var nearest := INF
+	var stops: Array[Vector3] = [c.def.home]
+	for sp: Vector3 in c.def.spots:
+		stops.append(sp)
+	for g: StringName in [Phys.GROUP_CRUMB, Phys.GROUP_ITEM]:
+		for n in get_tree().get_nodes_in_group(g):
+			if lvl.is_ancestor_of(n):
+				for sp: Vector3 in stops:
+					nearest = minf(nearest, sp.distance_to((n as Node3D).global_position))
+	if lvl.goal:
+		for sp: Vector3 in stops:
+			nearest = minf(nearest, sp.distance_to(lvl.goal.global_position))
+	check(nearest > 2.5, "%s: its home and haunts keep clear of crumbs, pickups and the exit (nearest %.1f)" % [id, nearest])
+	c.lod = false
+	# Its own day: it moves and stays where it lives.
+	var p := lvl.player
+	p.global_position = c.global_position + Vector3(60, 0, 60)
+	c.set_state(Critter.State.ROUTINE)
+	var start := c.global_position
+	var travel := 0.0
+	var out := 0.0
+	var last := start
+	var posed0 := c.posed_frames
+	for f in 600:
+		await get_tree().process_frame
+		travel += c.global_position.distance_to(last)
+		last = c.global_position
+		if c.state == Critter.State.ROUTINE:
+			out = maxf(out, (c.global_position - c.global_position.clamp(c.def.area.position, c.def.area.end)).length())
+	check(travel > 0.3 and out < 0.3 and c.posed_frames > posed0, "%s: keeps its own routine where it lives (moved %.1f, %.2f out of its area)" % [id, travel, out])
+	match id:
+		"kettle_gecko":
+			await _critter_kettle_gecko(lvl, c)
+		"crumbwhip":
+			await _critter_crumbwhip(lvl, c)
+		"lampmoth":
+			await _critter_lampmoth(lvl, c)
+		"tasselfish":
+			await _critter_tasselfish(lvl, c)
+		"mossback_toad":
+			await _critter_mossback_toad(lvl, c)
+		"teacup_wren":
+			await _critter_teacup_wren(lvl, c)
+	# A swat on the way: it bolts, away from the blow.
+	c.set_state(Critter.State.ROUTINE)
+	await frames(2)
+	var hit := c.global_position + Vector3(2, 0, 0)
+	var b0 := c.bolts
+	PerceptionSystem.strike_incoming.emit(hit, 0.6, 4.0)
+	await frames(1)
+	var bolted := c.state == Critter.State.BOLT and c.bolts == b0 + 1
+	await frames(45)
+	check(bolted and c.global_position.distance_to(hit) > 2.5, "%s: bolts the moment a swat is on the way (now %.1f from the blow)" % [id, c.global_position.distance_to(hit)])
+	var hid := false
+	for f in 600:
+		await get_tree().process_frame
+		if c.state == Critter.State.HIDE:
+			hid = true
+			break
+	check(hid, "%s: reaches its bolt hole" % id)
+	c.state_time = 100.0
+	await frames(3)
+	check(c.state == Critter.State.ROUTINE and c._visual.visible, "%s: comes back out after a while" % id)
+	# A person or pet coming near sends it running too (an early warning).
+	var th: Threat = null
+	for t in get_tree().get_nodes_in_group(Phys.GROUP_THREAT):
+		if lvl.is_ancestor_of(t) and t is Threat:
+			th = t
+			break
+	if th:
+		var was := th.global_position
+		var pres := th.present
+		th.set_physics_process(false)
+		th.present = true
+		# It walks up from outside the animal's flee radius.
+		var dir := Vector3(1, 0, 1).normalized()
+		var far := c.global_position + dir * c.def.flee_radius * 1.1
+		th.global_position = far
+		if th is Pet:
+			(th as Pet).sleeping = false
+		await frames(15)
+		var b1 := c.bolts
+		for f in 60:
+			th.global_position = far.lerp(c.global_position + dir * c.def.flee_radius * 0.4, f / 59.0)
+			await get_tree().process_frame
+			if c.bolts > b1:
+				break
+		check(c.bolts == b1 + 1, "%s: bolts when the %s comes near" % [id, th.display_name])
+		th.global_position = was
+		th.present = pres
+	c.state_time = 100.0
+	c.set_state(Critter.State.ROUTINE)
+	c._visual.visible = true
+	await frames(2)
+
+
+## Feet stay where they land: the worst drift of any planted foot (world).
+func _lizard_slip(c: LizardCritter, n: int) -> float:
+	var sk := c.get_node("Visual/Skeleton") as Skeleton3D
+	var worst := 0.0
+	var anchor := {}
+	for f in n:
+		await get_tree().process_frame
+		for L: Dictionary in c._legs:
+			var ft: int = L["ft"]
+			var w := sk.global_transform * sk.get_bone_global_pose(ft).origin
+			if bool(L["swing"]):
+				anchor.erase(ft)
+			elif not anchor.has(ft):
+				anchor[ft] = w
+			else:
+				worst = maxf(worst, w.distance_to(anchor[ft]))
+	return worst
+
+
+func _critter_kettle_gecko(_lvl: Level, c: Critter) -> void:
+	var g := c as LizardCritter
+	var n := g.def.normal
+	# Walk: diagonal pairs, feet stuck to the wall.
+	g.global_position = Vector3(-20, 50, -44.98)
+	g._target = Vector3(10, 50, -44.98)
+	g._cruise = g.def.speed
+	g._set_mode(LizardCritter.Mode.WANDER, 30.0)
+	g.gnat_on = false
+	g._gnat_cool = 100.0
+	await frames(30)
+	var s0 := g.steps
+	var slip: float = await _lizard_slip(g, 240)
+	var walked := g.steps - s0
+	check(slip < 0.05 * g.def.size and walked >= 8, "kettle_gecko: walks on the wall in diagonal pairs, feet stuck (slip %.3f = %.1f%% of its length, %d steps)" % [slip, 100.0 * slip / g.def.size, walked])
+	var off := 0.0
+	for L: Dictionary in g._legs:
+		off = maxf(off, absf(((L["planted"] as Vector3) - g.global_position).dot(n)))
+	check(off < 0.08 and absf((g.global_position - g.def.home).dot(n)) < 0.05, "kettle_gecko: body and planted feet on the wall (%.3f off)" % off)
+	# Turning on the spot moves its legs.
+	g._set_mode(LizardCritter.Mode.PAUSE, 30.0)
+	await frames(40)
+	var s1 := g.steps
+	var turn0 := -g.global_basis.z
+	for f in 50:
+		await get_tree().process_frame
+		g.face(-turn0, n, 4.0, 1.0 / 60.0)
+		g.speed = 0.0
+	check(g.steps - s1 >= 3, "kettle_gecko: steps when it turns on the spot (%d steps)" % (g.steps - s1))
+	# The hunt: stalk, crouch, lunge, tongue.
+	g.gnat_on = true
+	g.gnat_rest = true
+	g._gnat_t = 100.0
+	g._gnat_anchor = g.global_position - g.global_basis.z * 3.5
+	g.gnat = g._gnat_anchor + n * 0.08
+	g._set_mode(LizardCritter.Mode.PAUSE, 0.1)
+	var l0 := g.lunges
+	var tongue := false
+	for f in 900:
+		await get_tree().process_frame
+		tongue = tongue or g._tongue >= 0.0
+		if g.lunges > l0 and not tongue:
+			continue
+		if g.lunges > l0 and tongue:
+			break
+	check(g.lunges > l0 and tongue, "kettle_gecko: stalks the gnat, lunges and flicks its tongue (%d lunges, %d caught)" % [g.lunges, g.catches])
+	# Signature: the tail curls up like steam when it rests.
+	g.gnat_on = false
+	g._gnat_cool = 100.0
+	g._set_mode(LizardCritter.Mode.CURL, 6.0)
+	await frames(150)
+	var t1 := g.gx(g.bone("T1")).basis
+	var t6 := g.gx(g.bone("T6")).basis
+	var bend := (t1.z).angle_to(t6.z)
+	check(g.curl > 0.7 and bend > 1.2, "kettle_gecko: resting, it curls its tail like steam (curl %.2f, tip turned %.0f deg)" % [g.curl, rad_to_deg(bend)])
+	# Curious: faces you and does push-ups.
+	var p := _lvl.player
+	p.global_position = Vector3(g.global_position.x, 38.6, -36.0)
+	g._curious_cool = 0.0
+	g._check = 0.0
+	g._set_mode(LizardCritter.Mode.PAUSE, 30.0)
+	var pushed := false
+	var cur := false
+	for f in 360:
+		await get_tree().process_frame
+		cur = cur or g.state == Critter.State.CURIOUS
+		pushed = pushed or g._push > 0.5
+	check(cur and pushed, "kettle_gecko: comes for a look at you and does push-ups")
+	p.global_position = g.global_position + Vector3(60, -40, 60)
+	await frames(2)
+
+
+## Worst drift of any foot while `planted` says the feet are down (world).
+func _feet_slip(c: Critter, legs: Array, n: int, planted: Callable) -> float:
+	var sk := c.get_node("Visual/Skeleton") as Skeleton3D
+	var worst := 0.0
+	var anchor := {}
+	for f in n:
+		await get_tree().process_frame
+		var down: bool = planted.call()
+		for L: Dictionary in legs:
+			var ft: int = L["ft"]
+			var w := sk.global_transform * sk.get_bone_global_pose(ft).origin
+			if not down:
+				anchor.erase(ft)
+			elif not anchor.has(ft):
+				anchor[ft] = w
+			else:
+				worst = maxf(worst, w.distance_to(anchor[ft]))
+	return worst
+
+
+func _bone_w(c: Critter, n: String) -> Vector3:
+	var sk := c.get_node("Visual/Skeleton") as Skeleton3D
+	return sk.global_transform * sk.get_bone_global_pose(c.bone(n)).origin
+
+
+func _critter_crumbwhip(lvl: Level, c: Critter) -> void:
+	var w := c as WaveCritter
+	# A straight dash: every segment pours along the head's path.
+	w.global_position = Vector3(-8, 0.02, -23.0)
+	w.global_basis = Basis.looking_at(Vector3.LEFT, Vector3.UP)
+	w._reset_trail()
+	w._target = Vector3(-50, 0.02, -23.0)
+	w._want = w.def.speed
+	w._set_mode(WaveCritter.Mode.DASH, 30.0)
+	await frames(30)
+	var off := 0.0
+	var span_lo := INF
+	var span_hi := 0.0
+	for f in 60:
+		await get_tree().process_frame
+		for i in WaveCritter.SEGS:
+			off = maxf(off, absf(_bone_w(c, "S%d" % i).z - w.global_position.z))
+		var span := _bone_w(c, "S0").distance_to(_bone_w(c, "S5"))
+		span_lo = minf(span_lo, span)
+		span_hi = maxf(span_hi, span)
+	check(off < 0.08 and span_lo > 0.95 and span_hi < 1.25, "crumbwhip: pours along its own path (%.3f off the line, body %.2f..%.2f long)" % [off, span_lo, span_hi])
+	# Stops dead and the three tails whip.
+	w._target = w.global_position + Vector3(-1.0, 0, 0)
+	var kick := 0.0
+	for f in 90:
+		await get_tree().process_frame
+		if w.speed < 1.0:
+			kick = maxf(kick, w._tail_kick)
+	check(kick > 0.5, "crumbwhip: stops dead and its whip tails snap (%.2f)" % kick)
+	# Curious: comes to the lip of the gap and reaches out with its antennae.
+	var p := lvl.player
+	p.global_position = Vector3(w.global_position.x - 1.0, 0.0, -15.0)
+	# Paused (it only looks when it is not dashing), so it stays in range.
+	w._set_mode(WaveCritter.Mode.PAUSE, 30.0)
+	w._curious_cool = 0.0
+	w._check = 0.0
+	var lip := false
+	for f in 360:
+		await get_tree().process_frame
+		lip = lip or (w.state == Critter.State.CURIOUS and w.global_position.z > w.def.area.end.z - 0.5)
+	check(lip, "crumbwhip: comes to the lip of the toe-kick for a look at you")
+	p.global_position = w.global_position + Vector3(60, 0, 60)
+	await frames(2)
+
+
+func _shade_r(y: float) -> float:
+	return lerpf(7.0, 4.0, clampf((y - 47.5) / 9.0, 0.0, 1.0))
+
+
+func _critter_lampmoth(_lvl: Level, c: Critter) -> void:
+	var m := c as MothCritter
+	# Circling: round the shade, never through it or the wall.
+	m._set_mode(MothCritter.Mode.CIRCLE, 100.0)
+	var worst := INF
+	var f0 := m.flaps
+	var zmin := INF
+	for f in 900:
+		await get_tree().process_frame
+		var p := m.global_position
+		zmin = minf(zmin, p.z)
+		if p.y > 46.5 and p.y < 57.5:
+			worst = minf(worst, Vector2(p.x - 82.0, p.z + 44.0).length() - _shade_r(p.y))
+	var rate := (m.flaps - f0) / 15.0
+	check(worst > 0.3 and zmin > -48.6, "lampmoth: circles the lamp clear of the shade and the wall (%.1f clear)" % worst)
+	m.reduced = true
+	var f1 := m.flaps
+	await frames(60)
+	var slow := m.flaps - f1
+	m.reduced = false
+	check(rate > 6.0 and rate < 12.0 and slow < rate * 0.5, "lampmoth: %.1f wingbeats a second; slower with reduced motion (%.1f)" % [rate, slow])
+	# It settles on the shade, folds its pleats and fans them slowly.
+	m._rest_i = 1
+	m._set_mode(MothCritter.Mode.LAND, 30.0)
+	var landed := false
+	for f in 600:
+		await get_tree().process_frame
+		if m.mode == MothCritter.Mode.REST and m.wing_open < 0.3:
+			landed = true
+			break
+	var p2 := m.global_position
+	var on := absf(Vector2(p2.x - 82.0, p2.z + 44.0).length() - _shade_r(p2.y))
+	var fan0 := m.fans
+	var fanned := false
+	for f in 420:
+		await get_tree().process_frame
+		fanned = fanned or m.fans > fan0
+		if fanned:
+			break
+	check(landed and on < 0.6 and fanned, "lampmoth: lands on the shade (%.2f off it), folds its pleats and fans them (landed %s, fanned %s)" % [on, landed, fanned])
+	m._set_mode(MothCritter.Mode.CIRCLE, 100.0)
+	await frames(30)
+
+
+func _critter_tasselfish(lvl: Level, c: Critter) -> void:
+	var fc := c as FishCritter
+	var hidden := true
+	for n: String in fc.def.replaces:
+		var old := lvl.get_node_or_null(n) as Node3D
+		hidden = hidden and old != null and not old.visible and old.has_meta(&"replaced_by")
+	check(hidden, "tasselfish: they take the place of the aquarium's sphere fish")
+	# Three fish, always in the water; the S-wave grows to the tail.
+	var out := 0.0
+	var y1 := [INF, -INF]
+	var y2 := [INF, -INF]
+	var box := fc.def.area.grow(0.05)
+	for f in 600:
+		await get_tree().process_frame
+		for i in FishCritter.FISH:
+			var p := fc.fish_pos(i)
+			out = maxf(out, (p - p.clamp(box.position, box.end)).length())
+		var a1 := fc._pose[fc.bone("F0_T1")].basis.get_euler().y
+		var a2 := fc._pose[fc.bone("F0_T2")].basis.get_euler().y
+		y1 = [minf(y1[0], a1), maxf(y1[1], a1)]
+		y2 = [minf(y2[0], a2), maxf(y2[1], a2)]
+	var w1: float = y1[1] - y1[0]
+	var w2: float = y2[1] - y2[0]
+	check(out < 0.01 and w1 > 0.08 and w2 > w1, "tasselfish: three fish keep to the water, the body wave growing toward the tail (%.2f, %.2f rad)" % [w1, w2])
+	# Curious: they crowd the front glass to look at you.
+	var pl := lvl.player
+	pl.global_position = Vector3(65, 24.0, 30.0)
+	fc._curious_cool = 0.0
+	fc._check = 0.0
+	var crowd := false
+	for f in 420:
+		await get_tree().process_frame
+		var z := 0.0
+		for i in FishCritter.FISH:
+			z += fc.fish_pos(i).z / FishCritter.FISH
+		crowd = crowd or (fc.state == Critter.State.CURIOUS and z < fc.def.area.position.z + 1.6)
+	check(crowd, "tasselfish: they crowd the front glass for a look at you")
+	pl.global_position = fc.global_position + Vector3(60, -20, -60)
+	await frames(2)
+
+
+func _critter_mossback_toad(_lvl: Level, c: Critter) -> void:
+	var t := c as ToadCritter
+	t.hunting = false
+	t.midge_on = false
+	t.global_position = Vector3(-62, 0.05, -21)
+	t.global_basis = Basis.looking_at(Vector3.RIGHT, Vector3.UP)
+	t._land_all()
+	t.mode_t = 0.0
+	# Hops across the bed: feet stay where they land.
+	t._goal = Vector3(-48, 0.05, -21)
+	t._queue = 5
+	var h0 := t.hops
+	var slip: float = await _feet_slip(c, t._legs, 360, func() -> bool: return t.mode == ToadCritter.Mode.SIT)
+	check(t.hops - h0 >= 3 and slip < 0.05 * t.def.size, "mossback_toad: hops, feet stuck where they land (slip %.3f = %.1f%% of its length, %d hops)" % [slip, 100.0 * slip / t.def.size, t.hops - h0])
+	# A hop: hind legs launch and trail, front feet land first, body sinks.
+	t.mode_t = 100.0
+	t._queue = 0
+	await frames(30)
+	t._hop_to(t.global_position - t.global_basis.z * 2.0, 2.0)
+	var front_first := false
+	var sank := false
+	var flash := false
+	var rest_y := t._rest[t.bone("Body")].origin.y
+	for f in 60:
+		await get_tree().process_frame
+		var h := clampf((t._ht - t._c) / t._d, 0.0, 1.0)
+		if t.mode == ToadCritter.Mode.HOP and h > 0.88 and h < 0.99:
+			var fd := 0.0
+			var hd := 0.0
+			for L: Dictionary in t._legs:
+				var d := (L["to"] as Vector3).distance_to(_bone_w(c, "FL_Ft" if bool(L["front"]) and float(L["side"]) < 0.0 else
+					("FR_Ft" if bool(L["front"]) else ("HL_Ft" if float(L["side"]) < 0.0 else "HR_Ft"))))
+				if bool(L["front"]):
+					fd = maxf(fd, d)
+				else:
+					hd = maxf(hd, d)
+			front_first = front_first or (fd < 0.2 and hd > 0.25)
+		if t.mode == ToadCritter.Mode.HOP and h > 0.3 and h < 0.6:
+			flash = flash or _bone_w(c, "HL_Ft").distance_to(_bone_w(c, "HL_Up")) > 0.9
+		if t.mode == ToadCritter.Mode.HOP and t._landed:
+			sank = sank or t._pose[t.bone("Body")].origin.y < rest_y - 0.05
+	check(front_first and flash and sank, "mossback_toad: launches off straightened hind legs, lands front feet first, and sinks")
+	# Turning on the spot: little shuffling hops, feet stepping.
+	await frames(30)
+	var s0 := t.steps
+	var yaw0 := t._yaw()
+	for k in 3:
+		t._turn_to(t.global_position + t.global_basis.z * 3.0)
+		await frames(30)
+	check(t.steps - s0 >= 8 and absf(wrapf(t._yaw() - yaw0, -PI, PI)) > 1.2, "mossback_toad: turns on the spot in shuffles that step its feet (%d steps)" % (t.steps - s0))
+	# The garden on its back sways after a hop.
+	t._hop_to(t.global_position - t.global_basis.z * 2.0, 2.0)
+	var sway := 0.0
+	for f in 60:
+		await get_tree().process_frame
+		sway = maxf(sway, absf(t._sprout[0].x))
+	check(sway > 0.08, "mossback_toad: the little garden on its back sways after a hop (%.2f rad)" % sway)
+	# Signature: a midge in reach - the tongue, the catch, eyes down to swallow.
+	await frames(30)
+	t.hunting = true
+	t.midge_hold = true
+	t.catch_odds = 1.0
+	t._hunt_rest = 0.0
+	t._midge_home = t.global_position - t.global_basis.z * 2.0 + Vector3(0, 0.75, 0)
+	t.midge_on = true
+	t._midge_cool = 0.0
+	t.mode_t = 0.5
+	var sw0 := t.swallows
+	var f0 := t.flicks
+	var reach := 0.0
+	var eyes := 1.0
+	for f in 900:
+		await get_tree().process_frame
+		if t._tongue >= 0.0:
+			reach = maxf(reach, _bone_w(c, "TongueTip").distance_to(_bone_w(c, "Tongue")))
+		eyes = minf(eyes, t._pose[t.bone("EyeL")].basis.get_scale().y)
+		if t.swallows > sw0 and eyes < 0.7:
+			break
+	# The tongue rests 0.28 long; out to the midge it is several times that.
+	check(t.flicks > f0 and reach > 0.6 and t.swallows > sw0 and eyes < 0.7, "mossback_toad: flicks its tongue (%.2f out), catches the midge and pulls its eyes down to swallow (%d flicks, %d swallowed, eyes %.2f)" % [reach, t.flicks - f0, t.swallows - sw0, eyes])
+	t.midge_hold = false
+	t.catch_odds = 0.7
+	t.hunting = true
+
+
+func _critter_teacup_wren(lvl: Level, c: Critter) -> void:
+	var b := c as BirdCritter
+	b.global_position = b.def.home
+	b._face_rim_tangent(1.0)
+	b._land_here()
+	b.in_water = false
+	b.mode = BirdCritter.Mode.PERCH
+	b.mode_t = 100.0
+	await frames(20)
+	# Two-footed hops round the rim: both feet up together, both down.
+	b._hop_rim_toward(b._rim_angle(b.global_position) + 1.0)
+	var both_up := false
+	var both_down := false
+	for f in 40:
+		await get_tree().process_frame
+		var h := clampf(b._ht / b._hd, 0.0, 1.0)
+		var yl := _bone_w(c, "L_Ft").y - b.def.home.y
+		var yr := _bone_w(c, "R_Ft").y - b.def.home.y
+		if b.mode == BirdCritter.Mode.HOP and h > 0.4 and h < 0.6:
+			both_up = both_up or (yl > 0.12 and yr > 0.12)
+		if b._landed and b.mode != BirdCritter.Mode.HOP:
+			both_down = absf(yl) < 0.08 and absf(yr) < 0.08
+			break
+	check(both_up and both_down, "teacup_wren: hops on two feet, both up and both down together")
+	# Perched, its feet stay put while the head snaps from look to look.
+	b.mode_t = 100.0
+	var sn0 := b.snaps
+	var fast := [0.0]
+	var slip: float = await _feet_slip(c, b._legs, 300, func() -> bool:
+		fast[0] = maxf(fast[0], absf(b._head_y.y))
+		return b.mode == BirdCritter.Mode.PERCH)
+	check(slip < 0.05 * b.def.size and b.snaps - sn0 >= 3 and fast[0] > 4.0, "teacup_wren: feet still while its head snaps between looks (slip %.3f, %d snaps)" % [slip, b.snaps - sn0])
+	# Signature: the bath - into the water, dip and flutter, out, a preen.
+	var a := b._rim_angle(b.global_position)
+	b.in_water = true
+	b._hop(Vector3(BirdCritter.BATH.x + 5.6 * cos(a), BirdCritter.WATER_Y - 0.4, BirdCritter.BATH.z + 5.6 * sin(a)), b._yaw(), 0.5)
+	var bathed := false
+	var preened := false
+	var d0 := b.dips
+	for f in 900:
+		await get_tree().process_frame
+		bathed = bathed or (b.mode == BirdCritter.Mode.BATHE and b.dips > d0 and b.wing > 0.3)
+		preened = preened or (bathed and b.mode == BirdCritter.Mode.PREEN)
+		if preened:
+			break
+	check(bathed and preened, "teacup_wren: bathes (dips and flutters), hops out and preens")
+	# Curious: side-on, head tilted to look with one eye.
+	b.mode = BirdCritter.Mode.PERCH
+	b.mode_t = 100.0
+	var pl := lvl.player
+	pl.set_physics_process(false)
+	pl.global_position = b.global_position + Vector3(0, -3.0, -10.0)
+	b._curious_cool = 0.0
+	b._check = 0.0
+	var tilted := false
+	for f in 360:
+		await get_tree().process_frame
+		tilted = tilted or (b.state == Critter.State.CURIOUS and absf(b._tilt.x) > 0.2)
+	check(tilted, "teacup_wren: turns side-on and tilts its head to look at you")
+	pl.set_physics_process(true)
+	pl.global_position = b.global_position + Vector3(60, -23, 60)
+	await frames(2)

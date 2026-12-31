@@ -31,6 +31,8 @@ func _ready() -> void:
 			creature_bugs = a.substr(7).split(",")
 		elif a.begins_with("--pets="):
 			creature_pets = a.substr(7).split(",")
+		elif a.begins_with("--critters="):
+			critter_ids = a.substr(11).split(",")
 		elif a == "--all-bugs":
 			all_bugs = true
 		elif a == "--no-mud":
@@ -38,6 +40,7 @@ func _ready() -> void:
 		elif a == "--creatures=off":
 			BugRig.motor_v2 = false
 			Pet.motor_v2 = false
+			Critter.enabled = false
 	DirAccess.make_dir_recursive_absolute(out)
 	GameManager.guides_enabled = false
 	GameManager.auto_quality_enabled = false
@@ -183,6 +186,12 @@ func _shot_kitchen_wide() -> void:
 
 func _shot_living_wide() -> void:
 	await _wide(&"living_room", Vector3(-40, 30, 50), Vector3(80, 15, 0), "living_wide")
+
+
+## The living room aquarium from the front (Low: the sphere fish; Medium and
+## up: the Tasselfish).
+func _shot_aquarium() -> void:
+	await _wide(&"living_room", Vector3(65, 30, 21), Vector3(65, 29, 43), "aquarium")
 
 
 func _shot_backyard_wide() -> void:
@@ -869,3 +878,400 @@ func _shot_pet_habits() -> void:
 		pet.idle_act = &""
 		_save_sheet(imgs, 4, Vector2i(560, 380), "pet_habits_" + kind)
 		await _pet_unstage(pet, cam)
+
+
+
+# --- Run 4 phase 4: the room animals -----------------------------------------
+
+## Which animals the critter shots show (--critters=kettle_gecko,...).
+var critter_ids: PackedStringArray = ["kettle_gecko", "crumbwhip", "lampmoth", "tasselfish", "mossback_toad", "teacup_wren"]
+const CRITTER_ROOMS := {"kettle_gecko": &"kitchen", "crumbwhip": &"kitchen", "lampmoth": &"living_room",
+	"tasselfish": &"living_room", "mossback_toad": &"backyard", "teacup_wren": &"backyard"}
+## Camera per animal, in its own frame (right, up = its surface normal,
+## back): [offset, aim, fov] for the whole animal, then for the head.
+const CRITTER_CAMS := {
+	"kettle_gecko": [[Vector3(-1.5, 10.5, 2.0), Vector3(0, 0, 0.5), 34.0], [Vector3(-1.6, 1.6, -3.2), Vector3(0, 0.25, -1.2), 30.0],
+		[Vector3(-1.0, 15.0, 1.5), Vector3(0, 0, 0.6), 34.0]],
+	"crumbwhip": [[Vector3(-3.0, 2.0, 0.9), Vector3(0, 0, 0.55), 34.0], [Vector3(-1.1, 0.5, -1.4), Vector3(0, 0.05, -0.3), 30.0],
+		[Vector3(-4.2, 1.4, 0.4), Vector3(0, 0, 0.4), 34.0]],
+	"lampmoth": [[Vector3(-2.6, 2.6, 4.6), Vector3(0, 0, 0.1), 34.0], [Vector3(-1.0, 0.5, -2.4), Vector3(0, 0, -0.3), 30.0],
+		[Vector3(-6.0, 1.5, 4.0), Vector3(0, 0, 0), 36.0]],
+	"tasselfish": [[Vector3(0, 1.0, -24.0), Vector3(0, 0, 0), 38.0], [Vector3(0, 0.3, -8.5), Vector3(0, 0, 0), 28.0],
+		[Vector3(0, 0.5, -20.0), Vector3(0, 0, 0), 40.0]],
+	"mossback_toad": [[Vector3(-4.5, 3.0, -3.5), Vector3(0, 0.6, -0.2), 32.0], [Vector3(-1.6, 1.3, -3.2), Vector3(0, 0.75, -0.9), 30.0],
+		[Vector3(8.0, 2.4, -1.0), Vector3(0, 0.7, 0), 34.0]],
+	"teacup_wren": [[Vector3(-5.0, 2.4, -2.5), Vector3(0, 1.3, 0), 32.0], [Vector3(-2.0, 2.0, -2.2), Vector3(0, 1.6, -0.6), 30.0],
+		[Vector3(-7.0, 2.6, -1.0), Vector3(0, 1.2, 0), 34.0]],
+}
+
+
+## The animal's room on Medium-or-better, the player parked out of the way,
+## the animal posed every frame and left to its own routine.
+func _critter_stage(id: String) -> Critter:
+	var lvl := await _room(CRITTER_ROOMS[id])
+	lvl.player.global_position = Vector3(-200, 0, -200)
+	lvl.player.set_physics_process(false)
+	for t in get_tree().get_nodes_in_group(Phys.GROUP_THREAT):
+		if lvl.is_ancestor_of(t):
+			(t as Node).process_mode = Node.PROCESS_MODE_DISABLED
+			(t as Node3D).visible = false
+	HouseClock.set_hour(13.5)
+	for c: Critter in lvl.critters:
+		if String(c.def.id) == id:
+			c.lod = false
+			return c
+	return null
+
+
+func _room(room: StringName) -> Level:
+	GameManager.current_level = room
+	GameManager.current_bug = &"cockroach"
+	GameManager.current_time_slot = &"morning"
+	var cfg := GameManager.get_level(room)
+	var lvl := (load(cfg.scene_path) as PackedScene).instantiate() as Level
+	get_tree().root.add_child(lvl)
+	await frames(10)
+	return lvl
+
+
+func _critter_cam(c: Critter, spec: Array) -> Camera3D:
+	var cam := Camera3D.new()
+	cam.fov = float(spec[2])
+	cam.set_meta(&"spec", spec)
+	c.get_parent().add_child(cam)
+	cam.make_current()
+	_critter_follow(cam, c)
+	return cam
+
+
+func _critter_follow(cam: Camera3D, c: Critter) -> void:
+	var spec: Array = cam.get_meta(&"spec")
+	var xf := c.global_transform.orthonormalized()
+	var up := xf.basis.y
+	var at := xf * (spec[1] as Vector3)
+	var from := xf * (spec[0] as Vector3)
+	var fwd := (at - from).normalized()
+	cam.look_at_from_position(from, at, Vector3.UP if absf(fwd.dot(Vector3.UP)) < 0.9 else up)
+
+
+func _critter_unstage(c: Critter, cam: Camera3D) -> void:
+	var lvl := c.get_parent()
+	cam.queue_free()
+	lvl.queue_free()
+	await frames(3)
+
+
+## Close-ups (critter_<id>_close.png): the whole animal, then its head.
+func _shot_critter_close() -> void:
+	for id: String in critter_ids:
+		var c := await _critter_stage(id)
+		if c == null:
+			continue
+		await call("_critter_pose_" + id, c, "close")
+		var imgs: Array[Image] = []
+		for spec: Array in (CRITTER_CAMS[id] as Array).slice(0, 2):
+			var cam := _critter_cam(c, spec)
+			for f in 3:
+				_critter_follow(cam, c)
+				await get_tree().process_frame
+			imgs.append(await _grab())
+			cam.queue_free()
+		_save_sheet(imgs, 2, Vector2i(640, 640), "critter_%s_close" % id)
+		await _critter_unstage(c, get_viewport().get_camera_3d())
+
+
+## Gait sheets (critter_<id>_gait.png): eight frames of it on the move.
+## Run critter shots with --fixed-fps 60, or a slow software renderer lets
+## fast animals outrun the camera between frames.
+func _shot_critter_gait() -> void:
+	for id: String in critter_ids:
+		var c := await _critter_stage(id)
+		if c == null:
+			continue
+		await call("_critter_pose_" + id, c, "gait")
+		var cam := _critter_cam(c, CRITTER_CAMS[id][2])
+		var imgs: Array[Image] = []
+		for f in 64:
+			_critter_follow(cam, c)
+			await get_tree().process_frame
+			if f % 4 == 3 and imgs.size() < 8:
+				imgs.append(await _grab())
+		_save_sheet(imgs, 4, Vector2i(420, 360), "critter_%s_gait" % id)
+		await _critter_unstage(c, cam)
+
+
+## Signature sheets (critter_<id>_signature.png).
+func _shot_critter_signature() -> void:
+	for id: String in critter_ids:
+		var c := await _critter_stage(id)
+		if c == null:
+			continue
+		var imgs: Array[Image] = await call("_critter_sig_" + id, c)
+		_save_sheet(imgs, 4, Vector2i(420, 360), "critter_%s_signature" % id)
+		await _critter_unstage(c, get_viewport().get_camera_3d())
+
+
+func _critter_pose_kettle_gecko(c: Critter, what: String) -> void:
+	var g := c as LizardCritter
+	g.gnat_on = false
+	g._gnat_cool = 1000.0
+	g.global_position = Vector3(-14, 50, -44.98)
+	g.global_basis = Basis.looking_at(Vector3.RIGHT, Vector3(0, 0, 1))
+	if what == "gait":
+		g._target = Vector3(30, 50, -44.98)
+		g._cruise = g.def.speed
+		g._set_mode(LizardCritter.Mode.WANDER, 30.0)
+		await frames(30)
+	else:
+		g._set_mode(LizardCritter.Mode.PAUSE, 30.0)
+		g._look = g.global_position + Vector3(0, -6, 8)
+		await frames(60)
+
+
+func _critter_sig_kettle_gecko(c: Critter) -> Array[Image]:
+	var g := c as LizardCritter
+	await _critter_pose_kettle_gecko(c, "close")
+	var cam := _critter_cam(c, CRITTER_CAMS["kettle_gecko"][2])
+	var imgs: Array[Image] = []
+	# The hunt: a gnat lands ahead; stalk, crouch, lunge, tongue.
+	g.gnat_on = true
+	g.gnat_rest = true
+	g._gnat_t = 1000.0
+	g._gnat_anchor = g.global_position - g.global_basis.z * 2.6
+	g.gnat = g._gnat_anchor + g.def.normal * 0.08
+	g._set_mode(LizardCritter.Mode.PAUSE, 0.05)
+	var l0 := g.lunges
+	for f in 600:
+		_critter_follow(cam, c)
+		await get_tree().process_frame
+		if g.mode == LizardCritter.Mode.STALK and f % 20 == 0 and imgs.size() < 2:
+			imgs.append(await _grab())
+		if g.lunges > l0 and imgs.size() < 4 and (g.mode == LizardCritter.Mode.LUNGE):
+			imgs.append(await _grab())
+		if g.lunges > l0 and g.mode != LizardCritter.Mode.LUNGE and imgs.size() >= 3:
+			break
+	# Then it rests and curls its tail up like steam.
+	g.gnat_on = false
+	g._gnat_cool = 1000.0
+	g._set_mode(LizardCritter.Mode.CURL, 30.0)
+	for f in 240:
+		_critter_follow(cam, c)
+		await get_tree().process_frame
+		if f % 60 == 59:
+			imgs.append(await _grab())
+	cam.queue_free()
+	return imgs
+
+
+func _critter_pose_crumbwhip(c: Critter, what: String) -> void:
+	var w := c as WaveCritter
+	w.global_position = Vector3(-14, 0.02, -23.0)
+	w.global_basis = Basis.looking_at(Vector3.LEFT, Vector3.UP)
+	w._reset_trail()
+	if what == "gait":
+		w._target = Vector3(-56, 0.02, -23.0)
+		w._want = w.def.speed
+		w._set_mode(WaveCritter.Mode.DASH, 30.0)
+		await frames(20)
+	else:
+		w._set_mode(WaveCritter.Mode.PAUSE, 30.0)
+		w._look = w.global_position + Vector3(-2, 0.4, 2)
+		await frames(60)
+
+
+## The pour: it darts, stops dead (the tails whip), and pours itself into
+## the end of the gap, flattening into the dark.
+func _critter_sig_crumbwhip(c: Critter) -> Array[Image]:
+	var w := c as WaveCritter
+	await _critter_pose_crumbwhip(c, "gait")
+	var cam := _critter_cam(c, CRITTER_CAMS["crumbwhip"][2])
+	var imgs: Array[Image] = []
+	w._target = w.global_position + Vector3(-6, 0, 0)
+	for f in 150:
+		_critter_follow(cam, c)
+		await get_tree().process_frame
+		if (f % 6 == 0 and imgs.size() < 2) or (w.mode == WaveCritter.Mode.PAUSE and f % 5 == 0 and imgs.size() < 4):
+			imgs.append(await _grab())
+		if imgs.size() >= 4:
+			break
+	w.global_position = Vector3(-53, 0.02, -23.0)
+	w._reset_trail()
+	w.bolt(w.global_position + Vector3(6, 0, 1))
+	for f in 120:
+		_critter_follow(cam, c)
+		await get_tree().process_frame
+		if f % 12 == 11 and imgs.size() < 8:
+			imgs.append(await _grab())
+	cam.queue_free()
+	return imgs
+
+
+func _critter_pose_lampmoth(c: Critter, what: String) -> void:
+	var m := c as MothCritter
+	if what == "gait":
+		m._set_mode(MothCritter.Mode.CIRCLE, 30.0)
+		await frames(40)
+	else:
+		m._rest_i = 0
+		m.global_position = m.def.spots[0] + Vector3(0, 0, 0.6)
+		m._set_mode(MothCritter.Mode.LAND, 30.0)
+		await frames(150)
+		m._fan = 0.55
+		m._fan_t = 100.0
+		await frames(20)
+
+
+## The slow fan: settled on the shade, it opens its pleated wings and folds
+## them back like the shade's own pleats.
+func _critter_sig_lampmoth(c: Critter) -> Array[Image]:
+	var m := c as MothCritter
+	m._rest_i = 0
+	m.global_position = m.def.spots[0] + Vector3(0, 0, 0.6)
+	m._set_mode(MothCritter.Mode.LAND, 30.0)
+	await frames(150)
+	var cam := _critter_cam(c, [Vector3(-2.2, 1.6, 3.6), Vector3(0, 0, 0.1), 32.0])
+	var imgs: Array[Image] = []
+	m._fan = 1.0
+	m._fan_t = 100.0
+	for f in 160:
+		_critter_follow(cam, c)
+		await get_tree().process_frame
+		if f % 20 == 0 and imgs.size() < 8:
+			imgs.append(await _grab())
+	cam.queue_free()
+	return imgs
+
+
+func _critter_pose_tasselfish(c: Critter, what: String) -> void:
+	var fc := c as FishCritter
+	for i in FishCritter.FISH:
+		fc._pos[i] = fc.def.home + Vector3((i - 1) * 5.0, (1 - i) * 1.2, -0.5)
+		fc._basis[i] = Basis.looking_at(Vector3.RIGHT if i != 1 else Vector3.LEFT, Vector3.UP)
+		fc._target[i] = fc._pos[i] + fc.fish_fwd(i) * (8.0 if what == "gait" else 0.6)
+		fc._retarget[i] = 100.0
+		fc._want[i] = fc.def.speed * (0.8 if what == "gait" else 0.2)
+	await frames(30 if what == "gait" else 45)
+
+
+## The turn: the fringe of each tail flares out and settles as they wheel.
+func _critter_sig_tasselfish(c: Critter) -> Array[Image]:
+	var fc := c as FishCritter
+	await _critter_pose_tasselfish(c, "gait")
+	var cam := _critter_cam(c, [Vector3(0, 0.4, -11.0), Vector3(0, 0, 0), 34.0])
+	var imgs: Array[Image] = []
+	for f in 160:
+		if f == 20:
+			for i in FishCritter.FISH:
+				fc._target[i] = fc._pos[i] - fc.fish_fwd(i) * 6.0 + Vector3(0, 0, 1.5)
+				fc._want[i] = fc.def.speed
+		cam.global_position = fc.def.home + Vector3(0, 0.4, -11.0)
+		cam.look_at(fc.def.home, Vector3.UP)
+		await get_tree().process_frame
+		if f >= 16 and f % 12 == 4 and imgs.size() < 8:
+			imgs.append(await _grab())
+	cam.queue_free()
+	return imgs
+
+
+func _critter_pose_mossback_toad(c: Critter, what: String) -> void:
+	var t := c as ToadCritter
+	t.hunting = false
+	t.midge_on = false
+	t.global_position = Vector3(-60, 0.05, -21)
+	t.global_basis = Basis.looking_at(Vector3.RIGHT if what == "gait" else Vector3.LEFT, Vector3.UP)
+	for L: Dictionary in t._legs:
+		L["planted"] = t.global_transform * (L["rest"] as Vector3)
+	if what == "gait":
+		t._goal = Vector3(-50, 0.05, -21)
+		t._queue = 20
+		t.mode_t = 0.0
+		await frames(8)
+	else:
+		t.mode_t = 100.0
+		t._queue = 0
+		t._look = t.global_position + Vector3(-3, 1.5, 3)
+		t._look_t = 100.0
+		await frames(60)
+
+
+## Flick, catch, swallow: a midge drifts into reach; the tongue snaps out
+## and back, and the toad pulls its eyes right down to swallow.
+func _critter_sig_mossback_toad(c: Critter) -> Array[Image]:
+	var t := c as ToadCritter
+	await _critter_pose_mossback_toad(c, "close")
+	var cam := _critter_cam(c, [Vector3(-5.0, 1.4, -1.5), Vector3(0, 0.85, -1.5), 38.0])
+	var imgs: Array[Image] = []
+	t.hunting = true
+	t.midge_hold = true
+	t.catch_odds = 1.0
+	t._hunt_rest = 0.0
+	t._midge_home = t.global_position - t.global_basis.z * 2.0 + Vector3(0, 0.75, 0)
+	t.midge_on = true
+	t._midge_cool = 0.0
+	t.mode_t = 1.0
+	var f0 := t.flicks
+	var s0 := t.swallows
+	var shot_s := -1
+	for f in 600:
+		await get_tree().process_frame
+		if t.flicks == f0 and f % 20 == 0 and imgs.size() < 2:
+			imgs.append(await _grab())
+		if t.flicks > f0 and t._tongue_ext() > 0.55 and imgs.size() < 4:
+			imgs.append(await _grab())
+		if t.swallows > s0:
+			if shot_s < 0:
+				shot_s = f
+			if (f - shot_s) % 6 == 1 and imgs.size() < 8:
+				imgs.append(await _grab())
+			if imgs.size() >= 8:
+				break
+		elif t.flicks > f0 and t._tongue < 0.0 and t.midge_on:
+			# Missed: let it try again.
+			f0 = t.flicks
+			while imgs.size() > 2:
+				imgs.pop_back()
+	cam.queue_free()
+	return imgs
+
+
+func _critter_pose_teacup_wren(c: Critter, what: String) -> void:
+	var b := c as BirdCritter
+	b.global_position = b.def.home
+	b._face_rim_tangent(1.0)
+	b._land_here()
+	if what == "gait":
+		b._path = [b.def.spots[2]]
+		b.mode_t = 0.0
+		await frames(10)
+	else:
+		b.mode_t = 100.0
+		b._look = b.global_position + Vector3(-4, 1.5, -2)
+		b._look_t = 100.0
+		await frames(60)
+
+
+## The bath: into the water, dip and flutter, out onto the rim, a shake,
+## then a preen.
+func _critter_sig_teacup_wren(c: Critter) -> Array[Image]:
+	var b := c as BirdCritter
+	await _critter_pose_teacup_wren(c, "close")
+	var cam := _critter_cam(c, CRITTER_CAMS["teacup_wren"][2])
+	var imgs: Array[Image] = []
+	var a := b._rim_angle(b.global_position)
+	b.in_water = true
+	b._hop(Vector3(BirdCritter.BATH.x + 5.6 * cos(a), BirdCritter.WATER_Y - 0.4, BirdCritter.BATH.z + 5.6 * sin(a)), b._yaw() + 1.2, 0.5)
+	var spec: Array = cam.get_meta(&"spec")
+	for f in 600:
+		cam.set_meta(&"spec", spec)
+		_critter_follow(cam, c)
+		await get_tree().process_frame
+		if b.mode == BirdCritter.Mode.BATHE and f % 14 == 0 and imgs.size() < 4:
+			imgs.append(await _grab())
+		if b.mode == BirdCritter.Mode.PREEN and f % 14 == 0 and imgs.size() < 8:
+			imgs.append(await _grab())
+		if b._shake > 0.0 and imgs.size() == 4:
+			imgs.append(await _grab())
+		if imgs.size() >= 8:
+			break
+	cam.queue_free()
+	return imgs
